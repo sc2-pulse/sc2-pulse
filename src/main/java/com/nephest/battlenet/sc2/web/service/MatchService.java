@@ -3,14 +3,12 @@
 
 package com.nephest.battlenet.sc2.web.service;
 
-import com.nephest.battlenet.sc2.model.BaseMatch;
 import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.blizzard.Blizzard;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardMatch;
 import com.nephest.battlenet.sc2.model.local.CollectionVar;
 import com.nephest.battlenet.sc2.model.local.Match;
-import com.nephest.battlenet.sc2.model.local.MatchParticipant;
 import com.nephest.battlenet.sc2.model.local.PlayerCharacter;
 import com.nephest.battlenet.sc2.model.local.SC2Map;
 import com.nephest.battlenet.sc2.model.local.TimerVar;
@@ -27,17 +25,16 @@ import com.nephest.battlenet.sc2.service.EventService;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -53,8 +50,6 @@ import org.springframework.validation.Validator;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.util.function.Tuple2;
-import reactor.util.function.Tuple4;
-import reactor.util.function.Tuples;
 
 
 @Service
@@ -72,6 +67,7 @@ public class MatchService
     private final BlizzardSC2API api;
     private final MatchDAO matchDAO;
     private final MatchParticipantDAO matchParticipantDAO;
+    private final MatchMergeService matchMergeService;
     private final PlayerCharacterDAO playerCharacterDAO;
     private final SeasonDAO seasonDAO;
     private final SC2MapDAO mapDAO;
@@ -98,6 +94,7 @@ public class MatchService
         PlayerCharacterDAO playerCharacterDAO,
         MatchDAO matchDAO,
         MatchParticipantDAO matchParticipantDAO,
+        MatchMergeService matchMergeService,
         SeasonDAO seasonDAO,
         SC2MapDAO mapDAO,
         VarDAO varDAO,
@@ -114,6 +111,7 @@ public class MatchService
         this.playerCharacterDAO = playerCharacterDAO;
         this.matchDAO = matchDAO;
         this.matchParticipantDAO = matchParticipantDAO;
+        this.matchMergeService = matchMergeService;
         this.seasonDAO = seasonDAO;
         this.mapDAO = mapDAO;
         this.alternativeLadderService = alternativeLadderService;
@@ -462,39 +460,31 @@ public class MatchService
         matches = matches.stream()
             .filter(t->validationPredicate.test(t.getT1()))
             .collect(Collectors.toList());
-        SC2Map[] mapBatch = new SC2Map[matches.size()];
-        Match[] matchBatch = new Match[matches.size()];
-        MatchParticipant[] participantBatch = new MatchParticipant[matches.size()];
-        List<Tuple4<SC2Map, Match, BaseMatch.Decision, PlayerCharacterNaturalId>> meta = new ArrayList<>();
-        for(int i = 0; i < matches.size(); i++)
-        {
-            Tuple2<BlizzardMatch, PlayerCharacterNaturalId> match = matches.get(i);
-            SC2Map map = new SC2Map(null, match.getT1().getMap());
-            Match localMatch = Match.of(match.getT1(), null, match.getT2().getRegion());
-            mapBatch[i] = map;
-            matchBatch[i] = localMatch;
-            meta.add(Tuples.of(map, localMatch, match.getT1().getDecision(), match.getT2()));
-        }
-        Arrays.sort(mapBatch, SC2Map.NATURAL_ID_COMPARATOR);
-        Map<SC2Map, SC2Map> updatedMaps = mapDAO.merge(Set.copyOf(Arrays.asList(mapBatch)))
+        Map<String, Integer> mapIds = mapDAO
+            .merge(matches.stream()
+                .map(match->new SC2Map(null, match.getT1().getMap()))
+                .sorted(SC2Map.NATURAL_ID_COMPARATOR)
+                .collect(Collectors.toCollection(LinkedHashSet::new)))
             .stream()
-            .collect(Collectors.toMap(Function.identity(), Function.identity()));
-        meta.forEach(t->t.getT2().setMapId(updatedMaps.get(t.getT1()).getId()));
-        Arrays.sort(matchBatch, Match.NATURAL_ID_COMPARATOR);
-        Map<Match, Match> updatedMatches = matchDAO.merge(Set.copyOf(Arrays.asList(matchBatch)))
-            .stream()
-            .collect(Collectors.toMap(Function.identity(), Function.identity()));
-        for(int i = 0; i < meta.size(); i++)
-        {
-            Tuple4<SC2Map, Match, BaseMatch.Decision, PlayerCharacterNaturalId> participant = meta.get(i);
-            participantBatch[i] = new MatchParticipant
+            .collect(Collectors.toMap(SC2Map::getName, SC2Map::getId));
+        //Blizzard matches have no game ids
+        matchMergeService.merge(matches.stream()
+            .map(match->new MatchMergeService.Entry
             (
-                updatedMatches.get(participant.getT2()).getId(),
-                ((PlayerCharacter) participant.getT4()).getId(),
-                participant.getT3()
-            );
-        }
-        matchParticipantDAO.merge(Set.copyOf(Arrays.asList(participantBatch)));
+                Match.of
+                (
+                    match.getT1(),
+                    mapIds.get(match.getT1().getMap()),
+                    match.getT2().getRegion()
+                ),
+                null,
+                Map.of
+                (
+                    ((PlayerCharacter) match.getT2()).getId(),
+                    match.getT1().getDecision()
+                )
+            ))
+            .toList());
         LOG.debug("Saved {} matches", matches.size());
         return matches.size();
     }
@@ -543,6 +533,16 @@ public class MatchService
         LOG.debug("Calculated duration of {} matches, {}", updated, regions);
     }
 
+    private void splitCollisions
+    (
+        OffsetDateTime minMatchDate,
+        Set<Region> regions
+    )
+    {
+        int split = matchDAO.split1v1Collisions(minMatchDate, regions);
+        LOG.info("Split {} collided matches, {}", split, regions);
+    }
+
     /*
         Matches are fetched retroactively, some of them can happen before the lastUpdated instant.
         Try to catch these matches by moving the start instant back in time.
@@ -578,6 +578,8 @@ public class MatchService
             );
             identify(minMatchDate, blizzardMatchRegions);
             calculateRatingDifference(minMatchDate, blizzardMatchRegions);
+            //requires identified participants, must be done before durations
+            splitCollisions(minMatchDate, blizzardMatchRegions);
             //the duration of arcade matches is measured, keep it
             calculateDuration(minMatchDate, blizzardMatchRegions);
         }

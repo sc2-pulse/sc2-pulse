@@ -72,6 +72,15 @@ public class MatchParticipantDAO
         + ") "
         + "SELECT COUNT(*) FROM updated, inserted";
 
+    private static final String MOVE_QUERY =
+        """
+        UPDATE match_participant
+        SET match_id = v.to_match_id
+        FROM (VALUES :moves) v (from_match_id, player_character_id, to_match_id)
+        WHERE match_participant.match_id = v.from_match_id
+        AND match_participant.player_character_id = v.player_character_id
+        """;
+
     private static final String IDENTIFY_MATCH_FILTER_TEMPLATE =
         "max_ladder_update AS "
         + "("
@@ -282,6 +291,14 @@ public class MatchParticipantDAO
         + "WHERE match_participant.match_id = mp.match_id "
         + "AND match_participant.player_character_id = mp.player_character_id";
 
+    /**
+     * @param fromMatchId current match of the participant
+     * @param playerCharacterId participant
+     * @param toMatchId new match of the participant
+     */
+    public record Move(Long fromMatchId, Long playerCharacterId, Long toMatchId)
+    {}
+
     private final NamedParameterJdbcTemplate template;
     private final ConversionService conversionService;
 
@@ -366,6 +383,30 @@ public class MatchParticipantDAO
             .addValue("participants", participantsData);
 
         template.query(MERGE_QUERY, params, DAOUtils.INT_EXTRACTOR);
+    }
+
+    /**
+     * Moves participants to other matches, all participant data is kept.
+     *
+     * @param moves participant moves
+     * @return number of moved participants
+     */
+    public int move(Set<Move> moves)
+    {
+        if(moves.isEmpty()) return 0;
+
+        List<Object[]> moveData = moves.stream()
+            .map(move->new Object[]{
+                move.fromMatchId(),
+                move.playerCharacterId(),
+                move.toMatchId()
+            })
+            .collect(Collectors.toList());
+        return template.update
+        (
+            MOVE_QUERY,
+            new MapSqlParameterSource("moves", moveData)
+        );
     }
 
     public int identify(int season, OffsetDateTime from)

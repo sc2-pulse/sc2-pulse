@@ -37,6 +37,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -56,6 +57,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -217,12 +219,28 @@ public class SC2ArcadeMatchServiceIT
         String... playerJsons
     )
     {
+        return createGameJson
+        (
+            "a", endedAt, mapName, durationInSeconds, playerJsons
+        );
+    }
+
+    private static String createGameJson
+    (
+        String hash,
+        OffsetDateTime endedAt,
+        String mapName,
+        Integer durationInSeconds,
+        String... playerJsons
+    )
+    {
         return """
             {"recordId":1,"publishedAt":"2026-11-25T13:08:43.112243+00:00",
-            "game":{"hash":"a","endedAt":"%s","durationSeconds":%s,
+            "game":{"hash":%s,"endedAt":"%s","durationSeconds":%s,
             "map":{"mapId":1,"name":%s},"players":[%s],"type":"unknown"}}
             """.formatted
             (
+                hash == null ? null : "\"" + hash + "\"",
                 endedAt,
                 durationInSeconds == null
                     ? null
@@ -858,6 +876,157 @@ public class SC2ArcadeMatchServiceIT
             -20,
             participants.get(characters.get(1).getId()).getRatingChange()
         );
+    }
+
+    private Map<Set<Long>, String> findDiscriminatorsByParticipantIds
+    (
+        OffsetDateTime matchDate
+    )
+    throws Exception
+    {
+        return findMatches().stream()
+            .filter(match->match.getMatch().getDate().isEqual(matchDate))
+            .collect(Collectors.toMap(
+                match->match.getParticipants().stream()
+                    .map(participant->participant.getParticipant()
+                        .getPlayerCharacterId())
+                    .collect(Collectors.toSet()),
+                match->match.getMatch().getDiscriminator()
+            ));
+    }
+
+    private static String hashDiscriminator(String hash)
+    {
+        return SC2ArcadeMatchService.GAME_HASH_DISCRIMINATOR_PREFIX + hash;
+    }
+
+    private Set<Long> arcadeCharacterIds(int... indexes)
+    {
+        return Arrays.stream(indexes)
+            .mapToObj(i->charactersByRegion.get(ARCADE_REGION).get(i).getId())
+            .collect(Collectors.toSet());
+    }
+
+    @ValueSource(booleans = {true, false})
+    @ParameterizedTest
+    public void whenGamesCollide_thenSeparateThemByHash(boolean hashed)
+    throws Exception
+    {
+        OffsetDateTime end = now.minusHours(1);
+        stubPage
+        (
+            createGameJson
+            (
+                hashed ? "a" : null,
+                end,
+                LADDER_MAP_NAME,
+                100,
+                createPlayerJson(0, "win"),
+                createPlayerJson(1, "loss")
+            ),
+            createGameJson
+            (
+                hashed ? "b" : null,
+                end,
+                LADDER_MAP_NAME,
+                200,
+                createPlayerJson(2, "win"),
+                createPlayerJson(3, "loss")
+            )
+        );
+        Map<Set<Long>, String> expectedDiscriminators = hashed
+            ? Map.of
+            (
+                arcadeCharacterIds(0, 1), hashDiscriminator("a"),
+                arcadeCharacterIds(2, 3), hashDiscriminator("b")
+            )
+            : Map.of
+            (
+                arcadeCharacterIds(0, 1, 2, 3), Match.DEFAULT_DISCRIMINATOR
+            );
+        //the same games are read repeatedly
+        for(int i = 0; i < 2; i++)
+        {
+            updateMatches();
+            assertEquals
+            (
+                expectedDiscriminators,
+                findDiscriminatorsByParticipantIds(end)
+            );
+        }
+    }
+
+    @ValueSource(booleans = {true, false})
+    @ParameterizedTest
+    public void whenGameParticipantsAreInDefaultMatch_thenMoveThem
+    (
+        boolean otherGameParticipant
+    )
+    throws Exception
+    {
+        OffsetDateTime end = now.minusHours(1);
+        List<PlayerCharacter> characters =
+            charactersByRegion.get(ARCADE_REGION);
+        //saved by the Blizzard source before the region was switched
+        PlayerCharacter[] defaultMatchCharacters = otherGameParticipant
+            ? new PlayerCharacter[]
+                {characters.get(0), characters.get(1), characters.get(2)}
+            : new PlayerCharacter[]{characters.get(0), characters.get(1)};
+        Match defaultMatch = createMatch
+        (
+            ARCADE_REGION, LADDER_MAP_NAME, end, defaultMatchCharacters
+        );
+        template.update
+        (
+            "UPDATE match SET duration = 300 WHERE id = ?",
+            defaultMatch.getId()
+        );
+        createTeamStates(ARCADE_REGION, end.plusMinutes(5));
+        updateMatchMeta();
+        stubPage(createLadderGameJson(end));
+        updateMatches();
+
+        Map<Set<Long>, String> expectedDiscriminators = otherGameParticipant
+            ? Map.of
+            (
+                arcadeCharacterIds(0, 1), hashDiscriminator("a"),
+                arcadeCharacterIds(2), Match.DEFAULT_DISCRIMINATOR
+            )
+            : Map.of(arcadeCharacterIds(0, 1), hashDiscriminator("a"));
+        assertEquals
+        (
+            expectedDiscriminators,
+            findDiscriminatorsByParticipantIds(end)
+        );
+        assertEquals
+        (
+            otherGameParticipant ? 2 : 1,
+            template.queryForObject
+            (
+                "SELECT COUNT(*) FROM match WHERE region = ?",
+                Integer.class,
+                ARCADE_REGION.getId()
+            )
+        );
+        //moved participants keep their data
+        LadderMatch hashMatch = findMatches().stream()
+            .filter(match->match.getMatch().getDiscriminator()
+                .equals(hashDiscriminator("a")))
+            .findAny()
+            .orElseThrow();
+        assertTrue(hashMatch.getParticipants().stream()
+            .allMatch(participant->participant.getParticipant()
+                .getTeamId() != null));
+        assertEquals(100, hashMatch.getMatch().getDuration());
+        //the duration could be calculated from the moved participants
+        if(otherGameParticipant)
+            assertNull(findMatches().stream()
+                .filter(match->match.getMatch().getDiscriminator()
+                    .equals(Match.DEFAULT_DISCRIMINATOR))
+                .findAny()
+                .orElseThrow()
+                .getMatch()
+                .getDuration());
     }
 
     private void updateRating

@@ -424,6 +424,7 @@ public class PlayerCharacterReportIT
             SC2Pulse.offsetDateTime(),
             BaseMatch.MatchType._1V1,
             0,
+            null,
             0, 1
         ).getResult().get(0);
         LadderPlayerCharacterReport[] reportsFinal = reports;

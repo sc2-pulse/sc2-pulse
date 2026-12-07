@@ -266,7 +266,7 @@ public class BlizzardCron
     private void commenceInfrequentMaintenance()
     {
         secondaryDbExecutorService.submit(()->postgreSQLUtils.reindex(Set.of(
-            "uq_match_date_type_map_id_region",
+            "uq_match_date_type_map_id_region_discriminator",
             "match_pkey",
             "ix_match_participant_team_id_team_state_timestamp",
             "match_participant_pkey",

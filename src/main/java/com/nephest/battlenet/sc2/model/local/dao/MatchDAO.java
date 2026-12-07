@@ -8,6 +8,7 @@ import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.local.Match;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,7 +49,8 @@ extends StandardDAO
         + "match.map_id AS \"match.map_id\", "
         + "match.region AS \"match.region\", "
         + "match.updated AS \"match.updated\", "
-        + "match.duration AS \"match.duration\" ";
+        + "match.duration AS \"match.duration\", "
+        + "match.discriminator AS \"match.discriminator\" ";
     /**
      * Requires the {@code regions} array parameter, an empty array matches all
      * regions.
@@ -67,29 +69,35 @@ extends StandardDAO
             + "UPDATE match "
             + "SET updated = NOW(), "
             + "duration = COALESCE(v.duration::smallint, match.duration) "
-            + "FROM vals v (date, type, map_id, region, duration) "
+            + "FROM vals v "
+                + "(date, type, map_id, region, discriminator, duration) "
             + "WHERE match.date = v.date "
             + "AND match.type = v.type "
             + "AND match.map_id = v.map_id "
             + "AND match.region = v.region "
+            + "AND match.discriminator = v.discriminator "
             + "RETURNING " + STD_SELECT
         + "), "
         + "missing AS "
         + "("
-            + "SELECT v.date, v.type, v.map_id, v.region, "
+            + "SELECT v.date, v.type, v.map_id, v.region, v.discriminator, "
             + "v.duration::smallint "
-            + "FROM vals v (date, type, map_id, region, duration) "
+            + "FROM vals v "
+                + "(date, type, map_id, region, discriminator, duration) "
             + "LEFT JOIN updated ON v.date = updated.\"match.date\"  "
             + "AND v.type = updated.\"match.type\" "
             + "AND v.map_id = updated.\"match.map_id\" "
             + "AND v.region = updated.\"match.region\" "
+            + "AND v.discriminator = updated.\"match.discriminator\" "
             + "WHERE updated.\"match.id\" IS NULL "
         + "), "
         + "inserted AS "
         + "("
-            + "INSERT INTO match (date, type, map_id, region, duration) "
+            + "INSERT INTO match "
+            + "(date, type, map_id, region, discriminator, duration) "
             + "SELECT * FROM missing "
-            + "ON CONFLICT(date, type, map_id, region) DO UPDATE "
+            + "ON CONFLICT(date, type, map_id, region, discriminator) "
+            + "DO UPDATE "
             + "SET updated = NOW(), "
             + "duration = COALESCE(excluded.duration, match.duration) "
             + "RETURNING " + STD_SELECT
@@ -153,6 +161,175 @@ extends StandardDAO
         + "AND (match.duration IS NULL OR match.duration > match_duration.duration)";
 
     private static final String REMOVE_EXPIRED_QUERY = "DELETE FROM match WHERE date < :toDate OR updated < :toUpdated";
+
+    private static final String FIND_GROUP_PARTICIPANTS_QUERY =
+        "SELECT " + STD_SELECT + ", "
+        + "match_participant.player_character_id "
+            + "AS \"match_participant.player_character_id\" "
+        + "FROM (VALUES :groups) v (date, type, map_id, region) "
+        + "INNER JOIN match ON match.date = v.date "
+            + "AND match.type = v.type "
+            + "AND match.map_id = v.map_id "
+            + "AND match.region = v.region "
+        + "LEFT JOIN match_participant "
+            + "ON match.id = match_participant.match_id";
+
+    private static final String REMOVE_EMPTY_QUERY =
+        """
+        DELETE FROM match
+        WHERE id IN(:ids)
+        AND NOT EXISTS
+        (
+            SELECT 1
+            FROM match_participant
+            WHERE match_participant.match_id = match.id
+        )
+        """;
+
+    private static final String RESET_DURATION_QUERY =
+        """
+        UPDATE match
+        SET duration = NULL
+        WHERE id IN(:ids)
+        """;
+
+    /*
+        Matchmaking pairs players with similar ratings, while collided games
+        are usually far apart. The pairing is resolved only if it fits a
+        normal rating gap and the other pairing doesn't.
+     */
+    private static final String SPLIT_1V1_QUERY =
+        """
+        WITH
+        collided AS
+        (
+            SELECT match.id, match.date, match.type, match.map_id, match.region
+            FROM match
+            INNER JOIN match_participant
+                ON match.id = match_participant.match_id
+            WHERE match.type = :matchType
+            AND match.discriminator = :defaultDiscriminator
+            AND match.date >= :from
+            %1$s
+            GROUP BY match.id
+            HAVING COUNT(*) = 4
+            AND COUNT(*) FILTER (WHERE match_participant.decision = :win) = 2
+            AND COUNT(*) FILTER (WHERE match_participant.decision = :loss) = 2
+        ),
+        participant AS
+        (
+            SELECT match_participant.match_id,
+            match_participant.player_character_id,
+            match_participant.decision,
+            team_state.rating,
+            ROW_NUMBER() OVER
+            (
+                PARTITION BY match_participant.match_id,
+                    match_participant.decision
+                ORDER BY match_participant.player_character_id
+            ) AS n
+            FROM collided
+            INNER JOIN match_participant
+                ON collided.id = match_participant.match_id
+            LEFT JOIN team_state
+                ON match_participant.team_id = team_state.team_id
+                AND match_participant.team_state_timestamp
+                    = team_state.timestamp
+        ),
+        pairing AS
+        (
+            SELECT winner_1.match_id,
+            winner_2.player_character_id AS moved_winner_id,
+            loser_1.player_character_id AS loser_1_id,
+            loser_2.player_character_id AS loser_2_id,
+            GREATEST
+            (
+                ABS(winner_1.rating - loser_1.rating),
+                ABS(winner_2.rating - loser_2.rating)
+            ) AS straight_gap,
+            GREATEST
+            (
+                ABS(winner_1.rating - loser_2.rating),
+                ABS(winner_2.rating - loser_1.rating)
+            ) AS crossed_gap
+            FROM participant winner_1
+            INNER JOIN participant winner_2
+                ON winner_1.match_id = winner_2.match_id
+                AND winner_2.decision = :win
+                AND winner_2.n = 2
+            INNER JOIN participant loser_1
+                ON winner_1.match_id = loser_1.match_id
+                AND loser_1.decision = :loss
+                AND loser_1.n = 1
+            INNER JOIN participant loser_2
+                ON winner_1.match_id = loser_2.match_id
+                AND loser_2.decision = :loss
+                AND loser_2.n = 2
+            WHERE winner_1.decision = :win
+            AND winner_1.n = 1
+            --GREATEST and LEAST ignore nulls
+            AND winner_1.rating IS NOT NULL
+            AND winner_2.rating IS NOT NULL
+            AND loser_1.rating IS NOT NULL
+            AND loser_2.rating IS NOT NULL
+        ),
+        split AS
+        (
+            SELECT pairing.match_id,
+            pairing.moved_winner_id,
+            CASE
+                WHEN pairing.straight_gap < pairing.crossed_gap
+                    THEN pairing.loser_2_id
+                ELSE pairing.loser_1_id
+            END AS moved_loser_id,
+            collided.date, collided.type, collided.map_id, collided.region,
+            (
+                SELECT COALESCE(MAX(group_match.discriminator::integer), 0) + 1
+                FROM match group_match
+                WHERE group_match.date = collided.date
+                AND group_match.type = collided.type
+                AND group_match.map_id = collided.map_id
+                AND group_match.region = collided.region
+                AND group_match.discriminator ~ '^[0-9]{1,4}$'
+            )::text AS discriminator
+            FROM pairing
+            INNER JOIN collided ON pairing.match_id = collided.id
+            WHERE LEAST(pairing.straight_gap, pairing.crossed_gap)
+                <= :maxRatingGap
+            AND GREATEST(pairing.straight_gap, pairing.crossed_gap)
+                > :maxRatingGap
+        ),
+        inserted AS
+        (
+            INSERT INTO match(date, type, map_id, region, discriminator)
+            SELECT date, type, map_id, region, discriminator
+            FROM split
+            RETURNING id, date, type, map_id, region
+        ),
+        moved AS
+        (
+            UPDATE match_participant
+            SET match_id = inserted.id
+            FROM split
+            INNER JOIN inserted ON split.date = inserted.date
+                AND split.type = inserted.type
+                AND split.map_id = inserted.map_id
+                AND split.region = inserted.region
+            WHERE match_participant.match_id = split.match_id
+            AND match_participant.player_character_id
+                IN(split.moved_winner_id, split.moved_loser_id)
+            RETURNING 1
+        ),
+        reset AS
+        (
+            UPDATE match
+            SET duration = NULL
+            FROM split
+            WHERE match.id = split.match_id
+            RETURNING 1
+        )
+        SELECT COUNT(*) FROM split
+        """.formatted(MATCH_REGION_FILTER);
 
     public static final String PRO_MATCH_FILTER_TEMPLATE =
         "WITH pro_filter AS "
@@ -223,6 +400,18 @@ extends StandardDAO
         + "INNER JOIN pov_filter USING(id) "
         + "WHERE match.id = match_filter.id";
 
+    /**
+     * The max rating gap of a normal 1v1 match, p99 of the live data.
+     */
+    public static final int SPLIT_MAX_RATING_GAP = 630;
+
+    /**
+     * @param match match of a group, see {@link #findGroupParticipants(Set)}
+     * @param playerCharacterId participant, null if the match has none
+     */
+    public record GroupParticipant(Match match, Long playerCharacterId)
+    {}
+
     private static RowMapper<Match> STD_ROW_MAPPER;
     private final ConversionService conversionService;
 
@@ -258,7 +447,8 @@ extends StandardDAO
                 conversionService.convert(rs.getInt("match.type"), BaseMatch.MatchType.class),
                 rs.getInt("match.map_id"),
                 conversionService.convert(rs.getInt("match.region"), Region.class),
-                DAOUtils.getInteger(rs, "match.duration")
+                DAOUtils.getInteger(rs, "match.duration"),
+                rs.getString("match.discriminator")
             );
             match.setUpdated(rs.getObject("match.updated", OffsetDateTime.class));
             return match;
@@ -296,6 +486,7 @@ extends StandardDAO
                 conversionService.convert(match.getType(), Integer.class),
                 match.getMapId(),
                 conversionService.convert(match.getRegion(), Integer.class),
+                match.getDiscriminator(),
                 match.getDuration()
             })
             .collect(Collectors.toList());
@@ -305,6 +496,101 @@ extends StandardDAO
         List<Match> mergedMatches = getTemplate().query(MERGE_QUERY, params, getStdRowMapper());
 
         return DAOUtils.updateOriginals(matches, mergedMatches, (o, m)->o.setId(m.getId()));
+    }
+
+    /**
+     * A group is all matches that share the date, type, map, and region.
+     * Discriminators of the groups are ignored.
+     *
+     * @param groups matches that identify the groups
+     * @return all matches of the groups with their participants, one entry per
+     * participant
+     */
+    public List<GroupParticipant> findGroupParticipants(Set<Match> groups)
+    {
+        if(groups.isEmpty()) return List.of();
+
+        //lists have value equality, the same instant must have the same offset
+        List<Object[]> groupData = groups.stream()
+            .map(match->List.<Object>of(
+                match.getDate().withOffsetSameInstant(ZoneOffset.UTC),
+                conversionService.convert(match.getType(), Integer.class),
+                match.getMapId(),
+                conversionService.convert(match.getRegion(), Integer.class)
+            ))
+            .distinct()
+            .map(List::toArray)
+            .collect(Collectors.toList());
+        MapSqlParameterSource params = new MapSqlParameterSource()
+            .addValue("groups", groupData);
+        return getTemplate().query
+        (
+            FIND_GROUP_PARTICIPANTS_QUERY,
+            params,
+            (rs, i)->new GroupParticipant
+            (
+                getStdRowMapper().mapRow(rs, i),
+                DAOUtils.getLong(rs, "match_participant.player_character_id")
+            )
+        );
+    }
+
+    /**
+     * @param ids match ids
+     * @return number of removed matches, only matches without participants
+     * are removed
+     */
+    public int removeEmpty(Set<Long> ids)
+    {
+        if(ids.isEmpty()) return 0;
+
+        return getTemplate().update
+        (
+            REMOVE_EMPTY_QUERY,
+            new MapSqlParameterSource("ids", ids)
+        );
+    }
+
+    /**
+     * @param ids match ids
+     * @return number of matches whose duration was reset
+     */
+    public int resetDuration(Set<Long> ids)
+    {
+        if(ids.isEmpty()) return 0;
+
+        return getTemplate().update
+        (
+            RESET_DURATION_QUERY,
+            new MapSqlParameterSource("ids", ids)
+        );
+    }
+
+    /**
+     * Splits collided 1v1 matches with the default discriminator. Only
+     * collisions of 2 winners and 2 losers with identified participants are
+     * split, see {@link #SPLIT_MAX_RATING_GAP}. Durations of split matches are
+     * reset.
+     *
+     * @param from min match date
+     * @param regions match regions, all regions if it's empty
+     * @return number of split matches
+     */
+    public int split1v1Collisions(OffsetDateTime from, Set<Region> regions)
+    {
+        MapSqlParameterSource params = new MapSqlParameterSource()
+            .addValue("from", from)
+            .addValue("regions", DAOUtils.toIds(regions, conversionService))
+            .addValue("matchType", conversionService
+                .convert(BaseMatch.MatchType._1V1, Integer.class))
+            .addValue("defaultDiscriminator", Match.DEFAULT_DISCRIMINATOR)
+            .addValue("win", conversionService
+                .convert(BaseMatch.Decision.WIN, Integer.class))
+            .addValue("loss", conversionService
+                .convert(BaseMatch.Decision.LOSS, Integer.class))
+            .addValue("maxRatingGap", SPLIT_MAX_RATING_GAP);
+        return getTemplate()
+            .query(SPLIT_1V1_QUERY, params, DAOUtils.INT_EXTRACTOR);
     }
 
     @Transactional

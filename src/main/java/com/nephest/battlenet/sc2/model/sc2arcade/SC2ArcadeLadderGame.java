@@ -12,6 +12,7 @@ import org.springframework.lang.Nullable;
  */
 public record SC2ArcadeLadderGame
 (
+    @Nullable String hash,
     @Nullable OffsetDateTime endedAt,
     @Nullable Integer durationSeconds,
     @Nullable GameMap map,

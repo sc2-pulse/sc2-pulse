@@ -55,6 +55,7 @@ public class VersusService
         BaseMatch.MatchType typeCursor,
         int mapCursor,
         Region regionCursor,
+        String discriminatorCursor,
         int page,
         int pageDiff,
         BaseMatch.MatchType... types
@@ -65,6 +66,7 @@ public class VersusService
                 clans1, teams1,
                 clans2, teams2,
                 dateCursor, typeCursor, mapCursor, regionCursor,
+                discriminatorCursor,
                 page, pageDiff,
                 types
         ).getResult(), new CursorNavigation(null, null));

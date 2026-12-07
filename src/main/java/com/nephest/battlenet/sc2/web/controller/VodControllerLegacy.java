@@ -45,6 +45,8 @@ public class VodControllerLegacy
         @PathVariable("typeCursor") BaseMatch.MatchType typeCursor,
         @PathVariable("mapCursor") int mapCursor,
         @PathVariable(value = "regionCursor", required = false) Region regionCursor,
+        @RequestParam(value = "discriminatorCursor", required = false)
+            String discriminatorCursor,
         @PathVariable("page") int page,
         @PathVariable("pageDiff") int pageDiff,
         @RequestParam(value = "race", required = false) Race race,
@@ -70,6 +72,7 @@ public class VodControllerLegacy
             typeCursor,
             mapCursor,
             regionCursor == null ? Region.US : regionCursor,
+            discriminatorCursor,
             page,
             pageDiff
         );
@@ -83,6 +86,8 @@ public class VodControllerLegacy
         @RequestParam(value = "typeCursor", defaultValue = "_1V1") BaseMatch.MatchType typeCursor,
         @RequestParam(value = "mapCursor", defaultValue = "0") int mapCursor,
         @RequestParam(value = "regionCursor", defaultValue = "US") Region regionCursor,
+        @RequestParam(value = "discriminatorCursor", required = false)
+            String discriminatorCursor,
         @RequestParam(value = "race", required = false) Race race,
         @RequestParam(value = "versusRace", required = false) Race versusRace,
         @RequestParam(value = "minRating", required = false) Integer minRating,
@@ -105,6 +110,7 @@ public class VodControllerLegacy
             typeCursor,
             mapCursor,
             regionCursor,
+            discriminatorCursor,
             2,
             1
         ).getResult(), new CursorNavigation(null, null));

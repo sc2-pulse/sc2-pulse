@@ -12,18 +12,26 @@ import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.Objects;
 
+/**
+ * Different games can end at the same second on the same map. The
+ * {@code discriminator} separates them. It is a game id if the match source
+ * provides one, {@link #DEFAULT_DISCRIMINATOR} or a split index otherwise.
+ */
 public class Match
 extends BaseMatch
 implements java.io.Serializable
 {
 
-    private static final long serialVersionUID = 3L;
+    private static final long serialVersionUID = 4L;
+
+    public static final String DEFAULT_DISCRIMINATOR = "0";
 
     public static final Comparator<Match> NATURAL_ID_COMPARATOR =
         Comparator.comparing(Match::getDate)
             .thenComparing(Match::getType)
             .thenComparing(Match::getMapId)
-            .thenComparing(Match::getRegion);
+            .thenComparing(Match::getRegion)
+            .thenComparing(Match::getDiscriminator);
 
     private Long id;
 
@@ -37,6 +45,9 @@ implements java.io.Serializable
     private OffsetDateTime updated = SC2Pulse.offsetDateTime();
 
     private Integer duration;
+
+    @NotNull
+    private String discriminator = DEFAULT_DISCRIMINATOR;
 
     public Match(){}
 
@@ -65,6 +76,21 @@ implements java.io.Serializable
         this.duration = duration;
     }
 
+    public Match
+    (
+        Long id,
+        @NotNull OffsetDateTime date,
+        @NotNull MatchType type,
+        @NotNull Integer mapId,
+        @NotNull Region region,
+        Integer duration,
+        @NotNull String discriminator
+    )
+    {
+        this(id, date, type, mapId, region, duration);
+        this.discriminator = discriminator;
+    }
+
     public static Match of(BlizzardMatch match, Integer mapId, Region region)
     {
         return new Match(null, match.getDate(), match.getType(), mapId, region);
@@ -79,19 +105,36 @@ implements java.io.Serializable
         return getDate().isEqual(otherMatch.getDate())
             && getType() == otherMatch.getType()
             && getMapId().equals(otherMatch.getMapId())
-            && getRegion() == otherMatch.getRegion();
+            && getRegion() == otherMatch.getRegion()
+            && getDiscriminator().equals(otherMatch.getDiscriminator());
     }
 
     @Override
     public int hashCode()
     {
-        return Objects.hash(getDate().toEpochSecond(), getType(), getMapId(), getRegion());
+        return Objects.hash
+        (
+            getDate().toEpochSecond(),
+            getType(),
+            getMapId(),
+            getRegion(),
+            getDiscriminator()
+        );
     }
 
     @Override
     public String toString()
     {
-        return String.format("%s[%s %s %s %s]", Match.class.getSimpleName(), getDate(), getType(), getMapId(), getRegion());
+        return String.format
+        (
+            "%s[%s %s %s %s %s]",
+            Match.class.getSimpleName(),
+            getDate(),
+            getType(),
+            getMapId(),
+            getRegion(),
+            getDiscriminator()
+        );
     }
 
     public Long getId()
@@ -142,6 +185,16 @@ implements java.io.Serializable
     public void setDuration(Integer duration)
     {
         this.duration = duration;
+    }
+
+    public String getDiscriminator()
+    {
+        return discriminator;
+    }
+
+    public void setDiscriminator(String discriminator)
+    {
+        this.discriminator = discriminator;
     }
 
 }

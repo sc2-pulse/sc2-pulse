@@ -71,6 +71,7 @@ public class VersusController
             clans1, teams1,
             clans2, teams2,
             OffsetDateTime.MAX, BaseMatch.MatchType._1V1, Integer.MAX_VALUE, Region.US,
+            null,
             0, 1, types
         );
     }
@@ -106,6 +107,8 @@ public class VersusController
         @PathVariable("typeCursor") BaseMatch.MatchType typeCursor,
         @PathVariable("mapCursor") int mapCursor,
         @PathVariable(name = "regionCursor", required = false) Region regionCursor,
+        @RequestParam(value = "discriminatorCursor", required = false)
+            String discriminatorCursor,
         @PathVariable("page") int page,
         @PathVariable("pageDiff") int pageDiff,
         @RequestParam(name = "clan1", defaultValue = "") Integer[] clans1,
@@ -123,6 +126,7 @@ public class VersusController
             clans2, teams2,
             SC2Pulse.offsetDateTime(OffsetDateTime.parse(dateCursor)), typeCursor, mapCursor,
             regionCursor != null ? regionCursor : Region.US,
+            discriminatorCursor,
             page, pageDiff, types
         );
     }
@@ -134,6 +138,8 @@ public class VersusController
         @RequestParam(value = "typeCursor", defaultValue = "_1V1") BaseMatch.MatchType typeCursor,
         @RequestParam(value = "mapCursor", defaultValue = "0") int mapCursor,
         @RequestParam(value = "regionCursor", defaultValue = "US") Region regionCursor,
+        @RequestParam(value = "discriminatorCursor", required = false)
+            String discriminatorCursor,
         @RequestParam(value = "sortingOrder", defaultValue = "DESC") SortingOrder sortingOrder,
         @RequestParam(name = "clan1", defaultValue = "") Integer[] clans1,
         @RequestParam(name = "team1", defaultValue = "") @TeamLegacyUids Set<TeamLegacyUid> teams1,
@@ -155,6 +161,7 @@ public class VersusController
             typeCursor,
             mapCursor,
             regionCursor,
+            discriminatorCursor,
             2, sortingOrder == SortingOrder.DESC ? 1 : -1, types
         ).getResult(), new CursorNavigation(null, null));
     }

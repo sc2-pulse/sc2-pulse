@@ -25,7 +25,12 @@ public class MatchTest
             new Match(1L, equalTime.minusDays(1), BaseMatch.MatchType._1V1, 1, Region.EU),
             new Match(1L, equalTime, BaseMatch.MatchType._2V2, 1, Region.EU),
             new Match(1L, equalTime, BaseMatch.MatchType._1V1, 2, Region.EU),
-            new Match(1L, equalTime, BaseMatch.MatchType._1V1, 1, Region.US)
+            new Match(1L, equalTime, BaseMatch.MatchType._1V1, 1, Region.US),
+            new Match
+            (
+                1L, equalTime, BaseMatch.MatchType._1V1, 1, Region.EU,
+                null, "1"
+            )
         };
 
         TestUtil.testUniqueness(match, equalMatch, (Object[]) notEqualMatches);

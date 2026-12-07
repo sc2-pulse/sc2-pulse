@@ -55,6 +55,7 @@ public class SC2ArcadeMatchServiceTest
     {
         SC2ArcadeLadderGame game = new SC2ArcadeLadderGame
         (
+            "hash",
             endDateOffsetInSeconds == null
                 ? null
                 : MIN_END_DATE.plusSeconds(endDateOffsetInSeconds),
@@ -66,6 +67,51 @@ public class SC2ArcadeMatchServiceTest
         );
         assertEquals(expectedStatus, SC2ArcadeMatchService.getStatus(
             game, Region.EU, Set.of("map"), MIN_END_DATE));
+    }
+
+    @CsvSource(nullValues = "null", value =
+    {
+        "hash, true",
+        "0, true",
+        "null, false",
+        "'', false",
+        "' ', false"
+    })
+    @ParameterizedTest
+    public void testSourceId(String hash, boolean valid)
+    {
+        assertEquals
+        (
+            valid
+                ? SC2ArcadeMatchService.GAME_HASH_DISCRIMINATOR_PREFIX + hash
+                : null,
+            SC2ArcadeMatchService.getSourceId(createGame(hash))
+        );
+    }
+
+    @CsvSource
+    ({
+        SC2ArcadeMatchService.GAME_HASH_MAX_LENGTH + ", "
+            + SC2ArcadeMatchService.GAME_HASH_MAX_LENGTH,
+        SC2ArcadeMatchService.GAME_HASH_MAX_LENGTH + 1 + ", "
+            + SC2ArcadeMatchService.GAME_HASH_MAX_LENGTH
+    })
+    @ParameterizedTest
+    public void testSourceIdLength(int hashLength, int expectedHashLength)
+    {
+        String hash = "0123456789".repeat(hashLength / 10 + 1)
+            .substring(0, hashLength);
+        assertEquals
+        (
+            SC2ArcadeMatchService.GAME_HASH_DISCRIMINATOR_PREFIX
+                + hash.substring(0, expectedHashLength),
+            SC2ArcadeMatchService.getSourceId(createGame(hash))
+        );
+    }
+
+    private static SC2ArcadeLadderGame createGame(String hash)
+    {
+        return new SC2ArcadeLadderGame(hash, null, null, null, List.of());
     }
 
     private static SC2ArcadeLadderGame.Player parsePlayer

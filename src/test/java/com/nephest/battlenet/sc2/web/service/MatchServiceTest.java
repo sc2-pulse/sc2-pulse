@@ -84,6 +84,7 @@ public class MatchServiceTest
             mock(PlayerCharacterDAO.class),
             mock(MatchDAO.class),
             mock(MatchParticipantDAO.class),
+            mock(MatchMergeService.class),
             mock(SeasonDAO.class),
             mock(SC2MapDAO.class),
             mock(VarDAO.class),

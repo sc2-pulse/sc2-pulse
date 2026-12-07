@@ -110,24 +110,33 @@ public class LadderMatchDAO
         + "LEFT JOIN twitch_video ON match_participant.twitch_video_id = twitch_video.id "
         + "LEFT JOIN twitch_user ON twitch_video.twitch_user_id = twitch_user.id "
         + "ORDER BY match.date %2$s, match.type %2$s, match.map_id %2$s, "
+            + "match.region %2$s, match.discriminator %2$s, "
             + "match_participant.match_id %2$s, match_participant.player_character_id %2$s ";
+
+    /**
+     * Requires a %1$s comparison operator placeholder. A null
+     * {@code discriminatorCursor} skips matches with the same date, type, map,
+     * and region, as old cursors had no discriminator. The row comparison
+     * stops at the first unequal or null pair, and a null pair makes it null.
+     */
+    private static final String MATCH_CURSOR_FILTER =
+        "(match.date, match.type, match.map_id, match.region, "
+            + "match.discriminator) "
+        + "%1$s "
+        + "(:dateCursor, :typeCursor, :mapIdCursor, :regionCursor, "
+            + ":discriminatorCursor::text) ";
 
     private static final String FIND_MATCHES_BY_CHARACTER_ID_TEMPLATE =
         "WITH "
-        + "participant_filter AS "
+        + "match_filter AS "
         + "("
-            + "SELECT date, type, map_id, region "
+            //several characters can be in the same match
+            + "SELECT DISTINCT ON (date, type, map_id, region, discriminator) "
+            + "id "
             + "FROM match_participant "
             + "INNER JOIN match ON match_participant.match_id = match.id "
             + "WHERE player_character_id IN(:playerCharacterIds) "
-        + "), "
-        + "match_filter AS "
-        + "("
-            + "SELECT DISTINCT ON (date, type, map_id, region) "
-            + "id "
-            + "FROM participant_filter "
-            + "INNER JOIN match USING(date, type, map_id, region) "
-            + "WHERE "
+            + "AND "
             + "( "
                 + "( "
                     + ":dateCursor::timestamp with time zone IS NULL "
@@ -135,11 +144,11 @@ public class LadderMatchDAO
                     + "AND :mapIdCursor::integer IS NULL "
                     + "AND :regionCursor::smallint IS NULL "
                 + ") "
-                + "OR (date, type, map_id, region) "
-                    + "%1$s (:dateCursor, :typeCursor, :mapIdCursor, :regionCursor) "
+                + "OR " + MATCH_CURSOR_FILTER
             + ") "
             + "AND (array_length(:types::smallint[], 1) IS NULL OR match.type = ANY(:types)) "
-            + "ORDER BY date %2$s, type %2$s, map_id %2$s, region %2$s "
+            + "ORDER BY date %2$s, type %2$s, map_id %2$s, region %2$s, "
+                + "discriminator %2$s "
             + "LIMIT :limit"
         + ") "
         + FIND_MATCHES_TEMPLATE;
@@ -163,8 +172,7 @@ public class LadderMatchDAO
                     + "AND :mapIdCursor::integer IS NULL "
                     + "AND :regionCursor::smallint IS NULL "
                 + ") "
-                + "OR (date, type, map_id, region) "
-                + "%1$s (:dateCursor, :typeCursor, :mapIdCursor, :regionCursor) "
+                + "OR " + MATCH_CURSOR_FILTER
             + ") "
             + "AND (:mapId::integer IS NULL OR map_id = :mapId) "
             + "AND (:minDuration::integer IS NULL OR duration >= :minDuration) "
@@ -174,7 +182,8 @@ public class LadderMatchDAO
             + "AND (:raceVod::text IS NULL OR race_vod LIKE :raceVod) "
             + "AND (:race::text IS NULL OR race LIKE :race) "
             + "AND (:includeSubOnly = true OR sub_only_vod = false) "
-            + "ORDER BY date %2$s, type %2$s, map_id %2$s, region %2$s "
+            + "ORDER BY date %2$s, type %2$s, map_id %2$s, region %2$s, "
+                + "discriminator %2$s "
             + "LIMIT :limit "
         + ") " + FIND_MATCHES_TEMPLATE;
 
@@ -254,10 +263,11 @@ public class LadderMatchDAO
                 + "clan_member.clan_id = ANY (:clans2) "
                 + "OR (team.queue_type, team.team_type, team.region, team.legacy_id) IN (:teams2) "
             + ") "
-            + "GROUP BY date, type, map_id "
+            + "GROUP BY date, type, map_id, match.region, match.discriminator "
             + "HAVING MAX(match_participant.decision) = MIN(match_participant.decision) "
             + "AND MAX(match_participant.decision) != MAX(match_filter_g1.decision) "
-            + "ORDER BY date %2$s, type %2$s, map_id %2$s "
+            + "ORDER BY date %2$s, type %2$s, map_id %2$s, "
+                + "match.region %2$s, match.discriminator %2$s "
             + "%3$s"
         + ") ";
 
@@ -277,7 +287,7 @@ public class LadderMatchDAO
         String.format
         (
             VERSUS_FILTER_TEMPLATE,
-            "AND (date, type, map_id, match.region) %1$s (:dateCursor, :typeCursor, :mapIdCursor, :regionCursor) "
+            "AND " + MATCH_CURSOR_FILTER
             + "AND (array_length(:types::smallint[], 1) IS NULL OR match.type = ANY(:types)) ",
             "%2$s",
             "LIMIT :limit"
@@ -422,6 +432,7 @@ public class LadderMatchDAO
         OffsetDateTime dateCursor,
         BaseMatch.MatchType typeCursor,
         int mapCursor,
+        String discriminatorCursor,
         int page,
         int pageDiff,
         BaseMatch.MatchType... types
@@ -434,6 +445,7 @@ public class LadderMatchDAO
             typeCursor,
             mapCursor,
             Region.US,
+            discriminatorCursor,
             page,
             pageDiff,
             getResultsPerPage(),
@@ -448,6 +460,7 @@ public class LadderMatchDAO
         BaseMatch.MatchType typeCursor,
         int mapCursor,
         Region regionCursor,
+        String discriminatorCursor,
         int page,
         int pageDiff,
         int limit,
@@ -461,7 +474,12 @@ public class LadderMatchDAO
         MapSqlParameterSource params = new MapSqlParameterSource()
             .addValue("playerCharacterIds", characterIds)
             .addValue("limit", limit);
-        addMatchCursorParams(dateCursor, typeCursor, mapCursor, regionCursor, types, params);
+        addMatchCursorParams
+        (
+            dateCursor, typeCursor, mapCursor, regionCursor,
+            discriminatorCursor,
+            types, params
+        );
 
         String q = forward ? FIND_MATCHES_BY_CHARACTER_ID : FIND_MATCHES_BY_CHARACTER_ID_REVERSED;
         List<LadderMatch> matches = template.query(q, params, MATCHES_EXTRACTOR);
@@ -506,7 +524,8 @@ public class LadderMatchDAO
         OffsetDateTime dateCursor,
         BaseMatch.MatchType typeCursor,
         int mapCursor,
-        Region regionCursor
+        Region regionCursor,
+        String discriminatorCursor
     )
     {
         return Map.of
@@ -514,7 +533,8 @@ public class LadderMatchDAO
             "date", dateCursor.toString(),
             "type", typeCursor.getId(),
             "mapId", mapCursor,
-            "region", regionCursor.getId()
+            "region", regionCursor.getId(),
+            "discriminator", discriminatorCursor
         );
     }
 
@@ -527,7 +547,8 @@ public class LadderMatchDAO
             match.getMatch().getDate(),
             match.getMatch().getType(),
             match.getMatch().getMapId(),
-            match.getMatch().getRegion()
+            match.getMatch().getRegion(),
+            match.getMatch().getDiscriminator()
         );
     }
 
@@ -543,6 +564,7 @@ public class LadderMatchDAO
         BaseMatch.MatchType typeCursor,
         int mapCursor,
         Region regionCursor,
+        String discriminatorCursor,
         int page,
         int pageDiff
     )
@@ -574,6 +596,7 @@ public class LadderMatchDAO
         addMatchCursorParams
         (
             dateCursor, typeCursor, mapCursor, regionCursor,
+            discriminatorCursor,
             new BaseMatch.MatchType[]{BaseMatch.MatchType._1V1},
             params
         );
@@ -649,7 +672,8 @@ public class LadderMatchDAO
             params.addValue("dateCursor", null, Types.TIMESTAMP_WITH_TIMEZONE)
                 .addValue("typeCursor", null, Types.SMALLINT)
                 .addValue("mapIdCursor", null, Types.INTEGER)
-                .addValue("regionCursor", null, Types.SMALLINT);
+                .addValue("regionCursor", null, Types.SMALLINT)
+                .addValue("discriminatorCursor", null, Types.VARCHAR);
         }
         else
         {
@@ -676,6 +700,13 @@ public class LadderMatchDAO
                     "regionCursor",
                     cursor.getKeys().get("region"),
                     Types.SMALLINT
+                )
+                //old cursors have no discriminator
+                .addValue
+                (
+                    "discriminatorCursor",
+                    cursor.getKeys().get("discriminator"),
+                    Types.VARCHAR
                 );
         }
         return params.addValue
@@ -702,6 +733,7 @@ public class LadderMatchDAO
         BaseMatch.MatchType typeCursor,
         int mapCursor,
         Region regionCursor,
+        String discriminatorCursor,
         BaseMatch.MatchType[] types,
         MapSqlParameterSource params
     )
@@ -711,6 +743,7 @@ public class LadderMatchDAO
             .addValue("typeCursor", conversionService.convert(typeCursor, Integer.class))
             .addValue("mapIdCursor", mapCursor)
             .addValue("regionCursor", conversionService.convert(regionCursor, Integer.class))
+            .addValue("discriminatorCursor", discriminatorCursor, Types.VARCHAR)
             .addValue("cheaterReportType", conversionService
                 .convert(PlayerCharacterReport.PlayerCharacterReportType.CHEATER, Integer.class))
             .addValue("types", Arrays.stream(types)
@@ -749,6 +782,7 @@ public class LadderMatchDAO
         BaseMatch.MatchType typeCursor,
         int mapCursor,
         Region regionCursor,
+        String discriminatorCursor,
         int page,
         int pageDiff,
         BaseMatch.MatchType... types
@@ -764,7 +798,12 @@ public class LadderMatchDAO
         MapSqlParameterSource params = new MapSqlParameterSource()
             .addValue("limit", getResultsPerPage());
         addVersusParams(clans1, teams1, clans2, teams2, params);
-        addMatchCursorParams(dateCursor, typeCursor, mapCursor, regionCursor, types, params);
+        addMatchCursorParams
+        (
+            dateCursor, typeCursor, mapCursor, regionCursor,
+            discriminatorCursor,
+            types, params
+        );
         String q = forward ? FIND_VERSUS_MATCHES : FIND_VERSUS_MATCHES_REVERSED;
         List<LadderMatch> matches = template.query(q, params, MATCHES_EXTRACTOR);
         return new PagedSearchResult<>(null, (long) getResultsPerPage(), finalPage, matches);

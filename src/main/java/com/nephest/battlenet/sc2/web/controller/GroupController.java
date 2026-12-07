@@ -208,6 +208,8 @@ public class GroupController
         @RequestParam(name = "typeCursor", required = false, defaultValue = "_1V1") BaseMatch.MatchType typeCursor,
         @RequestParam(name = "mapCursor", required = false, defaultValue = "0") int mapCursor,
         @RequestParam(name = "regionCursor", required = false, defaultValue = "US") Region regionCursor,
+        @RequestParam(name = "discriminatorCursor", required = false)
+            String discriminatorCursor,
         @RequestParam(name = "type", required = false, defaultValue = "") BaseMatch.MatchType[] types,
         @RequestParam(name = "limit", required = false, defaultValue = "20") int limit
     )
@@ -223,6 +225,7 @@ public class GroupController
             (
                 characterIds,
                 dateCursor, typeCursor, mapCursor, regionCursor,
+                discriminatorCursor,
                 0, 1, limit,
                 types
             ).getResult()
@@ -238,6 +241,8 @@ public class GroupController
         @RequestParam(name = "typeCursor", required = false, defaultValue = "_1V1") BaseMatch.MatchType typeCursor,
         @RequestParam(name = "mapCursor", required = false, defaultValue = "0") int mapCursor,
         @RequestParam(name = "regionCursor", required = false, defaultValue = "US") Region regionCursor,
+        @RequestParam(name = "discriminatorCursor", required = false)
+            String discriminatorCursor,
         @RequestParam(name = "type", required = false, defaultValue = "") BaseMatch.MatchType[] types,
         @RequestParam(name = "limit", required = false, defaultValue = "20") int limit
     )
@@ -252,6 +257,7 @@ public class GroupController
             new CursorNavigableResult<>(ladderMatchDAO.findMatchesByCharacterIds(
                 characterIds,
                 dateCursor, typeCursor, mapCursor, regionCursor,
+                discriminatorCursor,
                 0, 1, limit,
                 types
             ).getResult(), new CursorNavigation(null, null))

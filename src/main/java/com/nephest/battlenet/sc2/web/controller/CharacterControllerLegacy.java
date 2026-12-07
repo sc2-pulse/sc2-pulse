@@ -153,7 +153,8 @@ public class CharacterControllerLegacy
                 .findByAccountId(currentCharacter.getMembers().getAccount().getId(), true)
                 .orElse(null),
             ladderMatchDAO.findMatchesByCharacterId(
-                id, SC2Pulse.offsetDateTime(), BaseMatch.MatchType._1V1, 0, 0, 1, types).getResult(),
+                id, SC2Pulse.offsetDateTime(), BaseMatch.MatchType._1V1, 0,
+                null, 0, 1, types).getResult(),
             ladderTeamStateDAO.find(id),
             reportService.findReportsByCharacterIds
             (
@@ -196,7 +197,8 @@ public class CharacterControllerLegacy
                 .findByAccountId(currentCharacter.getMembers().getAccount().getId(), true)
                 .orElse(null),
             ladderMatchDAO.findMatchesByCharacterId(
-                id, SC2Pulse.offsetDateTime(), BaseMatch.MatchType._1V1, 0, 0, 1, types).getResult(),
+                id, SC2Pulse.offsetDateTime(), BaseMatch.MatchType._1V1, 0,
+                null, 0, 1, types).getResult(),
             ladderTeamStateDAO.find(id, from),
             reportService.findReportsByCharacterIds
             (
@@ -223,7 +225,10 @@ public class CharacterControllerLegacy
         @PathVariable("mapCursor") int mapCursor,
         @PathVariable("page") int page,
         @PathVariable("pageDiff") int pageDiff,
-        @PathVariable(name = "types", required = false) BaseMatch.MatchType[] types
+        @PathVariable(name = "types", required = false)
+            BaseMatch.MatchType[] types,
+        @RequestParam(name = "discriminatorCursor", required = false)
+            String discriminatorCursor
     )
     {
         if(Math.abs(pageDiff) > 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page count is too big");
@@ -235,6 +240,7 @@ public class CharacterControllerLegacy
             SC2Pulse.offsetDateTime(OffsetDateTime.parse(dateCursor)),
             typeCursor,
             mapCursor,
+            discriminatorCursor,
             page,
             pageDiff,
             types

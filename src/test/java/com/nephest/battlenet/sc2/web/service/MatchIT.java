@@ -604,7 +604,8 @@ public class MatchIT
                                     .plusMinutes(MatchParticipantDAO.IDENTIFICATION_FRAME_MINUTES * 2 + 1),
                                 BaseMatch.MatchType._1V1,
                                 1,
-                                Region.US
+                                Region.US,
+                                Match.DEFAULT_DISCRIMINATOR
                             )
                         ),
                         String.class
@@ -916,7 +917,8 @@ public class MatchIT
                             now.plusSeconds(1),
                             BaseMatch.MatchType._1V1,
                             1,
-                            Region.US
+                            Region.US,
+                            Match.DEFAULT_DISCRIMINATOR
                         )
                     ),
                     String.class
@@ -985,7 +987,8 @@ public class MatchIT
                             now.plusSeconds(1),
                             BaseMatch.MatchType._1V1,
                             1,
-                            Region.US
+                            Region.US,
+                            Match.DEFAULT_DISCRIMINATOR
                         )
                     ),
                     String.class
@@ -1090,7 +1093,7 @@ public class MatchIT
         (
             Set.of(1L),
             odt.plusSeconds(1),
-            BaseMatch.MatchType._1V1, 1, Region.EU,
+            BaseMatch.MatchType._1V1, 1, Region.EU, null,
             0, 1, 10
         ).getResult().get(0);
         match.getParticipants().forEach(p->assertEquals(

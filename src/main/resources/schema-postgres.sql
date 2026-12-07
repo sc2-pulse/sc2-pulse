@@ -1124,6 +1124,7 @@ CREATE TABLE "match"
     "rating_max" INTEGER,
     "race" TEXT,
     "race_vod" TEXT,
+    "discriminator" TEXT NOT NULL DEFAULT '0',
 
     PRIMARY KEY ("id"),
 
@@ -1132,8 +1133,8 @@ CREATE TABLE "match"
         REFERENCES "map"("id")
         ON DELETE CASCADE ON UPDATE CASCADE,
 
-    CONSTRAINT "uq_match_date_type_map_id_region"
-        UNIQUE("date", "type", "map_id", "region")
+    CONSTRAINT "uq_match_date_type_map_id_region_discriminator"
+        UNIQUE("date", "type", "map_id", "region", "discriminator")
 )
 WITH (fillfactor = 90);
 

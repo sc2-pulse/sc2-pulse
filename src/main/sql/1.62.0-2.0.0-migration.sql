@@ -265,3 +265,12 @@ END
 '
 LANGUAGE plpgsql;
 
+ALTER TABLE "match"
+    ADD COLUMN "discriminator" TEXT NOT NULL DEFAULT '0';
+CREATE UNIQUE INDEX "uq_match_date_type_map_id_region_discriminator"
+    ON "match"("date", "type", "map_id", "region", "discriminator");
+ALTER TABLE "match"
+    DROP CONSTRAINT "uq_match_date_type_map_id_region",
+    ADD CONSTRAINT "uq_match_date_type_map_id_region_discriminator"
+        UNIQUE USING INDEX "uq_match_date_type_map_id_region_discriminator";
+

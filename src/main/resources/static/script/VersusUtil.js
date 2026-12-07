@@ -142,7 +142,8 @@ class VersusUtil
         Session.setGeneratingStatus(STATUS.BEGIN);
         const matches = Model.DATA.get(VIEW.VERSUS).get(VIEW_DATA.SEARCH).matches.result;
         const lastMatch = matches[matches.length - 1];
-        VersusUtil.loadNextMatchesModel(lastMatch.match.date, lastMatch.match.type, lastMatch.map.id, lastMatch.match.region, Model.DATA.get(VIEW.VERSUS).get(VIEW_DATA.VAR).params)
+        VersusUtil.loadNextMatchesModel(lastMatch.match.date, lastMatch.match.type, lastMatch.map.id, lastMatch.match.region,
+            lastMatch.match.discriminator, Model.DATA.get(VIEW.VERSUS).get(VIEW_DATA.VAR).params)
             .then(json => {
                 if(json.result.length > 0) VersusUtil.updateVersusView();
                 if(json.result.length < MATCH_BATCH_SIZE) document.querySelector("#load-more-matches-versus").classList.add("d-none");
@@ -151,13 +152,14 @@ class VersusUtil
             .catch(error => Session.onPersonalException(error));
     }
 
-    static loadNextMatchesModel(dateCursor, typeCursor, mapCursor, regionCursor, params)
+    static loadNextMatchesModel(dateCursor, typeCursor, mapCursor, regionCursor, discriminatorCursor, params)
     {
         const allParams = new URLSearchParams(params);
         allParams.append("dateCursor", dateCursor);
         allParams.append("typeCursor", typeCursor);
         allParams.append("mapCursor", mapCursor);
         allParams.append("regionCursor", regionCursor);
+        allParams.append("discriminatorCursor", discriminatorCursor);
         return Session.beforeRequest()
             .then(n=>Session.fetch(`${ROOT_CONTEXT_PATH}api/versus/matches?${allParams.toString()}`))
             .then(Session.verifyJsonResponse)

@@ -8,11 +8,9 @@ import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.local.CollectionVar;
 import com.nephest.battlenet.sc2.model.local.Match;
-import com.nephest.battlenet.sc2.model.local.MatchParticipant;
 import com.nephest.battlenet.sc2.model.local.PlayerCharacter;
 import com.nephest.battlenet.sc2.model.local.SC2Map;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
-import com.nephest.battlenet.sc2.model.local.dao.MatchParticipantDAO;
 import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterDAO;
 import com.nephest.battlenet.sc2.model.local.dao.SC2MapDAO;
 import com.nephest.battlenet.sc2.model.local.dao.VarDAO;
@@ -25,7 +23,6 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -67,6 +64,16 @@ public class SC2ArcadeMatchService
      */
     public static final Duration MATCH_LOOKBACK = Duration.ofHours(24);
     public static final Duration MAP_POOL_MATCH_FRAME = Duration.ofDays(14);
+    /**
+     * Game hashes are match discriminators. The prefix separates them from
+     * other discriminators, such as {@link Match#DEFAULT_DISCRIMINATOR}.
+     */
+    public static final String GAME_HASH_DISCRIMINATOR_PREFIX = "a:";
+    /**
+     * Discriminators are a part of the match index key, longer hashes are
+     * truncated.
+     */
+    public static final int GAME_HASH_MAX_LENGTH = 256;
 
     private static final String BAILER_RESULT = "bailer";
 
@@ -94,12 +101,12 @@ public class SC2ArcadeMatchService
         private final Map<GameStatus, Integer> gameCountByStatus =
             new EnumMap<>(GameStatus.class);
         private final Set<String> unknownToonHandles = new HashSet<>();
+        private final Set<String> truncatedHashes = new HashSet<>();
 
     }
 
     private final SC2ArcadeLadderAPI api;
-    private final MatchDAO matchDAO;
-    private final MatchParticipantDAO matchParticipantDAO;
+    private final MatchMergeService matchMergeService;
     private final PlayerCharacterDAO playerCharacterDAO;
     private final SC2MapDAO mapDAO;
     private final GlobalContext globalContext;
@@ -111,8 +118,7 @@ public class SC2ArcadeMatchService
     public SC2ArcadeMatchService
     (
         SC2ArcadeLadderAPI api,
-        MatchDAO matchDAO,
-        MatchParticipantDAO matchParticipantDAO,
+        MatchMergeService matchMergeService,
         PlayerCharacterDAO playerCharacterDAO,
         SC2MapDAO mapDAO,
         VarDAO varDAO,
@@ -121,8 +127,7 @@ public class SC2ArcadeMatchService
     )
     {
         this.api = api;
-        this.matchDAO = matchDAO;
-        this.matchParticipantDAO = matchParticipantDAO;
+        this.matchMergeService = matchMergeService;
         this.playerCharacterDAO = playerCharacterDAO;
         this.mapDAO = mapDAO;
         this.globalContext = globalContext;
@@ -268,6 +273,12 @@ public class SC2ArcadeMatchService
             matchCount, region, pageCount, runStats.gameCountByStatus,
             runStats.unknownToonHandles.size()
         );
+        //games are read repeatedly, so log once per run
+        if(!runStats.truncatedHashes.isEmpty()) LOG.warn
+        (
+            "Truncated {} SC2Arcade game hashes to {} characters, {}",
+            runStats.truncatedHashes.size(), GAME_HASH_MAX_LENGTH, region
+        );
     }
 
     protected static GameStatus getStatus
@@ -351,6 +362,26 @@ public class SC2ArcadeMatchService
             : duration;
     }
 
+    /**
+     * @return match source id, null if the game has no hash. Hashes longer
+     * than {@link #GAME_HASH_MAX_LENGTH} are truncated.
+     */
+    @Nullable
+    protected static String getSourceId(SC2ArcadeLadderGame game)
+    {
+        String hash = game.hash();
+        if(hash == null || hash.isBlank()) return null;
+
+        return GAME_HASH_DISCRIMINATOR_PREFIX + (isHashTooLong(hash)
+            ? hash.substring(0, GAME_HASH_MAX_LENGTH)
+            : hash);
+    }
+
+    private static boolean isHashTooLong(@Nullable String hash)
+    {
+        return hash != null && hash.length() > GAME_HASH_MAX_LENGTH;
+    }
+
     private Map<String, PlayerCharacter> findCharactersByToonHandle
     (
         Region region,
@@ -428,6 +459,10 @@ public class SC2ArcadeMatchService
         gameCountByStatus.forEach((status, gameCount)->runStats
             .gameCountByStatus.merge(status, gameCount, Integer::sum));
         runStats.unknownToonHandles.addAll(unknownToonHandles);
+        decisionsByGame.keySet().stream()
+            .map(SC2ArcadeLadderGame::hash)
+            .filter(SC2ArcadeMatchService::isHashTooLong)
+            .forEach(runStats.truncatedHashes::add);
         return new SavedPage
         (
             decisionsByGame.values().stream()
@@ -454,38 +489,27 @@ public class SC2ArcadeMatchService
                 .collect(Collectors.toCollection(LinkedHashSet::new)))
             .stream()
             .collect(Collectors.toMap(SC2Map::getName, SC2Map::getId));
-        Map<SC2ArcadeLadderGame, Match> matches = decisionsByGame.keySet()
-            .stream()
-            .collect(Collectors.toMap(Function.identity(), game->new Match
+        return matchMergeService.merge(decisionsByGame.entrySet().stream()
+            .map(entry->new MatchMergeService.Entry
             (
-                null,
-                game.endedAt(),
-                BaseMatch.MatchType._1V1,
-                mapIds.get(game.map().name()),
-                region,
-                getDuration(game)
-            )));
-        Map<Match, Match> savedMatches = matchDAO
-            .merge(matches.values().stream()
-                .sorted(Match.NATURAL_ID_COMPARATOR)
-                .collect(Collectors.toCollection(LinkedHashSet::new)))
-            .stream()
-            .collect(Collectors.toMap(
-                Function.identity(),
-                Function.identity()
-            ));
-        matchParticipantDAO.merge(decisionsByGame.entrySet().stream()
-            .flatMap(entry->entry.getValue().entrySet().stream()
-                .map(participant->new MatchParticipant
+                new Match
                 (
-                    savedMatches.get(matches.get(entry.getKey())).getId(),
-                    participant.getKey().getId(),
-                    participant.getValue()
-                )))
-            .sorted(Comparator.comparing(MatchParticipant::getMatchId)
-                .thenComparing(MatchParticipant::getPlayerCharacterId))
-            .collect(Collectors.toCollection(LinkedHashSet::new)));
-        return savedMatches.size();
+                    null,
+                    entry.getKey().endedAt(),
+                    BaseMatch.MatchType._1V1,
+                    mapIds.get(entry.getKey().map().name()),
+                    region,
+                    getDuration(entry.getKey())
+                ),
+                getSourceId(entry.getKey()),
+                entry.getValue().entrySet().stream()
+                    .collect(Collectors.toMap(
+                        participant->participant.getKey().getId(),
+                        Map.Entry::getValue
+                    ))
+            ))
+            .toList())
+            .size();
     }
 
 }
