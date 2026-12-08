@@ -266,6 +266,7 @@
     <script>Session.refreshTheme();</script>
     <script th:if="${showAds}">CommunityUtil.enhanceFeaturedStreams();</script>
     <script>BootstrapUtil.enhanceTabLinks();</script>
+    <th:block th:replace="~{fragments/vite :: entry('index.ts')}"></th:block>
 </body>
 </html>
 

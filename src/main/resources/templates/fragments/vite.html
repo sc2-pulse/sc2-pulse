@@ -1,0 +1,30 @@
+<!-- Copyright (C) 2020-2026 Oleksandr Masniuk -->
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="https://www.thymeleaf.org">
+<body>
+<!--/* Vite entry point tags: hashed build files, or the Vite dev server (HMR) */-->
+<th:block th:fragment="entry(name)">
+    <th:block th:if="${@viteManifest.devServer}"
+              th:with="devServerUrl=${@viteManifest.devServerUrl}">
+        <script type="module" th:inline="javascript">
+            import RefreshRuntime from /*[[${devServerUrl + '/@react-refresh'}]]*/ "";
+            RefreshRuntime.injectIntoGlobalHook(window);
+            window.$RefreshReg$ = () => {};
+            window.$RefreshSig$ = () => (type) => type;
+            window.__vite_plugin_react_preamble_installed__ = true;
+        </script>
+        <script type="module" th:src="${devServerUrl + '/@vite/client'}"></script>
+        <script type="module" th:src="${devServerUrl + '/' + name}"></script>
+    </th:block>
+    <th:block th:unless="${@viteManifest.devServer}"
+              th:with="entry=${@viteManifest.getEntry(name)},
+                basePath=${T(com.nephest.battlenet.sc2.web.service.frontend.ViteManifest).BASE_PATH}">
+        <link th:each="css : ${entry.css}" rel="stylesheet" th:href="@{${basePath + css}}"/>
+        <link th:each="preload : ${entry.preloads}" rel="modulepreload" th:href="@{${basePath + preload}}"/>
+        <script type="module" th:src="@{${basePath + entry.file}}"></script>
+    </th:block>
+</th:block>
+</body>
+</html>

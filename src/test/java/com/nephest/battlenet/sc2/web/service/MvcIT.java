@@ -7,6 +7,7 @@ import static com.nephest.battlenet.sc2.web.util.MvcTestUtil.flattened;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -17,9 +18,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.config.filter.NoCacheFilter;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
+import com.nephest.battlenet.sc2.web.service.frontend.ViteManifest;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -44,6 +48,9 @@ public class MvcIT
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private ViteManifest viteManifest;
 
     @Value("classpath:/static/script/shared/sc2pulse-util.min.js")
     private Resource sc2PulseUtilResource;
@@ -162,6 +169,35 @@ public class MvcIT
         actions.andExpect(content().string(
             "export * from './sc2pulse-util.min-" + md5Hash + ".js';"))
             .andReturn();
+    }
+
+    @Test
+    public void whenHtmlPage_thenIncludeViteEntryAndServeIt()
+    throws Exception
+    {
+        String entryPath = ViteManifest.BASE_PATH
+            + viteManifest.getEntry("index.ts").file();
+        String html = mvc.perform(get("/about").contentType(MediaType.TEXT_HTML))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        Matcher src = Pattern
+            .compile("<script type=\"module\" src=\"([^\"]+)\"></script>")
+            .matcher(html);
+        assertTrue(src.find(), "Vite entry script not found");
+        String entryUrl = src.group(1);
+        // resource chain may add a content hash suffix to the file name
+        assertTrue
+        (
+            entryUrl.startsWith(entryPath.substring(0, entryPath.length() - 3)),
+            entryUrl
+        );
+
+        mvc.perform(get(entryUrl))
+            .andExpect(status().isOk())
+            .andExpect(content().contentTypeCompatibleWith("application/javascript"))
+            .andExpect(header().string("Cache-Control", "max-age=31536000, must-revalidate"));
     }
 
 }

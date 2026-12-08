@@ -139,6 +139,18 @@ mvn spring-boot:run
 Scheduled tasks are disabled in the dev mode. You can remove the `@Profile` annotation from the Cron class if you want 
 to run the tasks(like ladder scans) in the dev mode.
 
+### Frontend
+The frontend(`src/main/frontend`, React + TypeScript + Vite) is built by Maven via `frontend-maven-plugin`, which
+also installs Node and npm into `node/`. Use these binaries instead of a system Node:
+* `mvn frontend:npm -Dfrontend.npm.arguments="run verify"`
+* or, faster, `PATH="$PWD/node:$PATH" npm run verify`
+
+`verify` runs typecheck, lint, format check and unit tests. `mvn test` runs it too; skip it with
+`-Dfrontend.verify.skip=true`.
+
+Hot reload: run the `dev` npm script and set the `com.nephest.battlenet.sc2.frontend.dev-server-url` app property to
+`http://localhost:5173`.
+
 ## Production
 ### Docker compose
 `docker compose up`
@@ -246,6 +258,8 @@ specific device type is not shown on that device. Mobile images must be 320x50px
 `[{"name":"Ad","url":"https://example.com","imageFileNames":{"DESKTOP":"ad.png","MOBILE":"ad-mobile.png"},"isSponsored":true}]`
 * `security.remember-me.token.key` key for signing remember-me tokens
 * `security.remember-me.token.max-age` Max age(duration) of the cookie, P3650D(~10 years) by default
+* `com.nephest.battlenet.sc2.frontend.dev-server-url` Vite dev server URL, e.g. `http://localhost:5173`. When set,
+pages load the frontend from the dev server(hot reload) instead of the built bundle. Unset by default.
 ## Contributing
 Want to make a bug report/feature request? Any contributions are welcome, see [CONTRIBUTING](CONTRIBUTING.md) for 
 more information.

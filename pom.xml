@@ -41,6 +41,8 @@
     <revision>1.0.0-SNAPSHOT</revision>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <okhttp.version>4.12.0</okhttp.version>
+    <skipTests>false</skipTests>
+    <frontend.verify.skip>${skipTests}</frontend.verify.skip>
   </properties>
 
     <dependencyManagement>
@@ -358,27 +360,7 @@
                     <plugin>
                         <groupId>com.github.eirslett</groupId>
                         <artifactId>frontend-maven-plugin</artifactId>
-                        <version>1.15.1</version>
                         <executions>
-                            <execution>
-                                <id>install-node-npm</id>
-                                <goals>
-                                    <goal>install-node-and-npm</goal>
-                                </goals>
-                                <configuration>
-                                    <nodeVersion>v22.19.0</nodeVersion>
-                                    <npmVersion>11.5.2</npmVersion>
-                                </configuration>
-                            </execution>
-                            <execution>
-                                <id>npm-install</id>
-                                <goals>
-                                    <goal>npm</goal>
-                                </goals>
-                                <configuration>
-                                    <arguments>install --save-exact</arguments>
-                                </configuration>
-                            </execution>
                             <execution>
                                 <id>minify</id>
                                 <phase>prepare-package</phase>
@@ -465,6 +447,54 @@
             <configuration>
                 <trimStackTrace>false</trimStackTrace>
             </configuration>
+        </plugin>
+        <plugin>
+            <groupId>com.github.eirslett</groupId>
+            <artifactId>frontend-maven-plugin</artifactId>
+            <version>2.0.2</version>
+            <executions>
+                <execution>
+                    <id>install-node-npm</id>
+                    <phase>initialize</phase>
+                    <goals>
+                        <goal>install-node-and-npm</goal>
+                    </goals>
+                    <configuration>
+                        <nodeVersion>v26.13.1</nodeVersion>
+                    </configuration>
+                </execution>
+                <execution>
+                    <id>npm-install</id>
+                    <phase>initialize</phase>
+                    <goals>
+                        <goal>npm</goal>
+                    </goals>
+                    <configuration>
+                        <arguments>install --save-exact</arguments>
+                    </configuration>
+                </execution>
+                <execution>
+                    <id>npm-build</id>
+                    <phase>generate-resources</phase>
+                    <goals>
+                        <goal>npm</goal>
+                    </goals>
+                    <configuration>
+                        <arguments>run build</arguments>
+                    </configuration>
+                </execution>
+                <execution>
+                    <id>npm-verify</id>
+                    <phase>test</phase>
+                    <goals>
+                        <goal>npm</goal>
+                    </goals>
+                    <configuration>
+                        <skip>${frontend.verify.skip}</skip>
+                        <arguments>run verify</arguments>
+                    </configuration>
+                </execution>
+            </executions>
         </plugin>
         <plugin>
             <groupId>org.apache.maven.plugins</groupId>
