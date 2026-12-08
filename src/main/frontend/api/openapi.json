@@ -406,6 +406,20 @@
         },
         "type" : "object"
       },
+      "DiscordUser" : {
+        "properties" : {
+          "discriminator" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "DiscordUserMeta" : {
         "properties" : {
           "public" : {
@@ -1256,6 +1270,17 @@
           }
         },
         "required" : [ "leagueId" ],
+        "type" : "object"
+      },
+      "LinkedExternalAccounts" : {
+        "properties" : {
+          "DISCORD" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/DiscordUser"
+            } ],
+            "nullable" : true
+          }
+        },
         "type" : "object"
       },
       "MapStatsFilm" : {
@@ -2416,10 +2441,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "additionalProperties" : {
-                    "type" : "object"
-                  },
-                  "type" : "object"
+                  "$ref" : "#/components/schemas/LinkedExternalAccounts"
                 }
               }
             },

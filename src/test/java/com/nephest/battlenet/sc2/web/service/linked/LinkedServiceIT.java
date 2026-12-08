@@ -12,7 +12,6 @@ import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.discord.DiscordTest;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
 import com.nephest.battlenet.sc2.model.Partition;
-import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.discord.DiscordUser;
 import com.nephest.battlenet.sc2.model.discord.dao.DiscordUserDAO;
 import com.nephest.battlenet.sc2.model.local.Account;
@@ -20,7 +19,6 @@ import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
 import com.nephest.battlenet.sc2.web.service.DiscordService;
 import com.nephest.battlenet.sc2.web.service.WebServiceTestUtil;
 import discord4j.common.util.Snowflake;
-import java.util.Map;
 import java.util.Set;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -71,21 +69,16 @@ public class LinkedServiceIT
             .andReturn();
 
         discordService.setVisibility(acc.getId(), true);
-        Map<SocialMedia, Object> linkedAccounts = WebServiceTestUtil.getObject
+        LinkedExternalAccounts linkedAccounts = WebServiceTestUtil.getObject
         (
             mvc, objectMapper, new TypeReference<>() {},
             "/api/account/{id}/linked/external/account", acc.getId()
         );
         Assertions.assertThat(linkedAccounts)
             .usingRecursiveComparison()
-            .isEqualTo(Map.of(
-                SocialMedia.DISCORD,
-                Map.of
-                (
-                    "discriminator", discordUser.getDiscriminator(),
-                    "name", discordUser.getName()
-                )
-            ));
+            // ids are not serialized
+            .ignoringFields("discord.id")
+            .isEqualTo(new LinkedExternalAccounts(discordUser));
     }
 
 }

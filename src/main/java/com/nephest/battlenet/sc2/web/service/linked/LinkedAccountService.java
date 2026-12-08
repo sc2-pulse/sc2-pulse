@@ -1,14 +1,11 @@
-// Copyright (C) 2020-2024 Oleksandr Masniuk
+// Copyright (C) 2020-2026 Oleksandr Masniuk
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package com.nephest.battlenet.sc2.web.service.linked;
 
-import com.nephest.battlenet.sc2.model.SocialMedia;
-import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import com.nephest.battlenet.sc2.model.discord.DiscordUser;
+import java.util.Optional;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,34 +13,33 @@ import org.springframework.stereotype.Service;
 public class LinkedAccountService
 {
 
-    private final List<LinkedAccountSupplier> suppliers;
+    private final ObjectProvider<LinkedDiscordAccountSupplier> discordSupplier;
 
     @Autowired
-    public LinkedAccountService(List<LinkedAccountSupplier> suppliers)
+    public LinkedAccountService
+    (
+        ObjectProvider<LinkedDiscordAccountSupplier> discordSupplier
+    )
     {
-        verifySuppliers(suppliers);
-        this.suppliers = suppliers;
+        this.discordSupplier = discordSupplier;
     }
 
-    private void verifySuppliers(List<LinkedAccountSupplier> suppliers)
+    /**
+     * @param pulseAccountId pulse account id
+     * @return linked external accounts, or empty if there are none
+     */
+    public Optional<LinkedExternalAccounts> getAccounts(long pulseAccountId)
     {
-        Set<SocialMedia> existingMedia = EnumSet.noneOf(SocialMedia.class);
-        if(suppliers.stream().anyMatch(s->!existingMedia.add(s.getSocialMedia())))
-            throw new IllegalArgumentException("Suppliers must have unique media");
-    }
-
-    public Map<SocialMedia, Object> getAccounts(long pulseAccountId)
-    {
-        return suppliers.stream()
-            .map(s->new Object[]{
-                s.getSocialMedia(),
-                s.getAccountByPulseAccountId(pulseAccountId).orElse(null)
-            })
-            .filter(data->data[1] != null)
-            .collect(Collectors.toMap(
-                data->(SocialMedia) data[0],
-                data->data[1]
-            ));
+        DiscordUser discord = Optional
+            .ofNullable(discordSupplier.getIfAvailable())
+            .flatMap
+            (
+                supplier->supplier.getAccountByPulseAccountId(pulseAccountId)
+            )
+            .orElse(null);
+        return discord == null
+            ? Optional.empty()
+            : Optional.of(new LinkedExternalAccounts(discord));
     }
 
 }
