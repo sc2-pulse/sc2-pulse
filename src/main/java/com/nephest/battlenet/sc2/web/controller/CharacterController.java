@@ -28,6 +28,7 @@ import com.nephest.battlenet.sc2.web.service.WebServiceUtil;
 import com.nephest.battlenet.sc2.web.service.external.ExternalLinkResolveResult;
 import com.nephest.battlenet.sc2.web.service.external.ExternalPlayerCharacterLinkService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -74,15 +75,27 @@ public class CharacterController
     private ExternalPlayerCharacterLinkService externalPlayerCharacterLinkService;
 
     @GetMapping("/characters") @CharacterGroup
-    public ResponseEntity<Object> get
+    public List<LadderDistinctCharacter> get
     (
         @CharacterGroup Set<Long> characterIds,
-        @RequestParam(value = "field", required = false) @AllowedField("id") String field
+        // Valid values are routed to getIdsByGroup, rejects the rest
+        @Parameter(hidden = true)
+        @RequestParam(value = "field", required = false)
+        @AllowedField(IdField.NAME)
+        String field
     )
     {
-        return field != null
-            ? ResponseEntity.ok(characterIds.stream().map(IdProjection::new).toList())
-            : ResponseEntity.ok(ladderCharacterDAO.findDistinctCharactersByCharacterIds(characterIds));
+        return ladderCharacterDAO.findDistinctCharactersByCharacterIds(characterIds);
+    }
+
+    @GetMapping(value = "/characters", params = "field=" + IdField.NAME)
+    @CharacterGroup
+    public List<IdProjection<Long>> getIdsByGroup
+    (
+        @CharacterGroup Set<Long> characterIds
+    )
+    {
+        return characterIds.stream().map(IdProjection::new).toList();
     }
 
     @Operation

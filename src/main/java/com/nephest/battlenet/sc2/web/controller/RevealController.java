@@ -3,6 +3,7 @@
 
 package com.nephest.battlenet.sc2.web.controller;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.config.security.AccountUser;
 import com.nephest.battlenet.sc2.model.CursorNavigation;
 import com.nephest.battlenet.sc2.model.local.AuditLogEntry;
@@ -15,11 +16,11 @@ import com.nephest.battlenet.sc2.model.validation.CursorNavigableResult;
 import com.nephest.battlenet.sc2.web.service.ProPlayerForm;
 import com.nephest.battlenet.sc2.web.service.ProPlayerService;
 import com.nephest.battlenet.sc2.web.service.WebServiceUtil;
-import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.time.OffsetDateTime;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,7 +33,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-@Hidden
+@InternalApi
 @RestController
 @RequestMapping("/api/reveal")
 public class RevealController
@@ -86,7 +87,7 @@ public class RevealController
     }
 
     @GetMapping("/log")
-    public ResponseEntity<?> getLogEntries
+    public CursorNavigableResult<List<AuditLogEntry>> getLogEntries
     (
         @Min(1L) @Max(LOG_MAX_LIMIT)
         @RequestParam(name = "limit", defaultValue = LOG_MAX_LIMIT + "") int limit,
@@ -99,7 +100,7 @@ public class RevealController
     )
     {
         if(createdCursor == null) createdCursor = SC2Pulse.offsetDateTime();
-        return WebServiceUtil.notFoundIfEmpty(new CursorNavigableResult<>(
+        return WebServiceUtil.requireNonEmpty(new CursorNavigableResult<>(
             auditLogEntryDAO.findRevealerLog(
                 limit,
                 excludeSystemAuthor,

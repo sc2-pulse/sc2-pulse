@@ -14,6 +14,7 @@ import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.TeamType;
 import com.nephest.battlenet.sc2.model.local.inner.RawTeamHistoryStaticData;
 import com.nephest.battlenet.sc2.model.local.inner.RawTeamHistorySummaryData;
+import com.nephest.battlenet.sc2.model.local.inner.TeamHistory;
 import com.nephest.battlenet.sc2.model.local.inner.TeamHistoryDAO;
 import com.nephest.battlenet.sc2.model.local.inner.TeamHistorySummary;
 import com.nephest.battlenet.sc2.model.local.inner.TeamLegacyUid;
@@ -27,6 +28,11 @@ import com.nephest.battlenet.sc2.web.controller.group.TeamGroup;
 import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
 import com.nephest.battlenet.sc2.web.service.WebServiceUtil;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -116,21 +122,32 @@ public class TeamController
 
     @Operation(description = "**" + TEAMS_LIMIT + " complete(non-id) teams max**")
     @GetMapping("/teams") @TeamGroup
-    public ResponseEntity<?> getTeams
+    public List<LadderTeam> getTeams
     (
         @TeamGroup Set<Long> teamIds,
-        @RequestParam(value = "field", required = false) @AllowedField(IdField.NAME) String field
+        // Valid values are routed to getTeamIds, rejects the rest
+        @Parameter(hidden = true)
+        @RequestParam(value = "field", required = false)
+        @AllowedField(IdField.NAME)
+        String field
     )
     {
-        if(field == null && teamIds.size() > TEAMS_LIMIT) throw new ResponseStatusException
+        if(teamIds.size() > TEAMS_LIMIT) throw new ResponseStatusException
         (
             HttpStatus.BAD_REQUEST,
             TEAMS_LIMIT + " complete teams max"
         );
 
-        return field != null
-            ? ResponseEntity.ok(teamIds.stream().map(IdProjection::new).toList())
-            : ResponseEntity.ok(ladderSearchDAO.findTeamsByIds(teamIds));
+        return ladderSearchDAO.findTeamsByIds(teamIds);
+    }
+
+    @GetMapping(value = "/teams", params = "field=" + IdField.NAME) @TeamGroup
+    public List<IdProjection<Long>> getTeamIds
+    (
+        @TeamGroup Set<Long> teamIds
+    )
+    {
+        return teamIds.stream().map(IdProjection::new).toList();
     }
 
     @Operation(description = "Returns last team from each `teamLegacyUid` set")
@@ -177,6 +194,19 @@ public class TeamController
         );
     }
 
+    // The body is streamed JSON produced by the DB, document its shape
+    @ApiResponse
+    (
+        responseCode = "200",
+        content = @Content
+        (
+            mediaType = MediaType.APPLICATION_JSON_VALUE,
+            array = @ArraySchema
+            (
+                schema = @Schema(implementation = TeamHistory.class)
+            )
+        )
+    )
     @GetMapping(path = "/team-histories", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<StreamingResponseBody> getHistories
     (

@@ -260,6 +260,8 @@ specific device type is not shown on that device. Mobile images must be 320x50px
 * `security.remember-me.token.max-age` Max age(duration) of the cookie, P3650D(~10 years) by default
 * `com.nephest.battlenet.sc2.frontend.dev-server-url` Vite dev server URL, e.g. `http://localhost:5173`. When set,
 pages load the frontend from the dev server(hot reload) instead of the built bundle. Unset by default.
+* `com.nephest.battlenet.sc2.openapi.internal.enabled` exposes the `internal` OpenAPI group(`/v3/api-docs/internal`)
+that includes the internal endpoints used by the frontend. Used for frontend code generation. False by default.
 ## Contributing
 Want to make a bug report/feature request? Any contributions are welcome, see [CONTRIBUTING](CONTRIBUTING.md) for 
 more information.

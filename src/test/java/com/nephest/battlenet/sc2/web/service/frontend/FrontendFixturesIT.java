@@ -1,0 +1,173 @@
+// Copyright (C) 2020-2026 Oleksandr Masniuk
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package com.nephest.battlenet.sc2.web.service.frontend;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.nephest.battlenet.sc2.config.openapi.OpenApiDocsTestConfig;
+import com.nephest.battlenet.sc2.config.openapi.SpringDocConfig;
+import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
+import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
+import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
+import com.nephest.battlenet.sc2.web.controller.ClanController;
+import com.nephest.battlenet.sc2.web.controller.TeamController;
+import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
+import com.nephest.battlenet.sc2.web.service.ProPlayerService;
+import com.nephest.battlenet.sc2.web.service.community.CommunityService;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
+
+/**
+ * Generates the committed backend snapshots used by the frontend build and
+ * fails when they drift from the backend.
+ * <ul>
+ *     <li>{@link #OPENAPI_SNAPSHOT}: the internal OpenAPI spec, input for
+ *     generated API types.</li>
+ *     <li>{@link #CONSTANTS_SNAPSHOT}: server constants the frontend needs at
+ *     build time.</li>
+ * </ul>
+ * Regenerate with {@value #UPDATE_COMMAND}.
+ * <p>
+ * Uses the docs-only {@link OpenApiDocsTestConfig} context: the spec covers all
+ * controllers regardless of active profiles, no DB is needed.
+ * </p>
+ */
+@SpringBootTest(classes = OpenApiDocsTestConfig.class)
+@TestPropertySource("classpath:application.properties")
+public class FrontendFixturesIT
+{
+
+    public static final Path OPENAPI_SNAPSHOT =
+        Path.of("src/main/frontend/api/openapi.json");
+    public static final Path CONSTANTS_SNAPSHOT =
+        Path.of("src/main/frontend/core/config/server-constants.json");
+    public static final String UPDATE_PROPERTY = "fixtures.update";
+    public static final String UPDATE_COMMAND =
+        "mvn verify -Dit.test=FrontendFixturesIT -D"
+            + UPDATE_PROPERTY + "=true";
+
+    // Sorted keys keep snapshots stable and diffs readable.
+    private static final ObjectMapper SNAPSHOT_MAPPER = new ObjectMapper()
+        .enable(SerializationFeature.INDENT_OUTPUT)
+        .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS);
+
+    @Autowired
+    private WebApplicationContext context;
+
+    @Test
+    public void openApiSnapshot()
+    throws Exception
+    {
+        String json = MockMvcBuilders.webAppContextSetup(context)
+            .build()
+            .perform(get("/v3/api-docs/" + SpringDocConfig.INTERNAL_GROUP))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        Map<String, Object> spec = SNAPSHOT_MAPPER
+            .readValue(json, new TypeReference<>(){});
+        // Environment and release specific, would drift on every release.
+        spec.remove("servers");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> info = (Map<String, Object>) spec.get("info");
+        info.remove("version");
+
+        verifySnapshot(OPENAPI_SNAPSHOT, spec);
+    }
+
+    @Test
+    public void serverConstantsSnapshot()
+    throws IOException
+    {
+        Map<String, Object> constants = Map.ofEntries
+        (
+            Map.entry("teamIdCountMax", TeamController.TEAMS_LIMIT),
+            Map.entry
+            (
+                "teamLegacyUidCountMax",
+                TeamGroupArgumentResolver.LEGACY_UIDS_MAX
+            ),
+            Map.entry
+            (
+                "lastTeamLegacyUidCountMax",
+                TeamController.LAST_TEAM_IN_GROUP_LEGACY_UID_COUNT_MAX
+            ),
+            Map.entry("matchDurationOffset", MatchDAO.DURATION_OFFSET),
+            Map.entry("clanStatsDepthDays", ClanDAO.CLAN_STATS_DEPTH_DAYS),
+            Map.entry
+            (
+                "clanMinAdditionalCursorFilter",
+                ClanController.MIN_ADDITIONAL_CURSOR_FILTER
+            ),
+            Map.entry
+            (
+                "clanMaxAdditionalCursorFilter",
+                ClanController.MAX_ADDITIONAL_CURSOR_FILTER
+            ),
+            Map.entry("fakeName", BasePlayerCharacter.DEFAULT_FAKE_NAME),
+            Map.entry
+            (
+                "defaultHashSuffix",
+                BasePlayerCharacter.DEFAULT_HASH_SUFFIX
+            ),
+            Map.entry
+            (
+                "proPlayerEditAllowedLinkTypes",
+                ProPlayerService.PLAYER_EDIT_ALLOWED_SOCIAL_MEDIA.stream()
+                    .map(Enum::name)
+                    .sorted()
+                    .toList()
+            ),
+            Map.entry
+            (
+                "currentFeaturedTeamMaxDurationOffsetMillis",
+                CommunityService.CURRENT_FEATURED_TEAM_MAX_DURATION_OFFSET
+                    .toMillis()
+            )
+        );
+
+        verifySnapshot(CONSTANTS_SNAPSHOT, constants);
+    }
+
+    private static void verifySnapshot(Path path, Object content)
+    throws IOException
+    {
+        String expected = SNAPSHOT_MAPPER.writeValueAsString(content) + "\n";
+        if(Boolean.getBoolean(UPDATE_PROPERTY))
+        {
+            Files.createDirectories(path.getParent());
+            Files.writeString(path, expected, StandardCharsets.UTF_8);
+            return;
+        }
+
+        assertTrue
+        (
+            Files.exists(path),
+            path + " not found. Generate it with " + UPDATE_COMMAND
+        );
+        assertEquals
+        (
+            expected,
+            Files.readString(path, StandardCharsets.UTF_8),
+            path + " is out of date. Regenerate it with " + UPDATE_COMMAND
+        );
+    }
+
+}

@@ -651,6 +651,41 @@ public class WebServiceUtil
             : ResponseEntity.ok(result);
     }
 
+    /**
+     * @return the collection
+     * @throws ResponseStatusException 404 if the collection is empty
+     */
+    public static <T extends Collection<?>> T requireNonEmpty(T collection)
+    {
+        if(collection.isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return collection;
+    }
+
+    /**
+     * @return the map
+     * @throws ResponseStatusException 404 if the map is empty
+     */
+    public static <T extends Map<?, ?>> T requireNonEmpty(T map)
+    {
+        if(map.isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return map;
+    }
+
+    /**
+     * @return the result
+     * @throws ResponseStatusException 404 if the result is empty
+     */
+    public static <T extends Collection<?>> CursorNavigableResult<T> requireNonEmpty
+    (
+        CursorNavigableResult<T> result
+    )
+    {
+        requireNonEmpty(result.result());
+        return result;
+    }
+
     public static <T> ResponseEntity<T> notFoundIfNull(T t)
     {
         return t == null

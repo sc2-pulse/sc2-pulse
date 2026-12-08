@@ -18,7 +18,10 @@ implements OperationCustomizer
     @Override
     public Operation customize(Operation operation, HandlerMethod handlerMethod)
     {
-        operation.getParameters().forEach(ItemsSizeOperationCustomizer::customizeParameter);
+        if(operation.getParameters() == null) return operation;
+
+        operation.getParameters()
+            .forEach(ItemsSizeOperationCustomizer::customizeParameter);
         return operation;
     }
 

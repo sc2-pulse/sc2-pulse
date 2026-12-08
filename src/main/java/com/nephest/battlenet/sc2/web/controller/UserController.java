@@ -3,22 +3,21 @@
 
 package com.nephest.battlenet.sc2.web.controller;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.model.local.Account;
 import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
 import com.nephest.battlenet.sc2.model.validation.SC2PulseAuthoritySubset;
 import com.nephest.battlenet.sc2.web.service.WebServiceUtil;
-import io.swagger.v3.oas.annotations.Hidden;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-@Hidden
+@InternalApi
 @RestController
 @RequestMapping("/api/user")
 public class UserController
@@ -28,14 +27,14 @@ public class UserController
     private AccountDAO accountDAO;
 
     @GetMapping("/role/{role}")
-    public ResponseEntity<?> getByRole
+    public List<Account> getByRole
     (
         @PathVariable("role")
         @SC2PulseAuthoritySubset(anyOf = {SC2PulseAuthority.MODERATOR, SC2PulseAuthority.REVEALER})
         SC2PulseAuthority role
     )
     {
-        return WebServiceUtil.notFoundIfEmpty(accountDAO.findByRole(role));
+        return WebServiceUtil.requireNonEmpty(accountDAO.findByRole(role));
     }
 
     @GetMapping("/mods")

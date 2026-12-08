@@ -22,7 +22,8 @@ implements OperationCustomizer
     @Override
     public Operation customize(Operation operation, HandlerMethod handlerMethod)
     {
-        if(operation.getParameters().isEmpty()) return operation;
+        if(operation.getParameters() == null || operation.getParameters().isEmpty())
+            return operation;
 
         int parameterIx = IntStream.range(0, operation.getParameters().size())
             .filter(ix->operation.getParameters().get(ix).getName().equals(CURSOR_PARAMETER_NAME))

@@ -3,6 +3,7 @@
 
 package com.nephest.battlenet.sc2.web.controller;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.config.openapi.TeamLegacyUids;
 import com.nephest.battlenet.sc2.model.BaseMatch;
 import com.nephest.battlenet.sc2.model.CursorNavigation;
@@ -35,7 +36,7 @@ import org.springframework.web.server.ResponseStatusException;
     This should be public once the underlying syntax is improved. The endpoint itself is not
     deprecated.
  */
-@Hidden
+@InternalApi
 @RestController
 @RequestMapping("/api/versus")
 public class VersusController

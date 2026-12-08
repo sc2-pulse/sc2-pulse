@@ -11,6 +11,14 @@ import com.nephest.battlenet.sc2.model.QueueType;
 import com.nephest.battlenet.sc2.model.Race;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.TeamType;
+import com.nephest.battlenet.sc2.model.local.inner.RawTeamHistoryHistoryData;
+import com.nephest.battlenet.sc2.model.local.inner.RawTeamHistoryStaticData;
+import com.nephest.battlenet.sc2.model.local.inner.RawTeamHistorySummaryData;
+import com.nephest.battlenet.sc2.model.local.inner.TeamHistoryHistoryData;
+import com.nephest.battlenet.sc2.model.local.inner.TeamHistoryStaticData;
+import com.nephest.battlenet.sc2.model.local.inner.TypedTeamHistoryHistoryData;
+import com.nephest.battlenet.sc2.model.local.inner.TypedTeamHistoryStaticData;
+import com.nephest.battlenet.sc2.model.local.inner.TypedTeamHistorySummaryData;
 import com.nephest.battlenet.sc2.web.service.StatsService;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
@@ -20,19 +28,62 @@ import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
 import io.swagger.v3.oas.models.servers.Server;
 import jakarta.servlet.ServletContext;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.customizers.RouterOperationCustomizer;
+import org.springdoc.core.filters.OpenApiMethodFilter;
+import org.springdoc.core.models.GroupedOpenApi;
+import org.springdoc.core.utils.SpringDocUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 
 @Configuration
 public class SpringDocConfig
 {
 
+    public static final String INTERNAL_GROUP = "internal";
+
+    static
+    {
+        /*
+            Raw team history data are maps of requested columns, serialized
+            exactly like their typed counterparts. Document the typed shape.
+            The interfaces are the bounds of raw generic containers.
+         */
+        SpringDocUtils.getConfig()
+            .replaceWithClass
+            (
+                RawTeamHistoryStaticData.class,
+                TypedTeamHistoryStaticData.class
+            )
+            .replaceWithClass
+            (
+                RawTeamHistoryHistoryData.class,
+                TypedTeamHistoryHistoryData.class
+            )
+            .replaceWithClass
+            (
+                RawTeamHistorySummaryData.class,
+                TypedTeamHistorySummaryData.class
+            )
+            .replaceWithClass
+            (
+                TeamHistoryStaticData.class,
+                TypedTeamHistoryStaticData.class
+            )
+            .replaceWithClass
+            (
+                TeamHistoryHistoryData.class,
+                TypedTeamHistoryHistoryData.class
+            );
+    }
 
     @Bean
     public OpenAPI customOpenAPI
@@ -159,6 +210,46 @@ public class SpringDocConfig
                             .map(r->"* " + r.name() + ": " + r.getId())
                             .collect(Collectors.joining("\n"))
                 )));
+    }
+
+    /**
+     * Excludes {@link InternalApi} endpoints from the default (public) docs.
+     * Groups don't inherit non-global filters, so the internal group keeps
+     * them.
+     */
+    @Bean
+    public OpenApiMethodFilter publicApiMethodFilter()
+    {
+        return method->!isInternalApi(method);
+    }
+
+    public static boolean isInternalApi(Method method)
+    {
+        return AnnotatedElementUtils.hasAnnotation(method, InternalApi.class)
+            || AnnotatedElementUtils
+                .hasAnnotation(method.getDeclaringClass(), InternalApi.class);
+    }
+
+    @Bean
+    @ConditionalOnProperty
+    (
+        name = "com.nephest.battlenet.sc2.openapi.internal.enabled",
+        havingValue = "true"
+    )
+    public GroupedOpenApi internalOpenApi
+    (
+        List<OperationCustomizer> operationCustomizers,
+        List<RouterOperationCustomizer> routerOperationCustomizers
+    )
+    {
+        GroupedOpenApi.Builder builder = GroupedOpenApi.builder()
+            .group(INTERNAL_GROUP)
+            .pathsToMatch("/api/**")
+            .addOpenApiCustomizer(new NullablePropertyCustomizer());
+        operationCustomizers.forEach(builder::addOperationCustomizer);
+        routerOperationCustomizers
+            .forEach(builder::addRouterOperationCustomizer);
+        return builder.build();
     }
 
     @Bean

@@ -1,0 +1,13 @@
+{
+  "clanMaxAdditionalCursorFilter" : 9999,
+  "clanMinAdditionalCursorFilter" : 0,
+  "clanStatsDepthDays" : 60,
+  "currentFeaturedTeamMaxDurationOffsetMillis" : 2400000,
+  "defaultHashSuffix" : "#1",
+  "fakeName" : "f",
+  "lastTeamLegacyUidCountMax" : 100,
+  "matchDurationOffset" : 43,
+  "proPlayerEditAllowedLinkTypes" : [ "BILIBILI", "DISCORD", "INSTAGRAM", "LIQUIPEDIA", "TWITCH", "TWITTER", "YOUTUBE" ],
+  "teamIdCountMax" : 250,
+  "teamLegacyUidCountMax" : 10
+}

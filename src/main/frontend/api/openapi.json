@@ -1,0 +1,5611 @@
+{
+  "components" : {
+    "schemas" : {
+      "Account" : {
+        "properties" : {
+          "battleTag" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "hidden" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "partition" : {
+            "enum" : [ "GLOBAL", "CHINA" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "partition" ],
+        "type" : "object"
+      },
+      "AccountFollowing" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "followingAccountId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "accountId", "followingAccountId" ],
+        "type" : "object"
+      },
+      "AnonymousDonation" : {
+        "properties" : {
+          "created" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "moneyTarget" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/GenericMoney"
+            } ],
+            "nullable" : true
+          },
+          "platformRef" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/AnonymousPlatformDonationRef"
+            } ],
+            "nullable" : true
+          }
+        },
+        "type" : "object"
+      },
+      "AnonymousPlatformDonationRef" : {
+        "properties" : {
+          "platform" : {
+            "enum" : [ "KO_FI", "PATREON" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AuditLogEntry" : {
+        "properties" : {
+          "action" : {
+            "enum" : [ "INSERT", "UPDATE", "DELETE", "TRUNCATE" ],
+            "type" : "string"
+          },
+          "authorAccountId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "changedData" : {
+            "type" : "string"
+          },
+          "created" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "data" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "schema" : {
+            "type" : "string"
+          },
+          "table" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "action", "changedData", "created", "data", "id", "schema", "table" ],
+        "type" : "object"
+      },
+      "BaseLeague" : {
+        "properties" : {
+          "queueType" : {
+            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
+            "type" : "string"
+          },
+          "teamType" : {
+            "enum" : [ "0", "1" ],
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "queueType", "teamType", "type" ],
+        "type" : "object"
+      },
+      "Clan" : {
+        "properties" : {
+          "activeMembers" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "avgLeagueType" : {
+            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "avgRating" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "games" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "members" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          },
+          "tag" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "region", "tag" ],
+        "type" : "object"
+      },
+      "ClanMemberEvent" : {
+        "properties" : {
+          "clanId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "created" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "playerCharacterId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "secondsSincePrevious" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "type" : {
+            "enum" : [ "LEAVE", "JOIN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "clanId", "created", "playerCharacterId", "type" ],
+        "type" : "object"
+      },
+      "CommonPersonalData" : {
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/Account"
+          },
+          "accountFollowings" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AccountFollowing"
+            },
+            "type" : "array"
+          },
+          "characters" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderDistinctCharacter"
+            },
+            "type" : "array"
+          },
+          "discordUser" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderDiscordUser"
+            } ],
+            "nullable" : true
+          },
+          "followingCharacters" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderDistinctCharacter"
+            },
+            "type" : "array"
+          },
+          "roles" : {
+            "items" : {
+              "enum" : [ "ADMIN", "ACTUATOR", "REVEALER", "SERVER_WATCHER", "MODERATOR", "SUPPORTER", "USER", "NONE" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "account", "accountFollowings", "characters", "followingCharacters", "roles" ],
+        "type" : "object"
+      },
+      "CommunityStreamResult" : {
+        "properties" : {
+          "errors" : {
+            "items" : {
+              "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+              "type" : "string"
+            },
+            "nullable" : true,
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "streams" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderVideoStream"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "CsrfToken" : {
+        "properties" : {
+          "headerName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "parameterName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "token" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CursorNavigableResultLadderClanMemberEvents" : {
+        "properties" : {
+          "navigation" : {
+            "$ref" : "#/components/schemas/CursorNavigation"
+          },
+          "result" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderClanMemberEvents"
+            } ],
+            "nullable" : true
+          }
+        },
+        "required" : [ "navigation" ],
+        "type" : "object"
+      },
+      "CursorNavigableResultListAnonymousDonation" : {
+        "properties" : {
+          "navigation" : {
+            "$ref" : "#/components/schemas/CursorNavigation"
+          },
+          "result" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AnonymousDonation"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "required" : [ "navigation" ],
+        "type" : "object"
+      },
+      "CursorNavigableResultListAuditLogEntry" : {
+        "properties" : {
+          "navigation" : {
+            "$ref" : "#/components/schemas/CursorNavigation"
+          },
+          "result" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditLogEntry"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "required" : [ "navigation" ],
+        "type" : "object"
+      },
+      "CursorNavigableResultListClan" : {
+        "properties" : {
+          "navigation" : {
+            "$ref" : "#/components/schemas/CursorNavigation"
+          },
+          "result" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Clan"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "required" : [ "navigation" ],
+        "type" : "object"
+      },
+      "CursorNavigableResultListLadderMatch" : {
+        "properties" : {
+          "navigation" : {
+            "$ref" : "#/components/schemas/CursorNavigation"
+          },
+          "result" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderMatch"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "required" : [ "navigation" ],
+        "type" : "object"
+      },
+      "CursorNavigableResultListLadderTeam" : {
+        "properties" : {
+          "navigation" : {
+            "$ref" : "#/components/schemas/CursorNavigation"
+          },
+          "result" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderTeam"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "required" : [ "navigation" ],
+        "type" : "object"
+      },
+      "CursorNavigation" : {
+        "properties" : {
+          "after" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/KeysetScrollPosition"
+            } ],
+            "nullable" : true
+          },
+          "before" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/KeysetScrollPosition"
+            } ],
+            "nullable" : true
+          }
+        },
+        "type" : "object"
+      },
+      "DiscordIdentity" : {
+        "properties" : {
+          "discriminator" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DiscordUserMeta" : {
+        "properties" : {
+          "public" : {
+            "nullable" : true,
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "Evidence" : {
+        "properties" : {
+          "archived" : {
+            "type" : "boolean"
+          },
+          "created" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "playerCharacterReportId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "reporterAccountId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "reporterIp" : {
+            "format" : "byte",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "status" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "statusChangeDateTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "created", "description", "playerCharacterReportId", "statusChangeDateTime" ],
+        "type" : "object"
+      },
+      "EvidenceVote" : {
+        "properties" : {
+          "evidenceCreated" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "evidenceId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "updated" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "vote" : {
+            "type" : "boolean"
+          },
+          "voterAccountId" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "evidenceCreated", "evidenceId", "updated", "vote", "voterAccountId" ],
+        "type" : "object"
+      },
+      "ExternalLinkResolveResult" : {
+        "properties" : {
+          "failedTypes" : {
+            "items" : {
+              "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+              "type" : "string"
+            },
+            "nullable" : true,
+            "type" : "array",
+            "uniqueItems" : true
+          },
+          "links" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlayerCharacterLink"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "playerCharacterId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "GenericMoney" : {
+        "properties" : {
+          "amount" : {
+            "nullable" : true,
+            "type" : "number"
+          },
+          "currency" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "currency" ],
+        "type" : "object"
+      },
+      "Group" : {
+        "properties" : {
+          "accounts" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Account"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "characters" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderDistinctCharacter"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "clans" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Clan"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "proPlayers" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderProPlayer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "IdProjectionLong" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "KeysetScrollPosition" : {
+        "properties" : {
+          "direction" : {
+            "enum" : [ "FORWARD", "BACKWARD" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "initial" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "keys" : {
+            "additionalProperties" : {
+              "type" : "object"
+            },
+            "nullable" : true,
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "LadderClanMemberEvents" : {
+        "properties" : {
+          "characters" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderDistinctCharacter"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "clans" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Clan"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "events" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ClanMemberEvent"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "LadderDiscordUser" : {
+        "properties" : {
+          "meta" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/DiscordUserMeta"
+            } ],
+            "nullable" : true
+          },
+          "user" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/DiscordIdentity"
+            } ],
+            "nullable" : true
+          }
+        },
+        "type" : "object"
+      },
+      "LadderDistinctCharacter" : {
+        "properties" : {
+          "currentStats" : {
+            "$ref" : "#/components/schemas/LadderPlayerSearchStats"
+          },
+          "leagueMax" : {
+            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+            "type" : "string"
+          },
+          "members" : {
+            "$ref" : "#/components/schemas/LadderTeamMember"
+          },
+          "previousStats" : {
+            "$ref" : "#/components/schemas/LadderPlayerSearchStats"
+          },
+          "ratingMax" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalGamesPlayed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "currentStats", "leagueMax", "members", "previousStats", "ratingMax", "totalGamesPlayed" ],
+        "type" : "object"
+      },
+      "LadderEvidence" : {
+        "properties" : {
+          "evidence" : {
+            "$ref" : "#/components/schemas/Evidence"
+          },
+          "reporterAccount" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Account"
+            } ],
+            "nullable" : true
+          },
+          "votes" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderEvidenceVote"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "evidence", "votes" ],
+        "type" : "object"
+      },
+      "LadderEvidenceVote" : {
+        "properties" : {
+          "vote" : {
+            "$ref" : "#/components/schemas/EvidenceVote"
+          },
+          "voterAccount" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Account"
+            } ],
+            "nullable" : true
+          }
+        },
+        "required" : [ "vote" ],
+        "type" : "object"
+      },
+      "LadderLeagueStats" : {
+        "properties" : {
+          "league" : {
+            "$ref" : "#/components/schemas/League"
+          },
+          "leagueStats" : {
+            "$ref" : "#/components/schemas/LeagueStats"
+          },
+          "season" : {
+            "$ref" : "#/components/schemas/Season"
+          }
+        },
+        "required" : [ "league", "leagueStats", "season" ],
+        "type" : "object"
+      },
+      "LadderMapStatsFilm" : {
+        "properties" : {
+          "films" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/MapStatsFilm"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "frames" : {
+            "items" : {
+              "$ref" : "#/components/schemas/MapStatsFrame"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "leagues" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/League"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "maps" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/SC2Map"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "seasons" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/Season"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "specs" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/MapStatsFilmSpec"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "tiers" : {
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/LeagueTier"
+            },
+            "nullable" : true,
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "LadderMatch" : {
+        "properties" : {
+          "map" : {
+            "$ref" : "#/components/schemas/SC2Map"
+          },
+          "match" : {
+            "$ref" : "#/components/schemas/Match"
+          },
+          "participants" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderMatchParticipant"
+            },
+            "type" : "array"
+          }
+        },
+        "required" : [ "map", "match", "participants" ],
+        "type" : "object"
+      },
+      "LadderMatchParticipant" : {
+        "properties" : {
+          "participant" : {
+            "$ref" : "#/components/schemas/MatchParticipant"
+          },
+          "subOnlyTwitchVod" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "team" : {
+            "$ref" : "#/components/schemas/LadderTeam"
+          },
+          "teamState" : {
+            "$ref" : "#/components/schemas/LadderTeamState"
+          },
+          "twitchVodUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "participant", "team", "teamState" ],
+        "type" : "object"
+      },
+      "LadderPatch" : {
+        "properties" : {
+          "patch" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Patch"
+            } ],
+            "nullable" : true
+          },
+          "releases" : {
+            "additionalProperties" : {
+              "format" : "date-time",
+              "type" : "string"
+            },
+            "nullable" : true,
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "LadderPlayerCharacterReport" : {
+        "properties" : {
+          "additionalMember" : {
+            "$ref" : "#/components/schemas/LadderTeamMember"
+          },
+          "evidence" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderEvidence"
+            },
+            "type" : "array"
+          },
+          "member" : {
+            "$ref" : "#/components/schemas/LadderTeamMember"
+          },
+          "report" : {
+            "$ref" : "#/components/schemas/PlayerCharacterReport"
+          }
+        },
+        "required" : [ "additionalMember", "evidence", "member", "report" ],
+        "type" : "object"
+      },
+      "LadderPlayerSearchStats" : {
+        "properties" : {
+          "gamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "rank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "rating" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "LadderProPlayer" : {
+        "properties" : {
+          "links" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SocialMediaLink"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "proPlayer" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/ProPlayer"
+            } ],
+            "nullable" : true
+          },
+          "proTeam" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/ProTeam"
+            } ],
+            "nullable" : true
+          }
+        },
+        "type" : "object"
+      },
+      "LadderSeasonState" : {
+        "properties" : {
+          "season" : {
+            "$ref" : "#/components/schemas/Season"
+          },
+          "seasonState" : {
+            "$ref" : "#/components/schemas/SeasonState"
+          }
+        },
+        "required" : [ "season", "seasonState" ],
+        "type" : "object"
+      },
+      "LadderTeam" : {
+        "properties" : {
+          "divisionId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "globalRank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "joined" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "lastPlayed" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "league" : {
+            "$ref" : "#/components/schemas/BaseLeague"
+          },
+          "leagueRank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "leagueType" : {
+            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "legacyId" : {
+            "$ref" : "#/components/schemas/TeamLegacyId"
+          },
+          "legacyUid" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/TeamLegacyUid"
+            } ],
+            "nullable" : true
+          },
+          "losses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "members" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderTeamMember"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "points" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "primaryDataUpdated" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "queueType" : {
+            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          },
+          "regionRank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "season" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "teamType" : {
+            "enum" : [ "0", "1" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "tierType" : {
+            "enum" : [ "0", "1", "2" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "ties" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "wins" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "divisionId", "joined", "league", "legacyId", "losses", "points", "primaryDataUpdated", "rating", "region", "season", "ties", "wins" ],
+        "type" : "object"
+      },
+      "LadderTeamMember" : {
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/Account"
+          },
+          "character" : {
+            "$ref" : "#/components/schemas/PlayerCharacter"
+          },
+          "clan" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/Clan"
+            } ],
+            "nullable" : true
+          },
+          "proId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "proNickname" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "proPlayer" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderProPlayer"
+            } ],
+            "nullable" : true
+          },
+          "proTeam" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "protossGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "raceGames" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "randomGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "restrictions" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "terranGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "zergGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "account", "character" ],
+        "type" : "object"
+      },
+      "LadderTeamState" : {
+        "properties" : {
+          "league" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/League"
+            } ],
+            "nullable" : true
+          },
+          "race" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "season" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "teamState" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/TeamState"
+            } ],
+            "nullable" : true
+          },
+          "tier" : {
+            "enum" : [ "0", "1", "2" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LadderVideoStream" : {
+        "properties" : {
+          "featured" : {
+            "enum" : [ "POPULAR", "SKILLED", "SPONSORED", "RANDOM" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "proPlayer" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderProPlayer"
+            } ],
+            "nullable" : true
+          },
+          "stream" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/VideoStream"
+            } ],
+            "nullable" : true
+          },
+          "team" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderTeam"
+            } ],
+            "nullable" : true
+          }
+        },
+        "type" : "object"
+      },
+      "League" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "queueType" : {
+            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
+            "type" : "string"
+          },
+          "seasonId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "teamType" : {
+            "enum" : [ "0", "1" ],
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "queueType", "seasonId", "teamType", "type" ],
+        "type" : "object"
+      },
+      "LeagueStats" : {
+        "properties" : {
+          "leagueId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "protossGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "protossTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "raceGames" : {
+            "additionalProperties" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "randomGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "randomTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "teamCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terranGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "terranTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "zergGamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "zergTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "leagueId", "teamCount" ],
+        "type" : "object"
+      },
+      "LeagueTier" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "leagueId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "maxRating" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "minRating" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "type" : {
+            "enum" : [ "0", "1", "2" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "leagueId" ],
+        "type" : "object"
+      },
+      "MapStatsFilm" : {
+        "properties" : {
+          "crossTier" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "leagueTierId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mapId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mapStatsFilmSpecId" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "crossTier", "id", "leagueTierId", "mapId", "mapStatsFilmSpecId" ],
+        "type" : "object"
+      },
+      "MapStatsFilmSpec" : {
+        "properties" : {
+          "frameDuration" : {
+            "properties" : {
+              "nano" : {
+                "format" : "int32",
+                "type" : "integer"
+              },
+              "negative" : {
+                "type" : "boolean"
+              },
+              "seconds" : {
+                "format" : "int64",
+                "type" : "integer"
+              },
+              "units" : {
+                "items" : {
+                  "properties" : {
+                    "dateBased" : {
+                      "type" : "boolean"
+                    },
+                    "duration" : {
+                      "properties" : {
+                        "nano" : {
+                          "format" : "int32",
+                          "type" : "integer"
+                        },
+                        "negative" : {
+                          "type" : "boolean"
+                        },
+                        "seconds" : {
+                          "format" : "int64",
+                          "type" : "integer"
+                        },
+                        "zero" : {
+                          "type" : "boolean"
+                        }
+                      },
+                      "type" : "object"
+                    },
+                    "durationEstimated" : {
+                      "type" : "boolean"
+                    },
+                    "timeBased" : {
+                      "type" : "boolean"
+                    }
+                  },
+                  "type" : "object"
+                },
+                "type" : "array"
+              },
+              "zero" : {
+                "type" : "boolean"
+              }
+            },
+            "type" : "object"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "race" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "type" : "string"
+          },
+          "versusRace" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "frameDuration", "race", "versusRace" ],
+        "type" : "object"
+      },
+      "MapStatsFrame" : {
+        "properties" : {
+          "games" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mapStatsFilmId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "wins" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "games", "mapStatsFilmId", "number", "wins" ],
+        "type" : "object"
+      },
+      "Match" : {
+        "properties" : {
+          "date" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "discriminator" : {
+            "type" : "string"
+          },
+          "duration" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "mapId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON", "COOP", "CUSTOM", "UNKNOWN" ],
+            "type" : "string"
+          },
+          "updated" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "date", "discriminator", "mapId", "region", "type", "updated" ],
+        "type" : "object"
+      },
+      "MatchParticipant" : {
+        "properties" : {
+          "decision" : {
+            "enum" : [ "WIN", "LOSS", "TIE", "OBSERVER", "LEFT", "DISAGREE" ],
+            "type" : "string"
+          },
+          "matchId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "playerCharacterId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "ratingChange" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "teamId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "teamStateDateTime" : {
+            "format" : "date-time",
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "required" : [ "decision", "matchId", "playerCharacterId" ],
+        "type" : "object"
+      },
+      "MergedLadderSearchStatsResult" : {
+        "properties" : {
+          "leagueGamesPlayed" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "leagueTeamCount" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "raceGamesPlayed" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "raceTeamCount" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "regionGamesPlayed" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          },
+          "regionTeamCount" : {
+            "additionalProperties" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
+      "Patch" : {
+        "properties" : {
+          "build" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "versus" : {
+            "nullable" : true,
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "build", "version" ],
+        "type" : "object"
+      },
+      "PlayerCharacter" : {
+        "properties" : {
+          "accountId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "battlenetId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "realm" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "accountId", "battlenetId", "name", "realm", "region" ],
+        "type" : "object"
+      },
+      "PlayerCharacterLink" : {
+        "properties" : {
+          "absoluteUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "playerCharacterId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "relativeUrl" : {
+            "maxLength" : 150,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "playerCharacterId", "relativeUrl", "type" ],
+        "type" : "object"
+      },
+      "PlayerCharacterReport" : {
+        "properties" : {
+          "additionalPlayerCharacterId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "playerCharacterId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "restrictions" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "statusChangeDateTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "CHEATER", "LINK", "GRIEFER", "ACQUITTAL" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "archived", "playerCharacterId", "restrictions", "statusChangeDateTime", "type" ],
+        "type" : "object"
+      },
+      "ProPlayer" : {
+        "properties" : {
+          "aligulacId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "birthday" : {
+            "format" : "date",
+            "nullable" : true,
+            "type" : "string"
+          },
+          "country" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "earnings" : {
+            "format" : "int32",
+            "maximum" : 1000000000,
+            "minimum" : 0,
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "nullable" : true,
+            "pattern" : "^\\S+(?: \\S+)*$",
+            "type" : "string"
+          },
+          "nickname" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "pattern" : "^\\S+(?: \\S+)*$",
+            "type" : "string"
+          },
+          "updated" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "version" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "nickname", "updated" ],
+        "type" : "object"
+      },
+      "ProPlayerForm" : {
+        "properties" : {
+          "links" : {
+            "items" : {
+              "maxLength" : 300,
+              "minLength" : 0,
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "proPlayer" : {
+            "$ref" : "#/components/schemas/ProPlayer"
+          }
+        },
+        "required" : [ "links", "proPlayer" ],
+        "type" : "object"
+      },
+      "ProTeam" : {
+        "properties" : {
+          "aligulacId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "shortName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "updated" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "updated" ],
+        "type" : "object"
+      },
+      "QueueStats" : {
+        "properties" : {
+          "highActivityPlayerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "lowActivityPlayerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "mediumActivityPlayerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "playerBase" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "playerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "queueType" : {
+            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
+            "type" : "string"
+          },
+          "season" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "teamType" : {
+            "enum" : [ "0", "1" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "highActivityPlayerCount", "lowActivityPlayerCount", "mediumActivityPlayerCount", "playerBase", "playerCount", "queueType", "season", "teamType" ],
+        "type" : "object"
+      },
+      "SC2Map" : {
+        "properties" : {
+          "id" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ],
+        "type" : "object"
+      },
+      "Season" : {
+        "properties" : {
+          "battlenetId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "end" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "number" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "pulseSeasonId" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          },
+          "start" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "year" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "battlenetId", "end", "number", "region", "start", "year" ],
+        "type" : "object"
+      },
+      "SeasonState" : {
+        "properties" : {
+          "gamesPlayed" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "periodStart" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "playerCount" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "seasonId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalGamesPlayed" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "periodStart", "playerCount", "seasonId", "totalGamesPlayed" ],
+        "type" : "object"
+      },
+      "SocialMediaLink" : {
+        "properties" : {
+          "proPlayerId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "protected" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "serviceUserId" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "nullable" : true,
+            "type" : "string"
+          },
+          "type" : {
+            "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+            "type" : "string"
+          },
+          "updated" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "url" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "proPlayerId", "type", "updated", "url" ],
+        "type" : "object"
+      },
+      "TeamHistory" : {
+        "properties" : {
+          "history" : {
+            "$ref" : "#/components/schemas/TypedTeamHistoryHistoryData"
+          },
+          "staticData" : {
+            "$ref" : "#/components/schemas/TypedTeamHistoryStaticData"
+          }
+        },
+        "required" : [ "history", "staticData" ],
+        "type" : "object"
+      },
+      "TeamHistorySummaryRawTeamHistoryStaticDataRawTeamHistorySummaryData" : {
+        "properties" : {
+          "staticData" : {
+            "$ref" : "#/components/schemas/TypedTeamHistoryStaticData"
+          },
+          "summary" : {
+            "$ref" : "#/components/schemas/TypedTeamHistorySummaryData"
+          }
+        },
+        "required" : [ "staticData", "summary" ],
+        "type" : "object"
+      },
+      "TeamLegacyId" : {
+        "properties" : {
+          "entries" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TeamLegacyIdEntry"
+            },
+            "type" : "array"
+          },
+          "id" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "entries", "id" ],
+        "type" : "object"
+      },
+      "TeamLegacyIdEntry" : {
+        "properties" : {
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "isWildcardRace" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "race" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "realm" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "id", "realm" ],
+        "type" : "object"
+      },
+      "TeamLegacyUid" : {
+        "properties" : {
+          "id" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/TeamLegacyId"
+            } ],
+            "nullable" : true
+          },
+          "queueType" : {
+            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "teamType" : {
+            "enum" : [ "0", "1" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TeamState" : {
+        "properties" : {
+          "dateTime" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "divisionId" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "games" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "globalRank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "leagueRank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "rating" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "regionRank" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "secondary" : {
+            "nullable" : true,
+            "type" : "boolean"
+          },
+          "teamId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "wins" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "dateTime", "divisionId", "games", "rating", "teamId" ],
+        "type" : "object"
+      },
+      "ToonHandle" : {
+        "description" : "regionId-S2-characterRealm-characterBattlenetId",
+        "example" : "2-S2-1-3141896",
+        "pattern" : "^([1235])-S2-(\\d+)-(\\d+)$",
+        "properties" : {
+          "battlenetId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "realm" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "region" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "string"
+      },
+      "TypedTeamHistoryHistoryData" : {
+        "properties" : {
+          "DIVISION_BATTLENET_ID" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "GAMES" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "GAMES_DELTA" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "GLOBAL_RANK" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "GLOBAL_TEAM_COUNT" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "LEAGUE_RANK" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "LEAGUE_TEAM_COUNT" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "LEAGUE_TYPE" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "RATING" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "REGION_RANK" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "REGION_TEAM_COUNT" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "SEASON" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "SOURCE" : {
+            "items" : {
+              "format" : "byte",
+              "type" : "string"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "TIER_TYPE" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "TIMESTAMP" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "WINS" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "TypedTeamHistoryStaticData" : {
+        "properties" : {
+          "LEGACY_UID" : {
+            "nullable" : true,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TypedTeamHistorySummaryData" : {
+        "properties" : {
+          "GAMES" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "LEAGUE_TYPE_MAX" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "RATING_AVG" : {
+            "format" : "double",
+            "nullable" : true,
+            "type" : "number"
+          },
+          "RATING_LAST" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "RATING_MAX" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "RATING_MIN" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "REGION_RANK_LAST" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "REGION_TEAM_COUNT_LAST" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Versus" : {
+        "properties" : {
+          "clansGroup1" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Clan"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "clansGroup2" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Clan"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "matches" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/CursorNavigableResultListLadderMatch"
+            } ],
+            "nullable" : true
+          },
+          "summary" : {
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/VersusSummary"
+            } ],
+            "nullable" : true
+          },
+          "teamsGroup1" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderTeam"
+            },
+            "nullable" : true,
+            "type" : "array"
+          },
+          "teamsGroup2" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LadderTeam"
+            },
+            "nullable" : true,
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "VersusSummary" : {
+        "properties" : {
+          "losses" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "matches" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "wins" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "VideoStream" : {
+        "properties" : {
+          "id" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "language" : {
+            "nullable" : true,
+            "properties" : {
+              "country" : {
+                "type" : "string"
+              },
+              "displayCountry" : {
+                "type" : "string"
+              },
+              "displayLanguage" : {
+                "type" : "string"
+              },
+              "displayName" : {
+                "type" : "string"
+              },
+              "displayScript" : {
+                "type" : "string"
+              },
+              "displayVariant" : {
+                "type" : "string"
+              },
+              "extensionKeys" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array",
+                "uniqueItems" : true
+              },
+              "iso3Country" : {
+                "type" : "string"
+              },
+              "iso3Language" : {
+                "type" : "string"
+              },
+              "language" : {
+                "type" : "string"
+              },
+              "script" : {
+                "type" : "string"
+              },
+              "unicodeLocaleAttributes" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array",
+                "uniqueItems" : true
+              },
+              "unicodeLocaleKeys" : {
+                "items" : {
+                  "type" : "string"
+                },
+                "type" : "array",
+                "uniqueItems" : true
+              },
+              "variant" : {
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "profileImageUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "service" : {
+            "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+            "nullable" : true,
+            "type" : "string"
+          },
+          "thumbnailUrl" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "title" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "url" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "userId" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "userName" : {
+            "nullable" : true,
+            "type" : "string"
+          },
+          "viewerCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      }
+    }
+  },
+  "info" : {
+    "description" : "## License\nYou are free to use this web API for non-commercial purposes if you\ncredit the original website(https://sc2pulse.nephest.com/sc2). Please note that\nwe provide different types of data from upstream services for convenience and\nimproved player experience. You can only access the data if: it's public such as\nMMR history or clan history; it's created by us such as anonymous aggregated\nstats; you direct a corresponding user to give us explicit permission to share\ntheir original upstream data with you.\n## Parameter concatenation\nMany endpoints accept parameter arrays.\nSupported formats. Note that you can't mix these formats in the same request.\n* `/api/endpoint?param=1&param=2`\n* `/api/endpoint?param=1,2`\n## Cursor navigation\nSome endpoints don't return the entire result set at once. Instead, you can\nnavigate it via opaque tokens. Each response contains a `navigation` object with\n`before` and `after` text fields. Add a parameter to your next\nrequest to navigate the result set.\n\nFor example, to navigate forward, you should add an `after` query parameter\nand set its value to the text token of the corresponding field of the navigation\nobject from the previous response.\n## Sorting\nSupported formats(asc/desc):\n* `+name`/`-name`. The plus char is optional.\n* `name:asc`/`name:desc`\nSort by multiple fields with a comma-separated value, in priority order,\ne.g. `sort=param1,param2,param3`. Each field can use either format above.\nSee specific endpoint docs for allowed values.\n## DateTime\n* ISO-8601 text\n* Epoch milliseconds\n## teamLegacyUid\n`queueId-teamTypeId-regionId-legacyId`\n### teamLegacyId\n`member1Realm.member1BnetId.member1Race~memberNRealm.memberNBnetId.memberNRace`\n* Team members must be sorted by realm and bnet id in ascending order.\n* Only 1v1 teams have races, the race is null in other team formats,\ni.e. `member1Realm.member1BnetId.`\n* The wildcard race `*` can be used for solo teams.\n## Request rate limit\nThe request rate limiter uses a token bucket algorithm. Any API request costs\n1 token(this may be changed in the future). You start with a full bucket.\n### HTTP headers\n* `RateLimit-Burst`: bucket capacity(max tokens)\n* `RateLimit-Reset`: interval in seconds at which new tokens are added\n* `RateLimit-Limit`: amount of tokens added in each interval/update\n## CORS\nCORS is supported for the following origins:\n* https://*.cors.test.localhost\n\n## Common ids\n### Regions\n* US: 1\n* EU: 2\n* KR: 3\n* CN: 5\n### Queues\n* LOTV_1V1: 201\n* LOTV_2V2: 202\n* LOTV_3V3: 203\n* LOTV_4V4: 204\n* LOTV_ARCHON: 206\n### Team types\n* ARRANGED: 0\n* RANDOM: 1\n### Leagues\n* BRONZE: 0\n* SILVER: 1\n* GOLD: 2\n* PLATINUM: 3\n* DIAMOND: 4\n* MASTER: 5\n* GRANDMASTER: 6\n### Tiers\n* FIRST: 0\n* SECOND: 1\n* THIRD: 2\n### Races\n* TERRAN: 1\n* PROTOSS: 2\n* ZERG: 3\n* RANDOM: 4\n",
+    "license" : {
+      "name" : "Blizzard Developer API Terms Of Use",
+      "url" : "https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use"
+    },
+    "title" : "SC2 Pulse API"
+  },
+  "openapi" : "3.0.1",
+  "paths" : {
+    "/api/account/{id}/linked/external/account" : {
+      "get" : {
+        "operationId" : "getLinkedExternalAccounts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "type" : "object"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      }
+    },
+    "/api/character-links" : {
+      "get" : {
+        "operationId" : "getLinks",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "characterId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 20",
+          "in" : "query",
+          "name" : "clanId",
+          "schema" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 50",
+          "in" : "query",
+          "name" : "proPlayerId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 50,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "accountId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500\n\nregionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "schema" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExternalLinkResolveResult"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/character-matches" : {
+      "get" : {
+        "operationId" : "getMatches",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON", "COOP", "CUSTOM", "UNKNOWN" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "before",
+          "required" : false
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "after",
+          "required" : false
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "characterId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 20",
+          "in" : "query",
+          "name" : "clanId",
+          "schema" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 50",
+          "in" : "query",
+          "name" : "proPlayerId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 50,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "accountId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500\n\nregionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "schema" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListLadderMatch"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/character-teams" : {
+      "get" : {
+        "description" : "If multiple characters(flattened) are used, then you must supply 1 season and  1 queue filter.",
+        "operationId" : "getTeams_2",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "season",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "race",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 400,
+            "format" : "int32",
+            "maximum" : 400,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "characterId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 20",
+          "in" : "query",
+          "name" : "clanId",
+          "schema" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 50",
+          "in" : "query",
+          "name" : "proPlayerId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 50,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "accountId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500\n\nregionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "schema" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderTeam"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/character/report/list" : {
+      "get" : {
+        "operationId" : "findReports",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderPlayerCharacterReport"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "player-character-report-controller" ]
+      }
+    },
+    "/api/character/report/list/{id}" : {
+      "get" : {
+        "operationId" : "findReportsByCharacterIds",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderPlayerCharacterReport"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "player-character-report-controller" ]
+      }
+    },
+    "/api/character/report/new" : {
+      "post" : {
+        "operationId" : "reportPlayerCharacter",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "playerCharacterId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "additionalPlayerCharacterId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "CHEATER", "LINK", "GRIEFER", "ACQUITTAL" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "evidence",
+          "required" : true,
+          "schema" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "player-character-report-controller" ]
+      }
+    },
+    "/api/character/report/vote/{evidenceId}/{vote}" : {
+      "post" : {
+        "operationId" : "vote",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "evidenceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "vote",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderEvidenceVote"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "player-character-report-controller" ]
+      }
+    },
+    "/api/characters" : {
+      "get" : {
+        "operationId" : "get",
+        "parameters" : [ {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "characterId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 20",
+          "in" : "query",
+          "name" : "clanId",
+          "schema" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 50",
+          "in" : "query",
+          "name" : "proPlayerId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 50,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "accountId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500\n\nregionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "schema" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderDistinctCharacter"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/characters?field=id" : {
+      "get" : {
+        "operationId" : "getIdsByGroup",
+        "parameters" : [ {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "characterId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 20",
+          "in" : "query",
+          "name" : "clanId",
+          "schema" : {
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 20,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 50",
+          "in" : "query",
+          "name" : "proPlayerId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 50,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500",
+          "in" : "query",
+          "name" : "accountId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 500\n\nregionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "schema" : {
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "maxItems" : 500,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/IdProjectionLong"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/characters?field=id&name" : {
+      "get" : {
+        "description" : "0/1 season and multiple queues, or multiple seasons and 0/1 queue",
+        "operationId" : "getIds",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "name",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "queue",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "*Min items:* 0, *Max items:* 10",
+          "in" : "query",
+          "name" : "season",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "maxItems" : 10,
+            "minItems" : 0,
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "caseSensitive",
+          "required" : false,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/IdProjectionLong"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Advanced search",
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/characters?query" : {
+      "get" : {
+        "operationId" : "findCharacters",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderDistinctCharacter"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "character-controller" ]
+      }
+    },
+    "/api/clan-histories" : {
+      "get" : {
+        "operationId" : "getClanHistories",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "characterId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "clanId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "proPlayerId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "regionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "before",
+          "required" : false
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "after",
+          "required" : false
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 30,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultLadderClanMemberEvents"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "clan-controller" ]
+      }
+    },
+    "/api/clans" : {
+      "get" : {
+        "operationId" : "getByCursor",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "activeMembersMin",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "activeMembersMax",
+          "required" : false,
+          "schema" : {
+            "default" : 9999,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "gamesPerActiveMemberPerDayMin",
+          "required" : false,
+          "schema" : {
+            "default" : 0.0,
+            "format" : "double",
+            "minimum" : 0,
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "gamesPerActiveMemberPerDayMax",
+          "required" : false,
+          "schema" : {
+            "default" : 9999.0,
+            "format" : "double",
+            "minimum" : 0,
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "avgRatingMin",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "avgRatingMax",
+          "required" : false,
+          "schema" : {
+            "default" : 9999,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "-activeMembers",
+            "enum" : [ "members", "-members", "activeMembers", "-activeMembers", "gamesPerActiveMemberPerDay", "-gamesPerActiveMemberPerDay", "avgRating", "-avgRating" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "before",
+          "required" : false
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "after",
+          "required" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListClan"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "clan-controller" ]
+      }
+    },
+    "/api/clans?query" : {
+      "get" : {
+        "operationId" : "findByTextQuery",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Clan"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "clan-controller" ]
+      }
+    },
+    "/api/donations" : {
+      "get" : {
+        "operationId" : "getDonations",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "-created",
+            "enum" : [ "created", "-created" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "before",
+          "required" : false
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "after",
+          "required" : false
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 50,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListAnonymousDonation"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "misc-controller" ]
+      }
+    },
+    "/api/entities" : {
+      "get" : {
+        "operationId" : "getEntities",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "characterId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "clanId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "proPlayerId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "description" : "regionId-S2-characterRealm-characterBattlenetId",
+          "in" : "query",
+          "name" : "toonHandle",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "$ref" : "#/components/schemas/ToonHandle"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Group"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Pull multiple different entities in one go",
+        "tags" : [ "misc-controller" ]
+      }
+    },
+    "/api/ladder/stats/league/{season}/{queueType}/{teamType}/{regions}/{leagues}" : {
+      "get" : {
+        "operationId" : "getLadderLeagueStats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "season",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "queueType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "regions",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "enum" : [ "US", "EU", "KR", "CN" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "path",
+          "name" : "leagues",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderLeagueStats"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ladder-controller" ]
+      }
+    },
+    "/api/matches?vod" : {
+      "get" : {
+        "operationId" : "getVods",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "race",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "raceVersus",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMin",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMax",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "durationMin",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "durationMax",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "includeSubOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "mapId",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "before",
+          "required" : false
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "after",
+          "required" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListLadderMatch"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "match-controller" ]
+      }
+    },
+    "/api/my/account" : {
+      "get" : {
+        "operationId" : "getAccount",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Account"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/my/characters" : {
+      "get" : {
+        "operationId" : "getCharacters",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderDistinctCharacter"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/my/common" : {
+      "get" : {
+        "operationId" : "getCommon",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommonPersonalData"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/my/discord/public/{public}" : {
+      "post" : {
+        "operationId" : "setPublicFlag",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "public",
+          "required" : true,
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "discord-rest-controller" ]
+      }
+    },
+    "/api/my/discord/unlink" : {
+      "post" : {
+        "operationId" : "unlinkDiscordUser",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "discord-rest-controller" ]
+      }
+    },
+    "/api/my/following" : {
+      "get" : {
+        "operationId" : "getFollowingList",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/AccountFollowing"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/my/following/characters" : {
+      "get" : {
+        "operationId" : "getFollowingCharacters",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderDistinctCharacter"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/my/following/ladder" : {
+      "get" : {
+        "operationId" : "getFollowingLadder",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "season",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "US", "EU", "KR", "CN" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "league",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderTeam"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/my/following/{id}" : {
+      "delete" : {
+        "operationId" : "unfollow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      },
+      "post" : {
+        "operationId" : "follow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "personal-controller" ]
+      }
+    },
+    "/api/patches" : {
+      "get" : {
+        "operationId" : "getPatches",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "buildMin",
+          "required" : false,
+          "schema" : {
+            "default" : 16195,
+            "format" : "int64",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderPatch"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "misc-controller" ]
+      }
+    },
+    "/api/reveal/import" : {
+      "post" : {
+        "operationId" : "importProfile",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "url",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProPlayer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reveal-controller" ]
+      }
+    },
+    "/api/reveal/log" : {
+      "get" : {
+        "operationId" : "getLogEntries",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 100,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "excludeSystemAuthor",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "authorAccountId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "INSERT", "UPDATE", "DELETE", "TRUNCATE" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "createdCursor",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "idCursor",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "accountId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListAuditLogEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reveal-controller" ]
+      }
+    },
+    "/api/reveal/player/edit" : {
+      "post" : {
+        "operationId" : "edit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProPlayerForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LadderProPlayer"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reveal-controller" ]
+      }
+    },
+    "/api/reveal/{accountId}/{proPlayerId}" : {
+      "delete" : {
+        "operationId" : "clear",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "proPlayerId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reveal-controller" ]
+      },
+      "post" : {
+        "operationId" : "reveal",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "proPlayerId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reveal-controller" ]
+      }
+    },
+    "/api/season/state/{to}/{period}" : {
+      "get" : {
+        "operationId" : "getState",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "period",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "HOUR", "DAY", "WEEK", "MONTH" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderSeasonState"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "season-controller" ]
+      }
+    },
+    "/api/seasons" : {
+      "get" : {
+        "operationId" : "getSeasons",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "season",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Season"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "misc-controller" ]
+      }
+    },
+    "/api/security/csrf" : {
+      "get" : {
+        "operationId" : "csrf",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "token",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/CsrfToken"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfToken"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "security-controller" ]
+      }
+    },
+    "/api/stats/activity" : {
+      "get" : {
+        "operationId" : "getActivityStats",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "US", "EU", "KR", "CN" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "league",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "$ref" : "#/components/schemas/MergedLadderSearchStatsResult"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stats-controller" ]
+      }
+    },
+    "/api/stats/balance-reports" : {
+      "get" : {
+        "operationId" : "getBalanceReports",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "league",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "tier",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "FIRST", "SECOND", "THIRD" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "season",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "US", "EU", "KR", "CN" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "race",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "crossTier",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "type" : "boolean"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "frameNumberMax",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LadderMapStatsFilm"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stats-controller" ]
+      }
+    },
+    "/api/stats/player-base" : {
+      "get" : {
+        "operationId" : "getPlayerBaseStats",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/QueueStats"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "stats-controller" ]
+      }
+    },
+    "/api/streams" : {
+      "get" : {
+        "operationId" : "getStreams",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "service",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "ALIGULAC", "TWITCH", "LIQUIPEDIA", "TWITTER", "INSTAGRAM", "DISCORD", "YOUTUBE", "UNKNOWN", "BATTLE_NET", "REPLAY_STATS", "BILIBILI" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "identifiedOnly",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "lax",
+          "required" : false,
+          "schema" : {
+            "default" : false,
+            "type" : "boolean"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamFormat",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "race",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "language",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "properties" : {
+                "country" : {
+                  "type" : "string"
+                },
+                "displayCountry" : {
+                  "type" : "string"
+                },
+                "displayLanguage" : {
+                  "type" : "string"
+                },
+                "displayName" : {
+                  "type" : "string"
+                },
+                "displayScript" : {
+                  "type" : "string"
+                },
+                "displayVariant" : {
+                  "type" : "string"
+                },
+                "extensionKeys" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array",
+                  "uniqueItems" : true
+                },
+                "iso3Country" : {
+                  "type" : "string"
+                },
+                "iso3Language" : {
+                  "type" : "string"
+                },
+                "language" : {
+                  "type" : "string"
+                },
+                "script" : {
+                  "type" : "string"
+                },
+                "unicodeLocaleAttributes" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array",
+                  "uniqueItems" : true
+                },
+                "unicodeLocaleKeys" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array",
+                  "uniqueItems" : true
+                },
+                "variant" : {
+                  "type" : "string"
+                }
+              },
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMin",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMax",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "-viewers",
+            "description" : "Comma-separated sort fields. Allowed fields: viewers,rating,topPercentRegion",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limitPlayer",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityStreamResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "misc-controller" ]
+      }
+    },
+    "/api/team-histories" : {
+      "get" : {
+        "operationId" : "getHistories",
+        "parameters" : [ {
+          "description" : "*Min items:* 1, *Max items:* 10\n\nqueueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "teamLegacyUid",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "history",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "enum" : [ "TIMESTAMP", "RATING", "GAMES", "GAMES_DELTA", "WINS", "LEAGUE_TYPE", "TIER_TYPE", "DIVISION_BATTLENET_ID", "GLOBAL_RANK", "REGION_RANK", "LEAGUE_RANK", "GLOBAL_TEAM_COUNT", "REGION_TEAM_COUNT", "LEAGUE_TEAM_COUNT", "SEASON", "SOURCE" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TeamHistory"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/team-history-summaries" : {
+      "get" : {
+        "operationId" : "getHistorySummaries",
+        "parameters" : [ {
+          "description" : "*Min items:* 1, *Max items:* 10\n\nqueueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "teamLegacyUid",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "minItems" : 1,
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "summary",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "enum" : [ "GAMES", "LEAGUE_TYPE_MAX", "RATING_MIN", "RATING_AVG", "RATING_MAX", "RATING_LAST", "REGION_RANK_LAST", "REGION_TEAM_COUNT_LAST" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "from",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/TeamHistorySummaryRawTeamHistoryStaticDataRawTeamHistorySummaryData"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams" : {
+      "get" : {
+        "description" : "**250 complete(non-id) teams max**",
+        "operationId" : "getTeams",
+        "parameters" : [ {
+          "description" : "*Max items:* 1500",
+          "in" : "query",
+          "name" : "teamId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 1500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 10\n\nqueueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "teamLegacyUid",
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seasonMin",
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seasonMax",
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderTeam"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams?field=id" : {
+      "get" : {
+        "operationId" : "getTeamIds",
+        "parameters" : [ {
+          "description" : "*Max items:* 1500",
+          "in" : "query",
+          "name" : "teamId",
+          "schema" : {
+            "items" : {
+              "format" : "int64",
+              "type" : "integer"
+            },
+            "maxItems" : 1500,
+            "type" : "array"
+          }
+        }, {
+          "description" : "*Max items:* 10\n\nqueueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "teamLegacyUid",
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "maxItems" : 10,
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seasonMin",
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "seasonMax",
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/IdProjectionLong"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams?last" : {
+      "get" : {
+        "description" : "Returns last team from each `teamLegacyUid` set",
+        "operationId" : "getLastTeams",
+        "parameters" : [ {
+          "description" : "*Min items:* 0, *Max items:* 100\n\nqueueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "teamLegacyUid",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "maxItems" : 100,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderTeam"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams?queue&season" : {
+      "get" : {
+        "operationId" : "getLadders",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "season",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "US", "EU", "KR", "CN" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "league",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "-rating",
+            "enum" : [ "rating", "-rating" ],
+            "type" : "string"
+          }
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "before",
+          "required" : false
+        }, {
+          "description" : "Opaque cursor token taken from the navigation object of previous results",
+          "in" : "query",
+          "name" : "after",
+          "required" : false
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListLadderTeam"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ladder",
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/teams?recent" : {
+      "get" : {
+        "operationId" : "getTeams_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "league",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "race",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "winsMin",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "winsMax",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMin",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "ratingMax",
+          "required" : false,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "default" : 250,
+            "format" : "int32",
+            "maximum" : 250,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/LadderTeam"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "team-controller" ]
+      }
+    },
+    "/api/tier-thresholds" : {
+      "get" : {
+        "operationId" : "getTierThresholds",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "queue",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "WOL_1V1", "WOL_2V2", "WOL_3V3", "WOL_4V4", "HOTS_1V1", "HOTS_2V2", "HOTS_3V3", "HOTS_4V4", "LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamType",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ARRANGED", "RANDOM" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "season",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "region",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "US", "EU", "KR", "CN" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        }, {
+          "in" : "query",
+          "name" : "league",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "BRONZE", "SILVER", "GOLD", "PLATINUM", "DIAMOND", "MASTER", "GRANDMASTER" ],
+              "type" : "string"
+            },
+            "type" : "array",
+            "uniqueItems" : true
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "additionalProperties" : {
+                    "additionalProperties" : {
+                      "additionalProperties" : {
+                        "items" : {
+                          "format" : "int32",
+                          "type" : "integer"
+                        },
+                        "type" : "array"
+                      },
+                      "type" : "object"
+                    },
+                    "type" : "object"
+                  },
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "misc-controller" ]
+      }
+    },
+    "/api/user/mods" : {
+      "get" : {
+        "operationId" : "getMods",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Account"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/user/mods/tags" : {
+      "get" : {
+        "operationId" : "getModTags",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "type" : "string"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/user/role/{role}" : {
+      "get" : {
+        "operationId" : "getByRole",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "role",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "ADMIN", "ACTUATOR", "REVEALER", "SERVER_WATCHER", "MODERATOR", "SUPPORTER", "USER", "NONE" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Account"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
+    },
+    "/api/versus/common" : {
+      "get" : {
+        "operationId" : "getVersus",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "clan1",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "queueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "team1",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "clan2",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "queueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "team2",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON", "COOP", "CUSTOM", "UNKNOWN" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Versus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "versus-controller" ]
+      }
+    },
+    "/api/versus/matches" : {
+      "get" : {
+        "operationId" : "getVersusMatches",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "dateCursor",
+          "required" : false,
+          "schema" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "typeCursor",
+          "required" : false,
+          "schema" : {
+            "default" : "_1V1",
+            "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON", "COOP", "CUSTOM", "UNKNOWN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "mapCursor",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "regionCursor",
+          "required" : false,
+          "schema" : {
+            "default" : "US",
+            "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "discriminatorCursor",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sortingOrder",
+          "required" : false,
+          "schema" : {
+            "default" : "DESC",
+            "enum" : [ "ASC", "DESC" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "clan1",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "queueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "team1",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "clan2",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "queueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "team2",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON", "COOP", "CUSTOM", "UNKNOWN" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CursorNavigableResultListLadderMatch"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "versus-controller" ]
+      }
+    },
+    "/api/versus/summary" : {
+      "get" : {
+        "operationId" : "getVersusSummary",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "clan1",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "queueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "team1",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "clan2",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "format" : "int32",
+              "type" : "integer"
+            },
+            "type" : "array"
+          }
+        }, {
+          "description" : "queueId-teamTypeId-regionId-legacyId",
+          "in" : "query",
+          "name" : "team2",
+          "required" : false,
+          "schema" : {
+            "items" : {
+              "example" : "201-0-2-1.3141896.1",
+              "pattern" : "^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        }, {
+          "in" : "query",
+          "name" : "type",
+          "required" : false,
+          "schema" : {
+            "default" : [ ],
+            "items" : {
+              "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON", "COOP", "CUSTOM", "UNKNOWN" ],
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VersusSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "versus-controller" ]
+      }
+    }
+  }
+}

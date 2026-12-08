@@ -3,6 +3,7 @@
 
 package com.nephest.battlenet.sc2.web.controller;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.model.BaseLeague.LeagueType;
 import com.nephest.battlenet.sc2.model.BaseLeagueTier.LeagueTierType;
 import com.nephest.battlenet.sc2.model.CursorNavigation;
@@ -223,7 +224,7 @@ public class LadderController
         This should be public once the underlying syntax is improved. The endpoint itself is not
         deprecated.
      */
-    @Hidden
+    @InternalApi
     @GetMapping("/stats/league/{season}/{queueType}/{teamType}/{regions}/{leagues}")
     public List<LadderLeagueStats> getLadderLeagueStats
     (

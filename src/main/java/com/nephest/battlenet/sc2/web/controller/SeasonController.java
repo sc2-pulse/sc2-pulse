@@ -3,6 +3,7 @@
 
 package com.nephest.battlenet.sc2.web.controller;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.model.local.Period;
 import com.nephest.battlenet.sc2.model.local.Season;
 import com.nephest.battlenet.sc2.model.local.dao.SeasonDAO;
@@ -51,7 +52,7 @@ public class SeasonController
         This should be public once the underlying syntax is improved. The endpoint itself is not
         deprecated.
      */
-    @Hidden
+    @InternalApi
     @GetMapping("/state/{to}/{period}")
     public List<LadderSeasonState> getState(@PathVariable("to") OffsetDateTime to, @PathVariable("period") Period period)
     {
