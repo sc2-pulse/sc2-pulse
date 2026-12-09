@@ -1,10 +1,11 @@
-// Copyright (C) 2020-2025 Oleksandr Masniuk
+// Copyright (C) 2020-2026 Oleksandr Masniuk
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 package com.nephest.battlenet.sc2.config.openapi;
 
 import com.nephest.battlenet.sc2.model.navigation.NavigationDirection;
 import io.swagger.v3.oas.models.Operation;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import java.util.stream.IntStream;
@@ -37,6 +38,7 @@ implements OperationCustomizer
                 .name(direction.getRelativePosition())
                 .in(SecurityScheme.In.QUERY.toString())
                 .description("Opaque cursor token taken from the navigation object of previous results")
+                .schema(new StringSchema())
                 .required(false));
         return operation;
     }
