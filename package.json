@@ -8,7 +8,9 @@
     "util-build": "node util-build.mjs",
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
+    "gen:api": "openapi-typescript src/main/frontend/api/openapi.json -o target/generated-sources/frontend/api-schema.d.ts",
+    "postinstall": "npm run gen:api",
+    "typecheck": "npm run gen:api && tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "lint": "eslint src/main/frontend vite.config.mts eslint.config.mjs",
     "format": "prettier --write src/main/frontend vite.config.mts eslint.config.mjs",
     "format:check": "prettier --check src/main/frontend vite.config.mts eslint.config.mjs",
@@ -16,8 +18,11 @@
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test"
   },
   "dependencies": {
+    "luxon": "3.6.1",
+    "openapi-fetch": "0.16.0",
     "react": "19.2.9",
-    "react-dom": "19.2.9"
+    "react-dom": "19.2.9",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@babel/core": "7.29.13",
@@ -28,6 +33,7 @@
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.2.0",
     "@testing-library/user-event": "14.5.2",
+    "@types/luxon": "3.6.2",
     "@types/node": "26.5.1",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
@@ -40,6 +46,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "happy-dom": "21.0.4",
+    "openapi-typescript": "7.12.0",
     "prettier": "3.9.10",
     "terser": "5.51.3",
     "typescript": "6.0.3",
@@ -48,6 +55,9 @@
     "vitest": "5.0.5"
   },
   "overrides": {
-    "baseline-browser-mapping": "2.11.35"
+    "baseline-browser-mapping": "2.11.35",
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
   }
 }

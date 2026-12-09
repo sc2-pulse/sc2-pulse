@@ -10,6 +10,8 @@ const outDir = fileURLToPath(
 
 export default defineConfig(({ command }) => ({
   root,
+  // Caches go to the root node_modules (git-ignored), not under the Vite root.
+  cacheDir: fileURLToPath(new URL("node_modules/.vite", import.meta.url)),
   // Relative in builds: the app may be deployed under a servlet context path.
   base: command === "build" ? "./" : "/",
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
@@ -32,7 +34,5 @@ export default defineConfig(({ command }) => ({
     include: ["**/*.test.{ts,tsx}"],
     setupFiles: ["./test/setup.ts"],
     restoreMocks: true,
-    // REMOVE WHEN: Phase 1 adds the first tests.
-    passWithNoTests: true,
   },
 }));

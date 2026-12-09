@@ -112,6 +112,28 @@
     </dependency>
 
     <dependency>
+        <groupId>com.atlassian.oai</groupId>
+        <artifactId>swagger-request-validator-mockmvc</artifactId>
+        <version>2.44.9</version>
+        <scope>test</scope>
+        <exclusions>
+            <!-- javax duplicates of springdoc's swagger-*-jakarta jars -->
+            <exclusion>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-core</artifactId>
+            </exclusion>
+            <exclusion>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-models</artifactId>
+            </exclusion>
+            <exclusion>
+                <groupId>io.swagger.core.v3</groupId>
+                <artifactId>swagger-annotations</artifactId>
+            </exclusion>
+        </exclusions>
+    </dependency>
+
+    <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-testcontainers</artifactId>
         <scope>test</scope>

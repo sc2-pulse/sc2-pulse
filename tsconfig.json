@@ -18,6 +18,11 @@
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "resolveJsonModule": true,
+    "paths": {
+      "@generated/api-schema": [
+        "./target/generated-sources/frontend/api-schema.d.ts"
+      ]
+    },
     "skipLibCheck": true,
     "noEmit": true
   },
