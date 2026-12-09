@@ -22,17 +22,31 @@ export function csrfMiddleware(
 }
 
 /**
- * Fails uncached responses of another application version, see
- * {@link ApiVersionChangedError}. Cached responses may legitimately be older.
+ * The server version of an uncached response of another application
+ * version, undefined otherwise. Cached responses may legitimately be older.
  */
+export function changedServerVersion(
+  headers: Headers,
+  applicationVersion: string | undefined,
+): string | undefined {
+  const serverVersion = headers.get(APPLICATION_VERSION_HEADER);
+  const cacheControl = headers.get("Cache-Control");
+  const uncached =
+    !cacheControl || cacheControl.toLowerCase().includes("max-age=0");
+  return uncached && serverVersion && serverVersion !== applicationVersion
+    ? serverVersion
+    : undefined;
+}
+
+/** Fails responses of a changed version, see {@link changedServerVersion}. */
 export function versionCheckMiddleware(applicationVersion: string): Middleware {
   return {
     onResponse({ response }) {
-      const serverVersion = response.headers.get(APPLICATION_VERSION_HEADER);
-      const cacheControl = response.headers.get("Cache-Control");
-      const uncached =
-        !cacheControl || cacheControl.toLowerCase().includes("max-age=0");
-      if (uncached && serverVersion && serverVersion !== applicationVersion)
+      const serverVersion = changedServerVersion(
+        response.headers,
+        applicationVersion,
+      );
+      if (serverVersion !== undefined)
         throw new ApiVersionChangedError(serverVersion);
       return undefined;
     },
