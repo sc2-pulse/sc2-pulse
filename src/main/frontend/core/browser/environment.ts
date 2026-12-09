@@ -1,0 +1,49 @@
+// Browser environment queries ported from legacy Util.js and Session.js.
+
+const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
+
+/** Legacy `Util.isMobile`: any touch support. */
+export function isTouchDevice(): boolean {
+  return (
+    navigator.maxTouchPoints > 0 || "ontouchstart" in document.documentElement
+  );
+}
+
+/** The browser UI language, e.g. "en-US". */
+export function getLanguage(): string {
+  return navigator.language;
+}
+
+/** The user's languages, most preferred first. */
+export function getPreferredLanguages(): readonly string[] {
+  return navigator.languages.length > 0
+    ? navigator.languages
+    : [navigator.language];
+}
+
+/** Legacy `Util.getCurrentPathInContext`: the path without the context path. */
+export function getCurrentPathInContext(contextPath: string): string {
+  return "/" + location.pathname.substring(contextPath.length + 1);
+}
+
+/** Path in context with search and hash, e.g. to come back after login. */
+export function getCurrentLocationInContext(contextPath: string): string {
+  return getCurrentPathInContext(contextPath) + location.search + location.hash;
+}
+
+export function prefersDarkColorScheme(): boolean {
+  return matchMedia(PREFERS_DARK_QUERY).matches;
+}
+
+export function subscribePrefersDarkColorScheme(
+  listener: (prefersDark: boolean) => void,
+): () => void {
+  const query = matchMedia(PREFERS_DARK_QUERY);
+  const onChange = (event: MediaQueryListEvent) => {
+    listener(event.matches);
+  };
+  query.addEventListener("change", onChange);
+  return () => {
+    query.removeEventListener("change", onChange);
+  };
+}
