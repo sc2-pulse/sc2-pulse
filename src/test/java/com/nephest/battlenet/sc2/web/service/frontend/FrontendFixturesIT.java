@@ -57,6 +57,7 @@ public class FrontendFixturesIT
         Path.of("src/main/frontend/api/openapi.json");
     public static final Path CONSTANTS_SNAPSHOT =
         Path.of("src/main/frontend/core/config/server-constants.json");
+    public static final String SNAPSHOT_VERSION = "snapshot";
     public static final String UPDATE_PROPERTY = "fixtures.update";
     public static final String UPDATE_COMMAND =
         "mvn verify -Dit.test=FrontendFixturesIT -D"
@@ -87,7 +88,8 @@ public class FrontendFixturesIT
         spec.remove("servers");
         @SuppressWarnings("unchecked")
         Map<String, Object> info = (Map<String, Object>) spec.get("info");
-        info.remove("version");
+        // required by OpenAPI, the response validator rejects specs without it
+        info.put("version", SNAPSHOT_VERSION);
 
         verifySnapshot(OPENAPI_SNAPSHOT, spec);
     }

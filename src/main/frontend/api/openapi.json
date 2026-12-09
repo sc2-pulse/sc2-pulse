@@ -7,6 +7,11 @@
             "nullable" : true,
             "type" : "string"
           },
+          "discriminator" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "hidden" : {
             "nullable" : true,
             "type" : "boolean"
@@ -18,6 +23,10 @@
           },
           "partition" : {
             "enum" : [ "GLOBAL", "CHINA" ],
+            "type" : "string"
+          },
+          "tag" : {
+            "nullable" : true,
             "type" : "string"
           }
         },
@@ -87,6 +96,7 @@
             "type" : "integer"
           },
           "changedData" : {
+            "nullable" : true,
             "type" : "string"
           },
           "created" : {
@@ -107,22 +117,25 @@
             "type" : "string"
           }
         },
-        "required" : [ "action", "changedData", "created", "data", "id", "schema", "table" ],
+        "required" : [ "action", "created", "data", "id", "schema", "table" ],
         "type" : "object"
       },
       "BaseLeague" : {
         "properties" : {
           "queueType" : {
-            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
-            "type" : "string"
+            "enum" : [ 1, 2, 3, 4, 101, 102, 103, 104, 201, 202, 203, 204, 206 ],
+            "format" : "int32",
+            "type" : "integer"
           },
           "teamType" : {
-            "enum" : [ "0", "1" ],
-            "type" : "string"
+            "enum" : [ 0, 1 ],
+            "format" : "int32",
+            "type" : "integer"
           },
           "type" : {
-            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
-            "type" : "string"
+            "enum" : [ 0, 1, 2, 3, 4, 5, 6 ],
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "required" : [ "queueType", "teamType", "type" ],
@@ -136,9 +149,10 @@
             "type" : "integer"
           },
           "avgLeagueType" : {
-            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+            "enum" : [ 0, 1, 2, 3, 4, 5, 6 ],
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
           },
           "avgRating" : {
             "format" : "int32",
@@ -378,16 +392,12 @@
       "CursorNavigation" : {
         "properties" : {
           "after" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/KeysetScrollPosition"
-            } ],
-            "nullable" : true
+            "nullable" : true,
+            "type" : "string"
           },
           "before" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/KeysetScrollPosition"
-            } ],
-            "nullable" : true
+            "nullable" : true,
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -528,8 +538,9 @@
       "GenericMoney" : {
         "properties" : {
           "amount" : {
+            "format" : "decimal",
             "nullable" : true,
-            "type" : "number"
+            "type" : "string"
           },
           "currency" : {
             "type" : "string"
@@ -577,27 +588,6 @@
             "format" : "int64",
             "nullable" : true,
             "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "KeysetScrollPosition" : {
-        "properties" : {
-          "direction" : {
-            "enum" : [ "FORWARD", "BACKWARD" ],
-            "nullable" : true,
-            "type" : "string"
-          },
-          "initial" : {
-            "nullable" : true,
-            "type" : "boolean"
-          },
-          "keys" : {
-            "additionalProperties" : {
-              "type" : "object"
-            },
-            "nullable" : true,
-            "type" : "object"
           }
         },
         "type" : "object"
@@ -651,8 +641,10 @@
             "$ref" : "#/components/schemas/LadderPlayerSearchStats"
           },
           "leagueMax" : {
-            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
-            "type" : "string"
+            "enum" : [ 0, 1, 2, 3, 4, 5, 6 ],
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
           },
           "members" : {
             "$ref" : "#/components/schemas/LadderTeamMember"
@@ -662,14 +654,16 @@
           },
           "ratingMax" : {
             "format" : "int32",
+            "nullable" : true,
             "type" : "integer"
           },
           "totalGamesPlayed" : {
             "format" : "int32",
+            "nullable" : true,
             "type" : "integer"
           }
         },
-        "required" : [ "currentStats", "leagueMax", "members", "previousStats", "ratingMax", "totalGamesPlayed" ],
+        "required" : [ "currentStats", "members", "previousStats" ],
         "type" : "object"
       },
       "LadderEvidence" : {
@@ -805,17 +799,23 @@
             "type" : "boolean"
           },
           "team" : {
-            "$ref" : "#/components/schemas/LadderTeam"
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderTeam"
+            } ],
+            "nullable" : true
           },
           "teamState" : {
-            "$ref" : "#/components/schemas/LadderTeamState"
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderTeamState"
+            } ],
+            "nullable" : true
           },
           "twitchVodUrl" : {
             "nullable" : true,
             "type" : "string"
           }
         },
-        "required" : [ "participant", "team", "teamState" ],
+        "required" : [ "participant" ],
         "type" : "object"
       },
       "LadderPatch" : {
@@ -925,6 +925,11 @@
             "nullable" : true,
             "type" : "integer"
           },
+          "globalTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "id" : {
             "format" : "int64",
             "nullable" : true,
@@ -932,6 +937,7 @@
           },
           "joined" : {
             "format" : "date-time",
+            "nullable" : true,
             "type" : "string"
           },
           "lastPlayed" : {
@@ -942,24 +948,33 @@
           "league" : {
             "$ref" : "#/components/schemas/BaseLeague"
           },
+          "leagueId" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "leagueRank" : {
             "format" : "int32",
             "nullable" : true,
             "type" : "integer"
           },
-          "leagueType" : {
-            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
+          "leagueTeamCount" : {
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
+          },
+          "leagueType" : {
+            "enum" : [ 0, 1, 2, 3, 4, 5, 6 ],
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
           },
           "legacyId" : {
-            "$ref" : "#/components/schemas/TeamLegacyId"
+            "type" : "string"
           },
           "legacyUid" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/TeamLegacyUid"
-            } ],
-            "nullable" : true
+            "nullable" : true,
+            "type" : "string"
           },
           "losses" : {
             "format" : "int32",
@@ -974,6 +989,7 @@
           },
           "points" : {
             "format" : "int32",
+            "nullable" : true,
             "type" : "integer"
           },
           "primaryDataUpdated" : {
@@ -981,9 +997,10 @@
             "type" : "string"
           },
           "queueType" : {
-            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
+            "enum" : [ 1, 2, 3, 4, 101, 102, 103, 104, 201, 202, 203, 204, 206 ],
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
           },
           "rating" : {
             "format" : "int64",
@@ -998,19 +1015,26 @@
             "nullable" : true,
             "type" : "integer"
           },
+          "regionTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "season" : {
             "format" : "int32",
             "type" : "integer"
           },
           "teamType" : {
-            "enum" : [ "0", "1" ],
+            "enum" : [ 0, 1 ],
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
           },
           "tierType" : {
-            "enum" : [ "0", "1", "2" ],
+            "enum" : [ 0, 1, 2 ],
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
           },
           "ties" : {
             "format" : "int32",
@@ -1021,7 +1045,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "divisionId", "joined", "league", "legacyId", "losses", "points", "primaryDataUpdated", "rating", "region", "season", "ties", "wins" ],
+        "required" : [ "divisionId", "league", "legacyId", "losses", "primaryDataUpdated", "rating", "region", "season", "ties", "wins" ],
         "type" : "object"
       },
       "LadderTeamMember" : {
@@ -1095,16 +1119,41 @@
       },
       "LadderTeamState" : {
         "properties" : {
+          "globalTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "id" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "league" : {
             "allOf" : [ {
               "$ref" : "#/components/schemas/League"
             } ],
             "nullable" : true
           },
+          "leagueId" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "leagueTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "race" : {
             "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
             "nullable" : true,
             "type" : "string"
+          },
+          "regionTeamCount" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
           },
           "season" : {
             "format" : "int32",
@@ -1118,11 +1167,13 @@
             "nullable" : true
           },
           "tier" : {
-            "enum" : [ "0", "1", "2" ],
+            "enum" : [ 0, 1, 2 ],
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
           }
         },
+        "required" : [ ],
         "type" : "object"
       },
       "LadderVideoStream" : {
@@ -1161,23 +1212,27 @@
             "type" : "integer"
           },
           "queueType" : {
-            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
-            "type" : "string"
-          },
-          "seasonId" : {
+            "enum" : [ 1, 2, 3, 4, 101, 102, 103, 104, 201, 202, 203, 204, 206 ],
             "format" : "int32",
             "type" : "integer"
           },
+          "seasonId" : {
+            "format" : "int32",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "teamType" : {
-            "enum" : [ "0", "1" ],
-            "type" : "string"
+            "enum" : [ 0, 1 ],
+            "format" : "int32",
+            "type" : "integer"
           },
           "type" : {
-            "enum" : [ "0", "1", "2", "3", "4", "5", "6" ],
-            "type" : "string"
+            "enum" : [ 0, 1, 2, 3, 4, 5, 6 ],
+            "format" : "int32",
+            "type" : "integer"
           }
         },
-        "required" : [ "queueType", "seasonId", "teamType", "type" ],
+        "required" : [ "queueType", "teamType", "type" ],
         "type" : "object"
       },
       "LeagueStats" : {
@@ -1264,9 +1319,10 @@
             "type" : "integer"
           },
           "type" : {
-            "enum" : [ "0", "1", "2" ],
+            "enum" : [ 0, 1, 2 ],
+            "format" : "int32",
             "nullable" : true,
-            "type" : "string"
+            "type" : "integer"
           }
         },
         "required" : [ "leagueId" ],
@@ -1561,6 +1617,11 @@
             "format" : "int64",
             "type" : "integer"
           },
+          "discriminator" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
           "id" : {
             "format" : "int64",
             "nullable" : true,
@@ -1575,6 +1636,10 @@
           },
           "region" : {
             "enum" : [ "US", "EU", "KR", "CN" ],
+            "type" : "string"
+          },
+          "tag" : {
+            "nullable" : true,
             "type" : "string"
           }
         },
@@ -1685,6 +1750,7 @@
           },
           "updated" : {
             "format" : "date-time",
+            "nullable" : true,
             "type" : "string"
           },
           "version" : {
@@ -1693,7 +1759,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "nickname", "updated" ],
+        "required" : [ "nickname" ],
         "type" : "object"
       },
       "ProPlayerForm" : {
@@ -1726,6 +1792,7 @@
             "type" : "integer"
           },
           "name" : {
+            "nullable" : true,
             "type" : "string"
           },
           "shortName" : {
@@ -1734,10 +1801,10 @@
           },
           "updated" : {
             "format" : "date-time",
+            "nullable" : true,
             "type" : "string"
           }
         },
-        "required" : [ "name", "updated" ],
         "type" : "object"
       },
       "QueueStats" : {
@@ -1768,16 +1835,18 @@
             "type" : "integer"
           },
           "queueType" : {
-            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
-            "type" : "string"
+            "enum" : [ 1, 2, 3, 4, 101, 102, 103, 104, 201, 202, 203, 204, 206 ],
+            "format" : "int32",
+            "type" : "integer"
           },
           "season" : {
             "format" : "int32",
             "type" : "integer"
           },
           "teamType" : {
-            "enum" : [ "0", "1" ],
-            "type" : "string"
+            "enum" : [ 0, 1 ],
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "required" : [ "highActivityPlayerCount", "lowActivityPlayerCount", "mediumActivityPlayerCount", "playerBase", "playerCount", "queueType", "season", "teamType" ],
@@ -1920,70 +1989,6 @@
         "required" : [ "staticData", "summary" ],
         "type" : "object"
       },
-      "TeamLegacyId" : {
-        "properties" : {
-          "entries" : {
-            "items" : {
-              "$ref" : "#/components/schemas/TeamLegacyIdEntry"
-            },
-            "type" : "array"
-          },
-          "id" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "entries", "id" ],
-        "type" : "object"
-      },
-      "TeamLegacyIdEntry" : {
-        "properties" : {
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "isWildcardRace" : {
-            "nullable" : true,
-            "type" : "boolean"
-          },
-          "race" : {
-            "enum" : [ "TERRAN", "PROTOSS", "ZERG", "RANDOM" ],
-            "nullable" : true,
-            "type" : "string"
-          },
-          "realm" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "required" : [ "id", "realm" ],
-        "type" : "object"
-      },
-      "TeamLegacyUid" : {
-        "properties" : {
-          "id" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/TeamLegacyId"
-            } ],
-            "nullable" : true
-          },
-          "queueType" : {
-            "enum" : [ "1", "2", "3", "4", "101", "102", "103", "104", "201", "202", "203", "204", "206" ],
-            "nullable" : true,
-            "type" : "string"
-          },
-          "region" : {
-            "enum" : [ "US", "EU", "KR", "CN" ],
-            "nullable" : true,
-            "type" : "string"
-          },
-          "teamType" : {
-            "enum" : [ "0", "1" ],
-            "nullable" : true,
-            "type" : "string"
-          }
-        },
-        "type" : "object"
-      },
       "TeamState" : {
         "properties" : {
           "dateTime" : {
@@ -1992,6 +1997,7 @@
           },
           "divisionId" : {
             "format" : "int32",
+            "nullable" : true,
             "type" : "integer"
           },
           "games" : {
@@ -2031,7 +2037,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "dateTime", "divisionId", "games", "rating", "teamId" ],
+        "required" : [ "dateTime", "games", "rating", "teamId" ],
         "type" : "object"
       },
       "ToonHandle" : {
@@ -2086,6 +2092,7 @@
           "GLOBAL_RANK" : {
             "items" : {
               "format" : "int32",
+              "nullable" : true,
               "type" : "integer"
             },
             "nullable" : true,
@@ -2094,6 +2101,7 @@
           "GLOBAL_TEAM_COUNT" : {
             "items" : {
               "format" : "int32",
+              "nullable" : true,
               "type" : "integer"
             },
             "nullable" : true,
@@ -2102,6 +2110,7 @@
           "LEAGUE_RANK" : {
             "items" : {
               "format" : "int32",
+              "nullable" : true,
               "type" : "integer"
             },
             "nullable" : true,
@@ -2110,6 +2119,7 @@
           "LEAGUE_TEAM_COUNT" : {
             "items" : {
               "format" : "int32",
+              "nullable" : true,
               "type" : "integer"
             },
             "nullable" : true,
@@ -2134,6 +2144,7 @@
           "REGION_RANK" : {
             "items" : {
               "format" : "int32",
+              "nullable" : true,
               "type" : "integer"
             },
             "nullable" : true,
@@ -2142,6 +2153,7 @@
           "REGION_TEAM_COUNT" : {
             "items" : {
               "format" : "int32",
+              "nullable" : true,
               "type" : "integer"
             },
             "nullable" : true,
@@ -2157,8 +2169,8 @@
           },
           "SOURCE" : {
             "items" : {
-              "format" : "byte",
-              "type" : "string"
+              "format" : "int32",
+              "type" : "integer"
             },
             "nullable" : true,
             "type" : "array"
@@ -2316,64 +2328,9 @@
             "type" : "string"
           },
           "language" : {
+            "description" : "BCP 47 language tag",
             "nullable" : true,
-            "properties" : {
-              "country" : {
-                "type" : "string"
-              },
-              "displayCountry" : {
-                "type" : "string"
-              },
-              "displayLanguage" : {
-                "type" : "string"
-              },
-              "displayName" : {
-                "type" : "string"
-              },
-              "displayScript" : {
-                "type" : "string"
-              },
-              "displayVariant" : {
-                "type" : "string"
-              },
-              "extensionKeys" : {
-                "items" : {
-                  "type" : "string"
-                },
-                "type" : "array",
-                "uniqueItems" : true
-              },
-              "iso3Country" : {
-                "type" : "string"
-              },
-              "iso3Language" : {
-                "type" : "string"
-              },
-              "language" : {
-                "type" : "string"
-              },
-              "script" : {
-                "type" : "string"
-              },
-              "unicodeLocaleAttributes" : {
-                "items" : {
-                  "type" : "string"
-                },
-                "type" : "array",
-                "uniqueItems" : true
-              },
-              "unicodeLocaleKeys" : {
-                "items" : {
-                  "type" : "string"
-                },
-                "type" : "array",
-                "uniqueItems" : true
-              },
-              "variant" : {
-                "type" : "string"
-              }
-            },
-            "type" : "object"
+            "type" : "string"
           },
           "profileImageUrl" : {
             "nullable" : true,
@@ -2420,7 +2377,8 @@
       "name" : "Blizzard Developer API Terms Of Use",
       "url" : "https://www.blizzard.com/en-us/legal/a2989b50-5f16-43b1-abec-2ae17cc09dd6/blizzard-developer-api-terms-of-use"
     },
-    "title" : "SC2 Pulse API"
+    "title" : "SC2 Pulse API",
+    "version" : "snapshot"
   },
   "openapi" : "3.0.1",
   "paths" : {
@@ -2565,12 +2523,18 @@
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "before",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "after",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "in" : "query",
           "name" : "limit",
@@ -3272,12 +3236,18 @@
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "before",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "after",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "in" : "query",
           "name" : "limit",
@@ -3389,12 +3359,18 @@
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "before",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "after",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -3456,12 +3432,18 @@
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "before",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "after",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "in" : "query",
           "name" : "limit",
@@ -3715,12 +3697,18 @@
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "before",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "after",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -5056,12 +5044,18 @@
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "before",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         }, {
           "description" : "Opaque cursor token taken from the navigation object of previous results",
           "in" : "query",
           "name" : "after",
-          "required" : false
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
