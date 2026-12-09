@@ -10,13 +10,14 @@ RUN mvn -P prod dependency:go-offline
 # Install node, pull and cache node dependencies
 COPY package.json package-lock.json .
 RUN mvn -P prod com.github.eirslett:frontend-maven-plugin:install-node-and-npm@install-node-npm
-RUN mvn -P prod com.github.eirslett:frontend-maven-plugin:npm@npm-install
+# postinstall generates API types from sources copied in the build stage
+RUN npm_config_ignore_scripts=true mvn -P prod com.github.eirslett:frontend-maven-plugin:npm@npm-install
 
 # Build stage
 FROM dependency AS build
 COPY src src
-COPY babel.config.json minify-script.js util-build.mjs version.properties .
-RUN mvn -P prod clean package -DskipTests -Drevision=$(cat version.properties | grep revision | cut -d'=' -f2)
+COPY babel.config.json minify-script.js version.properties vite.config.mts tsconfig.json tsconfig.node.json eslint.config.mjs .prettierrc.json .prettierignore .
+RUN mvn -P prod clean package -DskipTests -Dfrontend.verify.skip=true -Drevision=$(cat version.properties | grep revision | cut -d'=' -f2)
 
 # Run stage
 FROM eclipse-temurin:17-jre-noble AS run
