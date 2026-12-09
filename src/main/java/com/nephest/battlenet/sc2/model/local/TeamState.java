@@ -5,6 +5,7 @@ package com.nephest.battlenet.sc2.model.local;
 
 import com.nephest.battlenet.sc2.model.QueueType;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.Objects;
@@ -23,7 +24,9 @@ implements java.io.Serializable
     @NotNull
     private OffsetDateTime dateTime = SC2Pulse.offsetDateTime();
 
+    // Constrained for writes, but absent in responses of partial states.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer divisionId;
 
     private Integer wins;

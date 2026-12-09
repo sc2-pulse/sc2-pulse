@@ -7,18 +7,23 @@ import com.nephest.battlenet.sc2.model.BaseLeague;
 import com.nephest.battlenet.sc2.model.local.Account;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.PlayerCharacter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
 public class LadderDistinctCharacter
 {
 
+    // The stats are null for characters without teams.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private BaseLeague.LeagueType leagueMax;
 
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer ratingMax;
 
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer totalGamesPlayed;
 
     @NotNull

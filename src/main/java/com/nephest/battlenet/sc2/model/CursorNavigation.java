@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.nephest.battlenet.sc2.config.convert.jackson.CursorNavigationDeserializer;
 import com.nephest.battlenet.sc2.config.convert.jackson.KeysetScrollPositionKeysToStringSerializer;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import org.springframework.data.domain.KeysetScrollPosition;
 
@@ -14,8 +15,10 @@ import org.springframework.data.domain.KeysetScrollPosition;
 public record CursorNavigation
 (
     @Nullable @JsonSerialize(using = KeysetScrollPositionKeysToStringSerializer.class)
+    @Schema(implementation = String.class)
     KeysetScrollPosition before,
     @Nullable @JsonSerialize(using = KeysetScrollPositionKeysToStringSerializer.class)
+    @Schema(implementation = String.class)
     KeysetScrollPosition after
 )
 {

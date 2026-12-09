@@ -3,6 +3,7 @@
 
 package com.nephest.battlenet.sc2.model.local;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.annotation.Nullable;
 import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
@@ -54,7 +55,12 @@ public class AuditLogEntry
     private Action action;
 
     @NotNull
-    private String data, changedData;
+    private String data;
+
+    // Constrained for writes, but null in responses of some actions.
+    @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String changedData;
 
     @Nullable
     private Long authorAccountId;

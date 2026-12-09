@@ -10,6 +10,7 @@ import com.nephest.battlenet.sc2.model.util.ModelUtil;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.model.validation.CountryAlpha2;
 import com.nephest.battlenet.sc2.util.MiscUtil;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -51,7 +52,9 @@ implements java.io.Serializable
     @Min(EARNINGS_MIN) @Max(EARNINGS_MAX)
     private Integer earnings;
 
+    // Constrained for writes, but absent in responses of partial pro players.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private OffsetDateTime updated = SC2Pulse.offsetDateTime();
 
     private Integer version;

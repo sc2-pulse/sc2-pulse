@@ -7,6 +7,7 @@ import com.nephest.battlenet.sc2.model.BaseLeague;
 import com.nephest.battlenet.sc2.model.QueueType;
 import com.nephest.battlenet.sc2.model.TeamType;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardLeague;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.util.Objects;
 
@@ -19,7 +20,9 @@ implements java.io.Serializable
 
     private Integer id;
 
+    // Constrained for writes, but absent in responses of partial leagues.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer seasonId;
 
     public League(){}

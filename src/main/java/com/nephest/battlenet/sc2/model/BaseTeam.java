@@ -4,6 +4,7 @@
 package com.nephest.battlenet.sc2.model;
 
 import com.nephest.battlenet.sc2.model.validation.Games;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.io.Serializable;
 
@@ -28,7 +29,9 @@ implements Serializable
     @NotNull
     private Integer ties;
 
+    // Constrained for writes, but absent in responses of partial teams.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private Integer points;
 
     public BaseTeam(){}

@@ -10,6 +10,7 @@ import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import com.nephest.battlenet.sc2.config.convert.jackson.StringToTeamLegacyIdConverter;
 import com.nephest.battlenet.sc2.config.convert.jackson.TeamLegacyUidToStringConverter;
 import com.nephest.battlenet.sc2.config.convert.jackson.UpperSnakeCaseStrategy;
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.core.convert.ConversionService;
 
 @JsonNaming(UpperSnakeCaseStrategy.class)
@@ -17,6 +18,7 @@ import org.springframework.core.convert.ConversionService;
 public record ConvertedTeamHistoryStaticData
 (
     @JsonSerialize(converter = TeamLegacyUidToStringConverter.class)
+    @Schema(implementation = String.class)
     @JsonDeserialize(converter = StringToTeamLegacyIdConverter.class)
     TeamLegacyUid legacyUid
 )

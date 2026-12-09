@@ -5,8 +5,11 @@ package com.nephest.battlenet.sc2.model.local.inner;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
+// Ranks and team counts are null where the history has no rank.
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record TypedTeamHistoryHistoryData
 (
@@ -18,14 +21,30 @@ public record TypedTeamHistoryHistoryData
     @JsonProperty("LEAGUE_TYPE") List<Integer> leagueTypes,
     @JsonProperty("TIER_TYPE") List<Integer> tierTypes,
     @JsonProperty("DIVISION_BATTLENET_ID") List<Long> divisionBattlenetIds,
-    @JsonProperty("GLOBAL_RANK") List<Integer> globalRanks,
-    @JsonProperty("REGION_RANK") List<Integer> regionRanks,
-    @JsonProperty("LEAGUE_RANK") List<Integer> leagueRanks,
-    @JsonProperty("GLOBAL_TEAM_COUNT") List<Integer> globalTeamCounts,
-    @JsonProperty("REGION_TEAM_COUNT") List<Integer> regionTeamCunts,
-    @JsonProperty("LEAGUE_TEAM_COUNT") List<Integer> leagueTeamCounts,
+    // null where the history point has no rank
+    @JsonProperty("GLOBAL_RANK")
+    @ArraySchema(schema = @Schema(nullable = true))
+    List<Integer> globalRanks,
+    @JsonProperty("REGION_RANK")
+    @ArraySchema(schema = @Schema(nullable = true))
+    List<Integer> regionRanks,
+    @JsonProperty("LEAGUE_RANK")
+    @ArraySchema(schema = @Schema(nullable = true))
+    List<Integer> leagueRanks,
+    @JsonProperty("GLOBAL_TEAM_COUNT")
+    @ArraySchema(schema = @Schema(nullable = true))
+    List<Integer> globalTeamCounts,
+    @JsonProperty("REGION_TEAM_COUNT")
+    @ArraySchema(schema = @Schema(nullable = true))
+    List<Integer> regionTeamCunts,
+    @JsonProperty("LEAGUE_TEAM_COUNT")
+    @ArraySchema(schema = @Schema(nullable = true))
+    List<Integer> leagueTeamCounts,
     @JsonProperty("SEASON") List<Integer> seasons,
-    @JsonProperty("SOURCE") List<Byte> sources
+    // bytes are documented as base64 strings by default
+    @JsonProperty("SOURCE")
+    @ArraySchema(schema = @Schema(type = "integer", format = "int32"))
+    List<Byte> sources
 )
 implements TeamHistoryHistoryData
 {

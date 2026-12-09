@@ -20,6 +20,7 @@ import com.nephest.battlenet.sc2.model.local.inner.DelegatedTeamLegacyUid;
 import com.nephest.battlenet.sc2.model.local.inner.TeamLegacyId;
 import com.nephest.battlenet.sc2.model.local.inner.TeamLegacyUid;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -48,6 +49,7 @@ implements java.io.Serializable
 
     @NotNull
     @JsonSerialize(converter = TeamLegacyIdToStringConverter.class)
+    @Schema(implementation = String.class)
     @JsonDeserialize(converter = StringToTeamLegacyIdConverter.class)
     private TeamLegacyId legacyId;
 
@@ -73,7 +75,9 @@ implements java.io.Serializable
 
     private OffsetDateTime lastPlayed;
 
+    // Constrained for writes, but absent in responses of partial teams.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private OffsetDateTime joined;
 
     @NotNull
@@ -406,6 +410,7 @@ implements java.io.Serializable
         this.primaryDataUpdated = primaryDataUpdated;
     }
 
+    @Schema(implementation = String.class)
     @JsonSerialize(converter = TeamLegacyUidToStringConverter.class)
     public TeamLegacyUid getLegacyUid()
     {

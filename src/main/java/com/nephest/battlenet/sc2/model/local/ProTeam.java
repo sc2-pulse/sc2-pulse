@@ -9,6 +9,7 @@ import com.nephest.battlenet.sc2.model.aligulac.AligulacProPlayer;
 import com.nephest.battlenet.sc2.model.aligulac.AligulacProTeam;
 import com.nephest.battlenet.sc2.model.revealed.RevealedProPlayer;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.Objects;
@@ -24,7 +25,9 @@ implements java.io.Serializable
 
     private Long aligulacId;
 
+    // Constrained for writes, but absent in responses of partial pro teams.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private OffsetDateTime updated = SC2Pulse.offsetDateTime();
 
     public ProTeam()

@@ -5,6 +5,7 @@ package com.nephest.battlenet.sc2.web.service.community;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.nephest.battlenet.sc2.model.SocialMedia;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.Locale;
 
 @JsonDeserialize(as = VideoStreamImpl.class)
@@ -21,6 +22,7 @@ public interface VideoStream
 
     String getTitle();
 
+    @Schema(implementation = String.class, description = "BCP 47 language tag")
     Locale getLanguage();
 
     String getUrl();

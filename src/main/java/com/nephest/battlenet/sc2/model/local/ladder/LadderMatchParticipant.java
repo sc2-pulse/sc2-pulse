@@ -4,6 +4,7 @@
 package com.nephest.battlenet.sc2.model.local.ladder;
 
 import com.nephest.battlenet.sc2.model.local.MatchParticipant;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
 public class LadderMatchParticipant
@@ -12,10 +13,13 @@ public class LadderMatchParticipant
     @NotNull
     private final MatchParticipant participant;
 
+    // Null when the participant's team is unknown.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private final LadderTeam team;
 
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private final LadderTeamState teamState;
 
     private final String twitchVodUrl;

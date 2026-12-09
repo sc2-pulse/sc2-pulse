@@ -26,9 +26,11 @@ import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.info.License;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.servers.Server;
 import jakarta.servlet.ServletContext;
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -82,6 +84,12 @@ public class SpringDocConfig
             (
                 TeamHistoryHistoryData.class,
                 TypedTeamHistoryHistoryData.class
+            )
+            // BigDecimalModule serializes them as plain strings
+            .replaceWithSchema
+            (
+                BigDecimal.class,
+                new StringSchema().format("decimal")
             );
     }
 

@@ -3,12 +3,15 @@
 
 package com.nephest.battlenet.sc2.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
 public class BaseProTeam
 {
 
+    // Constrained for writes, but absent in responses of partial pro teams.
     @NotNull
+    @Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED)
     private String name;
 
     private String shortName;
