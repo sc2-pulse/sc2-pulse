@@ -45,3 +45,18 @@ export function loadLegacyScripts(
     throw new Error("Legacy scripts returned no exports");
   return { ...exports };
 }
+
+/**
+ * Top-level `class` and `const` names of legacy scripts: what
+ * the legacy util bundle (built by the former `util-build.mjs`) exported.
+ */
+export function legacyTopLevelNames(files: readonly string[]): string[] {
+  return files.flatMap((file) =>
+    Array.from(
+      readLegacyScript(file).matchAll(
+        /^(?:class|const)\s+([A-Za-z_$][\w$]*)/gm,
+      ),
+      (match) => match[1] ?? "",
+    ),
+  );
+}

@@ -5,7 +5,7 @@
   "scripts": {
     "set-exact-versions": "npm config set save-exact true",
     "minify": "node minify-script.js",
-    "util-build": "node util-build.mjs",
+    "util-build": "vite build --mode util-lib",
     "dev": "vite",
     "build": "vite build",
     "gen:api": "openapi-typescript src/main/frontend/api/openapi.json -o target/generated-sources/frontend/api-schema.d.ts",

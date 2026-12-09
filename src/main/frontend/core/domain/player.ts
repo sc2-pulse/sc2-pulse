@@ -3,7 +3,7 @@
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 
 // Barcode names (lIlIlI) hide the player; show the BattleTag name instead.
-const BARCODE_REGEX = /^[lI]+$/;
+export const BARCODE_REGEX = /^[lI]+$/;
 const FAKE_BATTLE_TAG_PREFIX = SERVER_CONSTANTS.fakeName + "#";
 
 /** Fake BattleTags are generated for accounts whose BattleTag is unknown. */
