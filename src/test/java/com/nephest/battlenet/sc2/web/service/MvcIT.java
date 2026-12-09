@@ -7,19 +7,27 @@ import static com.nephest.battlenet.sc2.web.util.MvcTestUtil.flattened;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nephest.battlenet.sc2.Application;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.config.filter.NoCacheFilter;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
+import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
+import com.nephest.battlenet.sc2.web.service.frontend.FrontendRuntimeConfig;
 import com.nephest.battlenet.sc2.web.service.frontend.ViteManifest;
 import java.io.InputStream;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -37,6 +45,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.util.DigestUtils;
 
 @SpringBootTest(classes = AllTestConfig.class)
@@ -46,11 +55,20 @@ import org.springframework.util.DigestUtils;
 public class MvcIT
 {
 
+    private static final Pattern RUNTIME_CONFIG_PATTERN = Pattern.compile
+    (
+        "<script type=\"application/json\" id=\"sc2pulse-config\">"
+            + "([^<]*)</script>"
+    );
+
     @Autowired
     private MockMvc mvc;
 
     @Autowired
     private ViteManifest viteManifest;
+
+    @Autowired
+    private LadderMatchDAO ladderMatchDAO;
 
     @Value("classpath:/static/script/shared/sc2pulse-util.min.js")
     private Resource sc2PulseUtilResource;
@@ -198,6 +216,58 @@ public class MvcIT
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith("application/javascript"))
             .andExpect(header().string("Cache-Control", "max-age=31536000, must-revalidate"));
+    }
+
+    private FrontendRuntimeConfig getRuntimeConfig
+    (
+        MockHttpServletRequestBuilder request
+    )
+    throws Exception
+    {
+        String html = mvc.perform(request.contentType(MediaType.TEXT_HTML))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        Matcher config = RUNTIME_CONFIG_PATTERN.matcher(html);
+        assertTrue(config.find(), "Runtime config block not found");
+        // like the browser; the app mapper reads empty strings as null
+        return new ObjectMapper()
+            .readValue(config.group(1), FrontendRuntimeConfig.class);
+    }
+
+    @Test
+    public void whenAnonymousHtmlPage_thenRenderRuntimeConfig()
+    throws Exception
+    {
+        FrontendRuntimeConfig config = getRuntimeConfig(get("/about"));
+
+        assertEquals("", config.contextPath());
+        assertEquals(Application.VERSION, config.applicationVersion());
+        assertNull(config.authenticatedName());
+        assertEquals
+        (
+            Duration.ofMinutes(30).toSeconds(),
+            config.sessionTimeoutSeconds()
+        );
+        assertEquals
+        (
+            ladderMatchDAO.getResultsPerPage(),
+            config.matchBatchSize()
+        );
+    }
+
+    @Test
+    public void whenAuthenticatedHtmlPage_thenRenderEscapedRuntimeConfig()
+    throws Exception
+    {
+        // the config block must survive text that would end the script element
+        String name = "</script><script>alert(1)</script>";
+
+        FrontendRuntimeConfig config =
+            getRuntimeConfig(get("/about").with(user(name)));
+
+        assertEquals(name, config.authenticatedName());
     }
 
 }
