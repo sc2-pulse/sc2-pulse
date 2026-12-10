@@ -11,7 +11,7 @@ const CONFIG = {
   alternativeUpdateRegions: ["EU", "KR"],
   matchBatchSize: 50,
   patchLastBuild: 91115,
-  streamServices: ["TWITCH", "YOUTUBE"],
+  streamServices: ["TWITCH", "UNKNOWN"],
 };
 
 describe("parseRuntimeConfig", () => {
@@ -19,7 +19,7 @@ describe("parseRuntimeConfig", () => {
     expect(parseRuntimeConfig(JSON.stringify(CONFIG))).toEqual({
       ...CONFIG,
       alternativeUpdateRegions: [REGION.EU, REGION.KR],
-      streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.YOUTUBE],
+      streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
     });
   });
 

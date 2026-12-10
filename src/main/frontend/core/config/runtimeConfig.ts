@@ -4,13 +4,15 @@ import { REGION, SOCIAL_MEDIA } from "../domain/enums";
 /** Element id of the config block rendered by the page shell. */
 export const RUNTIME_CONFIG_ELEMENT_ID = "sc2pulse-config";
 
-function enumOfFullName<V extends { readonly fullName: string }>(
-  enumObj: Readonly<Record<string, V>>,
-) {
-  return z.string().transform((fullName, ctx) => {
-    const value = Object.values(enumObj).find((v) => v.fullName === fullName);
+/**
+ * Java enum names are the keys of the domain enum objects (`fullName` can
+ * differ: `SOCIAL_MEDIA.UNKNOWN` has an empty one, like legacy).
+ */
+function enumOfJavaName<V>(enumObj: Readonly<Record<string, V>>) {
+  return z.string().transform((name, ctx) => {
+    const value = Object.hasOwn(enumObj, name) ? enumObj[name] : undefined;
     if (value === undefined) {
-      ctx.addIssue({ code: "custom", message: `Unknown value: ${fullName}` });
+      ctx.addIssue({ code: "custom", message: `Unknown value: ${name}` });
       return z.NEVER;
     }
     return value;
@@ -28,11 +30,11 @@ export const runtimeConfigSchema = z.object({
   debug: z.boolean(),
   authenticatedName: z.string().nullable(),
   sessionTimeoutSeconds: z.number().int().nonnegative(),
-  alternativeUpdateRegions: z.array(enumOfFullName(REGION)),
+  alternativeUpdateRegions: z.array(enumOfJavaName(REGION)),
   matchBatchSize: z.number().int().positive(),
   /** 0 if unknown */
   patchLastBuild: z.number().int().nonnegative(),
-  streamServices: z.array(enumOfFullName(SOCIAL_MEDIA)),
+  streamServices: z.array(enumOfJavaName(SOCIAL_MEDIA)),
 });
 
 export type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;
