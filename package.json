@@ -21,6 +21,12 @@
   },
   "dependencies": {
     "@floating-ui/react-dom": "2.1.9",
+    "@tanstack/query-core": "5.107.1",
+    "@tanstack/react-query": "5.107.1",
+    "chart.js": "4.5.1",
+    "chartjs-adapter-luxon": "1.3.1",
+    "chartjs-plugin-zoom": "2.2.0",
+    "chartjs-scale-timestack": "1.0.1",
     "luxon": "3.6.1",
     "openapi-fetch": "0.16.0",
     "react": "19.2.9",
@@ -50,6 +56,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "happy-dom": "21.0.4",
+    "msw": "3.0.4",
     "openapi-typescript": "7.12.0",
     "prettier": "3.9.10",
     "terser": "5.51.3",
@@ -61,6 +68,7 @@
   },
   "overrides": {
     "baseline-browser-mapping": "2.11.35",
+    "hammerjs": "2.0.8",
     "openapi-typescript": {
       "typescript": "$typescript"
     }
