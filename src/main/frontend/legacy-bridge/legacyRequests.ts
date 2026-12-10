@@ -1,0 +1,48 @@
+// The legacy request lifecycle for React features that still live in the
+// legacy page: the fullscreen loading overlay, the global error dialog and
+// legacy history entries. REMOVE WHEN: Phase 6 (router takeover).
+
+import "./legacyGlobals";
+import { ApiVersionChangedError } from "../core/api/errors";
+import { documentTitle } from "../core/browser/environment";
+
+export interface LegacyHistoryEntry {
+  readonly search: URLSearchParams;
+  /** e.g. "#online" */
+  readonly hash: string;
+}
+
+/**
+ * Runs `task` like legacy `Session.setGeneratingStatus` requests: overlay
+ * while it runs, the error dialog if it fails. On success the entry becomes
+ * the current legacy history state, unless legacy is restoring history.
+ * Never rejects; errors are shown instead.
+ */
+export async function runLegacyRequest(
+  task: () => Promise<void>,
+  entry: LegacyHistoryEntry,
+): Promise<void> {
+  Session.setGeneratingStatus(STATUS.BEGIN);
+  try {
+    await task();
+  } catch (error) {
+    if (error instanceof ApiVersionChangedError) {
+      Session.updateApplicationVersion();
+      return;
+    }
+    Session.onPersonalException(
+      error instanceof Error ? error : new Error(String(error)),
+    );
+    return;
+  }
+  Session.setGeneratingStatus(STATUS.SUCCESS);
+  const search = entry.search.toString();
+  if (!Session.isHistorical)
+    HistoryUtil.pushState(
+      { params: search },
+      documentTitle(),
+      `?${search}${entry.hash}`,
+    );
+  Session.currentSearchParams = search;
+  if (!Session.isHistorical) HistoryUtil.updateActiveTabs();
+}

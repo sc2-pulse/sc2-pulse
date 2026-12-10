@@ -70,7 +70,6 @@ class SC2Restful
                 CharacterUtil.enhanceAutoClanSearch();
                 CharacterUtil.enhanceAllCharacterReportsControls();
                 LadderUtil.enhanceMyLadderForm();
-                SeasonUtil.enhanceSeasonStateForm();
                 StatsUtil.enhanceGlobalStatsCtl();
                 StatsUtil.enhanceRaceControls();
                 StatsUtil.enhanceMapStatsFilm();

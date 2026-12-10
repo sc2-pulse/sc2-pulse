@@ -1,12 +1,20 @@
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
+import type { ApiClient } from "../core/api/client";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
+import type { OnlineController } from "../features/online";
+import { ApiClientProvider } from "../ui/api";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
 
+/** Page-wide services; all island roots share them. */
 export interface AppContext {
   readonly config: RuntimeConfig;
   readonly settings: SettingsStore;
+  readonly queryClient: QueryClient;
+  readonly api: ApiClient;
+  readonly online: OnlineController;
 }
 
 export interface AppProvidersProps {
@@ -14,11 +22,14 @@ export interface AppProvidersProps {
   children?: ReactNode;
 }
 
-/** Providers of every app/island root; all roots share one context. */
 export function AppProviders({ context, children }: AppProvidersProps) {
   return (
     <RuntimeConfigProvider config={context.config}>
-      <SettingsProvider store={context.settings}>{children}</SettingsProvider>
+      <SettingsProvider store={context.settings}>
+        <QueryClientProvider client={context.queryClient}>
+          <ApiClientProvider client={context.api}>{children}</ApiClientProvider>
+        </QueryClientProvider>
+      </SettingsProvider>
     </RuntimeConfigProvider>
   );
 }

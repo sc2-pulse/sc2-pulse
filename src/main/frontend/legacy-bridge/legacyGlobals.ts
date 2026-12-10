@@ -1,0 +1,27 @@
+// Types of the legacy globals the bridge uses. Legacy scripts declare them
+// with top-level `class`/`const`, so they are global bindings, not `window`
+// properties. REMOVE WHEN: Phase 7 (legacy removal).
+
+declare global {
+  /** Legacy enum.js; values are compared by identity. */
+  const STATUS: {
+    readonly BEGIN: unknown;
+    readonly SUCCESS: unknown;
+    readonly ERROR: unknown;
+  };
+
+  const Session: {
+    isHistorical: boolean;
+    currentSearchParams: string;
+    setGeneratingStatus(status: unknown): void;
+    onPersonalException(error: Error): void;
+    updateApplicationVersion(): void;
+  };
+
+  const HistoryUtil: {
+    pushState(state: object, title: string, url: string): void;
+    updateActiveTabs(): void;
+  };
+}
+
+export {};

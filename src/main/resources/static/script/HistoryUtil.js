@@ -272,8 +272,8 @@ class HistoryUtil
             case "online":
                 scrollTo = "online-data";
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
-                lazyPromises.push(e=>FormUtil.setFormState(document.querySelector("#form-online"), params));
-                promises.push(SeasonUtil.updateSeasonState(params));
+                // React island; it also sets its form from the params.
+                promises.push(window.SC2PulseReact.showOnline(params));
                 break;
             case "clan-search":
                 scrollTo = "search-result-clan-all";

@@ -47,3 +47,12 @@ export function subscribePrefersDarkColorScheme(
     query.removeEventListener("change", onChange);
   };
 }
+
+export function documentTitle(): string {
+  return document.title;
+}
+
+/** Exposes a value to classic scripts as a `window` property. */
+export function setWindowProperty(name: string, value: unknown): void {
+  Reflect.set(window, name, value);
+}

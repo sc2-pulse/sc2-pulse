@@ -74,7 +74,8 @@ interface Network {
 
 const PAGE_NETWORK = new WeakMap<Page, Network>();
 // Legacy catch handlers console.log caught errors, e.g. "TypeError: Cannot read properties of null".
-const LOGGED_ERROR = /^[A-Z]\w*Error\b/;
+// ApiError is an expected API failure (error states) that legacy DEBUG mode logs.
+const LOGGED_ERROR = /^(?!ApiError\b)[A-Z]\w*Error\b/;
 
 /**
  * Pages served like the real app, without a backend (plan §10.3):
