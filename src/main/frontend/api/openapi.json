@@ -1450,6 +1450,7 @@
           },
           "number" : {
             "format" : "int32",
+            "nullable" : true,
             "type" : "integer"
           },
           "wins" : {
@@ -1457,7 +1458,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "games", "mapStatsFilmId", "number", "wins" ],
+        "required" : [ "games", "mapStatsFilmId", "wins" ],
         "type" : "object"
       },
       "Match" : {

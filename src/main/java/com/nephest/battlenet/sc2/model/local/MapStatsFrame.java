@@ -19,7 +19,10 @@ implements Serializable, Comparable<MapStatsFrame>
     private static final long serialVersionUID = 1L;
 
     @NotNull
-    private Integer mapStatsFilmId, number, wins, games;
+    private Integer mapStatsFilmId, wins, games;
+
+    // Null for matches of unknown duration.
+    private Integer number;
 
     public MapStatsFrame()
     {
