@@ -1,0 +1,281 @@
+import type { Page } from "@playwright/test";
+import { settle, type ApiRequestMatcher } from "./harness/test";
+
+// Data of TestDbInitializer#setupData: season 1, characters 1-280, clans 1-2.
+const LADDER =
+  "/?type=ladder&season=1&queue=LOTV_1V1&teamType=ARRANGED" +
+  "&region=US&region=EU&region=KR&region=CN" +
+  "&league=BRONZE&league=SILVER&league=GOLD&league=PLATINUM&league=DIAMOND" +
+  "&league=MASTER&league=GRANDMASTER&sort=-rating";
+const CHARACTER = "/?type=character&id=1&m=1";
+const CLAN_GROUP = "/?type=group&clanId=1&m=1";
+// The first ladder team, ScreenshotFixturesIT#FIRST_LADDER_TEAM.
+const TEAM_HISTORY =
+  "/team/history?type=team-mmr&teamLegacyUid=201-0-5-1.2790.4";
+
+export const STATES = ["loading", "empty", "error"] as const;
+export type State = (typeof STATES)[number];
+
+/** An API request the view shows, with an empty response of the same shape. */
+export interface DataSource extends ApiRequestMatcher {
+  empty: unknown;
+  // States that look different from the populated view and that legacy handles; all by default.
+  states?: readonly State[];
+}
+
+// Legacy throws a TypeError on errors of these requests (caught and logged, no error state).
+const LOADING_ONLY: readonly State[] = ["loading"];
+
+export interface View {
+  name: string;
+  url: string;
+  // Interactions after the page has loaded, like a user would do.
+  steps?: (page: Page) => Promise<void>;
+  // The view's own data; loading, empty and error states replace all of it (states.spec.ts).
+  data?: readonly DataSource[];
+}
+
+const NO_NAVIGATION = { before: null, after: null };
+const EMPTY_PAGE = { result: [], navigation: NO_NAVIGATION };
+
+const LADDER_STATS = {
+  pathname:
+    "/api/ladder/stats/league/1/LOTV_1V1/ARRANGED/US,EU,KR,CN" +
+    "/BRONZE,SILVER,GOLD,PLATINUM,DIAMOND,MASTER,GRANDMASTER",
+  empty: [],
+};
+const ACTIVITY = { pathname: "/api/stats/activity", empty: {} };
+const CHARACTER_TEAMS = { pathname: "/api/character-teams", empty: [] };
+const CHARACTER_MATCHES = {
+  pathname: "/api/character-matches",
+  empty: EMPTY_PAGE,
+};
+const TEAM_HISTORIES = { pathname: "/api/team-histories", empty: [] };
+const ENTITIES = {
+  pathname: "/api/entities",
+  empty: { characters: [], clans: [], proPlayers: [], accounts: [] },
+};
+
+async function click(page: Page, selector: string): Promise<void> {
+  await page.locator(selector).click();
+  await settle(page);
+}
+
+async function submit(page: Page, formSelector: string): Promise<void> {
+  await click(page, `${formSelector} button[type="submit"]`);
+}
+
+function tab(
+  name: string,
+  url: string,
+  data: readonly DataSource[],
+  ...tabSelectors: string[]
+): View {
+  return {
+    name,
+    url,
+    data,
+    steps: async (page) => {
+      for (const selector of tabSelectors) {
+        // Default tabs are active on open; clicking needs the view, which may have failed.
+        if (!DEFAULT_TABS.has(selector)) await click(page, selector);
+      }
+    },
+  };
+}
+
+const DEFAULT_TABS = new Set([
+  "#player-stats-mmr-tab",
+  "#group-group-tab",
+  "#team-mmr-history-tab",
+]);
+
+const STATS_DATA: Readonly<Record<string, readonly DataSource[]>> = {
+  global: [{ pathname: "/api/stats/player-base", empty: [] }, ACTIVITY],
+  race: [ACTIVITY, LADDER_STATS],
+  "match-up": [
+    {
+      pathname: "/api/stats/balance-reports",
+      empty: {
+        maps: {},
+        seasons: {},
+        leagues: {},
+        tiers: {},
+        specs: {},
+        films: {},
+        frames: [],
+      },
+    },
+  ],
+  league: [ACTIVITY, LADDER_STATS],
+  region: [ACTIVITY, LADDER_STATS],
+  tier: [{ pathname: "/api/tier-thresholds", empty: {} }],
+};
+
+const CHARACTER_DATA: Readonly<Record<string, readonly DataSource[]>> = {
+  mmr: [TEAM_HISTORIES],
+  history: [CHARACTER_TEAMS],
+  // Linked characters come with the character's account, which always includes the character.
+  characters: [
+    {
+      pathname: "/api/characters",
+      query: { accountId: "1" },
+      empty: [],
+      states: LOADING_ONLY,
+    },
+  ],
+  matches: [CHARACTER_MATCHES],
+  // The recorded links are already empty (one entry per character, without links).
+  player: [
+    { pathname: "/api/character-links", empty: [], states: LOADING_ONLY },
+  ],
+};
+
+const CLAN_GROUP_DATA: Readonly<Record<string, readonly DataSource[]>> = {
+  group: [ENTITIES],
+  teams: [CHARACTER_TEAMS],
+  characters: [{ pathname: "/api/characters", empty: [] }],
+  matches: [CHARACTER_MATCHES],
+  clan: [
+    {
+      pathname: "/api/clan-histories",
+      empty: {
+        result: { characters: [], clans: [], events: [] },
+        navigation: NO_NAVIGATION,
+      },
+    },
+  ],
+};
+
+function dataOf(
+  data: Readonly<Record<string, readonly DataSource[]>>,
+  key: string,
+): readonly DataSource[] {
+  const found = data[key];
+  if (found === undefined) throw new Error(`no data sources for ${key}`);
+  return found;
+}
+
+export const VIEWS: readonly View[] = [
+  { name: "home", url: "/" },
+  tab("settings", "/", [], "#settings-tab"),
+  {
+    name: "ladder",
+    url: LADDER,
+    data: [{ pathname: "/api/teams", empty: EMPTY_PAGE }],
+  },
+  ...Object.keys(STATS_DATA).map((stats) =>
+    tab(
+      `stats-${stats}`,
+      LADDER,
+      dataOf(STATS_DATA, stats),
+      `#stats-${stats}-tab`,
+    ),
+  ),
+  {
+    name: "online",
+    url: "/",
+    data: [{ pathname: "/api/season/state/1578009600000/WEEK", empty: [] }],
+    steps: async (page) => {
+      await click(page, "#online-tab");
+      await page.locator("#online-to").fill("2020-01-02");
+      await submit(page, "#form-online");
+    },
+  },
+  {
+    name: "search-character",
+    url: "/?type=search&name=character",
+    data: [{ pathname: "/api/characters", empty: [] }],
+  },
+  {
+    name: "search-clan",
+    url: "/",
+    data: [{ pathname: "/api/clans", empty: EMPTY_PAGE }],
+    steps: async (page) => {
+      await click(page, "#search-all-tab");
+      await click(page, "#search-clan-tab");
+      await submit(page, "#form-search-clan");
+    },
+  },
+  {
+    name: "search-team",
+    url: "/",
+    data: [{ pathname: "/api/teams", empty: [] }],
+    steps: async (page) => {
+      await click(page, "#search-all-tab");
+      await click(page, "#search-team-tab");
+      await submit(page, "#search-team");
+    },
+  },
+  tab(
+    "search-stream",
+    "/",
+    // lax=false is the featured streams sidebar; the test data has no streams (already empty)
+    [
+      {
+        pathname: "/api/streams",
+        query: { lax: "true" },
+        empty: { streams: [], errors: [] },
+        states: LOADING_ONLY,
+      },
+    ],
+    "#search-all-tab",
+    "#search-stream-tab",
+  ),
+  ...Object.keys(CHARACTER_DATA).map((characterTab) =>
+    tab(
+      `character-${characterTab}`,
+      CHARACTER,
+      dataOf(CHARACTER_DATA, characterTab),
+      `#player-stats-${characterTab}-tab`,
+    ),
+  ),
+  ...Object.keys(CLAN_GROUP_DATA).map((groupTab) =>
+    tab(
+      `group-clan-${groupTab}`,
+      CLAN_GROUP,
+      dataOf(CLAN_GROUP_DATA, groupTab),
+      `#group-${groupTab}-tab`,
+    ),
+  ),
+  {
+    name: "group-character",
+    url: "/?type=group&characterId=1&m=1",
+    data: [ENTITIES],
+  },
+  {
+    name: "versus",
+    url: "/?type=versus&clan1=1&clan2=2&m=1",
+    data: [
+      {
+        pathname: "/api/versus/common",
+        empty: {
+          teamsGroup1: [],
+          clansGroup1: [],
+          teamsGroup2: [],
+          clansGroup2: [],
+          summary: { matches: 0, wins: 0, losses: 0 },
+          matches: EMPTY_PAGE,
+        },
+      },
+    ],
+  },
+  tab(
+    "team-history-history",
+    TEAM_HISTORY,
+    [TEAM_HISTORIES],
+    "#team-mmr-history-tab",
+  ),
+  tab(
+    "team-history-teams",
+    TEAM_HISTORY,
+    [{ pathname: "/api/teams", query: { seasonMin: "1" }, empty: [] }],
+    "#team-mmr-teams-tab",
+  ),
+  ...["about", "contacts", "privacy-policy", "terms-of-service"].map(
+    (page) => ({
+      name: page,
+      url: `/${page}`,
+    }),
+  ),
+];
