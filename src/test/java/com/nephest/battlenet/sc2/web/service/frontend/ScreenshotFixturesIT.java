@@ -10,11 +10,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.config.net.GlobalControllerAdvice;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.model.util.TestDbInitializer;
+import com.nephest.battlenet.sc2.util.wrapper.ThreadLocalRandomSupplier;
 import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.net.URI;
@@ -25,6 +27,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,6 +35,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.ActiveProfiles;
@@ -53,12 +59,20 @@ import org.springframework.web.util.UriUtils;
  * {@code recordedAt}. Re-record only when all screenshot tests pass, then
  * recapture every baseline.
  * </p>
+ * <p>
+ * {@value #RECORD_SHELLS_COMMAND} re-renders only the shells and keeps the
+ * recorded API data and {@code recordedAt}: a migrated feature's template
+ * change can then be compared to the existing baselines. Shells are
+ * reproducible: random choices (sponsor ads, supporters) use a fixed seed
+ * and the CSRF token is replaced by a constant.
+ * </p>
  */
 @SpringBootTest(classes = AllTestConfig.class)
 @AutoConfigureMockMvc
 @ActiveProfiles({"dev", "default"})
 @TestPropertySource("classpath:application.properties")
 @AutoConfigureDatabase(AutoConfigureDatabase.ExecutionPhase.CLASS)
+@Import(ScreenshotFixturesIT.FixedRandomConfig.class)
 public class ScreenshotFixturesIT
 {
 
@@ -72,6 +86,11 @@ public class ScreenshotFixturesIT
     public static final String RECORD_COMMAND =
         "mvn verify -Dit.test=ScreenshotFixturesIT -D"
             + RECORD_PROPERTY + "=true";
+    public static final String RECORD_SHELLS_COMMAND =
+        "mvn verify -Dit.test=ScreenshotFixturesIT -D"
+            + RECORD_PROPERTY + "=shells";
+    public static final long RANDOM_SEED = 1;
+    public static final String CSRF_TOKEN = "screenshot-fixture-csrf-token";
     /*
         The harness replaces this marker with the entry tags of the current
         Vite build, recorded hashed file names would go stale on every build.
@@ -101,6 +120,8 @@ public class ScreenshotFixturesIT
             + Pattern.quote(ViteManifest.BASE_PATH)
             + "[^\"]*\"[^>]*></script>"
     );
+    private static final Pattern CSRF_INPUT_VALUE =
+        Pattern.compile("(name=\"_csrf\" value=\")[^\"]*(\")");
     private static final ObjectMapper FIXTURE_MAPPER = new ObjectMapper()
         .findAndRegisterModules()
         .enable(SerializationFeature.INDENT_OUTPUT)
@@ -114,6 +135,45 @@ public class ScreenshotFixturesIT
 
     @Autowired
     private FrontendRuntimeConfigService frontendRuntimeConfigService;
+
+    public enum RecordMode
+    {
+        NONE, ALL, SHELLS;
+
+        public static RecordMode fromProperty(String value)
+        {
+            if(value == null || value.isEmpty() || value.equals("false"))
+                return NONE;
+            return switch(value)
+            {
+                case "true" -> ALL;
+                case "shells" -> SHELLS;
+                default -> throw new IllegalArgumentException
+                (
+                    "Invalid " + RECORD_PROPERTY + ": " + value
+                        + ", expected true or shells"
+                );
+            };
+        }
+
+    }
+
+    /*
+        Not a stereotype: AllTestConfig scanning must not pick it up for
+        other tests. A fresh generator per call makes every random choice
+        independent of the rendering order.
+     */
+    public static class FixedRandomConfig
+    {
+
+        @Bean
+        @Primary
+        public ThreadLocalRandomSupplier fixedRandomSupplier()
+        {
+            return ()->new Random(RANDOM_SEED);
+        }
+
+    }
 
     public record Shell(String path, String name)
     {
@@ -273,8 +333,22 @@ public class ScreenshotFixturesIT
         for(String url : apiUrls(recordedAt)) api.add(recordApi(url, 200));
         for(String url : NOT_FOUND_API_URLS) api.add(recordApi(url, 404));
 
-        if(Boolean.getBoolean(RECORD_PROPERTY))
-            write(new Fixtures(recordedAt, shells, api), shellFiles);
+        switch(RecordMode.fromProperty(System.getProperty(RECORD_PROPERTY)))
+        {
+            case ALL ->
+            {
+                writeShells(shellFiles);
+                writeFixtures
+                (
+                    FIXTURE_MAPPER.valueToTree
+                    (
+                        new Fixtures(recordedAt, shells, api)
+                    )
+                );
+            }
+            case SHELLS -> writeShellsOnly(shells, shellFiles);
+            case NONE -> {}
+        }
     }
 
     private String renderShell(String path, String theme)
@@ -291,11 +365,13 @@ public class ScreenshotFixturesIT
             .andReturn()
             .getResponse();
         assertEquals(200, response.getStatus(), path);
-        return replaceViteEntry
+        String html = replaceViteEntry
         (
             path,
             response.getContentAsString(StandardCharsets.UTF_8)
         );
+        return CSRF_INPUT_VALUE.matcher(html)
+            .replaceAll("$1" + Matcher.quoteReplacement(CSRF_TOKEN) + "$2");
     }
 
     private static String replaceViteEntry(String path, String html)
@@ -358,11 +434,32 @@ public class ScreenshotFixturesIT
         return query;
     }
 
-    private static void write
+    /*
+        Keeps the recorded API data and recordedAt byte for byte (JSON tree
+        round trip), only the shell list is replaced.
+     */
+    private static void writeShellsOnly
     (
-        Fixtures fixtures,
+        List<ShellFixture> shells,
         Map<String, String> shellFiles
     )
+    throws IOException
+    {
+        if(!Files.exists(FIXTURES_FILE)) throw new IllegalStateException
+        (
+            FIXTURES_FILE + " not found. Record everything first with "
+                + RECORD_COMMAND
+        );
+        ObjectNode fixtures = (ObjectNode) FIXTURE_MAPPER.readTree
+        (
+            Files.readString(FIXTURES_FILE, StandardCharsets.UTF_8)
+        );
+        fixtures.set("shells", FIXTURE_MAPPER.valueToTree(shells));
+        writeShells(shellFiles);
+        writeFixtures(fixtures);
+    }
+
+    private static void writeShells(Map<String, String> shellFiles)
     throws IOException
     {
         Files.createDirectories(SHELLS_DIRECTORY);
@@ -377,6 +474,11 @@ public class ScreenshotFixturesIT
                 shell.getValue(),
                 StandardCharsets.UTF_8
             );
+    }
+
+    private static void writeFixtures(JsonNode fixtures)
+    throws IOException
+    {
         Files.writeString
         (
             FIXTURES_FILE,
