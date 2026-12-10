@@ -1097,10 +1097,10 @@ class StatsUtil
 
     static enhanceSettings()
     {
-        document.querySelector("#settings-games-played-number").addEventListener("change", e=>window.setTimeout(t=>{
+        Session.onSettingsChange(key=>key == "settings-games-played-number", ()=>{
             if(Model.DATA.get(VIEW.GLOBAL).get(VIEW_DATA.LADDER_STATS)) StatsUtil.updateLadderStatsView();
             StatsUtil.updateGamesStatsVisibility();
-        }, 1));
+        });
     }
 
     static updateGamesStatsVisibility()

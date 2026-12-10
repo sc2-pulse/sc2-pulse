@@ -51,8 +51,13 @@ class CommunityUtil
                 featuredStreamUpdater.executeAndReschedule();
             }
         });
-        CommunityUtil.enhanceStreamFilters("#stream-filters-featured",
-            CommunityUtil.FEATURED_STREAM_UPDATER.executeAndReschedule.bind(CommunityUtil.FEATURED_STREAM_UPDATER));
+        // The filters are in the React settings tab. Typed numbers update after a pause, like legacy `.ctl-delay`.
+        const delayedKeys = new Set(["stream-rating-min-featured", "stream-rating-max-featured", "stream-limit-player-featured"]);
+        Session.onSettingsChange(
+            key=>key.startsWith("stream-") && key.endsWith("-featured"),
+            ()=>featuredStreamUpdater.executeAndReschedule(),
+            key=>delayedKeys.has(key) ? ElementUtil.INPUT_TIMEOUT : 1
+        );
     }
 
     static enhanceStreamFilters(containerId, func)

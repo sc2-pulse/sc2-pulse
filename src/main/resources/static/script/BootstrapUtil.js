@@ -218,9 +218,7 @@ class BootstrapUtil
 
     static enhanceEmbedBackdropCloseControls()
     {
-        const ctl = document.querySelector("#embed-backdrop-close");
-        if(!ctl) return;
-        ctl.addEventListener("click", e=>window.setTimeout(BootstrapUtil.updateEmbedBackdropClose, 1));
+        Session.onSettingsChange(key=>key == "embed-backdrop-close", BootstrapUtil.updateEmbedBackdropClose);
     }
 
     static updateEmbedBackdropClose()

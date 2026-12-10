@@ -330,6 +330,9 @@ public class GeneralSeleniumIT
         loadMainPage(driver, wait);
         clickAndWait(driver, wait, "#settings-tab", "#settings.show.active");
         toggleInputs(driver, "#settings");
+        //the React settings tab writes, legacy code applies the theme
+        clickAndWait(driver, wait, "#theme-dark", "body.theme-dark");
+        clickAndWait(driver, wait, "#theme-light", "body.theme-light");
         checkJsErrors();
     }
 

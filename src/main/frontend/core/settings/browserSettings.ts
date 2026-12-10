@@ -16,9 +16,23 @@ function eventKey(event: Event): string | undefined {
 export function createBrowserSettingsStore(): SettingsStore {
   const storage = browserLocalStorage();
   migrateSettings(storage);
-  const store = new SettingsStore(storage);
+  let announcing = false;
+  const store = new SettingsStore(storage, {
+    // Legacy readers of the keys React writes react to the same event
+    // (plan §7.4). REMOVE WHEN: Phase 7 (legacy removal).
+    onWrite: (key) => {
+      announcing = true;
+      try {
+        window.dispatchEvent(
+          new CustomEvent(SETTINGS_CHANGE_EVENT, { detail: key }),
+        );
+      } finally {
+        announcing = false;
+      }
+    },
+  });
   const onChange = (event: Event) => {
-    store.notifyExternalChange(eventKey(event));
+    if (!announcing) store.notifyExternalChange(eventKey(event));
   };
   window.addEventListener("storage", onChange);
   window.addEventListener(SETTINGS_CHANGE_EVENT, onChange);

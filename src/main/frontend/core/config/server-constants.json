@@ -5,9 +5,21 @@
   "currentFeaturedTeamMaxDurationOffsetMillis" : 2400000,
   "defaultHashSuffix" : "#1",
   "fakeName" : "f",
+  "featuredStreamSkilledSlotCount" : 5,
   "lastTeamLegacyUidCountMax" : 100,
   "matchDurationOffset" : 43,
   "proPlayerEditAllowedLinkTypes" : [ "BILIBILI", "DISCORD", "INSTAGRAM", "LIQUIPEDIA", "TWITCH", "TWITTER", "YOUTUBE" ],
+  "streamSortings" : [ {
+    "field" : "viewers",
+    "name" : "Viewers"
+  }, {
+    "field" : "rating",
+    "name" : "MMR"
+  }, {
+    "field" : "topPercentRegion",
+    "name" : "Top% Region"
+  } ],
   "teamIdCountMax" : 250,
-  "teamLegacyUidCountMax" : 10
+  "teamLegacyUidCountMax" : 10,
+  "teamRatingMax" : 20000
 }

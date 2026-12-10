@@ -1048,10 +1048,7 @@ class ChartUtil
 
     static enhanceHeightControls()
     {
-        const handler = e=>window.setTimeout(ChartUtil.updateHeightFromLocalStorage, 1);
-        document.querySelector("#chart-height-high").addEventListener("click", handler);
-        document.querySelector("#chart-height-medium").addEventListener("click", handler);
-        document.querySelector("#chart-height-low").addEventListener("click", handler);
+        Session.onSettingsChange(key=>key.startsWith("chart-height-"), ChartUtil.updateHeightFromLocalStorage);
     }
 
     static updateHeightFromLocalStorage()
@@ -1150,7 +1147,7 @@ class ChartUtil
 
     static enhanceBeginAtZeroControls()
     {
-        document.querySelector("#chart-begin-at-zero").addEventListener("click", e=>window.setTimeout(ChartUtil.updateBeginAtZero, 1));
+        Session.onSettingsChange(key=>key == "chart-begin-at-zero", ()=>ChartUtil.updateBeginAtZero());
     }
 
     static updateChartFromCtlGroup(evt)
@@ -1441,7 +1438,7 @@ class ChartUtil
     static init()
     {
         if(Util.isMobile() && !localStorage.getItem("chart-tooltip-position"))
-            localStorage.setItem("chart-tooltip-position", "average");
+            Session.saveSerializedState("chart-tooltip-position", "average");
     }
 
     static setCustomConfigOption(chartable, name, value)

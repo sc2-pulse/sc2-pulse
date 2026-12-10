@@ -52,3 +52,13 @@ export const MULTI_VALUE_CODEC: SettingCodec<readonly string[]> = Object.freeze(
     serialize: (value: readonly string[]) => value.join(MULTI_VALUE_SEPARATOR),
   },
 );
+
+/** One of the values of a select; other stored values fall back to the default. */
+export function choiceCodec<const T extends string>(
+  values: readonly T[],
+): SettingCodec<T> {
+  return Object.freeze({
+    parse: (raw: string) => values.find((value) => value === raw),
+    serialize: (value: T) => value,
+  });
+}

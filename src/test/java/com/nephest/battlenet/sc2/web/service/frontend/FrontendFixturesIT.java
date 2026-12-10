@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.nephest.battlenet.sc2.config.openapi.OpenApiDocsTestConfig;
 import com.nephest.battlenet.sc2.config.openapi.SpringDocConfig;
 import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
+import com.nephest.battlenet.sc2.model.blizzard.BlizzardBaseTeam;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
 import com.nephest.battlenet.sc2.web.controller.ClanController;
@@ -25,6 +26,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -142,7 +144,24 @@ public class FrontendFixturesIT
                 "currentFeaturedTeamMaxDurationOffsetMillis",
                 CommunityService.CURRENT_FEATURED_TEAM_MAX_DURATION_OFFSET
                     .toMillis()
-            )
+            ),
+            Map.entry
+            (
+                "featuredStreamSkilledSlotCount",
+                CommunityService.FEATURED_STREAM_SKILLED_SLOT_COUNT
+            ),
+            Map.entry
+            (
+                "streamSortings",
+                Arrays.stream(CommunityService.StreamSorting.values())
+                    .map(sorting->Map.of
+                    (
+                        "name", sorting.getName(),
+                        "field", sorting.getField()
+                    ))
+                    .toList()
+            ),
+            Map.entry("teamRatingMax", BlizzardBaseTeam.RATING_MAX)
         );
 
         verifySnapshot(CONSTANTS_SNAPSHOT, constants);

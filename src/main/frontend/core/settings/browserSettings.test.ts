@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createBrowserSettingsStore } from "./browserSettings";
+import { CHEATERS_VISIBLE } from "./keys";
 import { SETTINGS_VERSION, SETTINGS_VERSION_KEY } from "./migrations";
 import { SETTINGS_CHANGE_EVENT } from "./settingsStore";
 
@@ -31,6 +32,27 @@ describe("createBrowserSettingsStore", () => {
       [undefined],
       ["cheaters-visible"],
       [undefined],
+    ]);
+  });
+
+  it("announces its writes to legacy code once", () => {
+    const store = createBrowserSettingsStore();
+    const storeListener = vi.fn();
+    const announced: unknown[] = [];
+    const legacyListener = (event: Event) => {
+      if (event instanceof CustomEvent) announced.push(event.detail);
+    };
+    store.subscribe(storeListener);
+    window.addEventListener(SETTINGS_CHANGE_EVENT, legacyListener);
+
+    store.set(CHEATERS_VISIBLE, true);
+    store.remove(CHEATERS_VISIBLE);
+    window.removeEventListener(SETTINGS_CHANGE_EVENT, legacyListener);
+
+    expect(announced).toEqual(["cheaters-visible", "cheaters-visible"]);
+    expect(storeListener.mock.calls).toEqual([
+      ["cheaters-visible"],
+      ["cheaters-visible"],
     ]);
   });
 });

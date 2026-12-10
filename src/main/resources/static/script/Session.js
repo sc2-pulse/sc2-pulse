@@ -166,6 +166,18 @@ class Session
         window.dispatchEvent(new CustomEvent("sc2pulse:settingschange", {detail: key}));
     }
 
+    // Runs the handler after settings change, in legacy or in the React settings tab.
+    // Changes of one interaction (radio groups write every radio) run it once.
+    static onSettingsChange(matchesKey, handler, delayMillis = key=>1)
+    {
+        let timeout = null;
+        window.addEventListener("sc2pulse:settingschange", e=>{
+            if(typeof e.detail != "string" || !matchesKey(e.detail)) return;
+            if(timeout != null) window.clearTimeout(timeout);
+            timeout = window.setTimeout(()=>{timeout = null; handler();}, delayMillis(e.detail));
+        });
+    }
+
     static enhanceSerializable()
     {
         for(const elem of document.querySelectorAll(".serializable"))
@@ -289,10 +301,7 @@ class Session
 
     static enhanceThemeInputs()
     {
-        const handler = e=>window.setTimeout(Session.refreshTheme, 1);
-        document.querySelector("#theme-device").addEventListener("click", handler);
-        document.querySelector("#theme-light").addEventListener("click", handler);
-        document.querySelector("#theme-dark").addEventListener("click", handler);
+        Session.onSettingsChange(key=>key.startsWith("theme-"), Session.refreshTheme);
     }
 
     static refreshTheme()
@@ -329,7 +338,7 @@ class Session
 
     static enhanceCheaterVisibilityInput()
     {
-        document.querySelector("#cheaters-visible").addEventListener("click", e=>window.setTimeout(Session.updateCheaterVisibility, 1));
+        Session.onSettingsChange(key=>key == "cheaters-visible", Session.updateCheaterVisibility);
     }
 
     static updateChartAspectRatio()

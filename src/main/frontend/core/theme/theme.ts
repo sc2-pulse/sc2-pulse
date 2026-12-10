@@ -1,20 +1,21 @@
 // Theme selection ported from legacy Session.js (`refreshTheme`, `setTheme`,
-// `setChartTheme`). Applying the theme to the document stays legacy until the
-// settings feature migrates.
+// `setChartTheme`). Applying the theme stays legacy while legacy charts exist:
+// the React settings tab only writes the keys, legacy reacts to the change
+// event.
 
 import { THEME } from "../domain/enums";
 import type { Theme } from "../domain/enums";
-import { findEnumOfName } from "../domain/enumUtil";
-import { THEME_DARK, THEME_LIGHT } from "../settings/keys";
+import { enumOfName, findEnumOfName } from "../domain/enumUtil";
+import { THEME_GROUP } from "../settings/keys";
+import { readRadioGroup } from "../settings/radioGroup";
 import type { SettingsStore } from "../settings/settingsStore";
 
 export type ThemePreference = Theme | "device";
 
 /** An explicit light/dark choice wins over the device theme. */
 export function readThemePreference(settings: SettingsStore): ThemePreference {
-  if (settings.get(THEME_LIGHT)) return THEME.LIGHT;
-  if (settings.get(THEME_DARK)) return THEME.DARK;
-  return "device";
+  const preference = readRadioGroup(THEME_GROUP, settings);
+  return preference === "device" ? preference : enumOfName(preference, THEME);
 }
 
 export function resolveTheme(

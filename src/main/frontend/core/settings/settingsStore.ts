@@ -19,13 +19,20 @@ interface ParsedValue {
 
 export type SettingsListener = (key: string | undefined) => void;
 
+export interface SettingsStoreOptions {
+  /** Called after each write of this store, with the written key. */
+  onWrite?: (key: string) => void;
+}
+
 export class SettingsStore {
   readonly #storage: KeyValueStorage;
+  readonly #onWrite: ((key: string) => void) | undefined;
   readonly #parsed = new Map<string, ParsedValue>();
   readonly #listeners = new Set<SettingsListener>();
 
-  constructor(storage: KeyValueStorage) {
+  constructor(storage: KeyValueStorage, options: SettingsStoreOptions = {}) {
     this.#storage = storage;
+    this.#onWrite = options.onWrite;
   }
 
   get<T>(setting: Setting<T>): T {
@@ -42,12 +49,12 @@ export class SettingsStore {
 
   set<T>(setting: Setting<T>, value: T): void {
     this.#storage.setItem(setting.key, setting.codec.serialize(value));
-    this.#notify(setting.key);
+    this.#written(setting.key);
   }
 
   remove(setting: Setting<unknown>): void {
     this.#storage.removeItem(setting.key);
-    this.#notify(setting.key);
+    this.#written(setting.key);
   }
 
   /** The listener gets the changed key, undefined if unknown. */
@@ -61,6 +68,11 @@ export class SettingsStore {
   /** A write this store didn't make: another tab or legacy code. */
   notifyExternalChange(key?: string): void {
     this.#notify(key);
+  }
+
+  #written(key: string): void {
+    this.#notify(key);
+    this.#onWrite?.(key);
   }
 
   #notify(key: string | undefined): void {
