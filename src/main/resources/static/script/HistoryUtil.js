@@ -246,9 +246,8 @@ class HistoryUtil
                 scrollTo = "generated-info-all";
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
                 promises.push(LadderUtil.updateLadder(formParams, cursor, sort));
-                promises.push(StatsUtil.updateQueueStats(formParams));
-                promises.push(StatsUtil.updateLadderStats(formParams));
-                promises.push(StatsUtil.updateLeagueBounds(formParams));
+                // React stats tabs (features/stats).
+                promises.push(window.SC2PulseReact.showStats(formParams));
                 break;
             case "character":
                 const id = params.get("id"); params.delete("id");

@@ -7,6 +7,7 @@ import {
   BOOLEAN_CODEC,
   choiceCodec,
   defineSetting,
+  MULTI_VALUE_CODEC,
   STRING_CODEC,
 } from "./setting";
 
@@ -112,4 +113,101 @@ export const EMBED_BACKDROP_CLOSE = defineSetting(
   "embed-backdrop-close",
   BOOLEAN_CODEC,
   false,
+);
+
+// Stats tabs (legacy StatsUtil). Number inputs are stored as typed, like
+// legacy; readers parse them and fall back to the defaults.
+
+export const STATS_GLOBAL_MODE = defineSetting(
+  "stats-global-mode",
+  choiceCodec(["MIXED", "NORMALIZED", "RAW", "MAX"]),
+  "MIXED",
+);
+export const STATS_GLOBAL_REMOVE_ABNORMAL_SEASONS = defineSetting(
+  "stats-global-remove-abnormal-seasons",
+  BOOLEAN_CODEC,
+  true,
+);
+export const STATS_GLOBAL_REMOVE_CURRENT_SEASON = defineSetting(
+  "stats-global-remove-current-season",
+  BOOLEAN_CODEC,
+  true,
+);
+
+export const STATS_RACE_TYPE = defineSetting(
+  "stats-race-type",
+  choiceCodec(["games-played", "team-count"]),
+  "team-count",
+);
+export const STATS_RACE_NORMALIZE = defineSetting(
+  "stats-race-normalize",
+  BOOLEAN_CODEC,
+  false,
+);
+/** Only applies to normalized stats. */
+export const STATS_RACE_DEVIATION = defineSetting(
+  "stats-race-deviation",
+  BOOLEAN_CODEC,
+  false,
+);
+
+/** "leagueId,tierId" values of the selected league tiers. */
+export const STATS_MATCH_UP_LEAGUE = defineSetting(
+  "stats-match-up-league",
+  MULTI_VALUE_CODEC,
+  ["5,0", "6,0"],
+);
+export const STATS_MATCH_UP_RACE_TERRAN = defineSetting(
+  "stats-match-up-race-TERRAN",
+  BOOLEAN_CODEC,
+  true,
+);
+export const STATS_MATCH_UP_RACE_PROTOSS = defineSetting(
+  "stats-match-up-race-PROTOSS",
+  BOOLEAN_CODEC,
+  true,
+);
+export const STATS_MATCH_UP_RACE_ZERG = defineSetting(
+  "stats-match-up-race-ZERG",
+  BOOLEAN_CODEC,
+  true,
+);
+export const STATS_MATCH_UP_RACE_RANDOM = defineSetting(
+  "stats-match-up-race-RANDOM",
+  BOOLEAN_CODEC,
+  false,
+);
+/** Only applies to a single league tier. */
+export const STATS_MATCH_UP_CROSS_TIER = defineSetting(
+  "stats-match-up-cross-tier",
+  BOOLEAN_CODEC,
+  false,
+);
+/** Win rate chart y range around 50, 0 fits the data. */
+export const STATS_MATCH_UP_WIN_RATE_FOV = defineSetting(
+  "stats-match-up-win-rate-fov",
+  STRING_CODEC,
+  "15",
+);
+/** Minutes per duration chart point. */
+export const STATS_MATCH_UP_GROUP_DURATION = defineSetting(
+  "stats-match-up-group-duration",
+  STRING_CODEC,
+  "3",
+);
+export const STATS_MATCH_UP_HIGHLIGHT = defineSetting(
+  "stats-match-up-highlight",
+  choiceCodec(["win-rate", "games"]),
+  "win-rate",
+);
+/** Win rate deviation from 50 highlighted at full intensity. */
+export const STATS_MATCH_UP_WIN_RATE_HIGHLIGHT_THRESHOLD = defineSetting(
+  "stats-match-up-win-rate-highlight-threshold",
+  STRING_CODEC,
+  "5",
+);
+export const STATS_MATCH_UP_COLOR = defineSetting(
+  "stats-match-up-color",
+  choiceCodec(["red-green", "race"]),
+  "race",
 );

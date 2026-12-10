@@ -35,7 +35,6 @@ const orderedFiles = [
     'Session.js',
     'SC2Restful.js',
     'ChartUtil.js',
-    'StatsUtil.js',
     'TableUtil.js',
     'TeamUtil.js',
     'ViewUtil.js',
@@ -49,7 +48,6 @@ const orderedFiles = [
     'RevealUtil.js',
     'GroupUtil.js',
     'CommunityUtil.js',
-    'MatrixUI.js',
     'EnhancementUtil.js'
 ];
 

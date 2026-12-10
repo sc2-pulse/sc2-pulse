@@ -13,6 +13,15 @@ import {
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import type { OnlineController } from "../../features/online";
+import type { StatsController } from "../../features/stats";
+import { seasonsQuery } from "../../core/queries/seasons";
+import {
+  activityQuery,
+  leagueStatsQuery,
+  playerBaseQuery,
+  tierThresholdsQuery,
+  type LadderFilter,
+} from "../../core/queries/stats";
 import { renderOnServer } from "./renderOnServer";
 
 const SHOWN_PERIOD = { to: 1578009600000, period: "WEEK" } as const;
@@ -37,6 +46,15 @@ const SEASON_STATES: LadderSeasonState[] = [
   },
 ];
 
+const STATS_FILTER: LadderFilter = {
+  season: 1,
+  queue: "LOTV_1V1",
+  teamType: "ARRANGED",
+  regions: ["EU"],
+  leagues: ["GOLD"],
+};
+const SEASON = SEASON_STATES[0]?.season;
+
 function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   const queryClient = createAppQueryClient();
   const api = createApiClient({
@@ -49,6 +67,27 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     seasonStateQuery(api, SHOWN_PERIOD.to, SHOWN_PERIOD.period).queryKey,
     SEASON_STATES,
   );
+  if (SEASON !== undefined)
+    queryClient.setQueryData(seasonsQuery(api, "1").queryKey, [
+      { ...SEASON, pulseSeasonId: 1 },
+    ]);
+  queryClient.setQueryData(
+    playerBaseQuery(api, STATS_FILTER.queue, STATS_FILTER.teamType).queryKey,
+    [],
+  );
+  queryClient.setQueryData(activityQuery(api, STATS_FILTER).queryKey, {
+    "1": { regionTeamCount: { EU: 5 }, regionGamesPlayed: { EU: 10 } },
+  });
+  queryClient.setQueryData(leagueStatsQuery(api, STATS_FILTER).queryKey, []);
+  queryClient.setQueryData(tierThresholdsQuery(api, STATS_FILTER).queryKey, {
+    EU: { "2": { "0": [1, 2] } },
+  });
+  // Stats render only once shown; shown in every context.
+  const stats: StatsController = {
+    show: () => Promise.resolve(),
+    getShown: () => ({ filter: STATS_FILTER, shownAt: 1578009600000 }),
+    subscribe: () => () => undefined,
+  };
   const online: OnlineController = {
     show: () => Promise.resolve(),
     getShown: () => shown,
@@ -70,6 +109,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     queryClient,
     api,
     online,
+    stats,
   };
 }
 
@@ -88,5 +128,13 @@ describe("island SSR smoke", () => {
     expect(
       render(ISLANDS["online"] ?? (() => null), context(SHOWN_PERIOD)),
     ).toContain('id="online-players-chart"');
+  });
+
+  it("renders the stats charts and tier ranges on the server", () => {
+    const ctx = context(null);
+    expect(render(ISLANDS["stats-global"] ?? (() => null), ctx)).toContain(
+      'id="team-count-global-chart"',
+    );
+    expect(render(ISLANDS["stats-tier"] ?? (() => null), ctx)).toContain("1-2");
   });
 });

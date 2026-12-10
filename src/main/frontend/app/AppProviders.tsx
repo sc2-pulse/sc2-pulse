@@ -4,6 +4,7 @@ import type { ApiClient } from "../core/api/client";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { OnlineController } from "../features/online";
+import type { StatsController } from "../features/stats";
 import { ApiClientProvider } from "../ui/api";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
@@ -15,6 +16,7 @@ export interface AppContext {
   readonly queryClient: QueryClient;
   readonly api: ApiClient;
   readonly online: OnlineController;
+  readonly stats: StatsController;
 }
 
 export interface AppProvidersProps {

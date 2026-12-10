@@ -1,6 +1,6 @@
 // Chart.js configuration ported from legacy ChartUtil `createGenericChart`
-// (bar and line charts; annotations, percentage tooltips and the line cursor
-// come with the features that use them).
+// (bar and line charts, a reference line; MMR annotations, percentage tooltips
+// and the line cursor come with the features that use them).
 
 import type {
   Chart,
@@ -13,7 +13,11 @@ import type {
   TooltipPositionerMap,
 } from "chart.js";
 import type { TimestackScaleOptions } from "chartjs-scale-timestack";
-import type { ChartDataset, ChartKind } from "../../core/charts/datasets";
+import {
+  LINE_BORDER_WIDTH,
+  type ChartDataset,
+  type ChartKind,
+} from "../../core/charts/datasets";
 import { categoryTickText } from "../../core/charts/ticks";
 import { DATE_TIME_OPTIONS } from "../../core/domain/format";
 import type { Theme } from "../../core/domain/enums";
@@ -37,11 +41,20 @@ export interface ChartSpec {
   readonly zoom: ChartZoomMode | null;
   readonly xTitle: string;
   readonly yTitle: string;
+  /** A horizontal reference line at this y (legacy `customAnnotations`). */
+  readonly yLine?: number;
+}
+
+export interface ChartYRange {
+  readonly min: number;
+  readonly max: number;
 }
 
 /** Settings and environment the chart follows while it exists. */
 export interface ChartEnvironment {
   readonly theme: Theme;
+  /** A fixed y axis range; null fits the data. */
+  readonly yRange: ChartYRange | null;
   readonly aspectRatio: number;
   readonly beginAtZero: boolean;
   readonly tooltipPosition: keyof TooltipPositionerMap;
@@ -94,6 +107,10 @@ export function chartConfiguration(
           stacked: spec.stacked,
           beginAtZero: environment.beginAtZero,
           reverse: false,
+          ...(environment.yRange !== null && {
+            min: environment.yRange.min,
+            max: environment.yRange.max,
+          }),
         },
       },
       spanGaps: true,
@@ -113,6 +130,21 @@ export function chartConfiguration(
         },
         legend: { onClick: toggleDataset },
         title: { display: false },
+        ...(spec.yLine !== undefined && {
+          annotation: {
+            clip: true,
+            annotations: {
+              yLine: {
+                type: "line",
+                yMin: spec.yLine,
+                yMax: spec.yLine,
+                borderColor: "rgba(220, 53, 69, 0.4)",
+                borderWidth: LINE_BORDER_WIDTH,
+                adjustScaleRange: false,
+              },
+            },
+          },
+        }),
         ...(spec.zoom !== null && {
           zoom: {
             pan: {
@@ -277,6 +309,10 @@ export function applyChartEnvironment(
     tooltipOptions.position = environment.tooltipPosition;
   const y = chart.options.scales?.["y"];
   if (y === undefined || !("beginAtZero" in y)) return false;
+  if (environment.yRange !== null) {
+    y.min = environment.yRange.min;
+    y.max = environment.yRange.max;
+  }
   const gridColor = CHART_GRID_COLOR[environment.theme.name];
   y.grid = { ...y.grid, color: gridColor };
   y.border = { ...y.border, color: gridColor };

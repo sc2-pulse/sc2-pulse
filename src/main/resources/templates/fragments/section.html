@@ -8,59 +8,6 @@
     <title>Pulse</title>
 </head>
 <body>
-<section th:id="|${idPrefix}-${region}|"
-         th:class="|col-lg-${autoHeight == 'true' ? '6' : '12'} mb-3|"
-         th:fragment="stats-league-region (region, title, idPrefix, legendDisplay, autoHeight, tableCount, zoom)"
->
-    <h4 class="header"><span class="main" th:text="${title}"></span>, distribution by league,
-        <span th:switch="${region}">
-            <span th:case="global">Global</span>
-            <img th:case="*" th:src="@{'/static/icon/flag/' + ${region} + '.svg'}" th:alt="${region}" th:title=${region} class="table-image-long"/> (<span class="season-current"></span>)
-        </span>
-    </h4>
-    <table
-            th:id="|${idPrefix}-${region}-table|"
-            th:class="|chartable ${region == 'global' ? '' : 'table-race-league-region'}|"
-            data-chart-type="bar"
-            data-chart-tooltip-percentage="false"
-            th:data-chart-id="|${idPrefix}-${region}-chart|"
-            data-chart-x-title="League" data-chart-y-title="%"
-            th:data-chart-legend-display="${legendDisplay}"
-            th:data-chart-maintain-aspect-ratio="${autoHeight}"
-            th:data-chart-tooltip-table-count="${tableCount}"
-            th:attrappend="data-chart-zoom=${zoom}"
-    >
-        <thead><tr></tr></thead>
-        <tbody><tr></tr></tbody>
-    </table>
-    <div th:replace="~{fragments/section :: chartjs(|${idPrefix}-${region}|, ${!autoHeight ? 'container-chart-fixed-height' : ''})}"></div>
-</section>
-<section class="col-lg-6 mb-3"
-         th:fragment="stats-race-league-region (region)"
-         th:replace="~{fragments/section :: stats-league-region(${region}, 'Games played by race', 'games-played-race-league', 'true', 'true', 1, null)}">
-</section>
-<section th:id="${id}"
-         th:class="|col-lg-${autoHeight == 'true' ? '6' : '12'} mb-3 stats-section|"
-         th:fragment="statsFull (id, title, titleY, type, legendDisplay, autoHeight, tableCount)">
-    <h4 th:replace="${title}"></h4>
-    <table
-            th:id="|${id}-table|"
-            class="chartable"
-            th:data-chart-type="${type}"
-            th:data-chart-id="|${id}-chart|"
-            data-chart-x-title="Date" th:data-chart-y-title="${titleY}"
-            th:data-chart-legend-display="${legendDisplay}"
-            th:data-chart-maintain-aspect-ratio="${autoHeight}"
-            th:data-chart-tooltip-table-count="${tableCount}"
-    >
-        <thead><tr></tr></thead>
-        <tbody><tr></tr></tbody>
-    </table>
-    <div th:replace="~{fragments/section :: chartjs(${id}, ${!autoHeight ? 'container-chart-fixed-height' : ''})}"></div>
-</section>
-<section th:id="${id}" class="col-lg-6 mb-3" th:fragment="stats (id, title, titleY, type)"
-         th:replace="~{fragments/section :: statsFull(${id}, ${title}, ${titleY}, ${type}, 'true', 'true', 1)}">>
-</section>
 <div th:fragment="matches(suffix, typeSelect, loadMoreCtl)">
     <h3>
         Recent ladder matches

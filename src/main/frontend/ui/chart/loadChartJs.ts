@@ -15,15 +15,17 @@ let loading: Promise<typeof Chart> | undefined;
  */
 export function loadChartJs(): Promise<typeof Chart> {
   loading ??= (async () => {
-    const [chartJs, zoom, timestack] = await Promise.all([
+    const [chartJs, zoom, annotation, timestack] = await Promise.all([
       import("chart.js"),
       import("chartjs-plugin-zoom"),
+      import("chartjs-plugin-annotation"),
       import("chartjs-scale-timestack"),
       import("chartjs-adapter-luxon"),
     ]);
     chartJs.Chart.register(
       ...chartJs.registerables,
       zoom.default,
+      annotation.default,
       timestack.TimestackScale,
     );
     // Legacy positioners, selected by the "chart-tooltip-position" setting.

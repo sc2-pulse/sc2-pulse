@@ -16,6 +16,8 @@ export interface ChartTable<L extends number | string> {
   readonly rowHeaders: readonly L[];
   /** values[header][row]; null is a gap. */
   readonly values: readonly (readonly (number | null)[])[];
+  /** Color names by header (legacy `customColors`); the headers by default. */
+  readonly colors?: readonly string[];
 }
 
 export interface BorderWidth {
@@ -79,7 +81,7 @@ export function chartDatasets(
 ): ChartDataset[] {
   return table.headers.map((header, index) => {
     const data = table.values[index] ?? [];
-    const color = chartColor(header, index, random);
+    const color = chartColor(table.colors?.[index] ?? header, index, random);
     const common = { label: header, data, hidden: !hasNonZeroValues(data) };
     return kind === "line"
       ? {

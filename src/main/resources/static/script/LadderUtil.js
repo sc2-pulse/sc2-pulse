@@ -10,9 +10,8 @@ class LadderUtil
         return Promise.all
         ([
             LadderUtil.updateLadder(formParams),
-            StatsUtil.updateQueueStats(formParams),
-            StatsUtil.updateLadderStats(formParams),
-            StatsUtil.updateLeagueBounds(formParams)
+            // React stats tabs (features/stats).
+            window.SC2PulseReact.showStats(formParams)
         ]);
     }
 

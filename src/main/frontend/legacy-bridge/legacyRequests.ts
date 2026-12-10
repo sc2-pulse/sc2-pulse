@@ -14,13 +14,13 @@ export interface LegacyHistoryEntry {
 
 /**
  * Runs `task` like legacy `Session.setGeneratingStatus` requests: overlay
- * while it runs, the error dialog if it fails. On success the entry becomes
- * the current legacy history state, unless legacy is restoring history.
- * Never rejects; errors are shown instead.
+ * while it runs, the error dialog if it fails. On success the entry, if any,
+ * becomes the current legacy history state, unless legacy is restoring
+ * history. Never rejects; errors are shown instead.
  */
 export async function runLegacyRequest(
   task: () => Promise<void>,
-  entry: LegacyHistoryEntry,
+  entry: LegacyHistoryEntry | null = null,
 ): Promise<void> {
   Session.setGeneratingStatus(STATUS.BEGIN);
   try {
@@ -36,6 +36,7 @@ export async function runLegacyRequest(
     return;
   }
   Session.setGeneratingStatus(STATUS.SUCCESS);
+  if (entry === null) return;
   const search = entry.search.toString();
   if (!Session.isHistorical)
     HistoryUtil.pushState(

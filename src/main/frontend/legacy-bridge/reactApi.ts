@@ -6,6 +6,8 @@ import { setWindowProperty } from "../core/browser/environment";
 export interface SC2PulseReactApi {
   /** `HistoryUtil.restoreState` of `?type=online` URLs. */
   readonly showOnline: (search: URLSearchParams) => Promise<void>;
+  /** The ladder form's submit and `?type=ladder` restoration. */
+  readonly showStats: (formParams: string) => Promise<void>;
 }
 
 /** Call before legacy startup (jQuery ready) restores the URL's state. */

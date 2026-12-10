@@ -219,25 +219,26 @@ public class ScreenshotFixturesIT
     {
         String version = frontendRuntimeConfigService.getConfig()
             .applicationVersion();
-        String ladderFilter = "season=1&queue=LOTV_1V1&teamType=ARRANGED"
-            + "&region=US&region=EU&region=KR&region=CN"
-            + "&league=BRONZE&league=SILVER&league=GOLD&league=PLATINUM"
-            + "&league=DIAMOND&league=MASTER&league=GRANDMASTER";
+        String regions = "&region=US&region=EU&region=KR&region=CN";
+        String leagues = "&league=BRONZE&league=SILVER&league=GOLD"
+            + "&league=PLATINUM&league=DIAMOND&league=MASTER"
+            + "&league=GRANDMASTER";
+        String queue = "queue=LOTV_1V1&teamType=ARRANGED";
+        String ladderFilter = "season=1&" + queue + regions + leagues;
+        String balanceReport = "/api/stats/balance-reports?season=1&" + queue
+            + regions
+            + "&crossTier=false&race=TERRAN&race=PROTOSS&race=ZERG";
         List<String> urls = new ArrayList<>(List.of
         (
             "/api/seasons?v=" + version,
             "/api/teams?" + ladderFilter + "&sort=-rating",
             "/api/tier-thresholds?" + ladderFilter,
-            "/api/stats/activity?" + ladderFilter,
-            "/api/stats/player-base?queue=LOTV_1V1&teamType=ARRANGED",
+            "/api/stats/activity?" + queue + regions + leagues,
+            "/api/stats/player-base?" + queue,
             "/api/ladder/stats/league/1/LOTV_1V1/ARRANGED/US,EU,KR,CN"
                 + "/BRONZE,SILVER,GOLD,PLATINUM,DIAMOND,MASTER,GRANDMASTER",
-            "/api/stats/balance-reports?season=1&queue=LOTV_1V1"
-                + "&teamType=ARRANGED&league=MASTER&tier=FIRST"
-                + "&crossTier=false&race=TERRAN&race=PROTOSS&race=ZERG",
-            "/api/stats/balance-reports?season=1&queue=LOTV_1V1"
-                + "&teamType=ARRANGED&league=GRANDMASTER&tier=FIRST"
-                + "&crossTier=false&race=TERRAN&race=PROTOSS&race=ZERG",
+            balanceReport + "&league=MASTER&tier=FIRST",
+            balanceReport + "&league=GRANDMASTER&tier=FIRST",
             "/api/characters?characterId=1",
             "/api/characters?accountId=1",
             "/api/characters?clanId=1",

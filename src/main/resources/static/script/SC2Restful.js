@@ -70,10 +70,6 @@ class SC2Restful
                 CharacterUtil.enhanceAutoClanSearch();
                 CharacterUtil.enhanceAllCharacterReportsControls();
                 LadderUtil.enhanceMyLadderForm();
-                StatsUtil.enhanceGlobalStatsCtl();
-                StatsUtil.enhanceRaceControls();
-                StatsUtil.enhanceMapStatsFilm();
-                StatsUtil.enhanceSettings();
                 BootstrapUtil.setFormCollapsibleScroll("form-ladder");
                 BootstrapUtil.setFormCollapsibleScroll("form-following-ladder");
                 BootstrapUtil.enhanceEmbedBackdropCloseControls();
@@ -83,7 +79,6 @@ class SC2Restful
                 ChartUtil.enhanceHeightControls();
                 ChartUtil.enhanceBeginAtZeroControls();
                 ChartUtil.enhanceMmrAnnotationControls();
-                StatsUtil.updateGamesStatsVisibility();
             case START_MODE.MINIMAL:
                 CharacterUtil.setCharacterViewTasks();
                 CharacterUtil.MMR_HISTORY.enhanceForm();

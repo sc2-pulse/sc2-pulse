@@ -36,6 +36,7 @@ import {
   type ChartContent,
   type ChartEnvironment,
   type ChartSpec,
+  type ChartYRange,
 } from "./chartConfig";
 import { ChartTooltip, type ChartTooltipState } from "./ChartTooltip";
 import { loadChartJs } from "./loadChartJs";
@@ -44,9 +45,15 @@ export interface ChartProps {
   /** Element ids derive from it, like legacy `chartjs(name)`. */
   id: string;
   spec: ChartSpec;
-  table: ChartTable<number | string>;
+  /**
+   * Null: no data to chart (a failed request). The canvas stays undrawn, like
+   * legacy charts of tables that never got data.
+   */
+  table: ChartTable<number | string> | null;
   /** Extra classes of the chart container. */
   containerClassName?: string;
+  /** A fixed y axis range; the data range by default. */
+  yRange?: ChartYRange | undefined;
 }
 
 const ZOOM_HINT = `${ZOOM_MODIFIER_KEY}+mouse wheel/${ZOOM_MODIFIER_KEY}+mouse drag to zoom, mouse drag to pan`;
@@ -55,7 +62,13 @@ const noSubscription = () => () => undefined;
 // Legacy `fragments/section :: chartjs` plus ChartUtil: owns the Chart.js
 // instance (created once the container is visible, plan §6.6), follows the
 // chart settings and the theme, and renders the zoom control and tooltip.
-export function Chart({ id, spec, table, containerClassName }: ChartProps) {
+export function Chart({
+  id,
+  spec,
+  table,
+  containerClassName,
+  yRange,
+}: ChartProps) {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ChartJs<ChartKind> | null>(null);
@@ -79,23 +92,32 @@ export function Chart({ id, spec, table, containerClassName }: ChartProps) {
   const [zoomed, setZoomed] = useState(false);
 
   const formats = useMemo(() => createFormats({ locale: getLanguage() }), []);
+  const yMin = yRange?.min;
+  const yMax = yRange?.max;
   const environment: ChartEnvironment = useMemo(
     () => ({
       theme,
+      yRange:
+        yMin === undefined || yMax === undefined
+          ? null
+          : { min: yMin, max: yMax },
       aspectRatio: CHART_ASPECT_RATIOS[height],
       beginAtZero,
       tooltipPosition,
       numberFormat: formats.number,
       decimalFormat: formats.decimal,
     }),
-    [theme, height, beginAtZero, tooltipPosition, formats],
+    [theme, yMin, yMax, height, beginAtZero, tooltipPosition, formats],
   );
-  const content: ChartContent = useMemo(
-    () => ({
-      labels: table.rowHeaders,
-      // Only datasets without a named color get random ones.
-      datasets: chartDatasets(table, spec.kind, Math.random),
-    }),
+  const content: ChartContent | null = useMemo(
+    () =>
+      table === null
+        ? null
+        : {
+            labels: table.rowHeaders,
+            // Only datasets without a named color get random ones.
+            datasets: chartDatasets(table, spec.kind, Math.random),
+          },
     [table, spec.kind],
   );
   const tooltipSettings = useMemo(
@@ -126,24 +148,27 @@ export function Chart({ id, spec, table, containerClassName }: ChartProps) {
     setTooltip(null);
     setZoomed(true);
   });
+  // Null without data: the canvas stays undrawn.
   const createChart = useEffectEvent(
     (ChartClass: typeof ChartJs, target: HTMLCanvasElement) =>
-      new ChartClass(
-        target,
-        chartConfiguration({ ...spec, zoom }, content, environment, {
-          externalTooltip: (context) => {
-            onExternalTooltip(context);
-          },
-          onZoom: () => {
-            onZoom();
-          },
-          onPanStart: (event) => event.srcEvent?.ctrlKey !== true,
-        }),
-      ),
+      content === null
+        ? null
+        : new ChartClass(
+            target,
+            chartConfiguration({ ...spec, zoom }, content, environment, {
+              externalTooltip: (context) => {
+                onExternalTooltip(context);
+              },
+              onZoom: () => {
+                onZoom();
+              },
+              onPanStart: (event) => event.srcEvent?.ctrlKey !== true,
+            }),
+          ),
   );
-  const applyContent = useEffectEvent((newContent: ChartContent) => {
+  const applyContent = useEffectEvent((newContent: ChartContent | null) => {
     const chart = chartRef.current;
-    if (chart === null) return;
+    if (chart === null || newContent === null) return;
     resetZoom(chart);
     replaceChartContent(chart, newContent);
   });
@@ -156,8 +181,9 @@ export function Chart({ id, spec, table, containerClassName }: ChartProps) {
     },
   );
 
+  const hasData = content !== null;
   useEffect(() => {
-    if (!visible || canvas === null) return;
+    if (!visible || canvas === null || !hasData) return;
     let cancelled = false;
     void loadChartJs().then((ChartClass) => {
       if (!cancelled) chartRef.current = createChart(ChartClass, canvas);
@@ -167,7 +193,7 @@ export function Chart({ id, spec, table, containerClassName }: ChartProps) {
       chartRef.current?.destroy();
       chartRef.current = null;
     };
-  }, [visible, canvas]);
+  }, [visible, canvas, hasData]);
 
   useEffect(() => {
     applyContent(content);

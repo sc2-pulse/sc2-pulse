@@ -158,7 +158,7 @@ export function Combobox({
             {allowClear && !placeholderShown && (
               <button
                 type="button"
-                className="select2-selection__clear border-0 bg-transparent p-0"
+                className="select2-selection__clear border-0 bg-transparent"
                 title="Remove all items"
                 aria-label="Remove all items"
                 onClick={(event) => {

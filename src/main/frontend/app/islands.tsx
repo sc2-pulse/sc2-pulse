@@ -3,6 +3,14 @@ import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
 import { OnlineTab } from "../features/online";
 import { SettingsTab } from "../features/settings";
+import {
+  ActivityTab,
+  LeagueTab,
+  MatchUpTab,
+  RaceTab,
+  RegionTab,
+  TierTab,
+} from "../features/stats";
 import { AppProviders, type AppContext } from "./AppProviders";
 
 // React islands inside the legacy page (plan §7.1), by `data-react-root` name.
@@ -12,6 +20,12 @@ export const ISLANDS: Readonly<
 > = {
   settings: () => <SettingsTab />,
   online: (context) => <OnlineTab controller={context.online} />,
+  "stats-global": (context) => <ActivityTab controller={context.stats} />,
+  "stats-race": (context) => <RaceTab controller={context.stats} />,
+  "stats-match-up": (context) => <MatchUpTab controller={context.stats} />,
+  "stats-league": (context) => <LeagueTab controller={context.stats} />,
+  "stats-region": (context) => <RegionTab controller={context.stats} />,
+  "stats-tier": (context) => <TierTab controller={context.stats} />,
 };
 
 export function mountIslands(
