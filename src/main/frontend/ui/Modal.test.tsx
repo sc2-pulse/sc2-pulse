@@ -1,8 +1,25 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { useState, type ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SettingsStore } from "../core/settings/settingsStore";
+import { MemoryStorage } from "../core/settings/storage";
 import { Modal, type ModalProps } from "./Modal";
+import { SettingsProvider } from "./settings";
+
+const BACKDROP_CLOSE_KEY = "embed-backdrop-close";
+
+let storage: MemoryStorage;
+let settings: SettingsStore;
+
+beforeEach(() => {
+  storage = new MemoryStorage();
+  settings = new SettingsStore(storage);
+});
+
+function wrapper({ children }: { children: ReactNode }) {
+  return <SettingsProvider store={settings}>{children}</SettingsProvider>;
+}
 
 type HarnessProps = Omit<ModalProps, "open" | "onClose" | "title"> & {
   onClose?: () => void;
@@ -38,7 +55,7 @@ function Harness({ onClose, ...props }: HarnessProps) {
 
 async function openModal(props: HarnessProps = {}) {
   const user = userEvent.setup();
-  render(<Harness {...props} />);
+  render(<Harness {...props} />, { wrapper });
   await user.click(screen.getByRole("button", { name: "open" }));
   return user;
 }
@@ -46,7 +63,19 @@ async function openModal(props: HarnessProps = {}) {
 afterEach(() => {
   document.body.className = "";
   document.body.removeAttribute("style");
+  document.querySelectorAll(".section-side").forEach((side) => {
+    side.remove();
+  });
 });
+
+// The page's side columns, rendered by Thymeleaf outside React.
+function sideColumn(...classes: string[]): HTMLElement {
+  const side = document.createElement("div");
+  side.classList.add("section-side", ...classes);
+  side.textContent = "side";
+  document.body.append(side);
+  return side;
+}
 
 describe("popup Modal", () => {
   it("renders an accessible dialog in the body and locks the body", async () => {
@@ -180,6 +209,7 @@ describe("embedded Modal", () => {
       <Modal open embedded id="player-info" title="Player" onClose={vi.fn()}>
         body
       </Modal>,
+      { wrapper },
     );
 
     const dialog = screen.getByRole("dialog", { name: "Player" });
@@ -203,5 +233,68 @@ describe("embedded Modal", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.body).not.toHaveClass("modal-open");
     expect(document.body).not.toHaveClass("modal-open-no-popup");
+  });
+
+  it("closes on side column clicks with embed-backdrop-close", async () => {
+    storage.setItem(BACKDROP_CLOSE_KEY, "true");
+    const side = sideColumn();
+    const onClose = vi.fn();
+    const user = await openModal({ embedded: true, onClose });
+    expect(side).toHaveClass("backdrop", "backdrop-active");
+
+    await user.click(side);
+
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(side).not.toHaveClass("backdrop");
+    expect(side).not.toHaveClass("backdrop-active");
+  });
+
+  it("ignores side column clicks without embed-backdrop-close", async () => {
+    const side = sideColumn();
+    const onClose = vi.fn();
+    const user = await openModal({ embedded: true, onClose });
+
+    await user.click(side);
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(side).not.toHaveClass("backdrop-active");
+  });
+
+  it("keeps the backdrop class legacy set for the setting", async () => {
+    storage.setItem(BACKDROP_CLOSE_KEY, "true");
+    const side = sideColumn("backdrop");
+    const user = await openModal({ embedded: true });
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(side).toHaveClass("backdrop");
+    expect(side).not.toHaveClass("backdrop-active");
+  });
+
+  it("keeps backdrop-active while a legacy embedded modal is shown", async () => {
+    storage.setItem(BACKDROP_CLOSE_KEY, "true");
+    const side = sideColumn();
+    const legacy = document.createElement("div");
+    legacy.className = "modal no-popup show";
+    document.body.append(legacy);
+    const user = await openModal({ embedded: true });
+
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(side).toHaveClass("backdrop-active");
+    legacy.remove();
+  });
+
+  it("applies the setting when legacy changes it while open", async () => {
+    const side = sideColumn();
+    await openModal({ embedded: true });
+
+    act(() => {
+      storage.setItem(BACKDROP_CLOSE_KEY, "true");
+      settings.notifyExternalChange(BACKDROP_CLOSE_KEY);
+    });
+
+    expect(side).toHaveClass("backdrop", "backdrop-active");
   });
 });

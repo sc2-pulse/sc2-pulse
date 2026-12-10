@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { LOADING_STATUS } from "../../core/domain/enums";
 import { paginationButtons } from "../../core/domain/pagination";
+import { SettingsStore } from "../../core/settings/settingsStore";
+import { MemoryStorage } from "../../core/settings/storage";
 import { Collapse } from "../../ui/Collapse";
 import { Combobox } from "../../ui/Combobox";
 import { CopyToClipboard } from "../../ui/CopyToClipboard";
@@ -11,6 +13,7 @@ import { FullscreenToggle } from "../../ui/FullscreenToggle";
 import { LoadingIndicator } from "../../ui/LoadingIndicator";
 import { Modal } from "../../ui/Modal";
 import { Pagination } from "../../ui/Pagination";
+import { SettingsProvider } from "../../ui/settings";
 import { Popover } from "../../ui/Popover";
 import { Table } from "../../ui/Table";
 import { Tabs } from "../../ui/Tabs";
@@ -103,6 +106,11 @@ const COMPONENTS: readonly [string, ReactNode][] = [
 
 describe("ui SSR smoke", () => {
   it.each(COMPONENTS)("renders %s on the server", (_, element) => {
-    expect(() => renderOnServer(element)).not.toThrow();
+    const settings = new SettingsStore(new MemoryStorage());
+    expect(() =>
+      renderOnServer(
+        <SettingsProvider store={settings}>{element}</SettingsProvider>,
+      ),
+    ).not.toThrow();
   });
 });

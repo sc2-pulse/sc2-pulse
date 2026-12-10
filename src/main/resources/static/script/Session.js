@@ -159,12 +159,19 @@ class Session
         container.querySelectorAll(".class-ctl").forEach(ElementUtil.applyClassCtl);
     }
 
+    // The new frontend re-reads settings on this event (core/settings).
+    static saveSerializedState(key, value)
+    {
+        localStorage.setItem(key, value);
+        window.dispatchEvent(new CustomEvent("sc2pulse:settingschange", {detail: key}));
+    }
+
     static enhanceSerializable()
     {
         for(const elem of document.querySelectorAll(".serializable"))
         {
             if(elem.hasAttribute("multiple")) {
-                elem.addEventListener("change", e=>localStorage.setItem(elem.id,
+                elem.addEventListener("change", e=>Session.saveSerializedState(elem.id,
                     Array.from(elem.querySelectorAll("option:checked"), option=>option.value)
                         .join(Session.multiValueInputSeparator)));
                 continue;
@@ -172,16 +179,16 @@ class Session
             switch(elem.getAttribute("type"))
             {
                 case "checkbox":
-                    elem.addEventListener("change", e=>localStorage.setItem(elem.id, elem.checked));
+                    elem.addEventListener("change", e=>Session.saveSerializedState(elem.id, elem.checked));
                     break;
                 case "radio":
                     elem.addEventListener("click", e=>e.target.closest("form")
                         .querySelectorAll(':scope input[name="' + e.target.getAttribute("name") + '"]')
-                        .forEach(r=>localStorage.setItem(r.id, r.checked)));
+                        .forEach(r=>Session.saveSerializedState(r.id, r.checked)));
                     break;
                 default:
-                    elem.addEventListener("change", e=>localStorage.setItem(elem.id, elem.value));
-                    elem.addEventListener("input", e=>localStorage.setItem(elem.id, elem.value));
+                    elem.addEventListener("change", e=>Session.saveSerializedState(elem.id, elem.value));
+                    elem.addEventListener("input", e=>Session.saveSerializedState(elem.id, elem.value));
                     break;
             }
         }
