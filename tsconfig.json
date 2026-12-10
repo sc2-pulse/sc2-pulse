@@ -26,5 +26,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src/main/frontend"]
+  "include": ["src/main/frontend"],
+  "exclude": ["src/main/frontend/test/screenshots"]
 }

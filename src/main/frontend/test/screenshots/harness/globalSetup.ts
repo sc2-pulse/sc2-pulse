@@ -1,0 +1,35 @@
+import { startBrowserContainer } from "./browserContainer";
+import { HARNESS_ENV } from "./environment";
+import { loadFixtures, readShell, VITE_ENTRY_MARKER } from "./fixtures";
+import { startFixtureServer, type PageRenderer } from "./fixtureServer";
+import { viteEntryTags } from "./viteEntry";
+
+// Like the backend: the theme cookie selects the shell, light by default.
+async function shellRenderer(): Promise<PageRenderer> {
+  const { shells } = await loadFixtures();
+  const entryTags = await viteEntryTags("index.ts");
+  return async (path, theme) => {
+    const shell =
+      shells.find((s) => s.path === path && s.theme === theme) ??
+      shells.find((s) => s.path === path && s.theme === "light");
+    if (shell === undefined) return undefined;
+    return (await readShell(shell)).replace(VITE_ENTRY_MARKER, entryTags);
+  };
+}
+
+export default async function globalSetup(): Promise<() => Promise<void>> {
+  const server = await startFixtureServer(await shellRenderer());
+  const browser = await startBrowserContainer().catch(
+    async (error: unknown) => {
+      await server.close();
+      throw error;
+    },
+  );
+  // Workers inherit the environment of the main process.
+  process.env[HARNESS_ENV.baseUrl] = server.baseUrl;
+  process.env[HARNESS_ENV.wsEndpoint] = browser.wsEndpoint;
+  // Ryuk may be disabled: nothing else would remove the container.
+  return async () => {
+    await Promise.all([server.close(), browser.stop()]);
+  };
+}

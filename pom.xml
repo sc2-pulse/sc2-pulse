@@ -519,6 +519,26 @@
             </executions>
         </plugin>
         <plugin>
+            <!-- Screenshot tests serve webjars without a backend. REMOVE WHEN: legacy webjars are removed -->
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <executions>
+                <execution>
+                    <id>unpack-webjars</id>
+                    <phase>generate-resources</phase>
+                    <goals>
+                        <goal>unpack-dependencies</goal>
+                    </goals>
+                    <configuration>
+                        <includeGroupIds>org.webjars,org.webjars.npm</includeGroupIds>
+                        <excludeArtifactIds>webjars-locator</excludeArtifactIds>
+                        <includes>META-INF/resources/webjars/**</includes>
+                        <outputDirectory>${project.build.directory}/webjars</outputDirectory>
+                    </configuration>
+                </execution>
+            </executions>
+        </plugin>
+        <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
             <version>3.5.3</version>

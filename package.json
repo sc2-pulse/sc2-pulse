@@ -10,14 +10,17 @@
     "build": "vite build",
     "gen:api": "openapi-typescript src/main/frontend/api/openapi.json -o target/generated-sources/frontend/api-schema.d.ts",
     "postinstall": "npm run gen:api",
-    "typecheck": "npm run gen:api && tsc -p tsconfig.json && tsc -p tsconfig.node.json",
-    "lint": "eslint src/main/frontend vite.config.mts eslint.config.mjs",
-    "format": "prettier --write src/main/frontend vite.config.mts eslint.config.mjs",
-    "format:check": "prettier --check src/main/frontend vite.config.mts eslint.config.mjs",
+    "typecheck": "npm run gen:api && tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.playwright.json",
+    "lint": "eslint src/main/frontend vite.config.mts playwright.config.mts eslint.config.mjs",
+    "format": "prettier --write src/main/frontend vite.config.mts playwright.config.mts eslint.config.mjs",
+    "format:check": "prettier --check src/main/frontend vite.config.mts playwright.config.mts eslint.config.mjs",
     "test": "vitest run",
+    "screenshots": "playwright test",
+    "screenshots:update": "playwright test --update-snapshots",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm run test"
   },
   "dependencies": {
+    "@floating-ui/react-dom": "2.1.9",
     "luxon": "3.6.1",
     "openapi-fetch": "0.16.0",
     "react": "19.2.9",
@@ -28,6 +31,7 @@
     "@babel/core": "7.29.13",
     "@babel/preset-env": "7.27.2",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.64.1",
     "@rolldown/plugin-babel": "0.2.4",
     "@testing-library/dom": "10.3.2",
     "@testing-library/jest-dom": "7.0.1",
@@ -49,6 +53,7 @@
     "openapi-typescript": "7.12.0",
     "prettier": "3.9.10",
     "terser": "5.51.3",
+    "testcontainers": "12.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.73.0",
     "vite": "8.3.6",
@@ -59,5 +64,10 @@
     "openapi-typescript": {
       "typescript": "$typescript"
     }
+  },
+  "allowScripts": {
+    "cpu-features": false,
+    "protobufjs": false,
+    "ssh2": false
   }
 }

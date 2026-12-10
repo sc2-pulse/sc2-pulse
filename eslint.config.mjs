@@ -239,5 +239,21 @@ export default defineConfig(
     files: [`${FE}/**/*.test.{ts,tsx}`, `${FE}/test/**`],
     rules: { "no-restricted-globals": "off", "no-restricted-syntax": "off" },
   },
+  {
+    // Playwright config, harness and specs run in Node (screenshot tests, plan §10.3).
+    files: ["playwright.config.mts", `${FE}/test/screenshots/**`],
+    languageOptions: {
+      globals: globals.node,
+      parserOptions: {
+        projectService: false,
+        project: ["./tsconfig.playwright.json"],
+      },
+    },
+  },
+  {
+    // Playwright requires a default export.
+    files: [`${FE}/test/screenshots/harness/globalSetup.ts`],
+    rules: { "no-restricted-exports": "off" },
+  },
   prettier,
 );
