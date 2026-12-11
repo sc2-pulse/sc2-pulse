@@ -82,6 +82,26 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   queryClient.setQueryData(tierThresholdsQuery(api, STATS_FILTER).queryKey, {
     EU: { "2": { "0": [1, 2] } },
   });
+  // Both stream islands, whatever their filters.
+  queryClient.setQueryDefaults(["streams"], {
+    initialData: {
+      result: {
+        streams: [
+          {
+            stream: {
+              id: "1",
+              service: "TWITCH",
+              title: "Ladder grind",
+              userName: "streamer",
+              viewerCount: 10,
+            },
+          },
+        ],
+        errors: [],
+      },
+      loadedAt: 1578009600000,
+    },
+  });
   // Stats render only once shown; shown in every context.
   const stats: StatsController = {
     show: () => Promise.resolve(),
@@ -136,5 +156,13 @@ describe("island SSR smoke", () => {
       'id="team-count-global-chart"',
     );
     expect(render(ISLANDS["stats-tier"] ?? (() => null), ctx)).toContain("1-2");
+  });
+
+  it("renders the streams on the server", () => {
+    const ctx = context(null);
+    for (const name of ["stream-search", "featured-streams"])
+      expect(render(ISLANDS[name] ?? (() => null), ctx)).toContain(
+        "Ladder grind",
+      );
   });
 });

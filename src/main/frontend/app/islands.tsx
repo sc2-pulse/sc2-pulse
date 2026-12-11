@@ -1,6 +1,7 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
+import { FeaturedStreams, StreamSearchTab } from "../features/community";
 import { OnlineTab } from "../features/online";
 import { SettingsTab } from "../features/settings";
 import {
@@ -16,7 +17,7 @@ import { AppProviders, type AppContext } from "./AppProviders";
 // React islands inside the legacy page (plan §7.1), by `data-react-root` name.
 // Tab visibility stays legacy (BS4 tabs) until the router takeover.
 export const ISLANDS: Readonly<
-  Record<string, (context: AppContext) => ReactNode>
+  Record<string, (context: AppContext, element?: Element) => ReactNode>
 > = {
   settings: () => <SettingsTab />,
   online: (context) => <OnlineTab controller={context.online} />,
@@ -26,6 +27,8 @@ export const ISLANDS: Readonly<
   "stats-league": (context) => <LeagueTab controller={context.stats} />,
   "stats-region": (context) => <RegionTab controller={context.stats} />,
   "stats-tier": (context) => <TierTab controller={context.stats} />,
+  "stream-search": () => <StreamSearchTab />,
+  "featured-streams": (_, element) => <FeaturedStreams container={element} />,
 };
 
 export function mountIslands(
@@ -37,7 +40,9 @@ export function mountIslands(
     if (island === undefined) throw new Error(`Unknown island: ${name}`);
     createRoot(element).render(
       <StrictMode>
-        <AppProviders context={context}>{island(context)}</AppProviders>
+        <AppProviders context={context}>
+          {island(context, element)}
+        </AppProviders>
       </StrictMode>,
     );
   }

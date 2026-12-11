@@ -21,6 +21,7 @@ const ERROR_MODAL = "#error-generation";
 
 // Opens the view like a user: a loading overlay blocks the steps, an error modal is closed first.
 async function openView(page: Page, view: View, state: State): Promise<void> {
+  if (view.viewport !== undefined) await page.setViewportSize(view.viewport);
   await page.goto(view.url);
   await settle(page);
   if (view.steps === undefined) return;

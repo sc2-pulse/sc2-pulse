@@ -8,6 +8,8 @@ for (const theme of THEMES) {
 
     for (const view of VIEWS) {
       test(view.name, async ({ page }) => {
+        if (view.viewport !== undefined)
+          await page.setViewportSize(view.viewport);
         await page.goto(view.url);
         await settle(page);
         await view.steps?.(page);

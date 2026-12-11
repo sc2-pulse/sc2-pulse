@@ -47,7 +47,6 @@ const orderedFiles = [
     'VODUtil.js',
     'RevealUtil.js',
     'GroupUtil.js',
-    'CommunityUtil.js',
     'EnhancementUtil.js'
 ];
 

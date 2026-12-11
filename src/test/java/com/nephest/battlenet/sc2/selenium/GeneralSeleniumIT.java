@@ -411,8 +411,14 @@ public class GeneralSeleniumIT
     {
         loadMainPage(driver, wait);
         clickAndWait(driver, wait, "#search-all-tab", "#search.show.active");
-        clickAndWait(driver, wait, "#search-stream-tab",
-            "#search-stream.show.active.loading-complete");
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#search-stream-tab",
+            "#search-stream.show.active"
+                + " #search-stream-container.loading-complete"
+        );
         toggleInputs(driver, "#search-stream");
         checkJsErrors();
     }

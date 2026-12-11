@@ -67,8 +67,9 @@
                         ></span>
                     </a>
                 </h2>
-                <div class="streams-featured d-flex flex-wrap-gap-1-5 justify-content-center">
-                </div>
+                <div class="streams-featured d-flex flex-wrap-gap-1-5 justify-content-center"
+                     data-react-root="featured-streams"
+                ></div>
             </div>
         </div>
     </div>
@@ -200,9 +201,7 @@
         const SERVER_LONG_MAX_VALUE = /*[[${T(java.lang.Long).MAX_VALUE}]]*/ '';
         const SERVER_DOUBLE_MAX_VALUE = /*[[${T(java.lang.Double).MAX_VALUE}]]*/ '';
         const PRO_PLAYER_EDIT_ALLOWED_LINK_TYPES = new Set(new String(/*[[${T(com.nephest.battlenet.sc2.web.service.ProPlayerService).PLAYER_EDIT_ALLOWED_SOCIAL_MEDIA.![name()].stream.collect(@formatUtil.joining(','))}]]*/).split(","));
-        const CURRENT_FEATURED_TEAM_MAX_DURATION_OFFSET = /*[[${T(com.nephest.battlenet.sc2.web.service.community.CommunityService).CURRENT_FEATURED_TEAM_MAX_DURATION_OFFSET.toMillis()}]]*/ '';
         const PATCH_LAST_BUILD = SC2PULSE_CONFIG.patchLastBuild;
-        const STREAM_SERVICES = SC2PULSE_CONFIG.streamServices;
     </script>
     <th:block  id="script-additional" th:switch="${#arrays.contains(@environment.getActiveProfiles(), 'dev')}">
         <th:block th:case="true">
@@ -246,7 +245,6 @@
             <script th:src="@{/static/script/VODUtil.js}"></script>
             <script th:src="@{/static/script/RevealUtil.js}"></script>
             <script th:src="@{/static/script/GroupUtil.js}"></script>
-            <script th:src="@{/static/script/CommunityUtil.js}"></script>
             <script th:src="@{/static/script/EnhancementUtil.js}"></script>
         </th:block>
         <th:block th:case="false">
@@ -256,7 +254,6 @@
     <script>SC2Restful.baseStart();</script>
     <th:block th:replace="${script}" />
     <script>Session.refreshTheme();</script>
-    <script th:if="${showAds}">CommunityUtil.enhanceFeaturedStreams();</script>
     <script>BootstrapUtil.enhanceTabLinks();</script>
     <th:block th:replace="~{fragments/vite :: entry('index.ts')}"></th:block>
 </body>

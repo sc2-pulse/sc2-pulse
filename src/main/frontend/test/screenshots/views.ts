@@ -29,11 +29,17 @@ const LOADING_ONLY: readonly State[] = ["loading"];
 export interface View {
   name: string;
   url: string;
+  // The default viewport otherwise (playwright.config.mts).
+  viewport?: { width: number; height: number };
   // Interactions after the page has loaded, like a user would do.
   steps?: (page: Page) => Promise<void>;
   // The view's own data; loading, empty and error states replace all of it (states.spec.ts).
   data?: readonly DataSource[];
 }
+
+// sc2.css shows the side columns (featured streams) from 1900px on.
+const WIDE_VIEWPORT = { width: 1920, height: 1080 };
+const NO_STREAMS = { streams: [], errors: [] };
 
 const NO_NAVIGATION = { before: null, after: null };
 const EMPTY_PAGE = { result: [], navigation: NO_NAVIGATION };
@@ -215,7 +221,7 @@ export const VIEWS: readonly View[] = [
       {
         pathname: "/api/streams",
         query: { lax: "true" },
-        empty: { streams: [], errors: [] },
+        empty: NO_STREAMS,
         // Legacy reads failed responses as stream results (TypeError, no error state).
         states: ["loading", "empty"],
       },
@@ -223,6 +229,30 @@ export const VIEWS: readonly View[] = [
     "#search-all-tab",
     "#search-stream-tab",
   ),
+  {
+    name: "search-stream-compact",
+    url: "/",
+    steps: async (page) => {
+      await click(page, "#search-all-tab");
+      await click(page, "#search-stream-tab");
+      await page.locator("#stream-layout").selectOption("compact");
+      await settle(page);
+    },
+  },
+  {
+    name: "featured-streams",
+    url: "/",
+    viewport: WIDE_VIEWPORT,
+    data: [
+      {
+        pathname: "/api/streams",
+        query: { lax: "false" },
+        empty: NO_STREAMS,
+        // Legacy reads failed responses as stream results (TypeError, no error state).
+        states: ["loading", "empty"],
+      },
+    ],
+  },
   ...Object.keys(CHARACTER_DATA).map((characterTab) =>
     tab(
       `character-${characterTab}`,

@@ -3,8 +3,15 @@
 // same filters under different key suffixes, with different defaults.
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
-import { RACE, SOCIAL_MEDIA, SORTING_ORDER } from "../domain/enums";
-import type { Race, SocialMedia } from "../domain/enums";
+import {
+  RACE,
+  SOCIAL_MEDIA,
+  SORTING_ORDER,
+  TEAM_FORMAT,
+  TEAM_FORMAT_TYPE,
+} from "../domain/enums";
+import type { Race, SocialMedia, TeamFormat } from "../domain/enums";
+import { enumOfName } from "../domain/enumUtil";
 import { SortParameter } from "../domain/sortParameter";
 import {
   BOOLEAN_CODEC,
@@ -40,6 +47,15 @@ export const STREAM_TEAM_FORMAT_OPTIONS = [
 ] as const;
 export type StreamTeamFormatOption =
   (typeof STREAM_TEAM_FORMAT_OPTIONS)[number]["value"];
+
+/** Legacy `CommunityUtil.getStreamTeamFormats`. */
+export function streamTeamFormats(
+  option: StreamTeamFormatOption,
+): readonly TeamFormat[] {
+  return option === "all"
+    ? Object.values(TEAM_FORMAT)
+    : enumOfName(option, TEAM_FORMAT_TYPE).teamFormats;
+}
 
 /** A checkbox per enum value; keys and labels use the Java enum name. */
 export interface EnumFilterSetting<V> {
@@ -121,3 +137,10 @@ export const STREAM_FILTER_SETTINGS: Readonly<
   search: createStreamFilterSettings("search"),
   featured: createStreamFilterSettings("featured"),
 });
+
+/** Stream search card layout (legacy `stream-layout` select). */
+export const STREAM_LAYOUT = defineSetting(
+  "stream-layout",
+  choiceCodec(["twitch", "compact"]),
+  "twitch",
+);

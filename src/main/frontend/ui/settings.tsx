@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useSyncExternalStore,
   type ReactNode,
 } from "react";
@@ -64,6 +65,39 @@ export function useSetting<T>(setting: Setting<T>): T {
     (store) => store.get(setting),
     setting.defaultValue,
   );
+}
+
+/**
+ * The values of several settings, in order. Pass a stable array (a module
+ * constant or memoized); the result keeps its identity while no value changes.
+ */
+export function useSettingValues<T>(
+  settings: readonly Setting<T>[],
+): readonly T[] {
+  const keys = useMemo(
+    () => settings.map((setting) => setting.key),
+    [settings],
+  );
+  const serverValue = useMemo(
+    () => settings.map((setting) => setting.defaultValue),
+    [settings],
+  );
+  const last = useRef<readonly T[]>(serverValue);
+  const read = useCallback(
+    (store: SettingsStore) => {
+      const values = settings.map((setting) => store.get(setting));
+      const previous = last.current;
+      if (
+        previous.length === values.length &&
+        previous.every((value, i) => Object.is(value, values[i]))
+      )
+        return previous;
+      last.current = values;
+      return values;
+    },
+    [settings],
+  );
+  return useSettingsSnapshot(keys, read, serverValue);
 }
 
 /** {@link useSetting} plus a setter that persists the value. */

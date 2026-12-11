@@ -1,3 +1,4 @@
-// Public API of the community feature (streams). The stream search tab and
-// featured streams are still legacy; only the filter form is React so far.
+// Public API of the community feature (streams).
+export { FeaturedStreams } from "./components/FeaturedStreams";
 export { StreamFilters } from "./components/StreamFilters";
+export { StreamSearchTab } from "./components/StreamSearchTab";

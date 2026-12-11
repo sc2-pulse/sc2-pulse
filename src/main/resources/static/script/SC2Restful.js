@@ -91,7 +91,6 @@ class SC2Restful
                 VersusUtil.enhance();
                 FollowUtil.enhanceFollowButtons();
                 GroupUtil.enhance();
-                CommunityUtil.enhance();
                 BufferUtil.enhance();
             case START_MODE.ESSENTIAL:
                 BootstrapUtil.enhanceTabs();
@@ -111,13 +110,11 @@ class SC2Restful
                 ElementUtil.enhanceCopyToClipboard();
                 ElementUtil.enhanceCloneCtl();
                 ElementUtil.enhanceRemoveCtl(document);
-                ElementUtil.enhanceClassCtl();
                 Session.enhanceSerializable();
                 ChartUtil.enhanceZoomToggles();
                 ChartUtil.enhanceTimeAxisToggles();
                 ChartUtil.updateHeightFromLocalStorage();
                 Session.refreshTheme();
-                ElementUtil.enhanceDocumentVisibilityTasks();
                 ElementUtil.processFlags();
         }
     }

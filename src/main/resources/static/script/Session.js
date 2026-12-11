@@ -156,7 +156,6 @@ class Session
                 elem.value = savedState;
             }
         }
-        container.querySelectorAll(".class-ctl").forEach(ElementUtil.applyClassCtl);
     }
 
     // The new frontend re-reads settings on this event (core/settings).

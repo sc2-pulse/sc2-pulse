@@ -627,67 +627,6 @@ class ElementUtil
         root.querySelectorAll(':scope [data-action="remove-element"]').forEach(e=>e.addEventListener("click", ElementUtil.onRemoveElement));
     }
 
-    static enhanceDocumentVisibilityTasks()
-    {
-        document.addEventListener("visibilitychange", ElementUtil.executeDocumentVisibilityTask);
-    }
-
-    static executeDocumentVisibilityTask()
-    {
-        const task = ElementUtil.DOCUMENT_VISIBILITY_TASKS.get(window.location.hash);
-        if(task) task(document.visibilityState == "visible");
-    }
-
-    static enhanceClassCtl()
-    {
-        document.querySelectorAll(".class-ctl")
-            .forEach(ctl=>ctl.addEventListener("change", ElementUtil.onChangeClassCtl));
-    }
-
-    static onChangeClassCtl(evt)
-    {
-        ElementUtil.applyClassCtl(evt.target);
-    }
-
-    static applyClassCtl(ctl)
-    {
-        const val = ElementUtil.getClassCtlValue(ctl);
-        document.querySelectorAll(ctl.getAttribute("data-class-ctl-target")).forEach(target=>{
-            target.classList.add(...val.add);
-            target.classList.remove(...val.remove);
-        });
-    }
-
-    static getClassCtlValue(ctl)
-    {
-        let result = {};
-        if(ctl.tagName == "SELECT") {
-            const selectedOption = ctl.options[ctl.selectedIndex];
-            result.add = selectedOption.getAttribute("data-class-ctl-class");
-            result.add = result.add != null ? result.add.split(" ") : [];
-            result.remove = Array.from(ctl.options)
-                .filter(o=>o.value != selectedOption.value)
-                .map(o=>o.getAttribute("data-class-ctl-class"))
-                .filter(clazz=>clazz != null)
-                .map(clazz=>clazz.split(" "))
-                .reduce((a, b)=>a.concat(b), []);
-        } else {
-            result = {add: [], remove: []};
-        }
-        return result;
-    }
-
-    static addLoadClassWatcher(element)
-    {
-        element.addEventListener("load", ElementUtil.onLoad);
-        return element;
-    }
-
-    static onLoad(evt)
-    {
-        evt.target.classList.add("loaded");
-    }
-
     static processFlags()
     {
         Array.from(document.querySelectorAll("[data-feature-timestamp]"))
@@ -749,7 +688,6 @@ class ElementUtil
 
 ElementUtil.ELEMENT_RESOLVERS = new Map();
 ElementUtil.ELEMENT_TASKS = new Map();
-ElementUtil.DOCUMENT_VISIBILITY_TASKS = new Map();
 ElementUtil.ELEMENT_TASK_QUEUE = new Map();
 ElementUtil.INPUT_TIMEOUTS = new Map();
 ElementUtil.TITLE_CONSTRUCTORS = new Map();
