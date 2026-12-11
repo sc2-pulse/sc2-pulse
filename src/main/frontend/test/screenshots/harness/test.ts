@@ -215,11 +215,12 @@ export async function settle(page: Page): Promise<void> {
   }
   await page.evaluate(async () => {
     await document.fonts.ready;
+    const pending = [...document.images].filter((image) => !image.complete);
+    // Full page screenshots: lazy images outside the viewport or in hidden panes never load.
+    for (const image of pending) image.loading = "eager";
     // Blocked (other origin) and missing images reject; the page fixture reports missing ones.
     await Promise.all(
-      [...document.images]
-        .filter((image) => !image.complete)
-        .map((image) => image.decode().catch(() => undefined)),
+      pending.map((image) => image.decode().catch(() => undefined)),
     );
   });
 }

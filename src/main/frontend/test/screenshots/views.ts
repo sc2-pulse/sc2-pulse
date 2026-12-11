@@ -210,13 +210,14 @@ export const VIEWS: readonly View[] = [
   tab(
     "search-stream",
     "/",
-    // lax=false is the featured streams sidebar; the test data has no streams (already empty)
+    // lax=false is the featured streams sidebar
     [
       {
         pathname: "/api/streams",
         query: { lax: "true" },
         empty: { streams: [], errors: [] },
-        states: LOADING_ONLY,
+        // Legacy reads failed responses as stream results (TypeError, no error state).
+        states: ["loading", "empty"],
       },
     ],
     "#search-all-tab",

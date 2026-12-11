@@ -33,9 +33,11 @@ import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LongSummaryStatistics;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -120,6 +122,27 @@ public class SeasonGenerator
         generateDefaultSeason(teams, false);
     }
 
+    /**
+     * Rating of a generated team. Teams are rated by their creation order
+     * when no generator is used.
+     */
+    @FunctionalInterface
+    public interface TeamRatingGenerator
+    {
+
+        /**
+         * @param leagueTeamIndex index of the team in its league and region
+         * @return team rating
+         */
+        long rating
+        (
+            Region region,
+            BaseLeague.LeagueType league,
+            int leagueTeamIndex
+        );
+
+    }
+
     @Transactional
     public void generateDefaultSeason
     (
@@ -132,6 +155,50 @@ public class SeasonGenerator
         boolean spreadRaces
     )
     {
+        generateSeason
+        (
+            createDefaultSeasons(regions),
+            leagues,
+            queueTypes,
+            teamType,
+            tierType,
+            teamsPerLeague,
+            spreadRaces,
+            null
+        );
+    }
+
+    /**
+     * Generates the default season with team ratings and league tier bounds
+     * of a rating generator.
+     */
+    @Transactional
+    public void generateDefaultSeason
+    (
+        List<Region> regions,
+        List<League.LeagueType> leagues,
+        List<QueueType> queueTypes,
+        TeamType teamType,
+        LeagueTier.LeagueTierType tierType,
+        int teamsPerLeague,
+        TeamRatingGenerator ratingGenerator
+    )
+    {
+        generateSeason
+        (
+            createDefaultSeasons(regions),
+            leagues,
+            queueTypes,
+            teamType,
+            tierType,
+            teamsPerLeague,
+            false,
+            ratingGenerator
+        );
+    }
+
+    private List<Season> createDefaultSeasons(List<Region> regions)
+    {
         List<Season> seasons = new ArrayList<>();
         for(Region region : regions)
         {
@@ -141,7 +208,7 @@ public class SeasonGenerator
                 DEFAULT_SEASON_START, DEFAULT_SEASON_END
             )));
         }
-        generateSeason(seasons, leagues, queueTypes, teamType, tierType, teamsPerLeague, spreadRaces);
+        return seasons;
     }
 
     @Transactional
@@ -170,10 +237,46 @@ public class SeasonGenerator
         boolean spreadRaces
     )
     {
+        generateSeason
+        (
+            seasons,
+            leagues,
+            queueTypes,
+            teamType,
+            tierType,
+            teamsPerLeague,
+            spreadRaces,
+            null
+        );
+    }
+
+    private void generateSeason
+    (
+        List<Season> seasons,
+        List<League.LeagueType> leagues,
+        List<QueueType> queueTypes,
+        TeamType teamType,
+        LeagueTier.LeagueTierType tierType,
+        int teamsPerLeague,
+        boolean spreadRaces,
+        TeamRatingGenerator ratingGenerator
+    )
+    {
         Map<Integer, List<Season>> seasonsGrouped = seasons.stream().collect(Collectors.groupingBy(Season::getBattlenetId));
         int teamCount = 0;
         for(Integer id : seasonsGrouped.keySet().stream().sorted().collect(Collectors.toList()))
-            teamCount = generateGroupedSeasons(seasonsGrouped.get(id), leagues, queueTypes, teamType, tierType, teamsPerLeague, teamCount, spreadRaces);
+            teamCount = generateGroupedSeasons
+            (
+                seasonsGrouped.get(id),
+                leagues,
+                queueTypes,
+                teamType,
+                tierType,
+                teamsPerLeague,
+                teamCount,
+                spreadRaces,
+                ratingGenerator
+            );
     }
 
     @Transactional
@@ -199,7 +302,8 @@ public class SeasonGenerator
         LeagueTier.LeagueTierType tierType,
         int teamsPerLeague,
         int teamCount,
-        boolean spreadRaces
+        boolean spreadRaces,
+        TeamRatingGenerator ratingGenerator
     )
     {
         for(Season season : seasons) seasonDAO.merge(season);
@@ -210,7 +314,18 @@ public class SeasonGenerator
             {
                 for (Season season : seasons)
                 {
-                    generateLeague(season, type, queueType, teamType, tierType, teamsPerLeague, teamCount, spreadRaces);
+                    generateLeague
+                    (
+                        season,
+                        type,
+                        queueType,
+                        teamType,
+                        tierType,
+                        teamsPerLeague,
+                        teamCount,
+                        spreadRaces,
+                        ratingGenerator
+                    );
                     teamCount += teamsPerLeague;
                 }
             }
@@ -227,15 +342,27 @@ public class SeasonGenerator
         LeagueTier.LeagueTierType tierType,
         int teamsPerLeague,
         int teamCount,
-        boolean spreadRaces
+        boolean spreadRaces,
+        TeamRatingGenerator ratingGenerator
     )
     {
         League league = leagueDAO.merge(new League(null, season.getId(), type, queueType, teamType));
+        LongSummaryStatistics tierRatings = ratingGenerator == null
+            || teamsPerLeague == 0
+                ? null
+                : IntStream.range(0, teamsPerLeague)
+                    .mapToLong(ix->ratingGenerator
+                        .rating(season.getRegion(), type, ix))
+                    .summaryStatistics();
         LeagueTier newTier = new LeagueTier
         (
             null, league.getId(), tierType,
-            season.getRegion().ordinal() + type.ordinal(),
-            season.getRegion().ordinal() + type.ordinal() + 1
+            tierRatings == null
+                ? season.getRegion().ordinal() + type.ordinal()
+                : (int) tierRatings.getMin(),
+            tierRatings == null
+                ? season.getRegion().ordinal() + type.ordinal() + 1
+                : (int) tierRatings.getMax()
         );
         LeagueTier tier = leagueTierDAO.merge(newTier);
         Division division = divisionDAO.merge(new Division(null, tier.getId(),
@@ -268,7 +395,10 @@ public class SeasonGenerator
             (
                 null, season.getPulseSeasonId(), season.getRegion(), league, tier.getType(),
                 teamDAO.legacyIdOf(league, bTeam), division.getId(),
-                (long) teamCount, teamCount, teamCount + 1, teamCount + 2, teamCount + 3,
+                ratingGenerator == null
+                    ? (long) teamCount
+                    : ratingGenerator.rating(season.getRegion(), type, teamIx),
+                teamCount, teamCount + 1, teamCount + 2, teamCount + 3,
                 season.getStart()
             );
             Team team = teamDAO.create(newTeam);

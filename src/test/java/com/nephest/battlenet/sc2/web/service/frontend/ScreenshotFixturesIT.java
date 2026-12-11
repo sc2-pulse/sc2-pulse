@@ -14,9 +14,16 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.config.net.GlobalControllerAdvice;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
+import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.model.util.TestDbInitializer;
 import com.nephest.battlenet.sc2.util.wrapper.ThreadLocalRandomSupplier;
+import com.nephest.battlenet.sc2.web.service.community.CommunityService;
+import com.nephest.battlenet.sc2.web.service.community.PrimaryVideoStreamSupplier;
+import com.nephest.battlenet.sc2.web.service.community.SecondaryVideoStreamSupplier;
+import com.nephest.battlenet.sc2.web.service.community.VideoStream;
+import com.nephest.battlenet.sc2.web.service.community.VideoStreamImpl;
+import com.nephest.battlenet.sc2.web.service.community.VideoStreamSupplier;
 import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.net.URI;
@@ -25,7 +32,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
@@ -33,6 +42,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Bean;
@@ -47,6 +57,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
+import reactor.core.publisher.Flux;
 
 /**
  * Records the page shells and API responses the backend-less Playwright
@@ -72,7 +83,13 @@ import org.springframework.web.util.UriUtils;
 @ActiveProfiles({"dev", "default"})
 @TestPropertySource("classpath:application.properties")
 @AutoConfigureDatabase(AutoConfigureDatabase.ExecutionPhase.CLASS)
-@Import(ScreenshotFixturesIT.FixedRandomConfig.class)
+@Import
+(
+    {
+        ScreenshotFixturesIT.FixedRandomConfig.class,
+        ScreenshotFixturesIT.FixedStreamConfig.class
+    }
+)
 public class ScreenshotFixturesIT
 {
 
@@ -175,6 +192,181 @@ public class ScreenshotFixturesIT
 
     }
 
+    /*
+        Replaces the empty test stream suppliers: Twitch and Bilibili streams
+        of the TestDbInitializer streamers and of unidentified streamers.
+        Images are data URLs, the screenshot tests block other origins.
+     */
+    public static class FixedStreamConfig
+    {
+
+        public static final List<String> COLORS = List.of
+        (
+            "#3a6ea5", "#a5533a", "#3aa56e", "#7a3aa5", "#a59a3a",
+            "#3a9aa5", "#a53a7a", "#5a5a5a", "#6ea53a"
+        );
+
+        @Bean
+        public static BeanPostProcessor fixedStreamSuppliers()
+        {
+            return new BeanPostProcessor()
+            {
+                @Override
+                public Object postProcessAfterInitialization
+                (
+                    Object bean,
+                    String beanName
+                )
+                {
+                    if(bean instanceof PrimaryVideoStreamSupplier)
+                        return new FixedVideoStreamSupplier
+                        (
+                            SocialMedia.TWITCH,
+                            streams(SocialMedia.TWITCH)
+                        );
+                    if(bean instanceof SecondaryVideoStreamSupplier)
+                        return new FixedVideoStreamSupplier
+                        (
+                            SocialMedia.BILIBILI,
+                            streams(SocialMedia.BILIBILI)
+                        );
+                    return bean;
+                }
+            };
+        }
+
+        private static List<VideoStream> streams(SocialMedia service)
+        {
+            List<VideoStream> streams = List.of
+            (
+                stream
+                (
+                    "twitch-kestrel", "Kestrel",
+                    "Coaching from bronze: replay reviews and viewer games",
+                    "en", 1310
+                ),
+                stream
+                (
+                    "twitch-novastrike", "NovaStrike",
+                    "GM ladder grind, road to 5.6k", "en", 2450
+                ),
+                stream
+                (
+                    "twitch-ruinwalker", "Ruinwalker",
+                    "Turniervorbereitung | !zeitplan", "de", 640
+                ),
+                stream
+                (
+                    "twitch-haneul", "Haneul", "그랜드마스터 래더", "ko", 920
+                ),
+                stream
+                (
+                    "twitch-marrow", "Marrow",
+                    "A very long stream title that keeps going to check how"
+                        + " the stream cards wrap or truncate long titles in"
+                        + " narrow columns",
+                    "en", 410
+                ),
+                stream
+                (
+                    "twitch-driftwood", "Driftwood",
+                    "Casting community tournament games", "en", 180
+                ),
+                stream
+                (
+                    "twitch-quiet-hours", "quiet_hours",
+                    "chill 2v2 with friends", "en", 85
+                ),
+                stream
+                (
+                    "bilibili-laobing", "Laobing", "宗师天梯 冲分直播", "zh",
+                    3800
+                ),
+                stream
+                (
+                    "bilibili-casual", "随便玩玩", "休闲局 欢迎来看", "zh", 150
+                )
+            );
+            return streams.stream()
+                .filter(stream->stream.getService() == service)
+                .toList();
+        }
+
+        private static VideoStream stream
+        (
+            String userId,
+            String userName,
+            String title,
+            String language,
+            int viewerCount
+        )
+        {
+            SocialMedia service = userId.startsWith("bilibili-")
+                ? SocialMedia.BILIBILI
+                : SocialMedia.TWITCH;
+            String color = COLORS.get
+            (
+                Math.floorMod(userId.hashCode(), COLORS.size())
+            );
+            return new VideoStreamImpl
+            (
+                service,
+                userId + "-stream",
+                userId,
+                userName,
+                title,
+                Locale.forLanguageTag(language),
+                service.getBaseUserUrl() + "/" + userId,
+                svgDataUrl
+                (
+                    CommunityService.STREAM_PROFILE_IMAGE_WIDTH,
+                    CommunityService.STREAM_PROFILE_IMAGE_HEIGHT,
+                    color
+                ),
+                svgDataUrl
+                (
+                    CommunityService.STREAM_THUMBNAIL_TARGET_WIDTH,
+                    CommunityService.STREAM_THUMBNAIL_TARGET_HEIGHT,
+                    color
+                ),
+                viewerCount
+            );
+        }
+
+        private static String svgDataUrl(int width, int height, String color)
+        {
+            String svg = "<svg xmlns=\"http://www.w3.org/2000/svg\""
+                + " width=\"" + width + "\" height=\"" + height + "\">"
+                + "<rect width=\"100%\" height=\"100%\" fill=\"" + color
+                + "\"/></svg>";
+            return "data:image/svg+xml;base64," + Base64.getEncoder()
+                .encodeToString(svg.getBytes(StandardCharsets.UTF_8));
+        }
+
+    }
+
+    public record FixedVideoStreamSupplier
+    (
+        SocialMedia service,
+        List<VideoStream> streams
+    )
+    implements VideoStreamSupplier
+    {
+
+        @Override
+        public SocialMedia getService()
+        {
+            return service;
+        }
+
+        @Override
+        public Flux<VideoStream> getStreams()
+        {
+            return Flux.fromIterable(streams);
+        }
+
+    }
+
     public record Shell(String path, String name)
     {
 
@@ -224,6 +416,7 @@ public class ScreenshotFixturesIT
             + "&league=PLATINUM&league=DIAMOND&league=MASTER"
             + "&league=GRANDMASTER";
         String queue = "queue=LOTV_1V1&teamType=ARRANGED";
+        String streamServices = "service=TWITCH&service=BILIBILI";
         String ladderFilter = "season=1&" + queue + regions + leagues;
         String balanceReport = "/api/stats/balance-reports?season=1&" + queue
             + regions
@@ -242,6 +435,9 @@ public class ScreenshotFixturesIT
             "/api/characters?characterId=1",
             "/api/characters?accountId=1",
             "/api/characters?clanId=1",
+            // the first character is a pro player
+            "/api/characters?proPlayerId=1",
+            "/api/entities?proPlayerId=1",
             "/api/character-teams?characterId=1&season=1",
             "/api/character-teams?clanId=1&queue=LOTV_1V1&season=1",
             "/api/character-matches?characterId=1",
@@ -264,12 +460,13 @@ public class ScreenshotFixturesIT
             // the legacy team search form sends its sort as a second "wins"
             "/api/teams?queue=LOTV_1V1&league=BRONZE&race=&region=&rating="
                 + "&wins=&wins=lastPlayedTimestamp&recent=true",
-            "/api/streams?service=UNKNOWN&sort=-rating&identifiedOnly=false"
+            "/api/streams?" + streamServices
+                + "&sort=-rating&identifiedOnly=false"
                 + "&race=TERRAN&race=PROTOSS&race=ZERG&race=RANDOM"
                 + "&teamFormat=_1V1&teamFormat=_2V2&teamFormat=_3V3"
                 + "&teamFormat=_4V4&teamFormat=ARCHON&lax=true",
-            "/api/streams?service=UNKNOWN&sort=-topPercentRegion"
-                + "&identifiedOnly=true"
+            "/api/streams?" + streamServices
+                + "&sort=-topPercentRegion&identifiedOnly=true"
                 + "&race=TERRAN&race=PROTOSS&race=ZERG&race=RANDOM"
                 + "&language=en-US"
                 + "&teamFormat=_1V1&teamFormat=_2V2&teamFormat=_3V3"

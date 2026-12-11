@@ -8,39 +8,162 @@ import com.nephest.battlenet.sc2.model.BaseLeagueTier;
 import com.nephest.battlenet.sc2.model.BaseMatch;
 import com.nephest.battlenet.sc2.model.QueueType;
 import com.nephest.battlenet.sc2.model.Region;
+import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.TeamType;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.ClanMember;
 import com.nephest.battlenet.sc2.model.local.ClanMemberEvent;
+import com.nephest.battlenet.sc2.model.local.Match;
+import com.nephest.battlenet.sc2.model.local.MatchParticipant;
+import com.nephest.battlenet.sc2.model.local.PlayerCharacter;
+import com.nephest.battlenet.sc2.model.local.ProPlayer;
+import com.nephest.battlenet.sc2.model.local.ProPlayerAccount;
+import com.nephest.battlenet.sc2.model.local.SC2Map;
 import com.nephest.battlenet.sc2.model.local.SeasonGenerator;
+import com.nephest.battlenet.sc2.model.local.SocialMediaLink;
+import com.nephest.battlenet.sc2.model.local.Team;
+import com.nephest.battlenet.sc2.model.local.TeamState;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberEventDAO;
 import com.nephest.battlenet.sc2.model.local.dao.LeagueStatsDAO;
+import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchParticipantDAO;
+import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterDAO;
 import com.nephest.battlenet.sc2.model.local.dao.PopulationStateDAO;
+import com.nephest.battlenet.sc2.model.local.dao.ProPlayerAccountDAO;
+import com.nephest.battlenet.sc2.model.local.dao.ProPlayerDAO;
 import com.nephest.battlenet.sc2.model.local.dao.QueueStatsDAO;
+import com.nephest.battlenet.sc2.model.local.dao.SC2MapDAO;
 import com.nephest.battlenet.sc2.model.local.dao.SeasonDAO;
 import com.nephest.battlenet.sc2.model.local.dao.SeasonStateDAO;
+import com.nephest.battlenet.sc2.model.local.dao.SocialMediaLinkDAO;
 import com.nephest.battlenet.sc2.model.local.dao.TeamDAO;
+import com.nephest.battlenet.sc2.model.local.dao.TeamStateDAO;
 import com.nephest.battlenet.sc2.model.local.inner.TeamHistoryDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
 import com.nephest.battlenet.sc2.web.service.StatsService;
+import java.time.Duration;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import java.util.stream.LongStream;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+/**
+ * Sets up a small but realistic looking dataset: the local dev run, Selenium
+ * tests, and screenshot fixtures (ScreenshotFixturesIT) use it. Everything
+ * except the creation timestamps is deterministic.
+ */
 @Component
 public class TestDbInitializer
 {
 
+    /**
+     * A pro player who streams.
+     *
+     * @param accountId account of the ladder characters, null for a player
+     * without ladder teams
+     * @param serviceUserId the stream service user id that identifies the
+     * player's streams
+     */
+    public record Streamer
+    (
+        String nickname,
+        String name,
+        String country,
+        Long accountId,
+        SocialMedia service,
+        String serviceUserId
+    )
+    {}
+
+    public static final long RANDOM_SEED = 1;
+    // 1v1 teams, their ids match the ids of their only characters/accounts.
+    public static final long FIRST_TEAM_ID = 1;
+    public static final long TOP_TEAM_ID = 280;
+    public static final int TEAMS_PER_LEAGUE = 10;
+    public static final Duration TEAM_HISTORY_DURATION = Duration.ofDays(60);
+    public static final List<Streamer> STREAMERS = List.of
+    (
+        // the first character: a pro coaching on a bronze account
+        new Streamer
+        (
+            "Kestrel", "Mira Kestrel", "US", FIRST_TEAM_ID,
+            SocialMedia.TWITCH, "twitch-kestrel"
+        ),
+        new Streamer
+        (
+            "NovaStrike", "Jonas Lind", "SE", 250L,
+            SocialMedia.TWITCH, "twitch-novastrike"
+        ),
+        new Streamer
+        (
+            "Ruinwalker", "Felix Brandt", "DE", 260L,
+            SocialMedia.TWITCH, "twitch-ruinwalker"
+        ),
+        new Streamer
+        (
+            "Haneul", "Kim Ha-neul", "KR", 270L,
+            SocialMedia.TWITCH, "twitch-haneul"
+        ),
+        new Streamer
+        (
+            "Laobing", "王磊", "CN", TOP_TEAM_ID,
+            SocialMedia.BILIBILI, "bilibili-laobing"
+        ),
+        new Streamer
+        (
+            "Marrow", "Lena Marrow", "CA", 210L,
+            SocialMedia.TWITCH, "twitch-marrow"
+        ),
+        // identified stream without a ladder team
+        new Streamer
+        (
+            "Driftwood", "Tom Hale", "GB", null,
+            SocialMedia.TWITCH, "twitch-driftwood"
+        )
+    );
+    public static final List<String> MAP_NAMES = List.of
+    (
+        "Amber Basin LE",
+        "Crystal Reach LE",
+        "Dust Harbor LE",
+        "Echo Station LE",
+        "Frozen Ridge LE",
+        "Gilded Hollow LE",
+        "Hollow Lantern LE"
+    );
+    // Character names with non-ASCII and long names, by character id.
+    private static final Map<Long, String> CHARACTER_NAMES = Map.of
+    (
+        277L, "Stormbringer#2760",
+        278L, "한국어이름#2770",
+        279L, "Überläufer#2780"
+    );
+    private static final int NULL_DURATION_MATCH_INDEX = 3;
+
     private final SeasonGenerator seasonGenerator;
     private final SeasonDAO seasonDAO;
     private final TeamDAO teamDAO;
+    private final TeamStateDAO teamStateDAO;
+    private final PlayerCharacterDAO playerCharacterDAO;
     private final ClanDAO clanDAO;
     private final ClanMemberDAO clanMemberDAO;
     private final ClanMemberEventDAO clanMemberEventDAO;
@@ -48,9 +171,14 @@ public class TestDbInitializer
     private final QueueStatsDAO queueStatsDAO;
     private final SeasonStateDAO seasonStateDAO;
     private final LadderMatchDAO ladderMatchDAO;
+    private final MatchDAO matchDAO;
     private final MatchParticipantDAO matchParticipantDAO;
+    private final SC2MapDAO mapDAO;
     private final PopulationStateDAO populationStateDAO;
     private final TeamHistoryDAO teamHistoryDAO;
+    private final ProPlayerDAO proPlayerDAO;
+    private final ProPlayerAccountDAO proPlayerAccountDAO;
+    private final SocialMediaLinkDAO socialMediaLinkDAO;
     private final JdbcTemplate template;
 
     @Autowired
@@ -59,6 +187,8 @@ public class TestDbInitializer
         SeasonGenerator seasonGenerator,
         SeasonDAO seasonDAO,
         TeamDAO teamDAO,
+        TeamStateDAO teamStateDAO,
+        PlayerCharacterDAO playerCharacterDAO,
         ClanDAO clanDAO,
         ClanMemberDAO clanMemberDAO,
         ClanMemberEventDAO clanMemberEventDAO,
@@ -66,15 +196,22 @@ public class TestDbInitializer
         QueueStatsDAO queueStatsDAO,
         SeasonStateDAO seasonStateDAO,
         LadderMatchDAO ladderMatchDAO,
+        MatchDAO matchDAO,
         MatchParticipantDAO matchParticipantDAO,
+        SC2MapDAO mapDAO,
         PopulationStateDAO populationStateDAO,
         TeamHistoryDAO teamHistoryDAO,
+        ProPlayerDAO proPlayerDAO,
+        ProPlayerAccountDAO proPlayerAccountDAO,
+        SocialMediaLinkDAO socialMediaLinkDAO,
         JdbcTemplate template
     )
     {
         this.seasonGenerator = seasonGenerator;
         this.seasonDAO = seasonDAO;
         this.teamDAO = teamDAO;
+        this.teamStateDAO = teamStateDAO;
+        this.playerCharacterDAO = playerCharacterDAO;
         this.clanDAO = clanDAO;
         this.clanMemberDAO = clanMemberDAO;
         this.clanMemberEventDAO = clanMemberEventDAO;
@@ -82,9 +219,14 @@ public class TestDbInitializer
         this.queueStatsDAO = queueStatsDAO;
         this.seasonStateDAO = seasonStateDAO;
         this.ladderMatchDAO = ladderMatchDAO;
+        this.matchDAO = matchDAO;
         this.matchParticipantDAO = matchParticipantDAO;
+        this.mapDAO = mapDAO;
         this.populationStateDAO = populationStateDAO;
         this.teamHistoryDAO = teamHistoryDAO;
+        this.proPlayerDAO = proPlayerDAO;
+        this.proPlayerAccountDAO = proPlayerAccountDAO;
+        this.socialMediaLinkDAO = socialMediaLinkDAO;
         this.template = template;
     }
 
@@ -97,10 +239,12 @@ public class TestDbInitializer
             List.copyOf(QueueType.getTypes(StatsService.VERSION)),
             TeamType.ARRANGED,
             BaseLeagueTier.LeagueTierType.FIRST,
-            10
+            TEAMS_PER_LEAGUE,
+            TestDbInitializer::rating
         );
         template.update("UPDATE team SET last_played = NOW()");
-        Clan clan1 = clanDAO.merge(Set.of(new Clan(null, "clanTag1", Region.EU, "clanName1")))
+        Clan clan1 = clanDAO
+            .merge(Set.of(new Clan(null, "AURA", Region.EU, "Aurora Gaming")))
             .iterator().next();
         setupClanData
         (
@@ -108,7 +252,11 @@ public class TestDbInitializer
                 .queryForList("SELECT id FROM player_character WHERE id <= 140", Long.class),
             clan1
         );
-        Clan clan2 = clanDAO.merge(Set.of(new Clan(null, "clanTag2", Region.EU, "clanName2")))
+        Clan clan2 = clanDAO
+            .merge(Set.of(new Clan
+            (
+                null, "NRTH", Region.EU, "Northern Lights Esports Collective"
+            )))
             .iterator().next();
         setupClanData
         (
@@ -120,24 +268,623 @@ public class TestDbInitializer
             clan2
         );
         OffsetDateTime startDateTime = SC2Pulse.offsetDateTime();
-        int matchCount = (int) Math.round(ladderMatchDAO.getResultsPerPage() * 2.5);
-        seasonGenerator.createMatches
+        Random random = new Random(RANDOM_SEED);
+        List<SC2Map> maps = createMaps();
+        int matchCount =
+            (int) Math.round(ladderMatchDAO.getResultsPerPage() * 2.5);
+        // US 1v1 bronze and silver teams of the first clan
+        List<Long> firstTeamOpponents = LongStream.concat
         (
-            BaseMatch.MatchType._1V1,
-            1, 280, new long[]{1}, new long[]{280},
-            startDateTime, Region.EU, 28,
-            matchCount
+            LongStream.rangeClosed(2, 10),
+            LongStream.rangeClosed(41, 50)
+        ).boxed().toList();
+        // other CN 1v1 grandmaster teams
+        List<Long> topTeamOpponents =
+            LongStream.rangeClosed(271, 279).boxed().toList();
+        // US 1v1 platinum teams of the first clan vs diamond of the second
+        List<Long> clanTeams1 =
+            LongStream.rangeClosed(121, 130).boxed().toList();
+        List<Long> clanTeams2 =
+            LongStream.rangeClosed(161, 170).boxed().toList();
+        GeneratedData data = new GeneratedData(teamDAO.findByIds(Stream.of
+        (
+            List.of(FIRST_TEAM_ID, TOP_TEAM_ID),
+            firstTeamOpponents,
+            topTeamOpponents,
+            clanTeams1,
+            clanTeams2
+        )
+            .flatMap(List::stream)
+            .collect(Collectors.toSet())));
+        generateTeamHistory
+        (
+            random,
+            maps,
+            data,
+            FIRST_TEAM_ID,
+            startDateTime,
+            matchCount,
+            firstTeamOpponents
         );
+        generateTeamHistory
+        (
+            random,
+            maps,
+            data,
+            TOP_TEAM_ID,
+            startDateTime,
+            10,
+            topTeamOpponents
+        );
+        generateMatches
+        (
+            random,
+            maps,
+            data,
+            clanTeams1,
+            clanTeams2,
+            startDateTime.minusDays(8),
+            // the versus view loads more than 2 pages
+            30
+        );
+        save(data);
+        createStreamers();
+        List<PlayerCharacter> renamedCharacters =
+            playerCharacterDAO.find(CHARACTER_NAMES.keySet());
+        renamedCharacters.forEach(character->character
+            .setName(CHARACTER_NAMES.get(character.getId())));
+        playerCharacterDAO.updateCharacters(Set.copyOf(renamedCharacters));
         matchParticipantDAO.identify(SeasonGenerator.DEFAULT_SEASON_ID, startDateTime.minusYears(1));
         matchParticipantDAO.calculateRatingDifference(startDateTime.minusYears(1));
         clanDAO.updateStats(List.of(clan1.getId(), clan2.getId()));
         leagueStatsDAO.calculateForSeason(SeasonGenerator.DEFAULT_SEASON_ID);
         populationStateDAO.takeSnapshot(List.of(SeasonGenerator.DEFAULT_SEASON_ID));
         teamDAO.updateRanks(SeasonGenerator.DEFAULT_SEASON_ID);
+        // team counts don't change during the generated history
+        teamStateDAO.linkToCurrentPopulationState(data.states);
         queueStatsDAO.calculateForSeason(SeasonGenerator.DEFAULT_SEASON_ID);
         seasonStateDAO.merge(SeasonGenerator.DEFAULT_SEASON_START.plusMinutes(1),
             SeasonGenerator.DEFAULT_SEASON_ID);
         teamHistoryDAO.trySync();
+    }
+
+    /*
+        Typical league MMR ranges. Teams of a league are spread by their
+        index, regions are offset to avoid equal ratings.
+     */
+    private static long rating
+    (
+        Region region,
+        BaseLeague.LeagueType league,
+        int leagueTeamIndex
+    )
+    {
+        int[] baseAndStep = switch(league)
+        {
+            case BRONZE -> new int[]{1200, 35};
+            case SILVER -> new int[]{1750, 45};
+            case GOLD -> new int[]{2300, 40};
+            case PLATINUM -> new int[]{2800, 40};
+            case DIAMOND -> new int[]{3300, 70};
+            case MASTER -> new int[]{4200, 60};
+            case GRANDMASTER -> new int[]{4950, 60};
+        };
+        return baseAndStep[0]
+            + (long) leagueTeamIndex * baseAndStep[1]
+            + region.getId() * 5L;
+    }
+
+    private List<SC2Map> createMaps()
+    {
+        return mapDAO.merge
+        (
+            MAP_NAMES.stream()
+                .map(name->new SC2Map(null, name))
+                .collect(Collectors.toSet())
+        )
+            .stream()
+            .sorted(Comparator.comparing(SC2Map::getName))
+            .toList();
+    }
+
+    private record TeamStatePoint
+    (
+        OffsetDateTime timestamp,
+        int games,
+        int wins,
+        int rating
+    )
+    {}
+
+    private record ScheduledMatch
+    (
+        OffsetDateTime date,
+        long opponentTeamId,
+        boolean win
+    )
+    {}
+
+    // Current ratings of generated 1v1 teams.
+    private record Ladder(List<Long> ratings)
+    {
+
+        /**
+         * @param rating historical rating of a team
+         * @param currentRating current rating of the same team, it doesn't
+         * compete with its historical rating
+         * @return rank of the rating against other teams' current ratings
+         */
+        public int rank(int rating, long currentRating)
+        {
+            long higherRatings = ratings.stream()
+                .filter(r->r > rating)
+                .count();
+            if(currentRating > rating) higherRatings--;
+            return (int) higherRatings + 1;
+        }
+
+    }
+
+    /*
+        Generated team states and matches of loaded teams. Generation only
+        builds data, save() persists it in batches.
+     */
+    private static final class GeneratedData
+    {
+
+        private final Map<Long, Team> teams;
+        // teams whose states are replaced by generated history
+        private final Set<Long> historyTeamIds = new HashSet<>();
+        private final Set<TeamState> states = new HashSet<>();
+        private final List<GeneratedMatch> matches = new ArrayList<>();
+
+        private GeneratedData(List<Team> teams)
+        {
+            this.teams = teams.stream()
+                .collect(Collectors.toMap(Team::getId, Function.identity()));
+        }
+
+        private Team team(long id)
+        {
+            Team team = teams.get(id);
+            if(team == null)
+                throw new IllegalArgumentException("Team not loaded: " + id);
+            return team;
+        }
+
+    }
+
+    // Team ids of generated 1v1 teams are also the ids of their characters.
+    private record GeneratedMatch
+    (
+        Match match,
+        long teamId1,
+        long teamId2,
+        boolean team1Won
+    )
+    {}
+
+    /**
+     * Replaces the season start state of a 1v1 team with two months of daily
+     * history that ends with the team's current rating. The last
+     * {@code matchCount} states are matches against random opponents.
+     */
+    private static void generateTeamHistory
+    (
+        Random random,
+        List<SC2Map> maps,
+        GeneratedData data,
+        long teamId,
+        OffsetDateTime end,
+        int matchCount,
+        List<Long> opponentTeamIds
+    )
+    {
+        List<ScheduledMatch> matches = scheduleMatches
+        (
+            random, end, matchCount, opponentTeamIds
+        );
+        OffsetDateTime historyEnd = matches.isEmpty()
+            ? end
+            : matches.get(0).date().minusHours(2);
+        List<OffsetDateTime> historyTimestamps = scheduleHistory
+        (
+            random, end.minus(TEAM_HISTORY_DURATION), historyEnd
+        );
+
+        List<TeamStatePoint> states = new ArrayList<>();
+        int games = 2 + random.nextInt(5);
+        int wins = games / 2;
+        int rating = 0;
+        for(OffsetDateTime timestamp : historyTimestamps)
+        {
+            int sessionGames = 1 + random.nextInt(6);
+            int delta = (int) Math.round(random.nextGaussian() * 45);
+            games += sessionGames;
+            wins += sessionGames / 2 + (delta > 0 ? sessionGames % 2 : 0);
+            rating += delta;
+            states.add(new TeamStatePoint(timestamp, games, wins, rating));
+        }
+        for(ScheduledMatch match : matches)
+        {
+            int delta = 12 + random.nextInt(13);
+            games++;
+            if(match.win()) wins++;
+            rating += match.win() ? delta : -delta;
+            states.add(new TeamStatePoint(match.date(), games, wins, rating));
+        }
+
+        Team team = data.team(teamId);
+        int offset = team.getRating().intValue() - rating;
+        addStates
+        (
+            data,
+            teamId,
+            states.stream()
+                .map(state->new TeamStatePoint
+                (
+                    state.timestamp(),
+                    state.games(),
+                    state.wins(),
+                    state.rating() + offset
+                ))
+                .toList()
+        );
+        team.setWins(wins);
+        team.setLosses(games - wins);
+        team.setTies(0);
+        data.historyTeamIds.add(teamId);
+
+        Map<Long, TeamProgress> opponents = new HashMap<>();
+        for(int i = 0; i < matches.size(); i++)
+        {
+            ScheduledMatch match = matches.get(i);
+            addMatchState
+            (
+                random, data, opponents, match.opponentTeamId(), match.date(),
+                !match.win()
+            );
+            addMatch
+            (
+                data,
+                maps.get(random.nextInt(maps.size())),
+                match.date(),
+                i == NULL_DURATION_MATCH_INDEX ? null : randomDuration(random),
+                teamId,
+                match.opponentTeamId(),
+                match.win()
+            );
+        }
+    }
+
+    /*
+        Play sessions of several matches every day or two, newest first,
+        returned in chronological order.
+     */
+    private static List<ScheduledMatch> scheduleMatches
+    (
+        Random random,
+        OffsetDateTime end,
+        int count,
+        List<Long> opponentTeamIds
+    )
+    {
+        List<ScheduledMatch> matches = new ArrayList<>();
+        OffsetDateTime date = end.minusMinutes(10);
+        int sessionMatches = 0;
+        for(int i = 0; i < count; i++)
+        {
+            matches.add(new ScheduledMatch
+            (
+                date,
+                opponentTeamIds.get(random.nextInt(opponentTeamIds.size())),
+                random.nextDouble() < 0.55
+            ));
+            sessionMatches++;
+            if(sessionMatches >= 4 + random.nextInt(6))
+            {
+                date = date.minusHours(10 + random.nextInt(30));
+                sessionMatches = 0;
+            }
+            else
+            {
+                date = date.minusMinutes(25 + random.nextInt(15));
+            }
+        }
+        Collections.reverse(matches);
+        return matches;
+    }
+
+    // 1-2 ladder snapshots on most days.
+    private static List<OffsetDateTime> scheduleHistory
+    (
+        Random random,
+        OffsetDateTime start,
+        OffsetDateTime end
+    )
+    {
+        List<OffsetDateTime> timestamps = new ArrayList<>();
+        for
+        (
+            OffsetDateTime day = start;
+            day.isBefore(end);
+            day = day.plusDays(1)
+        )
+        {
+            if(random.nextDouble() < 0.25) continue;
+
+            int snapshots = 1 + random.nextInt(2);
+            for(int i = 0; i < snapshots; i++)
+            {
+                OffsetDateTime timestamp = day
+                    .plusHours(i * 12L + random.nextInt(10))
+                    .plusMinutes(random.nextInt(60));
+                if(timestamp.isBefore(end)) timestamps.add(timestamp);
+            }
+        }
+        return timestamps;
+    }
+
+    private static Integer randomDuration(Random random)
+    {
+        return 420 + random.nextInt(960);
+    }
+
+    // Ladder progress of a team that plays generated matches.
+    private static final class TeamProgress
+    {
+
+        private int games;
+        private int wins;
+        private int rating;
+
+        private TeamProgress(int games, int rating)
+        {
+            this.games = games;
+            this.wins = games / 2;
+            this.rating = rating;
+        }
+
+    }
+
+    /*
+        Adds the team state after a match. Teams start with their current
+        rating and a few dozen games played.
+     */
+    private static void addMatchState
+    (
+        Random random,
+        GeneratedData data,
+        Map<Long, TeamProgress> teams,
+        long teamId,
+        OffsetDateTime timestamp,
+        boolean win
+    )
+    {
+        TeamProgress team = teams.computeIfAbsent
+        (
+            teamId,
+            id->new TeamProgress
+            (
+                30 + random.nextInt(60),
+                data.team(id).getRating().intValue()
+            )
+        );
+        int delta = 12 + random.nextInt(13);
+        team.games++;
+        if(win) team.wins++;
+        team.rating += win ? delta : -delta;
+        addStates
+        (
+            data,
+            teamId,
+            List.of(new TeamStatePoint
+            (
+                timestamp, team.games, team.wins, team.rating
+            ))
+        );
+    }
+
+    private static void addStates
+    (
+        GeneratedData data,
+        long teamId,
+        List<TeamStatePoint> points
+    )
+    {
+        Team team = data.team(teamId);
+        Ladder globalLadder = ladder(Set.of(Region.values()));
+        Ladder regionLadder = ladder(Set.of(team.getRegion()));
+        for(TeamStatePoint point : points)
+        {
+            TeamState state = new TeamState
+            (
+                teamId,
+                point.timestamp(),
+                team.getDivisionId(),
+                point.games(),
+                point.rating()
+            );
+            state.setWins(point.wins());
+            state.setGlobalRank
+            (
+                globalLadder.rank(point.rating(), team.getRating())
+            );
+            state.setRegionRank
+            (
+                regionLadder.rank(point.rating(), team.getRating())
+            );
+            data.states.add(state);
+        }
+    }
+
+    // 1v1 ladder of regions, as generated by the rating function.
+    private static Ladder ladder(Set<Region> regions)
+    {
+        return new Ladder(regions.stream()
+            .flatMap(region->Arrays.stream(BaseLeague.LeagueType.values())
+                .flatMap(league->IntStream.range(0, TEAMS_PER_LEAGUE)
+                    .mapToObj(ix->rating(region, league, ix))))
+            .toList());
+    }
+
+    // 1v1 matches between random pairs, every 3-5 hours from the start.
+    private static void generateMatches
+    (
+        Random random,
+        List<SC2Map> maps,
+        GeneratedData data,
+        List<Long> teamIds1,
+        List<Long> teamIds2,
+        OffsetDateTime start,
+        int count
+    )
+    {
+        OffsetDateTime date = start;
+        Map<Long, TeamProgress> teams = new HashMap<>();
+        for(int i = 0; i < count; i++)
+        {
+            long teamId1 = teamIds1.get(random.nextInt(teamIds1.size()));
+            long teamId2 = teamIds2.get(random.nextInt(teamIds2.size()));
+            boolean team1Won = random.nextBoolean();
+            addMatchState(random, data, teams, teamId1, date, team1Won);
+            addMatchState(random, data, teams, teamId2, date, !team1Won);
+            addMatch
+            (
+                data,
+                maps.get(random.nextInt(maps.size())),
+                date,
+                randomDuration(random),
+                teamId1,
+                teamId2,
+                team1Won
+            );
+            date = date.plusHours(3 + random.nextInt(3))
+                .plusMinutes(random.nextInt(60));
+        }
+    }
+
+    // Matches are played in the region of the first team.
+    private static void addMatch
+    (
+        GeneratedData data,
+        SC2Map map,
+        OffsetDateTime date,
+        Integer duration,
+        long teamId1,
+        long teamId2,
+        boolean team1Won
+    )
+    {
+        data.matches.add(new GeneratedMatch
+        (
+            new Match
+            (
+                null,
+                date,
+                BaseMatch.MatchType._1V1,
+                map.getId(),
+                data.team(teamId1).getRegion(),
+                duration
+            ),
+            teamId1,
+            teamId2,
+            team1Won
+        ));
+    }
+
+    private void save(GeneratedData data)
+    {
+        // TeamStateDAO only removes expired states of all teams
+        template.batchUpdate
+        (
+            "DELETE FROM team_state WHERE team_id = ?",
+            data.historyTeamIds.stream()
+                .map(id->new Object[]{id})
+                .toList()
+        );
+        teamStateDAO.saveState(data.states);
+
+        Set<Team> historyTeams = data.historyTeamIds.stream()
+            .map(data::team)
+            .collect(Collectors.toSet());
+        // merge only accepts newer ladder data
+        historyTeams.forEach(team->team
+            .setPrimaryDataUpdated(SC2Pulse.offsetDateTime()));
+        if(teamDAO.merge(historyTeams).size() != historyTeams.size())
+            throw new IllegalStateException("History teams not updated");
+
+        // ids follow the generation order
+        matchDAO.merge(data.matches.stream()
+            .map(GeneratedMatch::match)
+            .collect(Collectors.toCollection(LinkedHashSet::new)));
+        matchParticipantDAO.merge(data.matches.stream()
+            .flatMap(match->Stream.of
+            (
+                new MatchParticipant
+                (
+                    match.match().getId(),
+                    match.teamId1(),
+                    decision(match.team1Won())
+                ),
+                new MatchParticipant
+                (
+                    match.match().getId(),
+                    match.teamId2(),
+                    decision(!match.team1Won())
+                )
+            ))
+            .collect(Collectors.toSet()));
+    }
+
+    private static BaseMatch.Decision decision(boolean win)
+    {
+        return win ? BaseMatch.Decision.WIN : BaseMatch.Decision.LOSS;
+    }
+
+    private void createStreamers()
+    {
+        Set<SocialMediaLink> links = new HashSet<>();
+        Set<ProPlayerAccount> accounts = new HashSet<>();
+        for(int i = 0; i < STREAMERS.size(); i++)
+        {
+            Streamer streamer = STREAMERS.get(i);
+            ProPlayer proPlayer = proPlayerDAO.merge(new ProPlayer
+            (
+                null,
+                1000L + i,
+                streamer.nickname(),
+                streamer.name(),
+                streamer.country(),
+                LocalDate.of(1995 + i, 1 + i, 10 + i),
+                25_000 * (STREAMERS.size() - i),
+                SC2Pulse.offsetDateTime(),
+                1
+            ));
+            links.add(new SocialMediaLink
+            (
+                proPlayer.getId(),
+                streamer.service(),
+                streamer.service().getBaseUserUrl() + "/"
+                    + streamer.nickname().toLowerCase(),
+                SC2Pulse.offsetDateTime(),
+                streamer.serviceUserId(),
+                false
+            ));
+            links.add(new SocialMediaLink
+            (
+                proPlayer.getId(),
+                SocialMedia.LIQUIPEDIA,
+                SocialMedia.LIQUIPEDIA.getBaseUserUrl() + "/"
+                    + streamer.nickname()
+            ));
+            if(streamer.accountId() != null) accounts.add
+            (
+                new ProPlayerAccount(proPlayer.getId(), streamer.accountId())
+            );
+        }
+        socialMediaLinkDAO.merge(links);
+        proPlayerAccountDAO.merge(accounts);
     }
 
     private void setupClanData(List<Long> charIds, Clan clan)

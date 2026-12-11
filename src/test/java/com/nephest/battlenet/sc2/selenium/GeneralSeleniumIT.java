@@ -243,10 +243,10 @@ public class GeneralSeleniumIT
         //popovers
         togglePopovers(driver, wait, driver.findElement(By.cssSelector("#ladder-tab")), "#ladder tbody tr:nth-child(10n)");
 
-        //pagination
+        //pagination, the lowest US diamond team is on the second page
         clickAndWait(driver, wait,
             "#ladder-top li.page-item:not(.disabled) a[data-page-count=\"1\"]",
-            "tr[data-team-id='180']");
+            "tr[data-team-id='161']");
         //back
         clickAndWait(driver, wait,
             "#ladder-top li.page-item:not(.disabled) a[data-page-count=\"-1\"]",
@@ -316,7 +316,7 @@ public class GeneralSeleniumIT
             cursor.selectByIndex(i);
             js.executeScript("document.querySelector(\"#search-result-clan-all\").classList.add(\"d-none\");");
             clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
-            tagOrNameInput.sendKeys("clan");
+            tagOrNameInput.sendKeys("AURA");
             js.executeScript("document.querySelector(\"#search-result-clan-all\").classList.add(\"d-none\");");
             clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
             tagOrNameInput.sendKeys(Keys.HOME, Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
@@ -364,7 +364,7 @@ public class GeneralSeleniumIT
         clickAndWait(driver, wait, "#search-all-tab", "#search-all.show.active");
 
         clickAndWait(driver, wait, "#search-clan-tab", "#search-clan.show.active");
-        driver.findElement(By.cssSelector("#clan-search-tag-name")).sendKeys("clan");
+        //both clans
         clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
         driver.findElements(By.cssSelector("#search-result-clan .team-buffer-toggle")).stream()
             .limit(2)
@@ -464,7 +464,8 @@ public class GeneralSeleniumIT
     private void testTeamSearchRating()
     {
         WebElement mmrInput = driver.findElement(By.cssSelector("#search-team-rating"));
-        mmrInput.sendKeys("10");
+        //bronze, includes a team that the wins search below finds
+        mmrInput.sendKeys("1250");
         clickAndWait
         (
             driver,
