@@ -1,8 +1,23 @@
 {
   "characterCurrentStatsTeamFormatName" : "1v1",
+  "clanCursors" : [ {
+    "field" : "members",
+    "name" : "Total members"
+  }, {
+    "field" : "activeMembers",
+    "name" : "Active members"
+  }, {
+    "field" : "gamesPerActiveMemberPerDay",
+    "name" : "Games per active member per day"
+  }, {
+    "field" : "avgRating",
+    "name" : "Average rating"
+  } ],
   "clanMaxAdditionalCursorFilter" : 9999,
   "clanMinAdditionalCursorFilter" : 0,
   "clanStatsDepthDays" : 60,
+  "clanStatsMinMembers" : 4,
+  "clanStatsUpdateFrameDays" : 2,
   "currentFeaturedTeamMaxDurationOffsetMillis" : 2400000,
   "defaultHashSuffix" : "#1",
   "fakeName" : "f",
@@ -10,6 +25,12 @@
   "lastTeamLegacyUidCountMax" : 100,
   "matchDurationOffset" : 43,
   "proPlayerEditAllowedLinkTypes" : [ "BILIBILI", "DISCORD", "INSTAGRAM", "LIQUIPEDIA", "TWITCH", "TWITTER", "YOUTUBE" ],
+  "regionNames" : {
+    "CN" : "CN",
+    "EU" : "EU",
+    "KR" : "KR",
+    "US" : "NA"
+  },
   "streamSortings" : [ {
     "field" : "viewers",
     "name" : "Viewers"

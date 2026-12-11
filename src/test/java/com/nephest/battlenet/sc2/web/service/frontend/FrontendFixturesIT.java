@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.nephest.battlenet.sc2.config.openapi.OpenApiDocsTestConfig;
 import com.nephest.battlenet.sc2.config.openapi.SpringDocConfig;
 import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
+import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardBaseTeam;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
@@ -21,6 +22,7 @@ import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
 import com.nephest.battlenet.sc2.web.controller.ClanController;
 import com.nephest.battlenet.sc2.web.controller.TeamController;
 import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
+import com.nephest.battlenet.sc2.web.service.ClanService;
 import com.nephest.battlenet.sc2.web.service.ProPlayerService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
 import java.io.IOException;
@@ -29,6 +31,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -126,6 +129,23 @@ public class FrontendFixturesIT
                 "clanMaxAdditionalCursorFilter",
                 ClanController.MAX_ADDITIONAL_CURSOR_FILTER
             ),
+            Map.entry("clanStatsMinMembers", ClanDAO.CLAN_STATS_MIN_MEMBERS),
+            Map.entry
+            (
+                "clanStatsUpdateFrameDays",
+                ClanService.STATS_UPDATE_FRAME.toDays()
+            ),
+            Map.entry
+            (
+                "clanCursors",
+                Arrays.stream(ClanDAO.Cursor.values())
+                    .map(cursor->Map.of
+                    (
+                        "name", cursor.getName(),
+                        "field", cursor.getField()
+                    ))
+                    .toList()
+            ),
             Map.entry("fakeName", BasePlayerCharacter.DEFAULT_FAKE_NAME),
             Map.entry
             (
@@ -161,6 +181,12 @@ public class FrontendFixturesIT
                         "field", sorting.getField()
                     ))
                     .toList()
+            ),
+            Map.entry
+            (
+                "regionNames",
+                Arrays.stream(Region.values())
+                    .collect(Collectors.toMap(Enum::name, Region::getName))
             ),
             Map.entry("teamRatingMax", BlizzardBaseTeam.RATING_MAX),
             Map.entry
