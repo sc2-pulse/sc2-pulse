@@ -6,6 +6,7 @@ import { readRuntimeConfig } from "../core/browser/runtimeConfig";
 import { createBrowserSettingsStore } from "../core/settings/browserSettings";
 import { createOnlineController, parseOnlineParams } from "../features/online";
 import { createStatsController, parseLadderFilter } from "../features/stats";
+import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
 import { createAppQueryClient } from "./queryClient";
@@ -15,7 +16,7 @@ export function startApp(): void {
   const roots = findIslandRoots();
   if (roots.length === 0) return;
   const config = readRuntimeConfig();
-  const queryClient = createAppQueryClient();
+  const queryClient = createAppQueryClient(reportLegacyError);
   const { client } = createBrowserApi(
     config,
     browserRateLimiterApis(),

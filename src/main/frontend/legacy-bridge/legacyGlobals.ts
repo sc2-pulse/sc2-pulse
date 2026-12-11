@@ -15,6 +15,7 @@ declare global {
     currentSearchParams: string;
     setGeneratingStatus(status: unknown): void;
     onPersonalException(error: Error): void;
+    onError(error: Error): void;
     updateApplicationVersion(): void;
   };
 

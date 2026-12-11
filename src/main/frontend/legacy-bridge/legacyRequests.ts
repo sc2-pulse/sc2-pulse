@@ -47,3 +47,13 @@ export async function runLegacyRequest(
   Session.currentSearchParams = search;
   if (!Session.isHistorical) HistoryUtil.updateActiveTabs();
 }
+
+/**
+ * Marks the page like legacy `Session.onError` (body `js-error-detected`,
+ * which Selenium checks): a failed request means something went wrong. A
+ * version change isn't an error; legacy reloads the version instead.
+ */
+export function reportLegacyError(error: unknown): void {
+  if (error instanceof ApiVersionChangedError) return;
+  Session.onError(error instanceof Error ? error : new Error(String(error)));
+}
