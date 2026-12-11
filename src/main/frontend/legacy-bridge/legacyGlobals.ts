@@ -13,6 +13,10 @@ declare global {
   const Session: {
     isHistorical: boolean;
     currentSearchParams: string;
+    /** `api/my/common` account followings; null until loaded or signed out. */
+    readonly currentFollowing: Readonly<
+      Record<string, { readonly followingAccountId: number }>
+    > | null;
     setGeneratingStatus(status: unknown): void;
     onPersonalException(error: Error): void;
     onError(error: Error): void;
@@ -22,6 +26,13 @@ declare global {
   const HistoryUtil: {
     pushState(state: object, title: string, url: string): void;
     updateActiveTabs(): void;
+  };
+
+  const CharacterUtil: {
+    showCharacterInfo(
+      event: Event | null,
+      explicitId: string | null,
+    ): Promise<unknown>;
   };
 }
 

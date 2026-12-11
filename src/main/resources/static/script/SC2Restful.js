@@ -63,7 +63,6 @@ class SC2Restful
         {
             case START_MODE.FULL:
                 LadderUtil.enhanceLadderForm();
-                CharacterUtil.enhanceSearchForm();
                 ClanUtil.enhanceClanSearchForm();
                 TeamUtil.enhanceTeamSearch();
                 VODUtil.enhance();

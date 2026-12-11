@@ -254,10 +254,10 @@ class HistoryUtil
                 promises.push(CharacterUtil.showCharacterInfo(null, id));
                 break;
             case "search":
-                const name = params.get("name"); params.delete("name");
                 scrollTo = "search-result-all";
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
-                promises.push(CharacterUtil.updateCharacterSearch(name));
+                // React island (features/character-search).
+                promises.push(window.SC2PulseReact.showCharacterSearch(params));
                 break;
             case "vod-search":
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));

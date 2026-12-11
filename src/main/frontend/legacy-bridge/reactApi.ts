@@ -8,6 +8,8 @@ export interface SC2PulseReactApi {
   readonly showOnline: (search: URLSearchParams) => Promise<void>;
   /** The ladder form's submit and `?type=ladder` restoration. */
   readonly showStats: (formParams: string) => Promise<void>;
+  /** `HistoryUtil.restoreState` of `?type=search` URLs. */
+  readonly showCharacterSearch: (search: URLSearchParams) => Promise<void>;
 }
 
 /** Call before legacy startup (jQuery ready) restores the URL's state. */

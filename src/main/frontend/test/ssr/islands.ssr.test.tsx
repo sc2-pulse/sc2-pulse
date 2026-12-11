@@ -12,6 +12,8 @@ import {
 } from "../../core/queries/seasonState";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
+import type { LadderDistinctCharacter } from "../../core/queries/characters";
+import type { CharacterSearchController } from "../../features/character-search";
 import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
 import { seasonsQuery } from "../../core/queries/seasons";
@@ -54,6 +56,25 @@ const STATS_FILTER: LadderFilter = {
   leagues: ["GOLD"],
 };
 const SEASON = SEASON_STATES[0]?.season;
+const SEARCH_CHARACTER: LadderDistinctCharacter = {
+  leagueMax: 6,
+  ratingMax: 7000,
+  totalGamesPlayed: 100,
+  currentStats: { rating: 6900, gamesPlayed: 10 },
+  previousStats: {},
+  members: {
+    character: {
+      id: 1,
+      accountId: 1,
+      battlenetId: 1,
+      realm: 1,
+      region: "EU",
+      name: "Serral#123",
+    },
+    account: { id: 1, partition: "GLOBAL", battleTag: "Serral#456" },
+    raceGames: { ZERG: 10 },
+  },
+};
 
 function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   const queryClient = createAppQueryClient();
@@ -113,6 +134,11 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     getShown: () => shown,
     subscribe: () => () => undefined,
   };
+  const characterSearch: CharacterSearchController = {
+    show: () => Promise.resolve(),
+    getShown: () => ({ name: "Serral", characters: [SEARCH_CHARACTER] }),
+    subscribe: () => () => undefined,
+  };
   return {
     config: {
       contextPath: "",
@@ -128,6 +154,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     settings: new SettingsStore(new MemoryStorage()),
     queryClient,
     api,
+    characterSearch,
     online,
     stats,
   };
@@ -156,6 +183,12 @@ describe("island SSR smoke", () => {
       'id="team-count-global-chart"',
     );
     expect(render(ISLANDS["stats-tier"] ?? (() => null), ctx)).toContain("1-2");
+  });
+
+  it("renders the character search result on the server", () => {
+    expect(
+      render(ISLANDS["character-search"] ?? (() => null), context(null)),
+    ).toContain("Serral#456");
   });
 
   it("renders the streams on the server", () => {

@@ -1,6 +1,7 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
+import { CharacterSearchTab } from "../features/character-search";
 import { FeaturedStreams, StreamSearchTab } from "../features/community";
 import { OnlineTab } from "../features/online";
 import { SettingsTab } from "../features/settings";
@@ -27,6 +28,9 @@ export const ISLANDS: Readonly<
   "stats-league": (context) => <LeagueTab controller={context.stats} />,
   "stats-region": (context) => <RegionTab controller={context.stats} />,
   "stats-tier": (context) => <TierTab controller={context.stats} />,
+  "character-search": (context) => (
+    <CharacterSearchTab controller={context.characterSearch} />
+  ),
   "stream-search": () => <StreamSearchTab />,
   "featured-streams": (_, element) => <FeaturedStreams container={element} />,
 };

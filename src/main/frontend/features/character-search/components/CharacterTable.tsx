@@ -1,0 +1,131 @@
+import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
+import { LEAGUE } from "../../../core/domain/enums";
+import { enumOfId } from "../../../core/domain/enumUtil";
+import { isFakeBattleTag } from "../../../core/domain/player";
+import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import {
+  PLAYER_SEARCH_STATS_GRAY_OUT_PREVIOUS,
+  PLAYER_SEARCH_STATS_INCLUDE_PREVIOUS,
+} from "../../../core/settings/keys";
+import { LEAGUE_ICON_URLS } from "../../../ui/leagueIcons";
+import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
+import { useSetting } from "../../../ui/settings";
+import { PlayerLink } from "../../character";
+import { orderSearchCharacters, shownSearchStats } from "../model";
+
+const CURRENT_FORMAT = SERVER_CONSTANTS.characterCurrentStatsTeamFormatName;
+
+export interface CharacterTableProps {
+  id: string;
+  caption?: string;
+  characters: readonly LadderDistinctCharacter[];
+}
+
+// Legacy `fragments/table :: player-search` filled by
+// `CharacterUtil.updateCharacters`.
+export function CharacterTable({
+  id,
+  caption,
+  characters,
+}: CharacterTableProps) {
+  const includePrevious = useSetting(PLAYER_SEARCH_STATS_INCLUDE_PREVIOUS);
+  const grayOutPrevious = useSetting(PLAYER_SEARCH_STATS_GRAY_OUT_PREVIOUS);
+  return (
+    <div className="table-responsive">
+      <table id={id} className="table table-sm table-hover">
+        {caption !== undefined && (
+          <caption>
+            <h3>{caption}</h3>
+          </caption>
+        )}
+        <thead>
+          <tr>
+            <th scope="col">Region</th>
+            <th scope="col">Best 1v1 League</th>
+            <th scope="col">Best 1v1 MMR</th>
+            <th scope="col">Total 1v1 Games</th>
+            <th scope="col">{`Last ${CURRENT_FORMAT} MMR`}</th>
+            <th scope="col">{`Last ${CURRENT_FORMAT} Games`}</th>
+            <th scope="col">Player</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orderSearchCharacters(characters, includePrevious).map(
+            (character, index) => (
+              <CharacterRow
+                // Ids are never null in practice; the index is a fallback.
+                key={character.members.character.id ?? `index-${String(index)}`}
+                character={character}
+                includePrevious={includePrevious}
+                grayOutPrevious={grayOutPrevious}
+              />
+            ),
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+interface CharacterRowProps {
+  character: LadderDistinctCharacter;
+  includePrevious: boolean;
+  grayOutPrevious: boolean;
+}
+
+function CharacterRow({
+  character,
+  includePrevious,
+  grayOutPrevious,
+}: CharacterRowProps) {
+  const { members } = character;
+  const region = members.character.region.toLowerCase();
+  const league =
+    character.leagueMax == null ? null : enumOfId(character.leagueMax, LEAGUE);
+  const { stats, current } = shownSearchStats(character, includePrevious);
+  const statsClass = grayOutPrevious && !current ? "text-secondary" : undefined;
+  const battleTag = members.account.battleTag;
+  return (
+    <tr>
+      <td>
+        <img
+          src={REGION_FLAG_URLS.get(region)}
+          alt={region}
+          title={region}
+          className="table-image-long"
+        />
+      </td>
+      <td>
+        {league !== null && (
+          <img
+            src={LEAGUE_ICON_URLS.get(league)}
+            alt={league.name}
+            title={league.name}
+            className="table-image table-image-square mr-1"
+          />
+        )}
+      </td>
+      <td>{character.ratingMax}</td>
+      <td>{character.totalGamesPlayed}</td>
+      <td className={statsClass}>{stats.rating}</td>
+      <td className={statsClass}>{stats.gamesPlayed}</td>
+      <td className="complex cell-main">
+        <span className="row no-gutters">
+          <span className="team-member-info col-lg-12 col-md-12">
+            <PlayerLink member={members} nameDivider>
+              <span
+                className={
+                  isFakeBattleTag(battleTag)
+                    ? "c-divider battle-tag d-none"
+                    : "c-divider battle-tag"
+                }
+              >
+                {battleTag}
+              </span>
+            </PlayerLink>
+          </span>
+        </span>
+      </td>
+    </tr>
+  );
+}

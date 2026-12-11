@@ -702,31 +702,6 @@ class CharacterUtil
         return Promise.resolve();
     }
 
-    static findCharactersByName()
-    {
-        return CharacterUtil.updateCharacterSearch(document.getElementById("search-player-name").value);
-    }
-
-    static updateCharacterSearchModel(name)
-    {
-        const request = ROOT_CONTEXT_PATH + "api/characters?query=" + encodeURIComponent(name);
-        return Session.beforeRequest()
-            .then(n=>Session.fetch(request))
-            .then(Session.verifyJsonResponse)
-            .then(json => {
-                Model.DATA.get(VIEW.CHARACTER_SEARCH).set(VIEW_DATA.SEARCH, json);
-                Model.DATA.get(VIEW.CHARACTER_SEARCH).set(VIEW_DATA.VAR, name);
-                return json;
-            });
-    }
-
-    static updateCharacterSearchView()
-    {
-        CharacterUtil.updateCharacters(document.getElementById("search-table"),  Model.DATA.get(VIEW.CHARACTER_SEARCH).get(VIEW_DATA.SEARCH));
-        document.getElementById("search-result-all").classList.remove("d-none");
-        Util.scrollIntoViewById("search-result-all");
-    }
-
     static updateCharacters(table, searchResult)
     {
         const tbody = table.getElementsByTagName("tbody")[0];
@@ -850,30 +825,6 @@ class CharacterUtil
             });
     }
 
-    static updateCharacterSearch(name)
-    {
-        Session.setGeneratingStatus(STATUS.BEGIN);
-        name = name.trim();
-        name = CharacterUtil.autoCompleteIfClanSearch(name);
-        const searchParams = new URLSearchParams();
-        searchParams.append("type", "search");
-        searchParams.append("name", name);
-        const stringParams = searchParams.toString();
-        return CharacterUtil.updateCharacterSearchModel(name)
-            .then(json => {
-                CharacterUtil.updateCharacterSearchView();
-                Session.setGeneratingStatus(STATUS.SUCCESS);
-                if(!Session.isHistorical) HistoryUtil.pushState({type: "search", name: name}, document.title, "?" + searchParams.toString() + "#search");
-                Session.currentSearchParams = stringParams;
-            })
-            .catch(error => Session.onPersonalException(error));
-    }
-
-    static autoCompleteIfClanSearch(name)
-    {
-        return name && name.startsWith("[") && !name.endsWith("]") ? name + "]" : name;
-    }
-
     static updatePersonalCharactersModel()
     {
         return Session.beforeRequest()
@@ -912,25 +863,6 @@ class CharacterUtil
         CharacterUtil.updateCharacters(table, Model.DATA.get(VIEW.FOLLOWING_CHARACTERS).get(VIEW_DATA.SEARCH));
     }
 
-    static enhanceSearchForm()
-    {
-        const form = document.getElementById("form-search");
-        form.addEventListener("submit", function(evt)
-            {
-                evt.preventDefault();
-                CharacterUtil.findCharactersByName();
-            }
-        );
-        const searchInput = document.querySelector("#search-player-name");
-        searchInput.addEventListener("keydown", (e)=>{
-            if(!e.key) {
-                const form = e.target.closest("form");
-                window.setTimeout(t=>form.requestSubmit(form.querySelector(':scope [type="submit]"')), 1);
-            }
-        });
-
-    }
-
     static enhanceMatchTypeInput()
     {
         const ctl = document.querySelector("#matches-type");
@@ -952,18 +884,6 @@ class CharacterUtil
     {
         MmrHistory.setYAxis(document.getElementById("mmr-y-axis").value,
             document.getElementById("mmr-y-axis").getAttribute("data-chartable"));
-    }
-
-    static autoClanSearch(evt)
-    {
-        evt.preventDefault();
-        const params = new URLSearchParams(evt.target.getAttribute("href").substring(0, evt.target.getAttribute("href").indexOf("#")));
-        document.querySelector("#search-player-name").value = params.get("name");
-        Session.isHistorical = true;
-        return BootstrapUtil.hideActiveModal("error-generation")
-            .then(r=>{Session.isHistorical = false; return CharacterUtil.findCharactersByName();})
-            .then(r=>HistoryUtil.showAnchoredTabs())
-            .then(r=>window.scrollTo(0, 0));
     }
 
     static createTopCharacterGroupIdParameters(member)

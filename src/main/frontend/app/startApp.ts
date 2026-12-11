@@ -4,6 +4,10 @@ import { findIslandRoots } from "../core/browser/islands";
 import { browserRateLimiterApis } from "../core/browser/rateLimiterApis";
 import { readRuntimeConfig } from "../core/browser/runtimeConfig";
 import { createBrowserSettingsStore } from "../core/settings/browserSettings";
+import {
+  createCharacterSearchController,
+  parseCharacterSearchParams,
+} from "../features/character-search";
 import { createOnlineController, parseOnlineParams } from "../features/online";
 import { createStatsController, parseLadderFilter } from "../features/stats";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
@@ -22,6 +26,7 @@ export function startApp(): void {
     browserRateLimiterApis(),
     getCsrfToken,
   );
+  const characterSearch = createCharacterSearchController(queryClient, client);
   const online = createOnlineController(queryClient, client);
   const stats = createStatsController(
     queryClient,
@@ -39,12 +44,17 @@ export function startApp(): void {
       const filter = parseLadderFilter(new URLSearchParams(formParams));
       return filter === null ? Promise.resolve() : stats.show(filter);
     },
+    showCharacterSearch: (search) => {
+      const name = parseCharacterSearchParams(search);
+      return name === null ? Promise.resolve() : characterSearch.show(name);
+    },
   });
   mountIslands(roots, {
     config,
     settings: createBrowserSettingsStore(),
     queryClient,
     api: client,
+    characterSearch,
     online,
     stats,
   });

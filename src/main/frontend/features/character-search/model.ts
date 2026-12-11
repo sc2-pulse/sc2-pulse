@@ -1,0 +1,66 @@
+import type { LadderDistinctCharacter } from "../../core/queries/characters";
+
+type SearchStats = LadderDistinctCharacter["currentStats"];
+
+/**
+ * The query the search sends: trimmed, and an unclosed clan tag ("[tag") is
+ * closed like legacy `CharacterUtil.autoCompleteIfClanSearch`.
+ */
+export function normalizeSearchName(name: string): string {
+  const trimmed = name.trim();
+  return trimmed.startsWith("[") && !trimmed.endsWith("]")
+    ? `${trimmed}]`
+    : trimmed;
+}
+
+/** `?type=search&name=…`, the legacy URL of a search. */
+export function characterSearchParams(name: string): URLSearchParams {
+  return new URLSearchParams([
+    ["type", "search"],
+    ["name", name],
+  ]);
+}
+
+/** The searched name of a `?type=search` URL, null without one. */
+export function parseCharacterSearchParams(
+  search: URLSearchParams,
+): string | null {
+  return search.get("name");
+}
+
+/** Characters without current season stats show the previous season's. */
+export interface ShownSearchStats {
+  readonly stats: SearchStats;
+  readonly current: boolean;
+}
+
+export function shownSearchStats(
+  character: LadderDistinctCharacter,
+  includePrevious: boolean,
+): ShownSearchStats {
+  // Legacy semantics: a 0 rating means no current stats.
+  const current = Boolean(character.currentStats.rating);
+  return {
+    stats:
+      includePrevious && !current
+        ? character.previousStats
+        : character.currentStats,
+    current,
+  };
+}
+
+/**
+ * Server order when previous stats are included; otherwise by current
+ * rating, then best rating, descending (missing values count as 0).
+ */
+export function orderSearchCharacters(
+  characters: readonly LadderDistinctCharacter[],
+  includePrevious: boolean,
+): readonly LadderDistinctCharacter[] {
+  if (includePrevious) return characters;
+  return characters.toSorted(
+    (a, b) =>
+      (b.currentStats.rating ?? 0) - (a.currentStats.rating ?? 0) ||
+      (b.ratingMax ?? 0) - (a.ratingMax ?? 0),
+  );
+}
