@@ -51,8 +51,18 @@ public class TeamStateDAO
         + "team_state.league_rank AS \"team_state.league_rank\" ";
 
     public static final String CREATE_QUERY =
-        "INSERT INTO team_state (team_id, \"timestamp\", division_id, games, rating, secondary) "
-        + "VALUES (:teamId, :timestamp, :divisionId, :games, :rating, :secondary)";
+        """
+        INSERT INTO team_state
+        (
+            team_id, "timestamp", division_id, wins, games, rating, secondary,
+            global_rank, region_rank, league_rank
+        )
+        VALUES
+        (
+            :teamId, :timestamp, :divisionId, :wins, :games, :rating,
+            :secondary, :globalRank, :regionRank, :leagueRank
+        )
+        """;
 
     private static final String TAKE_TEAM_SNAPSHOT =
         "INSERT INTO team_state "
@@ -72,6 +82,20 @@ public class TeamStateDAO
         + "FROM team "
         + "LEFT JOIN population_state ON team.population_state_id = population_state.id "
         + "WHERE team.id IN(:teamIds)";
+
+    private static final String LINK_TO_CURRENT_POPULATION_STATE =
+        """
+        WITH vals AS (VALUES :states)
+        UPDATE team_state
+        SET population_state_id = team.population_state_id,
+            region_team_count = population_state.region_team_count
+        FROM vals v(team_id, timestamp)
+        INNER JOIN team ON v.team_id = team.id
+        INNER JOIN population_state
+            ON team.population_state_id = population_state.id
+        WHERE team_state.team_id = v.team_id
+        AND team_state.timestamp = v.timestamp::timestamp with time zone
+        """;
 
     public static final String REMOVE_EXPIRED_TEMPLATE = """
         DELETE FROM team_state
@@ -139,9 +163,13 @@ public class TeamStateDAO
             .addValue("teamId", history.getTeamId())
             .addValue("timestamp", history.getDateTime())
             .addValue("divisionId", history.getDivisionId())
+            .addValue("wins", history.getWins(), Types.SMALLINT)
             .addValue("games", history.getGames())
             .addValue("rating", history.getRating())
-            .addValue("secondary", history.getSecondary());
+            .addValue("secondary", history.getSecondary())
+            .addValue("globalRank", history.getGlobalRank(), Types.INTEGER)
+            .addValue("regionRank", history.getRegionRank(), Types.INTEGER)
+            .addValue("leagueRank", history.getLeagueRank(), Types.INTEGER);
     }
 
     /**
@@ -162,6 +190,33 @@ public class TeamStateDAO
             .toArray(MapSqlParameterSource[]::new);
 
         return template.batchUpdate(CREATE_QUERY, params);
+    }
+
+    /**
+     * <p>
+     *     This method should be used only in tests. Production code should
+     *     use {@link #takeSnapshot(List, OffsetDateTime) takeSnapshot}
+     *     method, it links snapshots to population states.
+     *     Use this method to link states created by
+     *     {@link #saveState(Set) saveState} to the current population states
+     *     of their teams, e.g. after
+     *     {@link TeamDAO#updateRanks(int) updateRanks}.
+     * </p>
+     * @param states states to link, identified by team id and timestamp
+     * @return number of linked states
+     */
+    public int linkToCurrentPopulationState(Set<TeamState> states)
+    {
+        if(states.isEmpty()) return 0;
+
+        List<Object[]> data = states.stream()
+            .map(state->new Object[]{state.getTeamId(), state.getDateTime()})
+            .toList();
+        return template.update
+        (
+            LINK_TO_CURRENT_POPULATION_STATE,
+            new MapSqlParameterSource("states", data)
+        );
     }
 
     private int takeSnapshotBatch(List<Long> teamIds, OffsetDateTime timestamp)
