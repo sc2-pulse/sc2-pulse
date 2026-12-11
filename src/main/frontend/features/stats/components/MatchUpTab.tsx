@@ -1,12 +1,5 @@
 import { useQueries } from "@tanstack/react-query";
-import {
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ChangeEvent,
-} from "react";
-import { isTouchDevice } from "../../../core/browser/environment";
+import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import type { ChartTable } from "../../../core/charts/datasets";
 import { enumOfFullName } from "../../../core/domain/enumUtil";
 import {
@@ -47,6 +40,7 @@ import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useSettingState } from "../../../ui/settings";
 import { useResolvedTheme } from "../../../ui/theme";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
+import { useIsTouchDevice } from "../../../ui/useIsTouchDevice";
 import type { StatsShown } from "../controller";
 import {
   crossTierValues,
@@ -114,8 +108,6 @@ function sortLeagues(values: readonly string[]): string[] {
   );
 }
 
-const noSubscription = () => () => undefined;
-
 /**
  * The value while the input is valid, otherwise the last valid one (legacy
  * ignored invalid input).
@@ -147,11 +139,7 @@ export function MatchUpTab({ controller }: StatsTabProps) {
 }
 
 function MatchUp({ shown }: { shown: StatsShown | null }) {
-  const touch = useSyncExternalStore(
-    noSubscription,
-    isTouchDevice,
-    () => false,
-  );
+  const touch = useIsTouchDevice();
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
   // Collapsed on mobile (legacy `data-collapse-on="mobile"`).
   const open = formOpen ?? !touch;

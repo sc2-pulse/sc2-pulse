@@ -5,10 +5,9 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type MouseEvent,
 } from "react";
-import { getLanguage, isTouchDevice } from "../../core/browser/environment";
+import { getLanguage } from "../../core/browser/environment";
 import { CHART_ASPECT_RATIOS } from "../../core/charts/chartSize";
 import {
   chartDatasets,
@@ -27,6 +26,7 @@ import { classNames } from "../classNames";
 import { useRadioGroupSetting, useSetting } from "../settings";
 import { useResolvedTheme } from "../theme";
 import { useHasSize } from "../useHasSize";
+import { useIsTouchDevice } from "../useIsTouchDevice";
 import {
   chartConfiguration,
   applyChartEnvironment,
@@ -57,8 +57,6 @@ export interface ChartProps {
 }
 
 const ZOOM_HINT = `${ZOOM_MODIFIER_KEY}+mouse wheel/${ZOOM_MODIFIER_KEY}+mouse drag to zoom, mouse drag to pan`;
-const noSubscription = () => () => undefined;
-
 // Legacy `fragments/section :: chartjs` plus ChartUtil: owns the Chart.js
 // instance (created once the container is visible, plan §6.6), follows the
 // chart settings and the theme, and renders the zoom control and tooltip.
@@ -75,11 +73,7 @@ export function Chart({
   const zoomModifierDownRef = useRef(false);
   const zoomedRef = useRef(false);
   const visible = useHasSize(containerRef);
-  const touch = useSyncExternalStore(
-    noSubscription,
-    isTouchDevice,
-    () => false,
-  );
+  const touch = useIsTouchDevice();
   const zoom = touch ? null : spec.zoom;
 
   const theme = useResolvedTheme();
