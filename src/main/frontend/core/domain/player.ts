@@ -7,25 +7,28 @@ export const BARCODE_REGEX = /^[lI]+$/;
 const FAKE_BATTLE_TAG_PREFIX = SERVER_CONSTANTS.fakeName + "#";
 
 /** Fake BattleTags are generated for accounts whose BattleTag is unknown. */
-export function isFakeBattleTag(battleTag: string): boolean {
-  return battleTag.startsWith(FAKE_BATTLE_TAG_PREFIX);
+export function isFakeBattleTag(battleTag: string | null | undefined): boolean {
+  return battleTag?.startsWith(FAKE_BATTLE_TAG_PREFIX) === true;
 }
 
+/** Without a BattleTag only pro nicknames unmask the name. */
 export function needToUnmaskName(
   name: string,
   proNickname: string | null | undefined,
-  battleTag: string,
+  battleTag: string | null | undefined,
 ): boolean {
   return (
     proNickname != null ||
-    (BARCODE_REGEX.test(name) && !isFakeBattleTag(battleTag))
+    (battleTag != null &&
+      BARCODE_REGEX.test(name) &&
+      !isFakeBattleTag(battleTag))
   );
 }
 
 /** The member fields name unmasking needs. */
 export interface UnmaskableMember {
   readonly character: { readonly name: string };
-  readonly account: { readonly battleTag: string };
+  readonly account: { readonly battleTag?: string | null };
   readonly clan?: { readonly tag: string } | null;
   readonly proNickname?: string | null;
   readonly proTeam?: string | null;
@@ -57,16 +60,15 @@ export function unmaskName(member: UnmaskableMember): UnmaskedName {
           : maskedTeam,
     };
 
+  const { battleTag } = member.account;
   return {
     maskedName,
     maskedTeam,
-    unmaskedName: needToUnmaskName(
-      maskedName,
-      member.proNickname,
-      member.account.battleTag,
-    )
-      ? removeDiscriminator(member.account.battleTag)
-      : maskedName,
+    unmaskedName:
+      battleTag != null &&
+      needToUnmaskName(maskedName, member.proNickname, battleTag)
+        ? removeDiscriminator(battleTag)
+        : maskedName,
     unmaskedTeam: maskedTeam,
   };
 }
@@ -76,10 +78,12 @@ export function unmaskName(member: UnmaskableMember): UnmaskedName {
  * instead.
  */
 export function convertFakeName(
-  member: { readonly character: { readonly id: number } },
+  member: { readonly character: { readonly id?: number | null } },
   name: string,
 ): string | number {
-  return name === SERVER_CONSTANTS.fakeName ? member.character.id : name;
+  return name === SERVER_CONSTANTS.fakeName
+    ? (member.character.id ?? name)
+    : name;
 }
 
 /** Legacy rank semantics: 0, null and undefined mean "no rank". */
