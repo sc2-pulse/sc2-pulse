@@ -457,6 +457,8 @@ public class ScreenshotFixturesIT
                 + "&gamesPerActiveMemberPerDayMin="
                 + "&gamesPerActiveMemberPerDayMax="
                 + "&region=&tagOrName=&sort=-activeMembers",
+            // the React clan search sends only filled filters
+            "/api/clans?sort=-activeMembers",
             // the legacy team search form sends its sort as a second "wins"
             "/api/teams?queue=LOTV_1V1&league=BRONZE&race=&region=&rating="
                 + "&wins=&wins=lastPlayedTimestamp&recent=true",
