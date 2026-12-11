@@ -4678,6 +4678,16 @@
               }
             },
             "description" : "OK"
+          },
+          "500" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityStreamResult"
+                }
+              }
+            },
+            "description" : "Some stream services failed, the result is partial"
           }
         },
         "tags" : [ "misc-controller" ]

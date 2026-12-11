@@ -40,6 +40,9 @@ import com.nephest.battlenet.sc2.web.service.WebServiceUtil;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityStreamResult;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -175,6 +178,24 @@ public class MiscController
             : HttpStatus.OK;
     }
 
+    @ApiResponse
+    (
+        responseCode = "200",
+        description = "OK",
+        content = @Content
+        (
+            schema = @Schema(implementation = CommunityStreamResult.class)
+        )
+    )
+    @ApiResponse
+    (
+        responseCode = "500",
+        description = "Some stream services failed, the result is partial",
+        content = @Content
+        (
+            schema = @Schema(implementation = CommunityStreamResult.class)
+        )
+    )
     @GetMapping("/streams")
     public ResponseEntity<CommunityStreamResult> getStreams
     (
