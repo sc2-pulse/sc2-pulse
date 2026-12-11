@@ -17,6 +17,7 @@ import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardBaseTeam;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
+import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
 import com.nephest.battlenet.sc2.web.controller.ClanController;
 import com.nephest.battlenet.sc2.web.controller.TeamController;
 import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
@@ -161,7 +162,14 @@ public class FrontendFixturesIT
                     ))
                     .toList()
             ),
-            Map.entry("teamRatingMax", BlizzardBaseTeam.RATING_MAX)
+            Map.entry("teamRatingMax", BlizzardBaseTeam.RATING_MAX),
+            Map.entry
+            (
+                "characterCurrentStatsTeamFormatName",
+                LadderCharacterDAO.CURRENT_STATS_QUEUE_TYPE
+                    .getTeamFormat()
+                    .getName()
+            )
         );
 
         verifySnapshot(CONSTANTS_SNAPSHOT, constants);
