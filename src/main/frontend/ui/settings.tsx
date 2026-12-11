@@ -27,7 +27,8 @@ export function SettingsProvider({ store, children }: SettingsProviderProps) {
   return <SettingsContext value={store}>{children}</SettingsContext>;
 }
 
-function useSettingsStore(): SettingsStore {
+/** The settings store, for writes that no single setting hook covers. */
+export function useSettingsStore(): SettingsStore {
   const store = useContext(SettingsContext);
   if (store === null) throw new Error("Settings need a SettingsProvider");
   return store;

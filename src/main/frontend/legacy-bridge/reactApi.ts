@@ -10,6 +10,8 @@ export interface SC2PulseReactApi {
   readonly showStats: (formParams: string) => Promise<void>;
   /** `HistoryUtil.restoreState` of `?type=search` URLs. */
   readonly showCharacterSearch: (search: URLSearchParams) => Promise<void>;
+  /** `HistoryUtil.restoreState` of `?type=clan-search` URLs. */
+  readonly showClanSearch: (search: URLSearchParams) => Promise<void>;
 }
 
 /** Call before legacy startup (jQuery ready) restores the URL's state. */

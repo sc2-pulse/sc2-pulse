@@ -2,6 +2,7 @@ import { StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
 import { CharacterSearchTab } from "../features/character-search";
+import { ClanSearchTab } from "../features/clan";
 import { FeaturedStreams, StreamSearchTab } from "../features/community";
 import { OnlineTab } from "../features/online";
 import { SettingsTab } from "../features/settings";
@@ -31,6 +32,7 @@ export const ISLANDS: Readonly<
   "character-search": (context) => (
     <CharacterSearchTab controller={context.characterSearch} />
   ),
+  "clan-search": (context) => <ClanSearchTab controller={context.clanSearch} />,
   "stream-search": () => <StreamSearchTab />,
   "featured-streams": (_, element) => <FeaturedStreams container={element} />,
 };

@@ -277,17 +277,8 @@ class HistoryUtil
             case "clan-search":
                 scrollTo = "search-result-clan-all";
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
-                lazyPromises.push(e=>FormUtil.setFormState(document.querySelector("#form-search-clan"), params));
-                cursor = Cursor.fromUrlSearchParams(params);
-                for(const direction of Object.values(NAVIGATION_DIRECTION)) params.delete(direction.relativePosition);
-                promises.push(HistoryUtil.callWithArguments(
-                    (p, reqParams)=>ClanUtil.updateClanSearch(
-                        p,
-                        cursor,
-                        SortParameter.fromPrefixedString(reqParams[0])),
-                    params,
-                    ClanUtil.REQUIRED_CURSOR_PARAMETERS
-                ));
+                // React island (features/clan); it also sets its form from the params.
+                promises.push(window.SC2PulseReact.showClanSearch(params));
                 break;
             case "following-ladder":
                 LadderUtil.restoreLadderFormState(document.getElementById("form-following-ladder"), params);
@@ -327,17 +318,6 @@ class HistoryUtil
             if(scrollTo != null) Util.scrollIntoViewById(scrollTo);
             ElementUtil.executeActiveTabTask();
         });
-    }
-
-    static callWithArguments(f, params, requiredParamNames)
-    {
-        const requiredParamVals = [];
-        for(const paramName of requiredParamNames)
-        {
-            requiredParamVals.push(params.get(paramName));
-            params.delete(paramName);
-        }
-        return f(params.toString(), requiredParamVals);
     }
 
 }

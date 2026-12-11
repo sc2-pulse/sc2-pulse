@@ -15,6 +15,8 @@ class Buffer
     {
         this.updateModel(this);
         this.updateView(this);
+        // React rows render their toggles from the buffer (legacy-bridge/legacyBuffer).
+        window.dispatchEvent(new Event("sc2pulse:bufferchange"));
     }
 
     add(item)
@@ -32,15 +34,19 @@ class Buffer
     clear()
     {
         this.buffer.clear();
-        document.querySelectorAll("." + this.toggleClass + '.remove').forEach(e=>e.classList.replace("remove", "add"));
+        document.querySelectorAll("." + this.toggleClass + '.remove' + Buffer.LEGACY_ONLY)
+            .forEach(e=>e.classList.replace("remove", "add"));
         this.update();
     }
 
     static toggle(buf, evt)
     {
-        const item = buf.itemGetter(evt.target);
-        const remove = evt.target.classList.contains("remove");
-        const selector = '[' + buf.attribute + '="' + item.id + '"] .' + buf.toggleClass;
+        Buffer.toggleItem(buf, buf.itemGetter(evt.target), evt.target.classList.contains("remove"));
+    }
+
+    static toggleItem(buf, item, remove = buf.buffer.has(item.id))
+    {
+        const selector = '[' + buf.attribute + '="' + item.id + '"] .' + buf.toggleClass + Buffer.LEGACY_ONLY;
         if(remove) {
             buf.remove(item);
             document.querySelectorAll(selector).forEach(e=>{
@@ -57,3 +63,6 @@ class Buffer
     }
 
 }
+
+// Toggles rendered by React islands are not touched.
+Buffer.LEGACY_ONLY = ":not([data-react-root] *)";

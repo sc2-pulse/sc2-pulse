@@ -93,75 +93,8 @@
              data-view-name="clan-search"
              data-view-title="Clan search"
              data-view-description="Find StarCraft2 clan by tag, average MMR, games played, or member count. Info includes: member count, active member count, avg MMR, games played, avg league."
+             data-react-root="clan-search"
     >
-        <header>
-            <h2>Clan search</h2>
-            <p
-                th:with="minMembers=${T(com.nephest.battlenet.sc2.model.local.dao.ClanDAO).CLAN_STATS_MIN_MEMBERS},
-                depthDays=${T(com.nephest.battlenet.sc2.model.local.dao.ClanDAO).CLAN_STATS_DEPTH_DAYS},
-                daysBetweenUpdates=${T(com.nephest.battlenet.sc2.web.service.ClanService).STATS_UPDATE_FRAME.toDays()}"
-                th:utext="|Only clans that have <strong>${minMembers} or more members</strong> are listed.
-                    All stats except member count are based on <strong>ranked 1v1</strong> data.
-                    Active member count, average MMR, and games per active member per day are based on data for the <strong>last ${depthDays} days</strong>.
-                    Clan names are not always available. Stats are updated every ${daysBetweenUpdates} days.|"></p>
-            <form id="form-search-clan" th:with="minCursor=${T(com.nephest.battlenet.sc2.web.controller.ClanController).MIN_ADDITIONAL_CURSOR_FILTER},
-                maxCursor=${T(com.nephest.battlenet.sc2.web.controller.ClanController).MAX_ADDITIONAL_CURSOR_FILTER}"
-            >
-                <div class="d-inline-block">
-                <div th:replace="~{fragments/search :: search-filter('Active members', 'clan-search-active-members', 'activeMembers', ${minCursor}, ${maxCursor}, 1)}"></div>
-                <div th:replace="~{fragments/search :: search-filter('Average MMR', 'clan-search-avg-mmr', 'avgRating', ${minCursor}, ${maxCursor}, 1)}"></div>
-                <div th:replace="~{fragments/search :: search-filter('Games per active member<br/> per day', 'clan-search-games-per-active-member-per-day', 'gamesPerActiveMemberPerDay', ${minCursor}, ${maxCursor}, 0.1)}"></div>
-                </div>
-                <div class="form-group d-inline-block mr-2">
-                    <label for="clan-search-region">Region</label>
-                    <select id="clan-search-region" class="form-control serializable" name="region">
-                        <option value="">All</option>
-                        <option th:each="type : ${T(com.nephest.battlenet.sc2.model.Region).values()}"
-                                th:value="${type}"
-                                th:text="${type.getName()}"
-                        >
-                        </option>
-                    </select>
-                </div>
-                <div class="form-group d-inline-block mr-2">
-                    <label for="clan-search-sort-by">Order by</label>
-                    <select id="clan-search-sort-by" class="form-control serializable" name="sortBy" required="required">
-                        <option th:each="type : ${T(com.nephest.battlenet.sc2.model.local.dao.ClanDAO.Cursor).values()}"
-                                th:value="${type.getField()}"
-                                th:text="${type.getName()}"
-                                th:attrappend="selected=${type.isDefault()} ? selected"
-                        >
-                        </option>
-                    </select>
-                </div>
-                <div class="form-group d-inline-block mr-2">
-                    <label for="clan-search-tag-name"><strong>OR</strong> tag/name</label>
-                    <input id="clan-search-tag-name"
-                           class="form-control"
-                           name="tagOrName"
-                           data-group="2"
-                           type="search"
-                    />
-                </div>
-                <div class="error-out text-danger font-weight-bold mb-3 d-none"></div>
-                <button class="btn btn-primary mb-3 align-bottom" type="submit">
-                    <span>Find</span>
-                </button>
-            </form>
-        </header>
-        <div id="search-result-clan-all" class="d-none">
-            <nav class="pagination-container" aria-label="Clan search navigation top">
-                <ul class="pagination pagination-clan-search justify-content-center flex-wrap d-none"
-                    data-pagination-anchor="#search-result-clan-all">
-                </ul>
-            </nav>
-            <div th:replace="~{fragments/table :: clan ('search-result-clan-table-container', 'search-result-clan', '')}"></div>
-            <nav class="pagination-container" aria-label="Clan search navigation bottom">
-                <ul class="pagination pagination-clan-search justify-content-center flex-wrap d-none"
-                    data-pagination-anchor="#search-result-clan-all">
-                </ul>
-            </nav>
-        </div>
     </section>
     <section id="search-team" class="container-loading loading-none tab-pane fade root"
              data-view-name="team-search"

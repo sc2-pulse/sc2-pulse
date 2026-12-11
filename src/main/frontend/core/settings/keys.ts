@@ -211,3 +211,54 @@ export const STATS_MATCH_UP_COLOR = defineSetting(
   choiceCodec(["red-green", "race"]),
   "race",
 );
+
+// Clan search form (legacy ClanUtil); number inputs are stored as typed, an
+// empty value means no filter.
+
+export const CLAN_SEARCH_ACTIVE_MEMBERS_MIN = defineSetting(
+  "clan-search-active-members-min",
+  STRING_CODEC,
+  "",
+);
+export const CLAN_SEARCH_ACTIVE_MEMBERS_MAX = defineSetting(
+  "clan-search-active-members-max",
+  STRING_CODEC,
+  "",
+);
+export const CLAN_SEARCH_AVG_MMR_MIN = defineSetting(
+  "clan-search-avg-mmr-min",
+  STRING_CODEC,
+  "",
+);
+export const CLAN_SEARCH_AVG_MMR_MAX = defineSetting(
+  "clan-search-avg-mmr-max",
+  STRING_CODEC,
+  "",
+);
+export const CLAN_SEARCH_GAMES_PER_ACTIVE_MEMBER_PER_DAY_MIN = defineSetting(
+  "clan-search-games-per-active-member-per-day-min",
+  STRING_CODEC,
+  "",
+);
+export const CLAN_SEARCH_GAMES_PER_ACTIVE_MEMBER_PER_DAY_MAX = defineSetting(
+  "clan-search-games-per-active-member-per-day-max",
+  STRING_CODEC,
+  "",
+);
+/** Empty for all regions. */
+export const CLAN_SEARCH_REGION = defineSetting(
+  "clan-search-region",
+  choiceCodec(["", "US", "EU", "KR", "CN"]),
+  "",
+);
+/** A `CLAN_CURSOR` field; settings migration converts legacy full names. */
+export const CLAN_SEARCH_SORT_BY = defineSetting(
+  "clan-search-sort-by",
+  choiceCodec([
+    "members",
+    "activeMembers",
+    "gamesPerActiveMemberPerDay",
+    "avgRating",
+  ]),
+  "activeMembers",
+);

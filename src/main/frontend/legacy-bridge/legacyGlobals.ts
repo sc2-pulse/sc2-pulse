@@ -34,6 +34,16 @@ declare global {
       explicitId: string | null,
     ): Promise<unknown>;
   };
+
+  const GroupUtil: {
+    loadAndShowGroup(params: URLSearchParams): Promise<unknown>;
+  };
+
+  const BufferUtil: {
+    /** Buffered clans by id. */
+    readonly clanBuffer: { readonly buffer: ReadonlyMap<number, unknown> };
+    toggleClan(clan: object): void;
+  };
 }
 
 export {};

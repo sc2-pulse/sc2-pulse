@@ -16,11 +16,12 @@ export interface LegacyHistoryEntry {
  * Runs `task` like legacy `Session.setGeneratingStatus` requests: overlay
  * while it runs, the error dialog if it fails. On success the entry, if any,
  * becomes the current legacy history state, unless legacy is restoring
- * history. Never rejects; errors are shown instead.
+ * history. A function entry is read after the task. Never rejects; errors are
+ * shown instead.
  */
 export async function runLegacyRequest(
   task: () => Promise<void>,
-  entry: LegacyHistoryEntry | null = null,
+  entry: LegacyHistoryEntry | (() => LegacyHistoryEntry) | null = null,
 ): Promise<void> {
   Session.setGeneratingStatus(STATUS.BEGIN);
   try {
@@ -37,12 +38,14 @@ export async function runLegacyRequest(
   }
   Session.setGeneratingStatus(STATUS.SUCCESS);
   if (entry === null) return;
-  const search = entry.search.toString();
+  const { search: params, hash } =
+    typeof entry === "function" ? entry() : entry;
+  const search = params.toString();
   if (!Session.isHistorical)
     HistoryUtil.pushState(
       { params: search },
       documentTitle(),
-      `?${search}${entry.hash}`,
+      `?${search}${hash}`,
     );
   Session.currentSearchParams = search;
   if (!Session.isHistorical) HistoryUtil.updateActiveTabs();

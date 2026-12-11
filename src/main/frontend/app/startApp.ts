@@ -8,6 +8,7 @@ import {
   createCharacterSearchController,
   parseCharacterSearchParams,
 } from "../features/character-search";
+import { createClanSearchController } from "../features/clan";
 import { createOnlineController, parseOnlineParams } from "../features/online";
 import { createStatsController, parseLadderFilter } from "../features/stats";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
@@ -27,6 +28,7 @@ export function startApp(): void {
     getCsrfToken,
   );
   const characterSearch = createCharacterSearchController(queryClient, client);
+  const clanSearch = createClanSearchController(queryClient, client);
   const online = createOnlineController(queryClient, client);
   const stats = createStatsController(
     queryClient,
@@ -48,6 +50,7 @@ export function startApp(): void {
       const name = parseCharacterSearchParams(search);
       return name === null ? Promise.resolve() : characterSearch.show(name);
     },
+    showClanSearch: (search) => clanSearch.showUrl(search),
   });
   mountIslands(roots, {
     config,
@@ -55,6 +58,7 @@ export function startApp(): void {
     queryClient,
     api: client,
     characterSearch,
+    clanSearch,
     online,
     stats,
   });

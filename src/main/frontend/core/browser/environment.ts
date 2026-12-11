@@ -56,3 +56,14 @@ export function documentTitle(): string {
 export function setWindowProperty(name: string, value: unknown): void {
   Reflect.set(window, name, value);
 }
+
+/** Listens to a window event, e.g. one legacy code dispatches. */
+export function subscribeWindowEvent(
+  type: string,
+  listener: () => void,
+): () => void {
+  window.addEventListener(type, listener);
+  return () => {
+    window.removeEventListener(type, listener);
+  };
+}

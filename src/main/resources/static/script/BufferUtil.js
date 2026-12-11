@@ -163,6 +163,12 @@ class BufferUtil
         return toggle;
     }
 
+    // React rows (legacy-bridge/legacyBuffer).
+    static toggleClan(clan)
+    {
+        Buffer.toggleItem(BufferUtil.clanBuffer, clan);
+    }
+
     static appendGroupElements(table)
     {
         for(const tr of table.querySelectorAll(":scope tbody tr")) {

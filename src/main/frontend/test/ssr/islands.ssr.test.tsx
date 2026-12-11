@@ -13,7 +13,11 @@ import {
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import type { LadderDistinctCharacter } from "../../core/queries/characters";
+import type { Clan } from "../../core/queries/clans";
+import { SortParameter } from "../../core/domain/sortParameter";
+import { SORTING_ORDER } from "../../core/domain/enums";
 import type { CharacterSearchController } from "../../features/character-search";
+import type { ClanSearchController } from "../../features/clan";
 import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
 import { seasonsQuery } from "../../core/queries/seasons";
@@ -74,6 +78,18 @@ const SEARCH_CHARACTER: LadderDistinctCharacter = {
     account: { id: 1, partition: "GLOBAL", battleTag: "Serral#456" },
     raceGames: { ZERG: 10 },
   },
+};
+
+const SEARCH_CLAN: Clan = {
+  id: 1,
+  tag: "AURA",
+  region: "EU",
+  name: "Aura",
+  members: 20,
+  activeMembers: 10,
+  avgRating: 4000,
+  avgLeagueType: 4,
+  games: 600,
 };
 
 function context(shown: typeof SHOWN_PERIOD | null): AppContext {
@@ -139,6 +155,23 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     getShown: () => ({ name: "Serral", characters: [SEARCH_CHARACTER] }),
     subscribe: () => () => undefined,
   };
+  const clanSearch: ClanSearchController = {
+    show: () => Promise.resolve(),
+    showUrl: () => Promise.resolve(),
+    getShown: () => ({
+      params: {
+        formParams: "region=EU",
+        sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
+        cursor: null,
+      },
+      clans: [SEARCH_CLAN],
+      pages: {
+        navigation: { after: "token" },
+        meta: { page: 1, pageDiff: 1, isLastPage: false },
+      },
+    }),
+    subscribe: () => () => undefined,
+  };
   return {
     config: {
       contextPath: "",
@@ -155,6 +188,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     queryClient,
     api,
     characterSearch,
+    clanSearch,
     online,
     stats,
   };
@@ -189,6 +223,12 @@ describe("island SSR smoke", () => {
     expect(
       render(ISLANDS["character-search"] ?? (() => null), context(null)),
     ).toContain("Serral#456");
+  });
+
+  it("renders the clan search result on the server", () => {
+    const html = render(ISLANDS["clan-search"] ?? (() => null), context(null));
+    expect(html).toContain("AURA");
+    expect(html).toContain("Clan search navigation top");
   });
 
   it("renders the streams on the server", () => {

@@ -4,6 +4,7 @@ import type { ApiClient } from "../core/api/client";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterSearchController } from "../features/character-search";
+import type { ClanSearchController } from "../features/clan";
 import type { OnlineController } from "../features/online";
 import type { StatsController } from "../features/stats";
 import { ApiClientProvider } from "../ui/api";
@@ -17,6 +18,7 @@ export interface AppContext {
   readonly queryClient: QueryClient;
   readonly api: ApiClient;
   readonly characterSearch: CharacterSearchController;
+  readonly clanSearch: ClanSearchController;
   readonly online: OnlineController;
   readonly stats: StatsController;
 }

@@ -314,10 +314,9 @@ public class GeneralSeleniumIT
         for(int i = 0; i < cursor.getOptions().size(); i++)
         {
             cursor.selectByIndex(i);
-            js.executeScript("document.querySelector(\"#search-result-clan-all\").classList.add(\"d-none\");");
+            //React owns the result's classes; clickAndWait waits for the request's loading screen
             clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
             tagOrNameInput.sendKeys("AURA");
-            js.executeScript("document.querySelector(\"#search-result-clan-all\").classList.add(\"d-none\");");
             clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
             tagOrNameInput.sendKeys(Keys.HOME, Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
         }
