@@ -56,6 +56,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -548,6 +549,20 @@ public class TeamGroupIT
     throws Exception
     {
         mvc.perform(get("/api/teams?last")).andExpect(status().isBadRequest());
+    }
+
+    @ValueSource(strings = {"false", "abc"})
+    @ParameterizedTest
+    public void whenLastMarkerIsNotTrue_thenReturn400ErrorCode(String last)
+    throws Exception
+    {
+        mvc.perform
+        (
+            get("/api/teams")
+                .queryParam("last", last)
+                .queryParam("teamLegacyUid", "201-0-2-1.1.1")
+        )
+            .andExpect(status().isBadRequest());
     }
 
 }

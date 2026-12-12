@@ -40,6 +40,8 @@ import java.util.stream.LongStream;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
@@ -203,6 +205,25 @@ public class StandardAPIReadonlyIT
     throws Exception
     {
         mvc.perform(get("/profile/999999/1/0"))
+            .andExpect(status().isBadRequest());
+    }
+
+    // The operation marker selects the VOD search; without a value it is true
+    @ValueSource(strings = {"vod", "vod=", "vod=true"})
+    @ParameterizedTest
+    public void whenVodMarkerIsTrue_thenFindVods(String marker)
+    throws Exception
+    {
+        mvc.perform(get("/api/matches?" + marker))
+            .andExpect(status().isOk());
+    }
+
+    @ValueSource(strings = {"vod=false", "vod=abc"})
+    @ParameterizedTest
+    public void whenVodMarkerIsNotTrue_thenReturn400(String marker)
+    throws Exception
+    {
+        mvc.perform(get("/api/matches?" + marker))
             .andExpect(status().isBadRequest());
     }
 

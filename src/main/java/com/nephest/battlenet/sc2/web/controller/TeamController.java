@@ -34,6 +34,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
@@ -96,6 +97,9 @@ public class TeamController
     @GetMapping(value = "/teams", params = "recent")
     public List<LadderTeam> getTeams
     (
+        @Parameter(required = true, description = "Selects this operation")
+        @RequestParam(value = "recent", defaultValue = "true") @AssertTrue
+        boolean recent,
         @RequestParam("queue") QueueType queueType,
         @RequestParam("league") BaseLeague.LeagueType league,
         @RequestParam(value = "region", required = false) Region region,
@@ -154,6 +158,9 @@ public class TeamController
     @GetMapping(value = "/teams", params = "last")
     public List<LadderTeam> getLastTeams
     (
+        @Parameter(required = true, description = "Selects this operation")
+        @RequestParam(value = "last", defaultValue = "true") @AssertTrue
+        boolean last,
         @RequestParam("teamLegacyUid")
         @TeamLegacyUids
         @Valid

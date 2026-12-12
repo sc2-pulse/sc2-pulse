@@ -143,6 +143,18 @@ public class RecentTeamIT
             (
                 head1v1rr + "&ratingMax=164",
                 new Long[]{82L}
+            ),
+
+            // the operation marker without a value is true
+            Arguments.of
+            (
+                head1v1rr.replace("&recent=true", "&recent=") + "&winsMax=82",
+                new Long[]{82L}
+            ),
+            Arguments.of
+            (
+                head1v1rr.replace("&recent=true", "&recent") + "&winsMax=82",
+                new Long[]{82L}
             )
         );
     }
@@ -159,6 +171,8 @@ public class RecentTeamIT
             Arguments.of(urlStart1v1 + "&ratingMax=-1"),
             Arguments.of(urlStart1v1 + "&limit=-1"),
             Arguments.of(urlStart1v1 + "&limit=" + (TeamController.RECENT_TEAMS_LIMIT + 1)),
+            Arguments.of(urlStart1v1.replace("recent=true", "recent=false")),
+            Arguments.of(urlStart1v1.replace("recent=true", "recent=abc")),
             Arguments.of
             (
                 "/api/teams?queue=" + cs.convert(QueueType.LOTV_2V2, String.class)

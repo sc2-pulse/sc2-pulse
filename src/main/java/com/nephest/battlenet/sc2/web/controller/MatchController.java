@@ -7,6 +7,8 @@ import com.nephest.battlenet.sc2.model.Race;
 import com.nephest.battlenet.sc2.model.local.ladder.LadderMatch;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
 import com.nephest.battlenet.sc2.model.validation.CursorNavigableResult;
+import io.swagger.v3.oas.annotations.Parameter;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Min;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,9 @@ public class MatchController
     @GetMapping(value = "/matches", params = "vod")
     public CursorNavigableResult<List<LadderMatch>> getVods
     (
+        @Parameter(required = true, description = "Selects this operation")
+        @RequestParam(value = "vod", defaultValue = "true") @AssertTrue
+        boolean vod,
         @RequestParam(value = "race", required = false) Race race,
         @RequestParam(value = "raceVersus", required = false) Race versusRace,
         @RequestParam(value = "ratingMin", required = false) Integer minRating,

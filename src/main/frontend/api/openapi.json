@@ -3629,6 +3629,15 @@
       "get" : {
         "operationId" : "getVods",
         "parameters" : [ {
+          "description" : "Selects this operation",
+          "in" : "query",
+          "name" : "vod",
+          "required" : true,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
           "in" : "query",
           "name" : "race",
           "required" : false,
@@ -4955,6 +4964,15 @@
         "description" : "Returns last team from each `teamLegacyUid` set",
         "operationId" : "getLastTeams",
         "parameters" : [ {
+          "description" : "Selects this operation",
+          "in" : "query",
+          "name" : "last",
+          "required" : true,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
           "description" : "*Min items:* 0, *Max items:* 100\n\nqueueId-teamTypeId-regionId-legacyId",
           "in" : "query",
           "name" : "teamLegacyUid",
@@ -5088,6 +5106,15 @@
       "get" : {
         "operationId" : "getTeams_1",
         "parameters" : [ {
+          "description" : "Selects this operation",
+          "in" : "query",
+          "name" : "recent",
+          "required" : true,
+          "schema" : {
+            "default" : true,
+            "type" : "boolean"
+          }
+        }, {
           "in" : "query",
           "name" : "queue",
           "required" : true,
