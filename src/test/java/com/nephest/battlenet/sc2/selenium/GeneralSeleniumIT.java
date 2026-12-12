@@ -456,7 +456,6 @@ public class GeneralSeleniumIT
                         "#team-search-teams *[data-team-id]"
                     );
                     toggleSelects(driver.findElements(By.cssSelector("#search-team-sort")));
-                    js.executeScript("document.querySelector(\"#team-search-teams\").classList.add(\"d-none\");");
                 }
             }
         }
@@ -479,7 +478,6 @@ public class GeneralSeleniumIT
             "#team-search-teams *[data-team-id]"
         );
         toggleSelects(driver.findElements(By.cssSelector("#search-team-sort")));
-        js.executeScript("document.querySelector(\"#team-search-teams\").classList.add(\"d-none\");");
         checkJsErrors();
     }
 
@@ -495,7 +493,6 @@ public class GeneralSeleniumIT
             "#team-search-teams *[data-team-id]"
         );
         toggleSelects(driver.findElements(By.cssSelector("#search-team-sort")));
-        js.executeScript("document.querySelector(\"#team-search-teams\").classList.add(\"d-none\");");
         checkJsErrors();
     }
 

@@ -8,6 +8,7 @@ import { createCharacterSearchController } from "../features/character-search";
 import { createClanSearchController } from "../features/clan";
 import { createOnlineController } from "../features/online";
 import { createStatsController } from "../features/stats";
+import { createTeamSearchController } from "../features/team";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
@@ -33,6 +34,7 @@ export function startApp(): void {
     config.applicationVersion,
     Date.now,
   );
+  const teamSearch = createTeamSearchController(queryClient, client, Date.now);
   // Before legacy startup restores the URL's view (jQuery ready).
   exposeReactApi({
     showOnline: (search) => online.showUrl(search),
@@ -40,6 +42,7 @@ export function startApp(): void {
       stats.showParams(new URLSearchParams(formParams)),
     showCharacterSearch: (search) => characterSearch.showParams(search),
     showClanSearch: (search) => clanSearch.showUrl(search),
+    showTeamSearch: (search) => teamSearch.showUrl(search),
   });
   mountIslands(roots, {
     config,
@@ -50,5 +53,6 @@ export function startApp(): void {
     clanSearch,
     online,
     stats,
+    teamSearch,
   });
 }

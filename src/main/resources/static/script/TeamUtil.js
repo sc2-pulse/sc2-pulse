@@ -557,111 +557,6 @@ class TeamUtil
         return teamClone;
     }
 
-    static getTeams(params)
-    {
-        return Session.beforeRequest()
-           .then(n=>Session.fetch(`${ROOT_CONTEXT_PATH}api/teams?${params.toString()}`))
-           .then(Session.verifyJsonResponse);
-    }
-
-    static fuzzyTeamSearchParams(params)
-    {
-        const rating = parseInt(params.get("rating"));
-        if(rating) {
-            params.delete("rating");
-            params.append("ratingMin", Math.max(rating - TeamUtil.TEAM_SEARCH_MMR_OFFSET, 1));
-            params.append("ratingMax", rating + TeamUtil.TEAM_SEARCH_MMR_OFFSET);
-        }
-        const wins = parseInt(params.get("wins"));
-        if(wins) {
-            params.delete("wins");
-            params.append("winsMin", Math.max(wins - TeamUtil.TEAM_SEARCH_GAMES_OFFSET, 0));
-            params.append("winsMax", wins);
-        }
-        return params;
-    }
-
-    static loadTeamSearchModel(params)
-    {
-        return TeamUtil.getTeams(TeamUtil.fuzzyTeamSearchParams(params))
-            .then(teams=>{
-                const model = Model.DATA.get(VIEW.TEAM_SEARCH);
-                model.set(VIEW_DATA.SEARCH, {result: teams});
-                model.set(VIEW_DATA.VAR, teams);
-            });
-    }
-
-    static updateTeamSearchModel()
-    {
-        const model = Model.DATA.get(VIEW.TEAM_SEARCH);
-        if(!model) return;
-
-        TeamUtil.sortTeamSearchModel(model);
-    }
-
-    static sortTeamSearchModel(model)
-    {
-        const teams = model.get(VIEW_DATA.VAR);
-        if(teams.length == 0) return;
-
-        const sorting = localStorage.getItem("search-team-sort") || "lastPlayedTimestamp";
-        if(sorting == "lastPlayedTimestamp" && !teams[0].lastPlayedTimestamp)
-            for(const team of teams)
-                team.lastPlayedTimestamp = Util.parseIsoDateTime(team.lastPlayed).getTime();
-        teams.sort((a, b)=>b[sorting] - a[sorting]);
-    }
-
-    static updateTeamSearchView()
-    {
-        const searchResult = Model.DATA.get(VIEW.TEAM_SEARCH).get(VIEW_DATA.SEARCH);
-        const table = document.querySelector("#team-search-teams");
-        TeamUtil.updateTeamsTable(table, searchResult);
-        table.classList.remove("d-none");
-    }
-
-    static updateTeams(params)
-    {
-        Session.setGeneratingStatus(STATUS.BEGIN);
-        return TeamUtil.loadTeamSearchModel(params)
-            .then(e=>{
-                TeamUtil.updateTeamSearchModel();
-                TeamUtil.updateTeamSearchView();
-                Session.setGeneratingStatus(STATUS.SUCCESS);
-
-                const fullParams = new URLSearchParams(params);
-                fullParams.append("type", "team-search");
-                const stringParams = fullParams.toString();
-                const paramsObj = {params: stringParams};
-                if(!Session.isHistorical) HistoryUtil.pushState(paramsObj, document.title, "?" + stringParams + "#search-team");
-                Session.currentSearchParams = stringParams;
-                if(!Session.isHistorical) HistoryUtil.updateActiveTabs();
-            })
-            .catch(error => Session.onPersonalException(error));
-    }
-
-    static onTeamSearch(evt)
-    {
-        evt.preventDefault();
-        const params = new URLSearchParams(new FormData(evt.target));
-        return TeamUtil.updateTeams(params);
-    }
-
-    static onTeamSort(evt)
-    {
-        if(!Model.DATA.get(VIEW.TEAM_SEARCH).get(VIEW_DATA.VAR)) return;
-
-        TeamUtil.updateTeamSearchModel();
-        TeamUtil.updateTeamSearchView();
-    }
-
-    static enhanceTeamSearch()
-    {
-        const form = document.querySelector("#form-search-team");
-        if(form) form.addEventListener("submit", TeamUtil.onTeamSearch);
-        const sortCtl = document.querySelector("#search-team-sort");
-        if(sortCtl) sortCtl.addEventListener("change", ()=>window.setTimeout(TeamUtil.onTeamSort, 1));
-    }
-
     static createLegacyIdsForAllRaces(member)
     {
         const memberClone = structuredClone(member);
@@ -694,8 +589,6 @@ class TeamUtil
 
 }
 
-TeamUtil.TEAM_SEARCH_MMR_OFFSET = 50;
-TeamUtil.TEAM_SEARCH_GAMES_OFFSET = 2;
 TeamUtil.TEAM_ONLINE_DURATION = 60 * 40 * 1000;
 TeamUtil.TEAM_OLD_DURATION = 60 * 60 * 24 * 14 * 1000;
 TeamUtil.MMR_HISTORY_TEAM_LEGACY_UID_COUNT_MAX = 500;

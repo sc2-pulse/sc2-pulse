@@ -2,14 +2,9 @@
 // legacy CommunityUtil.js.
 
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
-import {
-  REGION,
-  SOCIAL_MEDIA,
-  TEAM_FORMAT,
-  TEAM_TYPE,
-} from "../../core/domain/enums";
+import { SOCIAL_MEDIA, TEAM_FORMAT } from "../../core/domain/enums";
 import type { Race, SocialMedia } from "../../core/domain/enums";
-import { enumOfId, enumOfName } from "../../core/domain/enumUtil";
+import { enumOfId } from "../../core/domain/enumUtil";
 import type {
   LadderVideoStream,
   StreamParameters,
@@ -146,25 +141,6 @@ export function isCurrentStreamTeam(team: StreamTeam, now: number): boolean {
     now - Date.parse(team.lastPlayed) <=
       SERVER_CONSTANTS.currentFeaturedTeamMaxDurationOffsetMillis
   );
-}
-
-/** Legacy `TeamUtil.getTeamLegacyUid`. */
-export function teamLegacyUid(team: StreamTeam): string {
-  return [
-    team.queueType,
-    enumOfId(team.teamType ?? 0, TEAM_TYPE).code,
-    enumOfName(team.region, REGION).code,
-    team.legacyId,
-  ].join("-");
-}
-
-/** Legacy `TeamUtil.getTeamMmrHistoryHref` of one team. */
-export function teamHistoryHref(contextPath: string, team: StreamTeam): string {
-  const params = new URLSearchParams([
-    ["type", "team-mmr"],
-    ["teamLegacyUid", teamLegacyUid(team)],
-  ]);
-  return `${contextPath}/team/history?${params.toString()}`;
 }
 
 /** e.g. "1V1" */

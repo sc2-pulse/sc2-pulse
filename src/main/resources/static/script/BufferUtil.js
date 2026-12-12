@@ -169,6 +169,11 @@ class BufferUtil
         Buffer.toggleItem(BufferUtil.clanBuffer, clan);
     }
 
+    static toggleTeam(team)
+    {
+        Buffer.toggleItem(BufferUtil.teamBuffer, team);
+    }
+
     static appendGroupElements(table)
     {
         for(const tr of table.querySelectorAll(":scope tbody tr")) {

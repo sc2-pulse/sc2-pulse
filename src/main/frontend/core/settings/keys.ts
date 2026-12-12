@@ -262,3 +262,36 @@ export const CLAN_SEARCH_SORT_BY = defineSetting(
   ]),
   "activeMembers",
 );
+
+// Team search form (legacy TeamUtil `.serializable` selects).
+
+export const TEAM_SEARCH_QUEUE = defineSetting(
+  "search-team-queue",
+  choiceCodec(["LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON"]),
+  "LOTV_1V1",
+);
+export const TEAM_SEARCH_LEAGUE = defineSetting(
+  "search-team-league",
+  choiceCodec([
+    "BRONZE",
+    "SILVER",
+    "GOLD",
+    "PLATINUM",
+    "DIAMOND",
+    "MASTER",
+    "GRANDMASTER",
+  ]),
+  "BRONZE",
+);
+/** Empty for all regions. */
+export const TEAM_SEARCH_REGION = defineSetting(
+  "search-team-region",
+  choiceCodec(["", "US", "EU", "KR", "CN"]),
+  "",
+);
+/** The shown teams' order, descending. */
+export const TEAM_SEARCH_SORT = defineSetting(
+  "search-team-sort",
+  choiceCodec(["lastPlayedTimestamp", "rating"]),
+  "lastPlayedTimestamp",
+);

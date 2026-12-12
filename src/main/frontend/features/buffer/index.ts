@@ -3,3 +3,7 @@ export {
   ClanBufferToggle,
   type ClanBufferToggleProps,
 } from "./components/ClanBufferToggle";
+export {
+  TeamBufferToggle,
+  type TeamBufferToggleProps,
+} from "./components/TeamBufferToggle";

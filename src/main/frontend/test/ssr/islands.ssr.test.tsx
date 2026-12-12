@@ -20,6 +20,8 @@ import type { CharacterSearchController } from "../../features/character-search"
 import type { ClanSearchController } from "../../features/clan";
 import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
+import type { TeamSearchController } from "../../features/team";
+import type { LadderTeam } from "../../core/queries/teams";
 import { seasonsQuery } from "../../core/queries/seasons";
 import {
   activityQuery,
@@ -90,6 +92,24 @@ const SEARCH_CLAN: Clan = {
   avgRating: 4000,
   avgLeagueType: 4,
   games: 600,
+};
+
+const SEARCH_TEAM: LadderTeam = {
+  id: 1,
+  rating: 1250,
+  wins: 30,
+  losses: 10,
+  ties: 0,
+  divisionId: 1,
+  league: { type: 0, queueType: 201, teamType: 0 },
+  legacyId: "1.1.1",
+  queueType: 201,
+  teamType: 0,
+  primaryDataUpdated: "2020-01-01T00:00:00Z",
+  region: "EU",
+  season: 1,
+  lastPlayed: "2020-01-01T00:00:00Z",
+  members: [SEARCH_CHARACTER.members],
 };
 
 function context(shown: typeof SHOWN_PERIOD | null): AppContext {
@@ -173,6 +193,25 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     }),
     subscribe: () => () => undefined,
   };
+  const teamSearch: TeamSearchController = {
+    showUrl: () => Promise.resolve(),
+    showForm: () => Promise.resolve(),
+    getShown: () => ({
+      params: {
+        queue: "LOTV_1V1",
+        league: "BRONZE",
+        race: null,
+        region: null,
+        ratingMin: null,
+        ratingMax: null,
+        winsMin: null,
+        winsMax: null,
+      },
+      teams: [SEARCH_TEAM],
+      loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+    }),
+    subscribe: () => () => undefined,
+  };
   return {
     config: {
       contextPath: "",
@@ -192,6 +231,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     clanSearch,
     online,
     stats,
+    teamSearch,
   };
 }
 
@@ -230,6 +270,12 @@ describe("island SSR smoke", () => {
     const html = render(ISLANDS["clan-search"] ?? (() => null), context(null));
     expect(html).toContain("AURA");
     expect(html).toContain("Clan search navigation top");
+  });
+
+  it("renders the team search result on the server", () => {
+    const html = render(ISLANDS["team-search"] ?? (() => null), context(null));
+    expect(html).toContain("Serral");
+    expect(html).toContain("1 day");
   });
 
   it("renders the streams on the server", () => {

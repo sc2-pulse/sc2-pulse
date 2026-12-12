@@ -299,7 +299,8 @@ class HistoryUtil
                 break;
             case "team-search":
                 scrollTo = "team-search-container";
-                promises.push(TeamUtil.updateTeams(params));
+                // React island (features/team).
+                promises.push(window.SC2PulseReact.showTeamSearch(params));
                 break;
             case null:
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal());

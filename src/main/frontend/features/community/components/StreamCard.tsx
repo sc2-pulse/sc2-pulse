@@ -1,5 +1,6 @@
 import { LEAGUE } from "../../../core/domain/enums";
 import { enumOfId } from "../../../core/domain/enumUtil";
+import { teamHistoryHref } from "../../../core/domain/teams";
 import type {
   LadderVideoStream,
   StreamTeam,
@@ -15,7 +16,6 @@ import {
   streamerName,
   streamingMember,
   teamFormatName,
-  teamHistoryHref,
 } from "../model";
 
 // Complete class names (plan §6.9), by Java enum name.

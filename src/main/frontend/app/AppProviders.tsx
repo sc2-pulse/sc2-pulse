@@ -7,6 +7,7 @@ import type { CharacterSearchController } from "../features/character-search";
 import type { ClanSearchController } from "../features/clan";
 import type { OnlineController } from "../features/online";
 import type { StatsController } from "../features/stats";
+import type { TeamSearchController } from "../features/team";
 import { ApiClientProvider } from "../ui/api";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
@@ -21,6 +22,7 @@ export interface AppContext {
   readonly clanSearch: ClanSearchController;
   readonly online: OnlineController;
   readonly stats: StatsController;
+  readonly teamSearch: TeamSearchController;
 }
 
 export interface AppProvidersProps {

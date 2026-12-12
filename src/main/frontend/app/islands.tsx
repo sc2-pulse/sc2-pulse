@@ -14,6 +14,7 @@ import {
   RegionTab,
   TierTab,
 } from "../features/stats";
+import { TeamSearchTab } from "../features/team";
 import { AppProviders, type AppContext } from "./AppProviders";
 
 // React islands inside the legacy page (plan §7.1), by `data-react-root` name.
@@ -33,6 +34,7 @@ export const ISLANDS: Readonly<
     <CharacterSearchTab controller={context.characterSearch} />
   ),
   "clan-search": (context) => <ClanSearchTab controller={context.clanSearch} />,
+  "team-search": (context) => <TeamSearchTab controller={context.teamSearch} />,
   "stream-search": () => <StreamSearchTab />,
   "featured-streams": (_, element) => <FeaturedStreams container={element} />,
 };

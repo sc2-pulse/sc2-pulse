@@ -7,7 +7,6 @@ import {
   ratingRangeError,
   streamerName,
   streamParameters,
-  teamHistoryHref,
   type StreamFilterValues,
 } from "./model";
 
@@ -145,14 +144,6 @@ describe("isCurrentStreamTeam", () => {
     expect(isCurrentStreamTeam(TEAM, lastPlayed + 40 * 60_000 + 1)).toBe(false);
     expect(isCurrentStreamTeam({ ...TEAM, lastPlayed: null }, lastPlayed)).toBe(
       false,
-    );
-  });
-});
-
-describe("teamHistoryHref", () => {
-  it("links the team MMR history page of the team", () => {
-    expect(teamHistoryHref("/sc2", TEAM)).toBe(
-      "/sc2/team/history?type=team-mmr&teamLegacyUid=201-0-2-2.10.1",
     );
   });
 });
