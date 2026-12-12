@@ -462,6 +462,8 @@ public class ScreenshotFixturesIT
             // the legacy team search form sends its sort as a second "wins"
             "/api/teams?queue=LOTV_1V1&league=BRONZE&race=&region=&rating="
                 + "&wins=&wins=lastPlayedTimestamp&recent=true",
+            // the React team search sends only filled fields
+            "/api/teams?queue=LOTV_1V1&league=BRONZE&recent=true",
             "/api/streams?" + streamServices
                 + "&sort=-rating&identifiedOnly=false"
                 + "&race=TERRAN&race=PROTOSS&race=ZERG&race=RANDOM"
