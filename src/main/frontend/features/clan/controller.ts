@@ -17,6 +17,7 @@ import {
   clanCursorQuery,
   clanSearchText,
   clanSearchUrlParams,
+  clanSort,
   parseClanSearchParams,
   type ClanSearchParams,
 } from "./model";
@@ -59,6 +60,8 @@ export function createClanSearchController(
   const listeners = new Set<() => void>();
 
   async function search(params: ClanSearchParams): Promise<ClanSearchResult> {
+    // Validated for tag or name searches too: their URL keeps the sort.
+    clanSort(params);
     // staleTime 0: every search refetches, like legacy.
     const text = clanSearchText(params);
     if (text !== null) {
@@ -97,12 +100,14 @@ export function createClanSearchController(
   function run(getParams: () => ClanSearchParams): Promise<void> {
     return runLegacyRequest(
       async () => {
-        shown = await search(getParams());
+        const result = await search(getParams());
+        shown = result;
         for (const listener of listeners) listener();
+        return result;
       },
       // The shown search: an empty page keeps the current one.
-      () => ({
-        search: clanSearchUrlParams(shown?.params ?? getParams()),
+      (result) => ({
+        search: clanSearchUrlParams(result.params),
         hash: "#search-clan",
       }),
     );

@@ -6,6 +6,7 @@ import {
   inclusiveDate,
   onlineChartTable,
   onlineSearchParams,
+  parseOnlineForm,
   parseOnlineParams,
 } from "./model";
 
@@ -50,11 +51,30 @@ describe("online model", () => {
   });
 
   it.each([
-    "type=online",
-    "type=online&to=1&period=YEAR",
-    "type=online&to=x&period=DAY",
-  ])("rejects %s", (search) => {
-    expect(parseOnlineParams(new URLSearchParams(search))).toBeNull();
+    ["type=online", "Invalid parameters: to (missing), period (missing)"],
+    ["type=online&to=1&period=YEAR", "Invalid parameters: period=YEAR"],
+    ["type=online&to=x&period=DAY", "Invalid parameters: to=x"],
+  ])("rejects %s", (search, message) => {
+    expect(() => parseOnlineParams(new URLSearchParams(search))).toThrow(
+      expect.objectContaining({ message }),
+    );
+  });
+
+  it("reads the form fields: the inclusive last day", () => {
+    expect(
+      parseOnlineForm(new URLSearchParams("to=2020-01-02&period=DAY")),
+    ).toEqual({ to: exclusiveEnd("2020-01-02"), period: "DAY" });
+  });
+
+  it.each([
+    ["to=&period=DAY", "Invalid parameters: to="],
+    ["to=2020-02-30&period=DAY", "Invalid parameters: to=2020-02-30"],
+    ["to=1578009600000&period=DAY", "Invalid parameters: to=1578009600000"],
+    ["to=2020-01-02", "Invalid parameters: period (missing)"],
+  ])("rejects the form fields %s", (fields, message) => {
+    expect(() => parseOnlineForm(new URLSearchParams(fields))).toThrow(
+      expect.objectContaining({ message }),
+    );
   });
 
   it.each(["UTC", "America/New_York", "Asia/Tokyo"])(

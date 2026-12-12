@@ -2,9 +2,11 @@
 // `updateSeasonStateViewPart`).
 
 import { DateTime } from "luxon";
+import { z } from "zod";
 import { chartTable, type ChartTable } from "../../core/charts/datasets";
 import { REGION } from "../../core/domain/enums";
 import { enumOfFullName } from "../../core/domain/enumUtil";
+import { integerParam, parseUrlParams } from "../../core/domain/urlParams";
 import type {
   LadderSeasonState,
   SeasonStatePeriod,
@@ -26,14 +28,28 @@ export interface OnlineParams {
   readonly period: SeasonStatePeriod;
 }
 
-/** `?type=online&to=…&period=…`, null if it isn't a valid online URL. */
-export function parseOnlineParams(
-  search: URLSearchParams,
-): OnlineParams | null {
-  const to = Number(search.get("to"));
-  const period = ONLINE_PERIODS.find((p) => p.value === search.get("period"));
-  if (!Number.isSafeInteger(to) || period === undefined) return null;
-  return { to, period: period.value };
+const PERIOD_PARAM = z.enum(ONLINE_PERIODS.map((period) => period.value));
+const ONLINE_URL_SCHEMA = z.object({ to: integerParam, period: PERIOD_PARAM });
+/** The form's `to` is the inclusive last day, `yyyy-MM-dd`. */
+const ONLINE_FORM_SCHEMA = z.object({ to: z.iso.date(), period: PERIOD_PARAM });
+
+/**
+ * The period of a `?type=online&to=…&period=…` URL.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function parseOnlineParams(search: URLSearchParams): OnlineParams {
+  return parseUrlParams(ONLINE_URL_SCHEMA, search);
+}
+
+/**
+ * The period of the submitted form fields.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function parseOnlineForm(fields: URLSearchParams): OnlineParams {
+  const { to, period } = parseUrlParams(ONLINE_FORM_SCHEMA, fields);
+  return { to: exclusiveEnd(to), period };
 }
 
 /** Legacy URL parameter order: the form fields, then the type. */

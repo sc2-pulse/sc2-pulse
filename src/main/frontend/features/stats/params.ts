@@ -1,35 +1,39 @@
 // The ladder form's filter, which also selects the stats (legacy
 // `Util.getFormParameters()` of `form-ladder`).
 
-import { enumOfFullName } from "../../core/domain/enumUtil";
+import { z } from "zod";
 import {
   LEAGUE,
   REGION,
   TEAM_FORMAT,
   TEAM_TYPE,
 } from "../../core/domain/enums";
+import {
+  fullNameParam,
+  integerParam,
+  parseUrlParams,
+} from "../../core/domain/urlParams";
 import type { LadderFilter } from "../../core/queries/stats";
 
-/** The filter of the ladder form's URL parameters, null if invalid. */
-export function parseLadderFilter(
-  params: URLSearchParams,
-): LadderFilter | null {
-  const season = Number(params.get("season"));
-  if (!Number.isSafeInteger(season)) return null;
-  try {
-    return {
-      season,
-      queue: enumOfFullName(params.get("queue") ?? "", TEAM_FORMAT).fullName,
-      teamType: enumOfFullName(params.get("teamType") ?? "", TEAM_TYPE)
-        .fullName,
-      regions: params
-        .getAll("region")
-        .map((region) => enumOfFullName(region, REGION).fullName),
-      leagues: params
-        .getAll("league")
-        .map((league) => enumOfFullName(league, LEAGUE).fullName),
-    };
-  } catch {
-    return null;
-  }
+/** Missing regions or leagues select none, like the unchecked form. */
+const LADDER_FILTER_SCHEMA = z.object({
+  season: integerParam,
+  queue: fullNameParam(TEAM_FORMAT),
+  teamType: fullNameParam(TEAM_TYPE),
+  region: z.array(fullNameParam(REGION)),
+  league: z.array(fullNameParam(LEAGUE)),
+});
+
+/**
+ * The filter of the ladder form's URL parameters.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function parseLadderFilter(params: URLSearchParams): LadderFilter {
+  const { region, league, ...filter } = parseUrlParams(
+    LADDER_FILTER_SCHEMA,
+    params,
+    { arrays: ["region", "league"] },
+  );
+  return { ...filter, regions: region, leagues: league };
 }

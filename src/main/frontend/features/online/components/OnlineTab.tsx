@@ -27,8 +27,8 @@ export function OnlineTab({ controller }: OnlineTabProps) {
         </p>
         <OnlineForm
           shown={shown}
-          onSubmit={(params) => {
-            void controller.show(params);
+          onSubmit={(fields) => {
+            void controller.showForm(fields);
           }}
         />
       </header>

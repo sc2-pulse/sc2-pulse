@@ -77,7 +77,9 @@ function renderTab(
   storage = new MemoryStorage(),
 ) {
   const controller: CharacterSearchController = {
-    show: vi.fn(() => Promise.resolve()),
+    showParams: vi.fn<CharacterSearchController["showParams"]>(() =>
+      Promise.resolve(),
+    ),
     getShown: () => shown,
     subscribe: () => () => undefined,
   };
@@ -104,7 +106,11 @@ describe("CharacterSearchTab", () => {
     await user.type(screen.getByRole("searchbox"), "Serral");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
-    expect(controller.show).toHaveBeenCalledWith("Serral");
+    expect(
+      vi
+        .mocked(controller.showParams)
+        .mock.calls.map(([params]) => params.toString()),
+    ).toEqual(["name=Serral"]);
     expect(document.getElementById("search-result-all")).toHaveClass("d-none");
     expect(screen.queryByRole("table")).toBeNull();
   });

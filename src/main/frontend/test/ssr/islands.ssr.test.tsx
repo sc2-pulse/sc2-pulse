@@ -141,17 +141,18 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   });
   // Stats render only once shown; shown in every context.
   const stats: StatsController = {
-    show: () => Promise.resolve(),
+    showParams: () => Promise.resolve(),
     getShown: () => ({ filter: STATS_FILTER, shownAt: 1578009600000 }),
     subscribe: () => () => undefined,
   };
   const online: OnlineController = {
-    show: () => Promise.resolve(),
+    showUrl: () => Promise.resolve(),
+    showForm: () => Promise.resolve(),
     getShown: () => shown,
     subscribe: () => () => undefined,
   };
   const characterSearch: CharacterSearchController = {
-    show: () => Promise.resolve(),
+    showParams: () => Promise.resolve(),
     getShown: () => ({ name: "Serral", characters: [SEARCH_CHARACTER] }),
     subscribe: () => () => undefined,
   };

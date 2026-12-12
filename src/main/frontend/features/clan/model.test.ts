@@ -8,6 +8,7 @@ import {
   clanSearchFilterErrors,
   clanSearchText,
   clanSearchUrlParams,
+  clanSort,
   DEFAULT_CLAN_SORT,
   gamesPerActiveMemberPerDay,
   pageCursor,
@@ -43,14 +44,22 @@ describe("submittedClanSearch", () => {
     expect(params.cursor).toBeNull();
   });
 
-  it.each([
-    ["without an order field (disabled by a tag)", []],
-    ["with an unknown order field", [["sortBy", "name"] as const]],
-  ])("sorts by active members %s", (_, sortBy) => {
-    const params = submittedClanSearch([["tagOrName", "AURA"], ...sortBy]);
+  it("sorts by active members without an order field (disabled by a tag)", () => {
+    const params = submittedClanSearch([["tagOrName", "AURA"]]);
 
     expect(params.formParams).toBe("tagOrName=AURA");
     expect(params.sort.toPrefixedString()).toBe("-activeMembers");
+  });
+
+  it("rejects an unknown order field, also for tag or name searches", () => {
+    const params = submittedClanSearch([
+      ["tagOrName", "AURA"],
+      ["sortBy", "name"],
+    ]);
+
+    expect(() => clanSort(params)).toThrow(
+      expect.objectContaining({ message: "Invalid parameters: sort=-name" }),
+    );
   });
 });
 

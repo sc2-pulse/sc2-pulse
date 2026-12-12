@@ -15,6 +15,10 @@ import { createCharacterSearchController } from "./controller";
 
 const CHARACTERS_URL = "*/api/characters";
 
+function nameParams(name: string): URLSearchParams {
+  return new URLSearchParams([["name", name]]);
+}
+
 const server = setupServer();
 let legacyCalls: string[];
 let legacySession: { isHistorical: boolean; currentSearchParams: string };
@@ -83,7 +87,7 @@ describe("character search controller", () => {
       notified++;
     });
 
-    await search.show(" [clan ");
+    await search.showParams(nameParams(" [clan "));
 
     expect(queries).toEqual(["[clan]"]);
     expect(search.getShown()).toEqual({ name: "[clan]", characters: [] });
@@ -99,6 +103,25 @@ describe("character search controller", () => {
     );
   });
 
+  it("reports an invalid name like a failed request, without a request", async () => {
+    let requests = 0;
+    server.use(
+      http.get(CHARACTERS_URL, () => {
+        requests++;
+        return HttpResponse.json([]);
+      }),
+    );
+    const search = controller();
+    await search.showParams(nameParams("Serral"));
+    legacyCalls = [];
+
+    await search.showParams(new URLSearchParams("type=search&name=%20"));
+
+    expect(requests).toBe(1);
+    expect(legacyCalls).toEqual(["BEGIN", "error: Invalid parameters: name= "]);
+    expect(search.getShown()?.name).toBe("Serral");
+  });
+
   it("shows errors in the legacy error dialog and shows nothing", async () => {
     server.use(
       http.get(
@@ -109,7 +132,7 @@ describe("character search controller", () => {
     );
     const search = controller();
 
-    await search.show("Serral");
+    await search.showParams(nameParams("Serral"));
 
     expect(search.getShown()).toBeNull();
     expect(legacyCalls).toEqual(["BEGIN", expect.stringMatching(/^error: /)]);

@@ -13,6 +13,14 @@ export function getHrefUrlSearchParams(href: string): URLSearchParams {
   );
 }
 
+/** A form's string fields, in form order; files are skipped. */
+export function formDataParams(formData: FormData): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [name, value] of formData.entries())
+    if (typeof value === "string") params.append(name, value);
+  return params;
+}
+
 /** Form-urlencoded string values; files are skipped (legacy encoding). */
 export function urlencodeFormData(formData: FormData): string {
   const pairs: string[] = [];

@@ -8,4 +8,3 @@ export {
   createCharacterSearchController,
   type CharacterSearchController,
 } from "./controller";
-export { parseCharacterSearchParams } from "./model";

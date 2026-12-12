@@ -6,4 +6,3 @@ export { RaceTab } from "./components/RaceTab";
 export { RegionTab } from "./components/RegionTab";
 export { TierTab } from "./components/TierTab";
 export { createStatsController, type StatsController } from "./controller";
-export { parseLadderFilter } from "./params";

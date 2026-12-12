@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { parseUrlParams } from "../../core/domain/urlParams";
 import type { LadderDistinctCharacter } from "../../core/queries/characters";
 
 type SearchStats = LadderDistinctCharacter["currentStats"];
@@ -21,11 +23,17 @@ export function characterSearchParams(name: string): URLSearchParams {
   ]);
 }
 
-/** The searched name of a `?type=search` URL, null without one. */
-export function parseCharacterSearchParams(
-  search: URLSearchParams,
-): string | null {
-  return search.get("name");
+const SEARCH_URL_SCHEMA = z.object({
+  name: z.string().refine((name) => name.trim() !== ""),
+});
+
+/**
+ * The searched name of a `?type=search` URL.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function parseCharacterSearchParams(search: URLSearchParams): string {
+  return parseUrlParams(SEARCH_URL_SCHEMA, search).name;
 }
 
 /** Characters without current season stats show the previous season's. */

@@ -5,7 +5,11 @@ import {
   type LadderDistinctCharacter,
 } from "../../core/queries/characters";
 import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
-import { characterSearchParams, normalizeSearchName } from "./model";
+import {
+  characterSearchParams,
+  normalizeSearchName,
+  parseCharacterSearchParams,
+} from "./model";
 
 export interface CharacterSearchResult {
   /** The normalized name that was searched. */
@@ -19,8 +23,12 @@ export interface CharacterSearchResult {
  * history until the router takeover (plan §7.3).
  */
 export interface CharacterSearchController {
-  /** Searches, then shows the result; the overlay and errors are legacy's. */
-  readonly show: (name: string) => Promise<void>;
+  /**
+   * Searches the name of the submitted form fields or a `?type=search` link
+   * (the same parameters), then shows the result; the overlay and errors,
+   * invalid parameters included, are legacy's.
+   */
+  readonly showParams: (params: URLSearchParams) => Promise<void>;
   readonly getShown: () => CharacterSearchResult | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
@@ -31,21 +39,26 @@ export function createCharacterSearchController(
 ): CharacterSearchController {
   let shown: CharacterSearchResult | null = null;
   const listeners = new Set<() => void>();
+
+  // Invalid params throw inside the request: legacy shows the error.
+  function showParams(params: URLSearchParams): Promise<void> {
+    return runLegacyRequest(
+      async () => {
+        const name = normalizeSearchName(parseCharacterSearchParams(params));
+        // staleTime 0: every search refetches, like legacy.
+        const characters = await queryClient.query(
+          characterSearchQuery(client, name),
+        );
+        shown = { name, characters };
+        for (const listener of listeners) listener();
+        return name;
+      },
+      (name) => ({ search: characterSearchParams(name), hash: "#search" }),
+    );
+  }
+
   return {
-    show: (rawName) => {
-      const name = normalizeSearchName(rawName);
-      return runLegacyRequest(
-        async () => {
-          // staleTime 0: every search refetches, like legacy.
-          const characters = await queryClient.query(
-            characterSearchQuery(client, name),
-          );
-          shown = { name, characters };
-          for (const listener of listeners) listener();
-        },
-        { search: characterSearchParams(name), hash: "#search" },
-      );
-    },
+    showParams,
     getShown: () => shown,
     subscribe: (listener) => {
       listeners.add(listener);

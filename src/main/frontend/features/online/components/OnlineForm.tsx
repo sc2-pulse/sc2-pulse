@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { formDataParams } from "../../../core/domain/urls";
 import { currentIsoDateString } from "../../../core/time/clock";
 import {
   DEFAULT_ONLINE_PERIOD,
-  exclusiveEnd,
   inclusiveDate,
   ONLINE_PERIODS,
   type OnlineParams,
@@ -11,7 +11,8 @@ import {
 export interface OnlineFormProps {
   /** The shown period; the form follows it (legacy history restoration). */
   shown: OnlineParams | null;
-  onSubmit: (params: OnlineParams) => void;
+  /** The submitted fields, validated by the controller. */
+  onSubmit: (fields: URLSearchParams) => void;
 }
 
 // Uncontrolled like the legacy form: the values are read on submit.
@@ -38,14 +39,7 @@ export function OnlineForm({ shown, onSubmit }: OnlineFormProps) {
       id="form-online"
       onSubmit={(event) => {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const date = data.get("to");
-        const period = ONLINE_PERIODS.find(
-          (option) => option.value === data.get("period"),
-        );
-        if (typeof date !== "string" || date === "" || period === undefined)
-          return;
-        onSubmit({ to: exclusiveEnd(date), period: period.value });
+        onSubmit(formDataParams(new FormData(event.currentTarget)));
       }}
     >
       <div className="form-row">

@@ -82,7 +82,7 @@ function renderTab(
   queryClient.setQueryData(seasonsQuery(API, "1").queryKey, []);
   const shown = { filter, shownAt: 0 };
   const controller: StatsController = {
-    show: () => Promise.resolve(),
+    showParams: () => Promise.resolve(),
     getShown: () => shown,
     subscribe: () => () => undefined,
   };

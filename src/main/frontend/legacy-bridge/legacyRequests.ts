@@ -16,16 +16,17 @@ export interface LegacyHistoryEntry {
  * Runs `task` like legacy `Session.setGeneratingStatus` requests: overlay
  * while it runs, the error dialog if it fails. On success the entry, if any,
  * becomes the current legacy history state, unless legacy is restoring
- * history. A function entry is read after the task. Never rejects; errors are
+ * history. A function entry gets the task's result. Never rejects; errors are
  * shown instead.
  */
-export async function runLegacyRequest(
-  task: () => Promise<void>,
-  entry: LegacyHistoryEntry | (() => LegacyHistoryEntry) | null = null,
+export async function runLegacyRequest<T>(
+  task: () => Promise<T>,
+  entry: LegacyHistoryEntry | ((result: T) => LegacyHistoryEntry) | null = null,
 ): Promise<void> {
   Session.setGeneratingStatus(STATUS.BEGIN);
+  let result: T;
   try {
-    await task();
+    result = await task();
   } catch (error) {
     if (error instanceof ApiVersionChangedError) {
       Session.updateApplicationVersion();
@@ -39,7 +40,7 @@ export async function runLegacyRequest(
   Session.setGeneratingStatus(STATUS.SUCCESS);
   if (entry === null) return;
   const { search: params, hash } =
-    typeof entry === "function" ? entry() : entry;
+    typeof entry === "function" ? entry(result) : entry;
   const search = params.toString();
   if (!Session.isHistorical)
     HistoryUtil.pushState(

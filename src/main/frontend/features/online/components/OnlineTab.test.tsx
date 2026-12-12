@@ -28,7 +28,8 @@ function renderTab(shown: OnlineParams | null, storage = new MemoryStorage()) {
       [],
     );
   const controller: OnlineController = {
-    show: vi.fn(() => Promise.resolve()),
+    showUrl: () => Promise.resolve(),
+    showForm: vi.fn<OnlineController["showForm"]>(() => Promise.resolve()),
     getShown: () => shown,
     subscribe: () => () => undefined,
   };
@@ -44,7 +45,7 @@ function renderTab(shown: OnlineParams | null, storage = new MemoryStorage()) {
 }
 
 describe("OnlineTab", () => {
-  it("shows the picked period with an exclusive end", async () => {
+  it("submits the picked period", async () => {
     const user = userEvent.setup();
     const controller = renderTab(null);
 
@@ -54,10 +55,11 @@ describe("OnlineTab", () => {
     await user.selectOptions(screen.getByLabelText("Period"), "DAY");
     await user.click(screen.getByRole("button", { name: "Show" }));
 
-    expect(controller.show).toHaveBeenCalledWith({
-      to: exclusiveEnd("2020-01-02"),
-      period: "DAY",
-    });
+    expect(
+      vi
+        .mocked(controller.showForm)
+        .mock.calls.map(([fields]) => fields.toString()),
+    ).toEqual(["to=2020-01-02&period=DAY"]);
     expect(document.getElementById("online-data")).toBeNull();
   });
 
@@ -93,7 +95,8 @@ describe("OnlineTab history restoration", () => {
       [],
     );
     const controller: OnlineController = {
-      show: () => Promise.resolve(),
+      showUrl: () => Promise.resolve(),
+      showForm: () => Promise.resolve(),
       getShown: () => shown,
       subscribe: (listener) => {
         listeners.add(listener);

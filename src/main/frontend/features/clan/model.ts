@@ -8,7 +8,10 @@ import {
 } from "../../core/domain/enums";
 import type { PageParams } from "../../core/domain/pagination";
 import { SortParameter } from "../../core/domain/sortParameter";
-import { parseUrlParams } from "../../core/domain/urlParams";
+import {
+  InvalidUrlParamsError,
+  parseUrlParams,
+} from "../../core/domain/urlParams";
 import type { Clan, ClanCursorQuery, ClanSort } from "../../core/queries/clans";
 
 /** A clan search as legacy keeps it in the URL. */
@@ -41,9 +44,6 @@ const SORTS = Object.values(CLAN_CURSOR).flatMap((cursor) => [
   cursor.field,
   SortParameter.DESC_PREFIX + cursor.field,
 ]);
-const SORT_FIELDS: ReadonlySet<string> = new Set(
-  Object.values(CLAN_CURSOR).map((cursor) => cursor.field),
-);
 
 function isClanSort(value: string): value is ClanSort {
   return SORTS.includes(value);
@@ -124,7 +124,8 @@ function parseForm(formParams: string) {
 
 /**
  * The form's search, from its fields in form order (legacy `FormData`:
- * disabled fields are left out). `sortBy` becomes the descending sort.
+ * disabled fields are left out). `sortBy` becomes the descending sort, which
+ * the search validates.
  */
 export function submittedClanSearch(
   fields: Iterable<readonly [string, string]>,
@@ -133,7 +134,7 @@ export function submittedClanSearch(
   let sortField: string = DEFAULT_CLAN_SORT.field;
   for (const [name, value] of fields) {
     if (name === "sortBy") {
-      if (SORT_FIELDS.has(value)) sortField = value;
+      sortField = value;
     } else {
       formParams.append(name, value);
     }
@@ -194,10 +195,23 @@ export function clanSearchText({
 }
 
 /**
+ * The validated sort. Tag or name searches don't use it, but their URL keeps
+ * it.
+ *
+ * @throws InvalidUrlParamsError for an unknown sort
+ */
+export function clanSort({ sort }: ClanSearchParams): ClanSort {
+  const prefixed = sort.toPrefixedString();
+  if (!isClanSort(prefixed))
+    throw new InvalidUrlParamsError([["sort", prefixed]]);
+  return prefixed;
+}
+
+/**
  * The request of a search by filters: filled filters only, the server
  * defaults apply to the others.
  *
- * @throws InvalidUrlParamsError for invalid form fields
+ * @throws InvalidUrlParamsError for invalid form fields or sort
  */
 export function clanCursorQuery(params: ClanSearchParams): ClanCursorQuery {
   const form = parseForm(params.formParams);
@@ -208,9 +222,7 @@ export function clanCursorQuery(params: ClanSearchParams): ClanCursorQuery {
   }
   if (form.region !== undefined && form.region !== "")
     query.region = form.region;
-  const sort = params.sort.toPrefixedString();
-  if (!isClanSort(sort)) throw new Error(`Unknown clan sort: ${sort}`);
-  query.sort = sort;
+  query.sort = clanSort(params);
   if (params.cursor !== null)
     query[params.cursor.direction.relativePosition] = params.cursor.token;
   return query;

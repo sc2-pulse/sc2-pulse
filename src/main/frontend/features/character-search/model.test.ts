@@ -3,6 +3,7 @@ import type { LadderDistinctCharacter } from "../../core/queries/characters";
 import {
   normalizeSearchName,
   orderSearchCharacters,
+  parseCharacterSearchParams,
   shownSearchStats,
 } from "./model";
 
@@ -78,4 +79,23 @@ describe("shownSearchStats", () => {
       expect(shown.current).toBe(current);
     },
   );
+});
+
+describe("parseCharacterSearchParams", () => {
+  it("parses the searched name", () => {
+    expect(
+      parseCharacterSearchParams(
+        new URLSearchParams("type=search&name=Serral"),
+      ),
+    ).toBe("Serral");
+  });
+
+  it.each([
+    ["type=search", "Invalid parameters: name (missing)"],
+    ["type=search&name=", "Invalid parameters: name="],
+  ])("rejects %s", (search, message) => {
+    expect(() =>
+      parseCharacterSearchParams(new URLSearchParams(search)),
+    ).toThrow(expect.objectContaining({ message }));
+  });
 });

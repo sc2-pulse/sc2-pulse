@@ -68,9 +68,7 @@ function setup() {
 }
 
 function filter() {
-  const parsed = parseLadderFilter(new URLSearchParams(FORM_PARAMS));
-  if (parsed === null) throw new Error("invalid test filter");
-  return parsed;
+  return parseLadderFilter(new URLSearchParams(FORM_PARAMS));
 }
 
 describe("stats controller", () => {
@@ -96,7 +94,7 @@ describe("stats controller", () => {
       notified++;
     });
 
-    await stats.show(filter());
+    await stats.showParams(new URLSearchParams(FORM_PARAMS));
 
     expect(requested.toSorted()).toEqual([
       "/api/ladder/stats/league/1/LOTV_1V1/ARRANGED/US,EU/GOLD,MASTER",
@@ -125,7 +123,7 @@ describe("stats controller", () => {
     );
     const { stats, queryClient, client } = setup();
 
-    await stats.show(filter());
+    await stats.showParams(new URLSearchParams(FORM_PARAMS));
 
     expect(stats.getShown()?.filter).toEqual(filter());
     expect(
@@ -136,9 +134,17 @@ describe("stats controller", () => {
     expect(legacyCalls[1]).toMatch(/^error: /);
   });
 
-  it("ignores invalid ladder filters", () => {
-    expect(
-      parseLadderFilter(new URLSearchParams("season=1&queue=LOTV_5V5")),
-    ).toBeNull();
+  it("reports invalid form parameters like failed requests, without a request", async () => {
+    const { stats } = setup();
+
+    await stats.showParams(
+      new URLSearchParams("season=1&queue=LOTV_5V5&teamType=ARRANGED"),
+    );
+
+    expect(stats.getShown()).toBeNull();
+    expect(legacyCalls).toEqual([
+      "BEGIN",
+      "error: Invalid parameters: queue=LOTV_5V5",
+    ]);
   });
 });

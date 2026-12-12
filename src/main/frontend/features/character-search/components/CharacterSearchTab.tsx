@@ -1,4 +1,5 @@
 import { useRef, useSyncExternalStore } from "react";
+import { formDataParams } from "../../../core/domain/urls";
 import { useScrollIntoView } from "../../../ui/useScrollIntoView";
 import type { CharacterSearchController } from "../controller";
 import { CharacterTable } from "./CharacterTable";
@@ -34,8 +35,9 @@ export function CharacterSearchTab({ controller }: CharacterSearchTabProps) {
           className="form-inline justify-content-center"
           onSubmit={(event) => {
             event.preventDefault();
-            const name = new FormData(event.currentTarget).get("name");
-            if (typeof name === "string") void controller.show(name);
+            void controller.showParams(
+              formDataParams(new FormData(event.currentTarget)),
+            );
           }}
         >
           <label className="sr-only" htmlFor="search-player-name">

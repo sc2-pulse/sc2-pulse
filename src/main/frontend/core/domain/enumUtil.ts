@@ -45,14 +45,21 @@ export function enumOfName<V extends Named>(
   return value;
 }
 
+export function findEnumOfFullName<V extends FullNamed>(
+  fullName: string,
+  enumObj: EnumObject<V>,
+): V | undefined {
+  const lowerCaseFullName = fullName.toLowerCase();
+  return Object.values(enumObj).find(
+    (v) => v.fullName.toLowerCase() === lowerCaseFullName,
+  );
+}
+
 export function enumOfFullName<V extends FullNamed>(
   fullName: string,
   enumObj: EnumObject<V>,
 ): V {
-  const lowerCaseFullName = fullName.toLowerCase();
-  const value = Object.values(enumObj).find(
-    (v) => v.fullName.toLowerCase() === lowerCaseFullName,
-  );
+  const value = findEnumOfFullName(fullName, enumObj);
   if (value === undefined) throw new Error("Invalid full name");
   return value;
 }
