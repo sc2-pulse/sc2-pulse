@@ -3,8 +3,10 @@
 
 package com.nephest.battlenet.sc2.config.mvc;
 
+import com.nephest.battlenet.sc2.web.service.frontend.ViteManifest;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,6 +53,20 @@ implements WebMvcConfigurer
     public void addResourceHandlers(ResourceHandlerRegistry registry)
     {
         CacheControl cacheControl = CacheControl.maxAge(Duration.ofDays(365)).mustRevalidate();
+
+        //Vite build output. File names are content hashed already and chunks
+        //import each other by them. A version suffix on the entry would make
+        //the browser load it twice: lazy chunks import the unsuffixed name.
+        String viteRoot = ViteManifest.BASE_PATH.substring("/static/".length());
+        registry.addResourceHandler(ViteManifest.BASE_PATH + "**")
+            .addResourceLocations
+            (
+                Arrays.stream(webProperties.getResources().getStaticLocations())
+                    .map(location->location + viteRoot)
+                    .toArray(String[]::new)
+            )
+            .setCacheControl(cacheControl)
+            .resourceChain(true);
 
         //add /static prefix to static resource URLs
         registry.addResourceHandler("/static/**")

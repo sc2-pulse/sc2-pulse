@@ -205,12 +205,9 @@ public class MvcIT
             .matcher(html);
         assertTrue(src.find(), "Vite entry script not found");
         String entryUrl = src.group(1);
-        // resource chain may add a content hash suffix to the file name
-        assertTrue
-        (
-            entryUrl.startsWith(entryPath.substring(0, entryPath.length() - 3)),
-            entryUrl
-        );
+        // No resource chain version suffix: lazy chunks import the entry by its
+        // Vite file name, another URL would run the app twice.
+        assertEquals(entryPath, entryUrl);
 
         mvc.perform(get(entryUrl))
             .andExpect(status().isOk())
