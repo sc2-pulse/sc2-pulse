@@ -266,7 +266,8 @@ class HistoryUtil
                 break;
             case "team-mmr":
                  lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
-                 promises.push(TeamUtil.updateTeamMmr(params));
+                 // React islands (features/team-mmr).
+                 promises.push(window.SC2PulseReact.showTeamMmr(params));
                  break;
             case "online":
                 scrollTo = "online-data";

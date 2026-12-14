@@ -216,3 +216,11 @@ export function forObjectValues<T extends object>(
   }
   return obj;
 }
+
+/** Consecutive slices of at most `size` items (legacy API batches). */
+export function chunks<T>(items: readonly T[], size: number): T[][] {
+  const result: T[][] = [];
+  for (let i = 0; i < items.length; i += size)
+    result.push(items.slice(i, i + size));
+  return result;
+}

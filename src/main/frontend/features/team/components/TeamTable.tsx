@@ -1,8 +1,11 @@
 import { Duration } from "luxon";
 import type { ReactNode } from "react";
-import { LEAGUE } from "../../../core/domain/enums";
+import { LEAGUE, TEAM_FORMAT, TEAM_TYPE } from "../../../core/domain/enums";
 import { enumOfId } from "../../../core/domain/enumUtil";
-import type { LeagueRange } from "../../../core/domain/ladder";
+import {
+  getTeamFormatAndTeamTypeString,
+  type LeagueRange,
+} from "../../../core/domain/ladder";
 import {
   globalLeagueRange,
   isDefinedRank,
@@ -34,6 +37,11 @@ export interface TeamTableProps {
   teams: readonly LadderTeam[];
   /** Epoch millis the teams were loaded at; "last played" is relative to it. */
   loadedAt: number;
+  /**
+   * The team format column (legacy `data-ladder-format-show`); rows of a new
+   * format start a section.
+   */
+  showFormat?: boolean;
 }
 
 // Legacy `fragments/table :: team` filled by `TeamUtil.updateTeamsTable`.
@@ -43,6 +51,7 @@ export function TeamTable({
   className,
   teams,
   loadedAt,
+  showFormat = false,
 }: TeamTableProps) {
   return (
     <div id={containerId} className="table-responsive">
@@ -52,6 +61,7 @@ export function TeamTable({
       >
         <thead>
           <tr>
+            {showFormat && <th scope="col">Format</th>}
             <HintHeader>Rank</HintHeader>
             <th scope="col">MMR</th>
             <HintHeader>League</HintHeader>
@@ -70,6 +80,16 @@ export function TeamTable({
               key={team.id ?? `index-${String(index)}`}
               team={team}
               loadedAt={loadedAt}
+              format={
+                showFormat
+                  ? {
+                      newSection:
+                        index > 0 &&
+                        teams[index - 1]?.league.queueType !==
+                          team.league.queueType,
+                    }
+                  : null
+              }
             />
           ))}
         </tbody>
@@ -94,17 +114,32 @@ function HintHeader({ children }: { children: ReactNode }) {
 interface TeamRowProps {
   team: LadderTeam;
   loadedAt: number;
+  /** The format cell; null without the format column. */
+  format: { readonly newSection: boolean } | null;
 }
 
-function TeamRow({ team, loadedAt }: TeamRowProps) {
+function TeamRow({ team, loadedAt, format }: TeamRowProps) {
   const cheater = isCheaterTeam(team);
   const region = team.region.toLowerCase();
   const winRate = teamWinRate(team);
   return (
     <tr
       data-team-id={team.id ?? undefined}
-      className={cheater ? "team-cheater" : undefined}
+      className={
+        classNames(
+          cheater && "team-cheater",
+          format?.newSection === true && "section-splitter",
+        ) || undefined
+      }
     >
+      {format !== null && (
+        <td>
+          {getTeamFormatAndTeamTypeString(
+            enumOfId(team.league.queueType, TEAM_FORMAT),
+            enumOfId(team.league.teamType, TEAM_TYPE),
+          )}
+        </td>
+      )}
       <RankCell team={team} cheater={cheater} />
       <td className="rating">{team.rating}</td>
       <LeagueCell team={team} />

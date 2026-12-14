@@ -1,12 +1,21 @@
 // Team helpers ported from legacy TeamUtil.js.
 
-import { LEAGUE, REGION, TEAM_TYPE, TIER_RANGE } from "./enums";
+import {
+  LEAGUE,
+  RACE,
+  REGION,
+  TEAM_FORMAT,
+  TEAM_TYPE,
+  TIER_RANGE,
+  type Race,
+} from "./enums";
 import { enumOfId, enumOfName } from "./enumUtil";
 import {
   getLeagueRange,
   GRANDMASTER_TEAM_COUNT,
   type LeagueRange,
 } from "./ladder";
+import { unmaskName, type UnmaskableMember } from "./player";
 
 /** The team fields of a team legacy uid. */
 export interface TeamLegacyUidSource {
@@ -76,4 +85,62 @@ export function regionLeagueRange(team: TeamRanks): LeagueRange | undefined {
   const { regionRank, regionTeamCount } = team;
   if (!isDefinedRank(regionRank) || regionTeamCount == null) return undefined;
   return getLeagueRange(regionRank, regionTeamCount);
+}
+
+/** Games by race of a team member. */
+export interface RaceGames {
+  readonly terranGamesPlayed?: number | null;
+  readonly protossGamesPlayed?: number | null;
+  readonly zergGamesPlayed?: number | null;
+  readonly randomGamesPlayed?: number | null;
+}
+
+/** Legacy `TeamUtil.getFavoriteRace`: most games, terran on ties. */
+export function favoriteRace(member: RaceGames): Race {
+  let result: Race = RACE.TERRAN;
+  let highestCount = member.terranGamesPlayed ?? 0;
+  for (const race of Object.values(RACE)) {
+    const games = member[`${race.name}GamesPlayed`] ?? 0;
+    if (games > highestCount) {
+      result = race;
+      highestCount = games;
+    }
+  }
+  return result;
+}
+
+export interface TeamNameSource {
+  readonly id?: number | null;
+  readonly queueType?: number | null;
+  readonly members?: readonly (UnmaskableMember & RaceGames)[] | null;
+}
+
+/**
+ * Legacy `TeamUtil.generateTeamName`: "1V1, Name(masked name, r), id", the
+ * masked name only if it differs.
+ */
+export function teamName(team: TeamNameSource, includeId = true): string {
+  const parts: string[] = [enumOfId(team.queueType ?? 0, TEAM_FORMAT).name];
+  for (const member of team.members ?? []) {
+    const { unmaskedName, maskedName } = unmaskName(member);
+    const masked =
+      maskedName.toLowerCase() !== unmaskedName.toLowerCase()
+        ? `${maskedName}, `
+        : "";
+    parts.push(
+      `${unmaskedName}(${masked}${favoriteRace(member).name.substring(0, 1)})`,
+    );
+  }
+  if (includeId) parts.push(String(team.id));
+  return parts.join(", ");
+}
+
+/** Legacy `TeamUtil.getRegion`: the teams' only region, else the default. */
+export function teamsRegion(
+  teams: readonly { readonly region: string }[],
+  defaultRegion: string = REGION.EU.fullName,
+): string {
+  const regions = new Set(teams.map((team) => team.region));
+  const [region] = regions;
+  return regions.size === 1 && region !== undefined ? region : defaultRegion;
 }

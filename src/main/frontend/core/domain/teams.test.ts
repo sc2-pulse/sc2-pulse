@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { LEAGUE } from "./enums";
-import { globalLeagueRange, regionLeagueRange, teamHistoryHref } from "./teams";
+import { LEAGUE, RACE } from "./enums";
+import {
+  favoriteRace,
+  globalLeagueRange,
+  regionLeagueRange,
+  teamHistoryHref,
+  teamName,
+  teamsRegion,
+} from "./teams";
 
 describe("teamHistoryHref", () => {
   it("links the team MMR history page of the team", () => {
@@ -49,5 +56,46 @@ describe("regionLeagueRange", () => {
     expect(
       regionLeagueRange({ regionRank: null, regionTeamCount: 10 }),
     ).toBeUndefined();
+  });
+});
+
+describe("favoriteRace", () => {
+  it.each([
+    [{}, RACE.TERRAN],
+    [{ terranGamesPlayed: 2, zergGamesPlayed: 2 }, RACE.TERRAN],
+    [
+      { terranGamesPlayed: 1, randomGamesPlayed: 3, zergGamesPlayed: 2 },
+      RACE.RANDOM,
+    ],
+  ])("%j: %o", (member, race) => {
+    expect(favoriteRace(member)).toBe(race);
+  });
+});
+
+describe("teamName", () => {
+  const members = [
+    {
+      character: { name: "IlIlIl#1" },
+      account: { battleTag: "Serral#123" },
+      zergGamesPlayed: 5,
+    },
+    { character: { name: "Dark#2" }, account: { battleTag: "Dark#2" } },
+  ];
+
+  it("lists the format, the members' names and races, and the id", () => {
+    expect(teamName({ id: 7, queueType: 202, members })).toBe(
+      "2V2, Serral(IlIlIl, z), Dark(t), 7",
+    );
+    expect(teamName({ id: 7, queueType: 202, members }, false)).toBe(
+      "2V2, Serral(IlIlIl, z), Dark(t)",
+    );
+  });
+});
+
+describe("teamsRegion", () => {
+  it("is the only region, else EU", () => {
+    expect(teamsRegion([{ region: "US" }, { region: "US" }])).toBe("US");
+    expect(teamsRegion([{ region: "US" }, { region: "KR" }])).toBe("EU");
+    expect(teamsRegion([])).toBe("EU");
   });
 });

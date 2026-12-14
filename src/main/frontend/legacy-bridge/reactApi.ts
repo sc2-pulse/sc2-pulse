@@ -14,6 +14,12 @@ export interface SC2PulseReactApi {
   readonly showClanSearch: (search: URLSearchParams) => Promise<void>;
   /** `HistoryUtil.restoreState` of `?type=team-search` URLs. */
   readonly showTeamSearch: (search: URLSearchParams) => Promise<void>;
+  /** `HistoryUtil.restoreState` of `?type=team-mmr` URLs (team-history page). */
+  readonly showTeamMmr: (search: URLSearchParams) => Promise<void>;
+  /** `TeamUtil.generateTeamMmrTitle` (legacy title constructors). */
+  readonly teamMmrTitle: () => string;
+  /** `TeamUtil.generateTeamMmrDescription`. */
+  readonly teamMmrDescription: () => string;
 }
 
 /** Call before legacy startup (jQuery ready) restores the URL's state. */

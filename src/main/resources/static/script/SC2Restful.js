@@ -119,7 +119,6 @@ class SC2Restful
     static afterEnhance(mode = START_MODE.FULL)
     {
         CharacterUtil.afterEnhance();
-        TeamUtil.afterEnhance();
     }
 
     static getPredefinedOrRandomColor(name, ix)

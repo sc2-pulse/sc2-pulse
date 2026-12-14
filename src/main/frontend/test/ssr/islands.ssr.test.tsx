@@ -21,6 +21,7 @@ import type { ClanSearchController } from "../../features/clan";
 import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
+import { createTeamMmrController } from "../../features/team-mmr";
 import type { LadderTeam } from "../../core/queries/teams";
 import { seasonsQuery } from "../../core/queries/seasons";
 import {
@@ -212,6 +213,16 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     }),
     subscribe: () => () => undefined,
   };
+  const settings = new SettingsStore(new MemoryStorage());
+  // Nothing shown: the page loads its teams in the browser.
+  const teamMmr = createTeamMmrController({
+    queryClient,
+    client: api,
+    settings,
+    applicationVersion: "1",
+    now: () => 0,
+    loadPatches: () => Promise.resolve([]),
+  });
   return {
     config: {
       contextPath: "",
@@ -224,7 +235,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
       patchLastBuild: 0,
       streamServices: [SOCIAL_MEDIA.TWITCH],
     },
-    settings: new SettingsStore(new MemoryStorage()),
+    settings,
     queryClient,
     api,
     characterSearch,
@@ -232,6 +243,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     online,
     stats,
     teamSearch,
+    teamMmr,
   };
 }
 

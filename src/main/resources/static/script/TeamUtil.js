@@ -465,65 +465,15 @@ class TeamUtil
         return `${ROOT_CONTEXT_PATH}team/history?${TeamUtil.getTeamMmrHistoryParams(teams).toString()}`;
     }
 
-    static updateTeamMmr(searchParams = null)
+    // React island (features/team-mmr) titles of its tabs.
+    static generateTeamMmrTitle(params, hash)
     {
-        if(searchParams == null) searchParams = TeamUtil.getTeamMmrHistoryParams(Array.from(BufferUtil.teamBuffer.buffer.values()));
-        Model.DATA.get(VIEW.TEAM_MMR).set(VIEW_DATA.VAR, {searchParams: searchParams});
-        const teamLegacyUidCount = searchParams.getAll("teamLegacyUid")?.length || 0;
-        if(teamLegacyUidCount < 1 || teamLegacyUidCount > TeamUtil.MMR_HISTORY_TEAM_LEGACY_UID_COUNT_MAX) {
-            Session.onPersonalException(new Error("Invalid teamLegacyUid count: " + teamLegacyUidCount
-                + ", expected: 1-" + TeamUtil.MMR_HISTORY_TEAM_LEGACY_UID_COUNT_MAX), true)
-            return Promise.resolve();
-        }
-
-        const stringParams = searchParams.toString();
-        const params = {params: stringParams};
-        return Session.SC2_PULSE_API.getTeams({legacyUids: searchParams.getAll("teamLegacyUid"), last: true})
-            .then(teams=>{
-                teams.sort((a, b)=>b.rating - a.rating);
-                const result = {result: teams};
-                Model.DATA.get(VIEW.TEAM_MMR).set(VIEW_DATA.SEARCH, result);
-                TeamUtil.updateTeamsTable(document.querySelector("#team-mmr-teams-table"), result);
-                return teams;
-            })
-            .then(teams=>TeamUtil.MMR_HISTORY.enqueueUpdateHistoryAll())
-            .then(e=>{
-                if(!Session.isHistorical) HistoryUtil.pushState(params, document.title, "?" + stringParams + "#team-mmr");
-                Session.currentSearchParams = stringParams;
-                if(!Session.isHistorical) HistoryUtil.updateActiveTabs();
-            })
-            .catch(error => Session.onPersonalException(error));
-    }
-
-    static generateTeamMmrTitle(params, hash, maxTeams = 3)
-    {
-        const teams = Model.DATA.get(VIEW.TEAM_MMR).get(VIEW_DATA.SEARCH)?.result;
-        if(!teams  || teams.length == 0) return "Team MMR history";
-
-        const groups = [];
-        for(let i = 0; i < Math.min(teams.length, maxTeams); i++) groups.push(TeamUtil.generateTeamName(teams[i], false));
-
-        return groups.join(" | ")
-        + (groups.length != teams.length ? (" | +" + (teams.length - groups.length)) : "")
-        + " team MMR history";
+        return window.SC2PulseReact.teamMmrTitle();
     }
 
     static generateTeamMmrDescription(params, hash)
     {
-        const histories = TeamUtil.MMR_HISTORY.mmrHistory?.history?.data;
-        if(!histories  || histories.length == 0) return "Complete team MMR history";
-
-        let count = 0;
-        for(const history of histories) count += Object.values(history.history)[0]?.length;
-
-        return `Complete team MMR history, ${histories.length} teams, ${count} entries.`;
-    }
-
-    static afterEnhance()
-    {
-        const el = document.getElementById("team-mmr-y-axis");
-        if(!el) return;
-        MmrHistory.setYAxis(el.value, el.getAttribute("data-chartable"));
+        return window.SC2PulseReact.teamMmrDescription();
     }
 
     static generateTeamName(team, includeId = true)
@@ -571,33 +521,7 @@ class TeamUtil
             .map(legacyId=>new TeamLegacyUid(queue, teamType, region, legacyId).toPulseString());
     }
 
-    static getTeamMmrHistoryQueueData()
-    {
-        return {
-            legacyUids: Model.DATA.get(VIEW.TEAM_MMR).get(VIEW_DATA.VAR)?.searchParams?.getAll("teamLegacyUid")
-        };
-    }
-
-    static getRegion(teams, defaultValue = REGION.EU)
-    {
-        if(teams != null) {
-            const uniqueRegions = new Set(teams.map(team=>team.region));
-            if(uniqueRegions.size == 1) return EnumUtil.enumOfFullName(uniqueRegions.values().next().value, REGION);
-        }
-        return defaultValue;
-    }
-
 }
 
 TeamUtil.TEAM_ONLINE_DURATION = 60 * 40 * 1000;
 TeamUtil.TEAM_OLD_DURATION = 60 * 60 * 24 * 14 * 1000;
-TeamUtil.MMR_HISTORY_TEAM_LEGACY_UID_COUNT_MAX = 500;
-TeamUtil.MMR_HISTORY = new MmrHistory
-(
-    "team-mmr",
-    TeamUtil.getTeamMmrHistoryQueueData,
-    ()=>TeamUtil.getRegion(Model.DATA.get(VIEW.TEAM_MMR).get(VIEW_DATA.SEARCH).result).fullName,
-    legacyUid=>TeamUtil.generateTeamName(Model.DATA.get(VIEW.TEAM_MMR).get(VIEW_DATA.SEARCH).result
-        .find(team=>team.legacyUid == legacyUid)),
-    "Team"
-);

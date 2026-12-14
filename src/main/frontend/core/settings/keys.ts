@@ -295,3 +295,35 @@ export const TEAM_SEARCH_SORT = defineSetting(
   choiceCodec(["lastPlayedTimestamp", "rating"]),
   "lastPlayedTimestamp",
 );
+
+/**
+ * The MMR history form of a section (legacy `fragments/section ::
+ * form-mmr-history`), keyed by its id prefix: "team-mmr" (team MMR history),
+ * "mmr" (the character MMR tab).
+ */
+export function mmrHistorySettings(prefix: string) {
+  return Object.freeze({
+    yAxis: defineSetting(
+      `${prefix}-y-axis`,
+      choiceCodec(["mmr", "percent-region"]),
+      "mmr",
+    ),
+    /** Days; the raw input value, empty for all time. */
+    depth: defineSetting(`${prefix}-depth`, STRING_CODEC, ""),
+    bestRace: defineSetting(`${prefix}-best-race`, BOOLEAN_CODEC, false),
+    endOfSeason: defineSetting(`${prefix}-season-last`, BOOLEAN_CODEC, false),
+    timeAxis: defineSetting(`${prefix}-x-type`, BOOLEAN_CODEC, true),
+    seasons: defineSetting(`${prefix}-seasons`, BOOLEAN_CODEC, true),
+    patches: defineSetting(`${prefix}-patches`, BOOLEAN_CODEC, false),
+    leagues: defineSetting(`${prefix}-leagues`, BOOLEAN_CODEC, false),
+    tierThresholds: defineSetting(
+      `${prefix}-tier-thresholds`,
+      BOOLEAN_CODEC,
+      true,
+    ),
+    zoom: defineSetting(`${prefix}-zoom`, BOOLEAN_CODEC, true),
+  });
+}
+export type MmrHistorySettings = ReturnType<typeof mmrHistorySettings>;
+
+export const TEAM_MMR_HISTORY = mmrHistorySettings("team-mmr");

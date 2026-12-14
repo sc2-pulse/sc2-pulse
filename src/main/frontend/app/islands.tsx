@@ -1,4 +1,5 @@
 import { StrictMode, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
 import { CharacterSearchTab } from "../features/character-search";
@@ -15,6 +16,7 @@ import {
   TierTab,
 } from "../features/stats";
 import { TeamSearchTab } from "../features/team";
+import { TeamMmrHistory, TeamMmrTeams } from "../features/team-mmr";
 import { AppProviders, type AppContext } from "./AppProviders";
 
 // React islands inside the legacy page (plan §7.1), by `data-react-root` name.
@@ -35,6 +37,10 @@ export const ISLANDS: Readonly<
   ),
   "clan-search": (context) => <ClanSearchTab controller={context.clanSearch} />,
   "team-search": (context) => <TeamSearchTab controller={context.teamSearch} />,
+  "team-mmr-history": (context) => (
+    <TeamMmrHistory controller={context.teamMmr} />
+  ),
+  "team-mmr-teams": (context) => <TeamMmrTeams controller={context.teamMmr} />,
   "stream-search": () => <StreamSearchTab />,
   "featured-streams": (_, element) => <FeaturedStreams container={element} />,
 };
@@ -46,12 +52,19 @@ export function mountIslands(
   for (const { name, element } of roots) {
     const island = Object.hasOwn(ISLANDS, name) ? ISLANDS[name] : undefined;
     if (island === undefined) throw new Error(`Unknown island: ${name}`);
-    createRoot(element).render(
-      <StrictMode>
-        <AppProviders context={context}>
-          {island(context, element)}
-        </AppProviders>
-      </StrictMode>,
-    );
+    const root = createRoot(element);
+    // The first render commits before the page's load event, like the
+    // server-rendered legacy markup: the browser scrolls to the URL's
+    // fragment (legacy startup sets one) until then, on the final layout.
+    // REMOVE WHEN: Phase 6 (router takeover): render asynchronously.
+    flushSync(() => {
+      root.render(
+        <StrictMode>
+          <AppProviders context={context}>
+            {island(context, element)}
+          </AppProviders>
+        </StrictMode>,
+      );
+    });
   }
 }

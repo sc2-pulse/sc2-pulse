@@ -101,12 +101,11 @@
                 class="tab-pane fade show active"
                 data-view-name="team-mmr"
                 data-view-title="MMR history"
+                data-react-root="team-mmr-history"
         >
-            <section th:replace="~{fragments/section:: mmr-history('team-mmr', 'Team', false, 'l')}"></section>
         </section>
-        <section id="team-mmr-teams" class="tab-pane fade" data-view-name="team-mmr" data-view-title="MMR history - teams">
-            <h3>Teams</h3>
-            <div th:replace="~{fragments/table :: team('team-mmr-teams-table-container', 'team-mmr-teams-table', '', 'true')}"></div>
+        <section id="team-mmr-teams" class="tab-pane fade" data-view-name="team-mmr" data-view-title="MMR history - teams"
+                 data-react-root="team-mmr-teams">
         </section>
     </div>
     </div>

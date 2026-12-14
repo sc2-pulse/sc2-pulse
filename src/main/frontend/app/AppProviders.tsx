@@ -8,6 +8,7 @@ import type { ClanSearchController } from "../features/clan";
 import type { OnlineController } from "../features/online";
 import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
+import type { TeamMmrController } from "../features/team-mmr";
 import { ApiClientProvider } from "../ui/api";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
@@ -23,6 +24,7 @@ export interface AppContext {
   readonly online: OnlineController;
   readonly stats: StatsController;
   readonly teamSearch: TeamSearchController;
+  readonly teamMmr: TeamMmrController;
 }
 
 export interface AppProvidersProps {

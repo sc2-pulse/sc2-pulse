@@ -61,3 +61,17 @@ export function reportLegacyError(error: unknown): void {
   if (error instanceof ApiVersionChangedError) return;
   Session.onError(error instanceof Error ? error : new Error(String(error)));
 }
+
+/**
+ * The legacy error dialog for a failure outside {@link runLegacyRequest}
+ * (legacy `Session.onPersonalException`), with a balanced request count so
+ * the loading overlay stays consistent.
+ */
+export function showLegacyError(error: Error): void {
+  if (error instanceof ApiVersionChangedError) {
+    Session.updateApplicationVersion();
+    return;
+  }
+  Session.setGeneratingStatus(STATUS.BEGIN);
+  Session.onPersonalException(error);
+}

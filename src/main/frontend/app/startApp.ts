@@ -3,12 +3,16 @@ import { getCsrfToken } from "../core/browser/cookies";
 import { findIslandRoots } from "../core/browser/islands";
 import { browserRateLimiterApis } from "../core/browser/rateLimiterApis";
 import { readRuntimeConfig } from "../core/browser/runtimeConfig";
+import { createPatchCache, patchesQuery } from "../core/queries/patches";
 import { createBrowserSettingsStore } from "../core/settings/browserSettings";
+import { browserLocalStorage } from "../core/settings/storage";
+import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterSearchController } from "../features/character-search";
 import { createClanSearchController } from "../features/clan";
 import { createOnlineController } from "../features/online";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
+import { createTeamMmrController } from "../features/team-mmr";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
@@ -35,6 +39,22 @@ export function startApp(): void {
     Date.now,
   );
   const teamSearch = createTeamSearchController(queryClient, client, Date.now);
+  const settings = createBrowserSettingsStore();
+  const patches = createPatchCache(
+    client,
+    browserLocalStorage(),
+    SYSTEM_CLOCK,
+    config.patchLastBuild,
+  );
+  const teamMmr = createTeamMmrController({
+    queryClient,
+    client,
+    settings,
+    applicationVersion: config.applicationVersion,
+    now: Date.now,
+    loadPatches: () =>
+      queryClient.query({ ...patchesQuery(patches), staleTime: Infinity }),
+  });
   // Before legacy startup restores the URL's view (jQuery ready).
   exposeReactApi({
     showOnline: (search) => online.showUrl(search),
@@ -43,10 +63,13 @@ export function startApp(): void {
     showCharacterSearch: (search) => characterSearch.showParams(search),
     showClanSearch: (search) => clanSearch.showUrl(search),
     showTeamSearch: (search) => teamSearch.showUrl(search),
+    showTeamMmr: (search) => teamMmr.showUrl(search),
+    teamMmrTitle: () => teamMmr.title(),
+    teamMmrDescription: () => teamMmr.description(),
   });
   mountIslands(roots, {
     config,
-    settings: createBrowserSettingsStore(),
+    settings,
     queryClient,
     api: client,
     characterSearch,
@@ -54,5 +77,6 @@ export function startApp(): void {
     online,
     stats,
     teamSearch,
+    teamMmr,
   });
 }
