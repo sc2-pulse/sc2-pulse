@@ -1480,12 +1480,15 @@ body.theme-dark .page-item.disabled:not(.active) .page-link
     border-radius: 0;
 }
 
-body.theme-dark a:not(.btn):not(.nav-link):not(.page-link):not(.disabled)
+/* Button dropdown items (React) look like the legacy link items. */
+body.theme-dark a:not(.btn):not(.nav-link):not(.page-link):not(.disabled),
+body.theme-dark button.dropdown-item:not(:disabled)
 {
     color: #00b0f4;
 }
 
-body.theme-dark a:not(.btn):not(.nav-link):not(.page-link):hover
+body.theme-dark a:not(.btn):not(.nav-link):not(.page-link):hover,
+body.theme-dark button.dropdown-item:not(:disabled):hover
 {
     color: #0899dd;
 }
@@ -1613,6 +1616,12 @@ body #team-buffer
 {
     background-color: white;
     padding-bottom: 0.0001rem;
+}
+
+/* The React island renders nothing while the buffer is empty. */
+body #team-buffer:empty
+{
+    display: none;
 }
 
 body.theme-dark :fullscreen, body.theme-dark #team-buffer

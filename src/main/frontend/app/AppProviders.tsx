@@ -1,6 +1,7 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ApiClient } from "../core/api/client";
+import type { EntityBuffer } from "../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterSearchController } from "../features/character-search";
@@ -10,6 +11,7 @@ import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
 import { ApiClientProvider } from "../ui/api";
+import { EntityBufferProvider } from "../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
 
@@ -19,6 +21,7 @@ export interface AppContext {
   readonly settings: SettingsStore;
   readonly queryClient: QueryClient;
   readonly api: ApiClient;
+  readonly buffer: EntityBuffer;
   readonly characterSearch: CharacterSearchController;
   readonly clanSearch: ClanSearchController;
   readonly online: OnlineController;
@@ -37,7 +40,11 @@ export function AppProviders({ context, children }: AppProvidersProps) {
     <RuntimeConfigProvider config={context.config}>
       <SettingsProvider store={context.settings}>
         <QueryClientProvider client={context.queryClient}>
-          <ApiClientProvider client={context.api}>{children}</ApiClientProvider>
+          <ApiClientProvider client={context.api}>
+            <EntityBufferProvider buffer={context.buffer}>
+              {children}
+            </EntityBufferProvider>
+          </ApiClientProvider>
         </QueryClientProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>

@@ -419,7 +419,7 @@ class TeamUtil
         historyLink.setAttribute("target", "_blank");
         historyLink.setAttribute("rel", "noopener");
         bufCell.appendChild(historyLink);
-        bufCell.appendChild(BufferUtil.createToggleElement(BufferUtil.teamBuffer, team));
+        bufCell.appendChild(BufferUtil.createTeamToggle(team));
         return bufCell;
     }
 

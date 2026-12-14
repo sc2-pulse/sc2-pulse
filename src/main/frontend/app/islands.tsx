@@ -2,6 +2,7 @@ import { StrictMode, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
+import { EntityBufferPanel } from "../features/buffer";
 import { CharacterSearchTab } from "../features/character-search";
 import { ClanSearchTab } from "../features/clan";
 import { FeaturedStreams, StreamSearchTab } from "../features/community";
@@ -43,6 +44,7 @@ export const ISLANDS: Readonly<
   "team-mmr-teams": (context) => <TeamMmrTeams controller={context.teamMmr} />,
   "stream-search": () => <StreamSearchTab />,
   "featured-streams": (_, element) => <FeaturedStreams container={element} />,
+  "team-buffer": () => <EntityBufferPanel />,
 };
 
 export function mountIslands(

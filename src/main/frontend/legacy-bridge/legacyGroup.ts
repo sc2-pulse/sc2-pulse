@@ -9,3 +9,8 @@ export function openLegacyClanGroup(clanId: number): void {
     new URLSearchParams([["clanId", String(clanId)]]),
   );
 }
+
+/** Legacy `GroupUtil.onGroupLinkClick` of a group link's ids (`clanId`, …). */
+export function openLegacyGroup(groupParams: URLSearchParams): void {
+  void GroupUtil.loadAndShowGroup(groupParams);
+}

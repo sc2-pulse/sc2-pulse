@@ -1118,7 +1118,7 @@ class CharacterUtil
     {
         const select = document.querySelector("#report-character-additional");
         select.querySelectorAll("option").forEach(o=>o.remove());
-        for(const team of BufferUtil.teamBuffer.buffer.values()) {
+        for(const team of window.SC2PulseReact.bufferedTeams()) {
             team.members.forEach(m=>
             {
                 if(m.character.id == Model.DATA.get(VIEW.CHARACTER).get(VIEW_DATA.VAR).members.character.id) return;

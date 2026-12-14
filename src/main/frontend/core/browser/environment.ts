@@ -67,3 +67,8 @@ export function subscribeWindowEvent(
     window.removeEventListener(type, listener);
   };
 }
+
+/** Dispatches a window event, e.g. one legacy code listens to. */
+export function dispatchWindowEvent(type: string): void {
+  window.dispatchEvent(new Event(type));
+}

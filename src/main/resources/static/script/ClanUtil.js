@@ -29,7 +29,7 @@ class ClanUtil
             nameCell.textContent = clan.name;
             const miscCell = tr.insertCell();
             miscCell.classList.add("text-nowrap", "misc", "text-right");
-            miscCell.appendChild(BufferUtil.createToggleElement(BufferUtil.clanBuffer, clan));
+            miscCell.appendChild(BufferUtil.createClanToggle(clan));
         }
     }
 

@@ -40,9 +40,17 @@ export function teamHistoryHref(
   contextPath: string,
   team: TeamLegacyUidSource,
 ): string {
+  return teamsHistoryHref(contextPath, [team]);
+}
+
+/** Legacy `TeamUtil.getTeamMmrHistoryHref`. */
+export function teamsHistoryHref(
+  contextPath: string,
+  teams: readonly TeamLegacyUidSource[],
+): string {
   const params = new URLSearchParams([
     ["type", "team-mmr"],
-    ["teamLegacyUid", teamLegacyUid(team)],
+    ...teams.map((team) => ["teamLegacyUid", teamLegacyUid(team)]),
   ]);
   return `${contextPath}/team/history?${params.toString()}`;
 }

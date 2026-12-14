@@ -327,3 +327,13 @@ export function mmrHistorySettings(prefix: string) {
 export type MmrHistorySettings = ReturnType<typeof mmrHistorySettings>;
 
 export const TEAM_MMR_HISTORY = mmrHistorySettings("team-mmr");
+
+/**
+ * The versus match type select (`matches-type-versus`, "all" or a match type
+ * name); the entity buffer's versus link passes it on.
+ */
+export const VERSUS_MATCH_TYPE = defineSetting(
+  "matches-type-versus",
+  STRING_CODEC,
+  "all",
+);

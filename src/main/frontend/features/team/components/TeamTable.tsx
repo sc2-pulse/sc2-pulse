@@ -23,7 +23,7 @@ import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { Table } from "../../../ui/Table";
 import { Tooltip } from "../../../ui/Tooltip";
-import { TeamBufferToggle } from "../../buffer";
+import { TeamBufferToggle } from "../../../ui/BufferToggle";
 import { PlayerLink } from "../../character";
 import { isCheaterTeam, lastPlayedStatus, teamWinRate } from "../model";
 
@@ -42,6 +42,8 @@ export interface TeamTableProps {
    * format start a section.
    */
   showFormat?: boolean;
+  /** Content before the misc cell's links, e.g. the buffer's group select. */
+  miscPrefix?: (team: LadderTeam) => ReactNode;
 }
 
 // Legacy `fragments/table :: team` filled by `TeamUtil.updateTeamsTable`.
@@ -52,6 +54,7 @@ export function TeamTable({
   teams,
   loadedAt,
   showFormat = false,
+  miscPrefix,
 }: TeamTableProps) {
   return (
     <div id={containerId} className="table-responsive">
@@ -80,6 +83,7 @@ export function TeamTable({
               key={team.id ?? `index-${String(index)}`}
               team={team}
               loadedAt={loadedAt}
+              miscPrefix={miscPrefix?.(team)}
               format={
                 showFormat
                   ? {
@@ -116,9 +120,10 @@ interface TeamRowProps {
   loadedAt: number;
   /** The format cell; null without the format column. */
   format: { readonly newSection: boolean } | null;
+  miscPrefix: ReactNode;
 }
 
-function TeamRow({ team, loadedAt, format }: TeamRowProps) {
+function TeamRow({ team, loadedAt, format, miscPrefix }: TeamRowProps) {
   const cheater = isCheaterTeam(team);
   const region = team.region.toLowerCase();
   const winRate = teamWinRate(team);
@@ -155,7 +160,7 @@ function TeamRow({ team, loadedAt, format }: TeamRowProps) {
       <GamesCell team={team} />
       <td>{winRate === null ? null : Math.round(winRate)}</td>
       <LastPlayedCell team={team} loadedAt={loadedAt} />
-      <MiscCell team={team} />
+      <MiscCell team={team} prefix={miscPrefix} />
     </tr>
   );
 }
@@ -377,10 +382,11 @@ function LastPlayedCell({
 
 // Legacy `TeamUtil.createMiscCell`: the team MMR history link and the buffer
 // toggle.
-function MiscCell({ team }: TeamCellProps) {
+function MiscCell({ team, prefix }: TeamCellProps & { prefix: ReactNode }) {
   const { contextPath } = useRuntimeConfig();
   return (
     <td className="text-nowrap misc text-right">
+      {prefix}
       <a
         role="button"
         aria-label="Team MMR history"

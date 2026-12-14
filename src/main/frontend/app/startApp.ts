@@ -1,4 +1,5 @@
 import { createBrowserApi } from "../core/api/browserClient";
+import { createEntityBuffer } from "../core/buffer/entityBuffer";
 import { getCsrfToken } from "../core/browser/cookies";
 import { findIslandRoots } from "../core/browser/islands";
 import { browserRateLimiterApis } from "../core/browser/rateLimiterApis";
@@ -13,6 +14,7 @@ import { createOnlineController } from "../features/online";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
+import { notifyLegacyBufferChange } from "../legacy-bridge/legacyBuffer";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
@@ -55,6 +57,8 @@ export function startApp(): void {
     loadPatches: () =>
       queryClient.query({ ...patchesQuery(patches), staleTime: Infinity }),
   });
+  const buffer = createEntityBuffer(Date.now);
+  buffer.subscribe(notifyLegacyBufferChange);
   // Before legacy startup restores the URL's view (jQuery ready).
   exposeReactApi({
     showOnline: (search) => online.showUrl(search),
@@ -66,12 +70,23 @@ export function startApp(): void {
     showTeamMmr: (search) => teamMmr.showUrl(search),
     teamMmrTitle: () => teamMmr.title(),
     teamMmrDescription: () => teamMmr.description(),
+    toggleTeamBuffer: (team) => {
+      buffer.toggleTeam(team);
+    },
+    toggleClanBuffer: (clan) => {
+      buffer.toggleClan(clan);
+    },
+    isTeamBuffered: (teamId) => buffer.getState().teams.has(teamId),
+    isClanBuffered: (clanId) => buffer.getState().clans.has(clanId),
+    bufferedTeams: () =>
+      Array.from(buffer.getState().teams.values(), (entry) => entry.item),
   });
   mountIslands(roots, {
     config,
     settings,
     queryClient,
     api: client,
+    buffer,
     characterSearch,
     clanSearch,
     online,

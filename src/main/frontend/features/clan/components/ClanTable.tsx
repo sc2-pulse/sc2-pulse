@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LEAGUE } from "../../../core/domain/enums";
 import { enumOfId } from "../../../core/domain/enumUtil";
 import type { Clan } from "../../../core/queries/clans";
@@ -5,7 +6,7 @@ import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
 import { LeagueIcons } from "../../../ui/LeagueIcons";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
-import { ClanBufferToggle } from "../../buffer";
+import { ClanBufferToggle } from "../../../ui/BufferToggle";
 import { gamesPerActiveMemberPerDay } from "../model";
 import { ClanTagLink } from "./ClanTagLink";
 
@@ -13,8 +14,10 @@ export interface ClanTableProps {
   /** The `.table-responsive` container's id. */
   containerId?: string;
   id: string;
-  className?: string;
+  className?: string | undefined;
   clans: readonly Clan[];
+  /** Content before the misc cell's toggle, e.g. the buffer's group select. */
+  miscPrefix?: (clan: Clan) => ReactNode;
 }
 
 // Legacy `fragments/table :: clan` filled by `ClanUtil.updateClanTable`.
@@ -23,6 +26,7 @@ export function ClanTable({
   id,
   className,
   clans,
+  miscPrefix,
 }: ClanTableProps) {
   return (
     <div id={containerId} className="table-responsive">
@@ -46,7 +50,11 @@ export function ClanTable({
         <tbody>
           {clans.map((clan, index) => (
             // Ids are never null in practice; the index is a fallback.
-            <ClanRow key={clan.id ?? `index-${String(index)}`} clan={clan} />
+            <ClanRow
+              key={clan.id ?? `index-${String(index)}`}
+              clan={clan}
+              miscPrefix={miscPrefix?.(clan)}
+            />
           ))}
         </tbody>
       </table>
@@ -54,7 +62,7 @@ export function ClanTable({
   );
 }
 
-function ClanRow({ clan }: { clan: Clan }) {
+function ClanRow({ clan, miscPrefix }: { clan: Clan; miscPrefix: ReactNode }) {
   const formats = useFormats();
   const region = clan.region.toLowerCase();
   const league =
@@ -82,6 +90,7 @@ function ClanRow({ clan }: { clan: Clan }) {
       <td>{games === null ? null : formats.decimal.format(games)}</td>
       <td className="cell-main complex">{clan.name}</td>
       <td className="text-nowrap misc text-right">
+        {miscPrefix}
         <ClanBufferToggle clan={clan} />
       </td>
     </tr>

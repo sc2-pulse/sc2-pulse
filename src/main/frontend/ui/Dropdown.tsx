@@ -44,6 +44,8 @@ export interface DropdownProps {
   group?: boolean;
   /** Extra menu classes, e.g. "dropdown-menu-lg". */
   menuClassName?: string;
+  /** The toggle's id; generated otherwise. */
+  toggleId?: string;
 }
 
 function items(menu: HTMLElement | null): HTMLElement[] {
@@ -126,8 +128,10 @@ export function Dropdown({
   align = "start",
   group = false,
   menuClassName,
+  toggleId: explicitToggleId,
 }: DropdownProps) {
-  const toggleId = useId();
+  const generatedToggleId = useId();
+  const toggleId = explicitToggleId ?? generatedToggleId;
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -190,7 +194,13 @@ export function Dropdown({
           open && "show",
         )}
         aria-labelledby={toggleId}
-        {...(open ? { "x-placement": placement, style: floatingStyle } : {})}
+        {...(open
+          ? {
+              "x-placement": placement,
+              // Popper v1 (Bootstrap 4) composited menus; it changes text rendering.
+              style: { ...floatingStyle, willChange: "transform" },
+            }
+          : {})}
       >
         {children}
       </div>
@@ -206,6 +216,8 @@ export interface DropdownItemProps {
   href?: string;
   target?: "_blank";
   onSelect?: () => void;
+  /** Bootstrap `.disabled`; keyboard navigation skips it. A disabled link is a disabled button. */
+  disabled?: boolean;
 }
 
 export function DropdownItem({
@@ -215,10 +227,21 @@ export function DropdownItem({
   href,
   target,
   onSelect,
+  disabled = false,
 }: DropdownItemProps) {
-  const itemClassName = classNames("dropdown-item", className);
-  return href === undefined ? (
-    <button type="button" id={id} className={itemClassName} onClick={onSelect}>
+  const itemClassName = classNames(
+    "dropdown-item",
+    className,
+    disabled && "disabled",
+  );
+  return href === undefined || disabled ? (
+    <button
+      type="button"
+      id={id}
+      className={itemClassName}
+      disabled={disabled}
+      onClick={onSelect}
+    >
       {children}
     </button>
   ) : (

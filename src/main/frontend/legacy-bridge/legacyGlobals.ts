@@ -39,13 +39,8 @@ declare global {
     loadAndShowGroup(params: URLSearchParams): Promise<unknown>;
   };
 
-  const BufferUtil: {
-    /** Buffered teams by id. */
-    readonly teamBuffer: { readonly buffer: ReadonlyMap<number, unknown> };
-    /** Buffered clans by id. */
-    readonly clanBuffer: { readonly buffer: ReadonlyMap<number, unknown> };
-    toggleClan(clan: object): void;
-    toggleTeam(team: object): void;
+  const VersusUtil: {
+    updateFromParams(params: URLSearchParams): Promise<unknown>;
   };
 }
 

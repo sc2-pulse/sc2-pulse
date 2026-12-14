@@ -5,6 +5,7 @@ import { AppProviders, type AppContext } from "../../app/AppProviders";
 import { ISLANDS } from "../../app/islands";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createApiClient } from "../../core/api/client";
+import { createEntityBuffer } from "../../core/buffer/entityBuffer";
 import { SOCIAL_MEDIA } from "../../core/domain/enums";
 import {
   seasonStateQuery,
@@ -238,6 +239,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     settings,
     queryClient,
     api,
+    buffer: createEntityBuffer(() => 0),
     characterSearch,
     clanSearch,
     online,
@@ -254,8 +256,17 @@ function render(island: (context: AppContext) => ReactNode, ctx: AppContext) {
 }
 
 describe("island SSR smoke", () => {
-  it.each(Object.entries(ISLANDS))("renders %s on the server", (_, island) => {
-    expect(render(island, context(null))).not.toBe("");
+  it.each(Object.entries(ISLANDS).filter(([name]) => name !== "team-buffer"))(
+    "renders %s on the server",
+    (_, island) => {
+      expect(render(island, context(null))).not.toBe("");
+    },
+  );
+
+  it("renders the entity buffer empty on the server (page memory)", () => {
+    const ctx = context(null);
+    ctx.buffer.toggleTeam(SEARCH_TEAM);
+    expect(render(ISLANDS["team-buffer"] ?? (() => "missing"), ctx)).toBe("");
   });
 
   it("renders the online charts on the server", () => {

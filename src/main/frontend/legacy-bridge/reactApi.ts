@@ -2,6 +2,8 @@
 // `window.SC2PulseReact`. REMOVE WHEN: Phase 6 (router takeover).
 
 import { setWindowProperty } from "../core/browser/environment";
+import type { Clan } from "../core/queries/clans";
+import type { LadderTeam } from "../core/queries/teams";
 
 export interface SC2PulseReactApi {
   /** `HistoryUtil.restoreState` of `?type=online` URLs. */
@@ -20,6 +22,16 @@ export interface SC2PulseReactApi {
   readonly teamMmrTitle: () => string;
   /** `TeamUtil.generateTeamMmrDescription`. */
   readonly teamMmrDescription: () => string;
+  /**
+   * Entity buffer toggles of legacy team and clan rows (`BufferUtil`). Legacy
+   * passes its API objects; items without an id are ignored.
+   */
+  readonly toggleTeamBuffer: (team: LadderTeam) => void;
+  readonly toggleClanBuffer: (clan: Clan) => void;
+  readonly isTeamBuffered: (teamId: number) => boolean;
+  readonly isClanBuffered: (clanId: number) => boolean;
+  /** `CharacterUtil.updateReportAlternativeCharacterList`. */
+  readonly bufferedTeams: () => readonly LadderTeam[];
 }
 
 /** Call before legacy startup (jQuery ready) restores the URL's state. */

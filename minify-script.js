@@ -40,7 +40,6 @@ const orderedFiles = [
     'ViewUtil.js',
     'FormUtil.js',
     'ClanUtil.js',
-    'Buffer.js',
     'BufferUtil.js',
     'MatchUtil.js',
     'VersusUtil.js',

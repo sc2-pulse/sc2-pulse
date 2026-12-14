@@ -2,10 +2,12 @@ import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { Clan } from "../../../core/queries/clans";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type { ClanSearchController, ClanSearchResult } from "../controller";
@@ -47,21 +49,11 @@ function result(
   };
 }
 
-let buffer: Map<number, unknown>;
-let toggledClans: unknown[];
 let openedGroups: string[];
 
-// The legacy globals clan rows use.
+// The legacy group view clan tag links open.
 beforeEach(() => {
-  buffer = new Map();
-  toggledClans = [];
   openedGroups = [];
-  Reflect.set(globalThis, "BufferUtil", {
-    clanBuffer: { buffer },
-    toggleClan: (clan: Clan) => {
-      toggledClans.push(clan);
-    },
-  });
   Reflect.set(globalThis, "GroupUtil", {
     loadAndShowGroup: (params: URLSearchParams) => {
       openedGroups.push(params.toString());
@@ -85,10 +77,11 @@ function renderTab(
       return () => listeners.delete(listener);
     },
   };
+  const buffer = createEntityBuffer(Date.now);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
-        {children}
+        <EntityBufferProvider buffer={buffer}>{children}</EntityBufferProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
@@ -99,7 +92,7 @@ function renderTab(
       for (const listener of listeners) listener();
     });
   };
-  return { controller, showResult };
+  return { controller, showResult, buffer };
 }
 
 function submitted(controller: ReturnType<typeof renderTab>["controller"]) {
@@ -203,7 +196,7 @@ describe("ClanSearchTab", () => {
 
   it("shows the clans with their stats, group link and buffer toggle", async () => {
     const user = userEvent.setup();
-    renderTab(result("tagOrName=AURA"));
+    const { buffer } = renderTab(result("tagOrName=AURA"));
 
     const table = screen.getByRole("table");
     const [, row] = within(table).getAllByRole("row");
@@ -229,16 +222,14 @@ describe("ClanSearchTab", () => {
     await user.click(
       within(row).getByRole("button", { name: "Add to buffer" }),
     );
-    expect(toggledClans).toEqual([CLAN]);
-    expect(toggledClans[0]).not.toBe(CLAN);
+    expect(buffer.getState().clans.get(7)?.item).toBe(CLAN);
   });
 
-  it("follows the legacy buffer", () => {
-    renderTab(result("tagOrName=AURA"));
+  it("follows the entity buffer", () => {
+    const { buffer } = renderTab(result("tagOrName=AURA"));
 
     act(() => {
-      buffer.set(7, CLAN);
-      window.dispatchEvent(new Event("sc2pulse:bufferchange"));
+      buffer.toggleClan(CLAN);
     });
 
     expect(

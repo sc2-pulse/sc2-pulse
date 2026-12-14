@@ -67,6 +67,17 @@ async function click(page: Page, selector: string): Promise<void> {
   await settle(page);
 }
 
+/** Clicks the first `count` buffer toggles of `selector`. */
+async function addToBuffer(
+  page: Page,
+  selector: string,
+  count: number,
+): Promise<void> {
+  for (let index = 0; index < count; index++)
+    await page.locator(selector).nth(index).click();
+  await settle(page);
+}
+
 async function submit(page: Page, formSelector: string): Promise<void> {
   await click(page, `${formSelector} button[type="submit"]`);
 }
@@ -303,6 +314,56 @@ export const VIEWS: readonly View[] = [
     [{ pathname: "/api/teams", query: { seasonMin: "1" }, empty: [] }],
     "#team-mmr-teams-tab",
   ),
+  {
+    name: "buffer-teams",
+    url: LADDER,
+    steps: async (page) => {
+      await addToBuffer(page, "#ladder .team-buffer-toggle", 2);
+      await click(page, "#team-buffer-collapse");
+    },
+  },
+  {
+    name: "buffer-tools",
+    url: LADDER,
+    steps: async (page) => {
+      await addToBuffer(page, "#ladder .team-buffer-toggle", 1);
+      await click(page, "#team-buffer-tools");
+    },
+  },
+  {
+    name: "buffer-copy",
+    url: LADDER,
+    steps: async (page) => {
+      await addToBuffer(page, "#ladder .team-buffer-toggle", 1);
+      await click(page, "#team-buffer-copy");
+    },
+  },
+  {
+    name: "buffer-versus",
+    url: LADDER,
+    steps: async (page) => {
+      await addToBuffer(page, "#ladder .team-buffer-toggle", 1);
+      await click(page, "#search-all-tab");
+      await click(page, "#search-clan-tab");
+      await submit(page, "#form-search-clan");
+      await addToBuffer(page, "#search-result-clan .team-buffer-toggle", 2);
+      await click(page, "#team-buffer-collapse");
+      await page
+        .locator("#team-buffer-clans .buffer-group")
+        .nth(1)
+        .selectOption("2");
+      await settle(page);
+    },
+  },
+  {
+    name: "buffer-team-history",
+    url: TEAM_HISTORY,
+    steps: async (page) => {
+      await click(page, "#team-mmr-teams-tab");
+      await addToBuffer(page, "#team-mmr-teams .team-buffer-toggle", 1);
+      await click(page, "#team-buffer-collapse");
+    },
+  },
   ...["about", "contacts", "privacy-policy", "terms-of-service"].map(
     (page) => ({
       name: page,

@@ -1,12 +1,14 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import type { LadderTeam } from "../../../core/queries/teams";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type { TeamSearchController, TeamSearchResult } from "../controller";
@@ -95,21 +97,6 @@ function result(teams: readonly LadderTeam[]): TeamSearchResult {
   };
 }
 
-let buffer: Map<number, unknown>;
-let toggledTeams: unknown[];
-
-// The legacy globals team rows use.
-beforeEach(() => {
-  buffer = new Map();
-  toggledTeams = [];
-  Reflect.set(globalThis, "BufferUtil", {
-    teamBuffer: { buffer },
-    toggleTeam: (team: LadderTeam) => {
-      toggledTeams.push(team);
-    },
-  });
-});
-
 function renderTab(
   initial: TeamSearchResult | null,
   storage = new MemoryStorage(),
@@ -125,10 +112,11 @@ function renderTab(
       return () => listeners.delete(listener);
     },
   };
+  const buffer = createEntityBuffer(() => LOADED_AT);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
-        {children}
+        <EntityBufferProvider buffer={buffer}>{children}</EntityBufferProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
@@ -139,7 +127,7 @@ function renderTab(
       for (const listener of listeners) listener();
     });
   };
-  return { controller, showResult };
+  return { controller, showResult, buffer };
 }
 
 function submittedFields(
@@ -263,20 +251,21 @@ describe("TeamSearchTab", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(details);
   });
 
-  it("toggles the team in the legacy buffer", async () => {
+  it("toggles the team in the entity buffer", async () => {
     const user = userEvent.setup();
-    renderTab(result([TEAM]));
+    const { buffer } = renderTab(result([TEAM]));
 
     await user.click(screen.getByRole("button", { name: "Add to buffer" }));
-    expect(toggledTeams).toEqual([TEAM]);
-    expect(toggledTeams[0]).not.toBe(TEAM);
-
-    act(() => {
-      buffer.set(1, TEAM);
-      window.dispatchEvent(new Event("sc2pulse:bufferchange"));
-    });
+    expect(buffer.getState().teams.get(1)?.item).toBe(TEAM);
     expect(
       screen.getByRole("button", { name: "Remove from buffer" }),
     ).toHaveClass("team-buffer-toggle remove");
+
+    act(() => {
+      buffer.clear();
+    });
+    expect(screen.getByRole("button", { name: "Add to buffer" })).toHaveClass(
+      "team-buffer-toggle add",
+    );
   });
 });
