@@ -45,7 +45,10 @@ class SC2Restful
                     res();
                 }
             )
-                .then(e=>Promise.all([Session.getMyInfo(), SeasonUtil.getSeasons()]))
+                // The restoration may show React views (window.SC2PulseReact): wait for
+                // the deferred module, MINIMAL pages start while the document parses.
+                // REMOVE WHEN: Phase 6 (router takeover).
+                .then(e=>Promise.all([Session.getMyInfo(), SeasonUtil.getSeasons(), SC2Restful.whenParsed()]))
                 .then(o=>{if(o[0] != "reauth") Session.currentStateRestoration = HistoryUtil.restoreState(null);});
         }
     }
@@ -55,6 +58,14 @@ class SC2Restful
         Model.init();
         ChartUtil.init();
         Util.formatDateTimes();
+    }
+
+    // Deferred scripts (the React module) have run when the document is parsed.
+    // REMOVE WHEN: Phase 6 (router takeover).
+    static whenParsed()
+    {
+        if(document.readyState !== "loading") return Promise.resolve();
+        return new Promise(res=>document.addEventListener("DOMContentLoaded", res, {once: true}));
     }
 
     static enhance(mode = START_MODE.FULL)
