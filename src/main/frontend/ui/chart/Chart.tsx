@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type MouseEvent,
+  type ReactNode,
 } from "react";
 import { getLanguage } from "../../core/browser/environment";
 import { CHART_ASPECT_RATIOS } from "../../core/charts/chartSize";
@@ -13,6 +14,7 @@ import {
   chartDatasets,
   type ChartKind,
   type ChartTable,
+  type LineStyle,
 } from "../../core/charts/datasets";
 import { createFormats } from "../../core/domain/format";
 import {
@@ -33,13 +35,26 @@ import {
   replaceChartContent,
   resetChartZoom,
   ZOOM_MODIFIER_KEY,
+  type ChartAnnotations,
   type ChartContent,
   type ChartEnvironment,
   type ChartSpec,
   type ChartYRange,
 } from "./chartConfig";
-import { ChartTooltip, type ChartTooltipState } from "./ChartTooltip";
+import {
+  ChartTooltip,
+  type ChartPoint,
+  type ChartTooltipLayout,
+  type ChartTooltipState,
+} from "./ChartTooltip";
+import { setCursorTheme } from "./cursorPlugin";
 import { loadChartJs } from "./loadChartJs";
+
+/** A tooltip with its own content (legacy `additionalDataGetter`). */
+export interface CustomChartTooltip {
+  readonly layout: ChartTooltipLayout;
+  readonly render: (state: ChartTooltipState) => ReactNode;
+}
 
 export interface ChartProps {
   /** Element ids derive from it, like legacy `chartjs(name)`. */
@@ -51,9 +66,20 @@ export interface ChartProps {
    */
   table: ChartTable<number | string> | null;
   /** Extra classes of the chart container. */
-  containerClassName?: string;
+  containerClassName?: string | undefined;
   /** A fixed y axis range; the data range by default. */
   yRange?: ChartYRange | undefined;
+  /** Overrides the "begin at zero" setting (legacy zoom checkboxes). */
+  beginAtZero?: boolean | undefined;
+  yReversed?: boolean | undefined;
+  /** Horizontal grid lines; shown by default. */
+  yGrid?: boolean | undefined;
+  lineStyle?: LineStyle | undefined;
+  /** Recreated on every update; a new function updates the chart. */
+  annotations?: ChartAnnotations | undefined;
+  tooltip?: CustomChartTooltip | undefined;
+  /** The points under the cursor, null when the tooltip hides. */
+  onHoverPoints?: ((points: readonly ChartPoint[] | null) => void) | undefined;
 }
 
 const ZOOM_HINT = `${ZOOM_MODIFIER_KEY}+mouse wheel/${ZOOM_MODIFIER_KEY}+mouse drag to zoom, mouse drag to pan`;
@@ -66,6 +92,13 @@ export function Chart({
   table,
   containerClassName,
   yRange,
+  beginAtZero: beginAtZeroOverride,
+  yReversed = false,
+  yGrid = true,
+  lineStyle,
+  annotations,
+  tooltip: customTooltip,
+  onHoverPoints,
 }: ChartProps) {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -78,7 +111,8 @@ export function Chart({
 
   const theme = useResolvedTheme();
   const [height] = useRadioGroupSetting(CHART_HEIGHT_GROUP);
-  const beginAtZero = useSetting(CHART_BEGIN_AT_ZERO);
+  const beginAtZeroSetting = useSetting(CHART_BEGIN_AT_ZERO);
+  const beginAtZero = beginAtZeroOverride ?? beginAtZeroSetting;
   const tooltipPosition = useSetting(CHART_TOOLTIP_POSITION);
   const xAlign = useSetting(CHART_TOOLTIP_X_ALIGN);
   const yAlign = useSetting(CHART_TOOLTIP_Y_ALIGN);
@@ -97,11 +131,23 @@ export function Chart({
           : { min: yMin, max: yMax },
       aspectRatio: CHART_ASPECT_RATIOS[height],
       beginAtZero,
+      yReversed,
+      yGrid,
       tooltipPosition,
       numberFormat: formats.number,
       decimalFormat: formats.decimal,
     }),
-    [theme, yMin, yMax, height, beginAtZero, tooltipPosition, formats],
+    [
+      theme,
+      yMin,
+      yMax,
+      height,
+      beginAtZero,
+      yReversed,
+      yGrid,
+      tooltipPosition,
+      formats,
+    ],
   );
   const content: ChartContent | null = useMemo(
     () =>
@@ -110,9 +156,9 @@ export function Chart({
         : {
             labels: table.rowHeaders,
             // Only datasets without a named color get random ones.
-            datasets: chartDatasets(table, spec.kind, Math.random),
+            datasets: chartDatasets(table, spec.kind, Math.random, lineStyle),
           },
-    [table, spec.kind],
+    [table, spec.kind, lineStyle],
   );
   const tooltipSettings = useMemo(
     () => ({ mode: tooltipPosition, xAlign, yAlign }),
@@ -128,15 +174,17 @@ export function Chart({
 
   const onExternalTooltip = useEffectEvent(
     (context: { chart: ChartJs; tooltip: TooltipModel<ChartKind> }) => {
-      setTooltip(
-        tooltipState(
-          context.chart,
-          context.tooltip,
-          zoomModifierDownRef.current,
-        ),
+      const state = tooltipState(
+        context.chart,
+        context.tooltip,
+        zoomModifierDownRef.current,
       );
+      setTooltip(state);
+      onHoverPoints?.(state?.rows ?? null);
     },
   );
+  const annotationsRef = useRef(annotations);
+  const hasAnnotations = annotations !== undefined;
   const onZoom = useEffectEvent(() => {
     zoomedRef.current = true;
     setTooltip(null);
@@ -144,21 +192,26 @@ export function Chart({
   });
   // Null without data: the canvas stays undrawn.
   const createChart = useEffectEvent(
-    (ChartClass: typeof ChartJs, target: HTMLCanvasElement) =>
-      content === null
-        ? null
-        : new ChartClass(
-            target,
-            chartConfiguration({ ...spec, zoom }, content, environment, {
-              externalTooltip: (context) => {
-                onExternalTooltip(context);
-              },
-              onZoom: () => {
-                onZoom();
-              },
-              onPanStart: (event) => event.srcEvent?.ctrlKey !== true,
-            }),
-          ),
+    (ChartClass: typeof ChartJs, target: HTMLCanvasElement) => {
+      if (content === null) return null;
+      const chart = new ChartClass(
+        target,
+        chartConfiguration({ ...spec, zoom }, content, environment, {
+          externalTooltip: (context) => {
+            onExternalTooltip(context);
+          },
+          onZoom: () => {
+            onZoom();
+          },
+          onPanStart: (event) => event.srcEvent?.ctrlKey !== true,
+          annotations: hasAnnotations
+            ? (chart) => annotationsRef.current?.(chart) ?? {}
+            : undefined,
+        }),
+      );
+      setCursorTheme(chart, environment.theme);
+      return chart;
+    },
   );
   const applyContent = useEffectEvent((newContent: ChartContent | null) => {
     const chart = chartRef.current;
@@ -196,6 +249,11 @@ export function Chart({
   useEffect(() => {
     applyEnvironment(environment);
   }, [environment]);
+
+  useEffect(() => {
+    annotationsRef.current = annotations;
+    chartRef.current?.update();
+  }, [annotations]);
 
   const onCanvasInteraction = (event: MouseEvent) => {
     zoomModifierDownRef.current = event.ctrlKey;
@@ -243,6 +301,10 @@ export function Chart({
             state={tooltip}
             canvas={canvas}
             settings={tooltipSettings}
+            {...(customTooltip !== undefined && {
+              layout: customTooltip.layout,
+              children: customTooltip.render(tooltip),
+            })}
           />
         )}
       </div>
@@ -270,6 +332,7 @@ function tooltipState(
     caretY: model.caretY,
     rows: model.body.map((body, index) => {
       const colors = model.labelColors[index];
+      const point = model.dataPoints[index];
       const [label = "", ...values] = body.lines;
       return {
         color:
@@ -278,6 +341,8 @@ function tooltipState(
           "",
         label,
         values,
+        datasetIndex: point?.datasetIndex ?? index,
+        dataIndex: point?.dataIndex ?? 0,
       };
     }),
   };

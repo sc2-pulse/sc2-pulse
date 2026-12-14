@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import {
   tooltipPlacement,
   type TooltipPositionMode,
@@ -7,12 +7,21 @@ import {
 } from "../../core/charts/tooltipPlacement";
 import { REGION_FLAG_URLS } from "../regionFlags";
 
-export interface ChartTooltipRow {
+/** A chart point: dataset and label index. */
+export interface ChartPoint {
+  readonly datasetIndex: number;
+  readonly dataIndex: number;
+}
+
+export interface ChartTooltipRow extends ChartPoint {
   readonly color: string;
   /** Dataset label; region names show their flag. */
   readonly label: string;
   readonly values: readonly string[];
 }
+
+/** Legacy `data-layout`: a row per dataset, or a column per dataset. */
+export type ChartTooltipLayout = "horizontal" | "vertical";
 
 export interface ChartTooltipState {
   readonly title: string;
@@ -32,6 +41,9 @@ export interface ChartTooltipProps {
   state: ChartTooltipState;
   canvas: HTMLCanvasElement;
   settings: ChartTooltipPlacementSettings;
+  layout?: ChartTooltipLayout;
+  /** Replaces the default table (dataset color, label and value rows). */
+  children?: ReactNode;
 }
 
 const FLAG_SIZE_PX = 16;
@@ -43,6 +55,8 @@ export function ChartTooltip({
   state,
   canvas,
   settings,
+  layout = "horizontal",
+  children,
 }: ChartTooltipProps) {
   const ref = useRef<HTMLDivElement>(null);
   // Placement needs the rendered size.
@@ -75,35 +89,40 @@ export function ChartTooltip({
       ref={ref}
       id={id}
       className="chartjs-tooltip"
-      data-layout="horizontal"
+      data-layout={layout}
       style={{ position: "absolute", pointerEvents: "none", opacity: 0 }}
     >
       <h2>{state.title}</h2>
       <div className="d-flex">
         <div className="d-inline-block flex-grow-1">
           <table className="table table-sm tooltip-table-0">
-            <thead />
-            <tbody>
-              {state.rows.map((row) => (
-                <tr key={row.label}>
-                  <td>
-                    <div
-                      className="legend-color"
-                      style={{ backgroundColor: row.color }}
-                    />
-                  </td>
-                  <RowLabel label={row.label} />
-                  {row.values.map((value, index) => (
-                    <td key={index}>{value}</td>
+            {children ?? (
+              <>
+                <thead />
+                <tbody>
+                  {state.rows.map((row) => (
+                    <tr key={row.label}>
+                      <td>
+                        <LegendColor color={row.color} />
+                      </td>
+                      <RowLabel label={row.label} />
+                      {row.values.map((value, index) => (
+                        <td key={index}>{value}</td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
+                </tbody>
+              </>
+            )}
           </table>
         </div>
       </div>
     </div>
   );
+}
+
+export function LegendColor({ color }: { color: string }) {
+  return <div className="legend-color" style={{ backgroundColor: color }} />;
 }
 
 function RowLabel({ label }: { label: string }) {

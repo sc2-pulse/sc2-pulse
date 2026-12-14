@@ -4,23 +4,34 @@ export interface FullscreenToggleProps {
   label?: string;
 }
 
-// Legacy `.fullscreen-toggle`; sc2.css swaps the enlarge/shrink icon under :fullscreen.
+function toggleFullscreen(targetId: string): void {
+  if (document.fullscreenElement === null) {
+    void document.getElementById(targetId)?.requestFullscreen();
+  } else {
+    void document.exitFullscreen();
+  }
+}
+
+// Legacy `<span class="fullscreen-toggle">`; sc2.css replaces its content with
+// the enlarge/shrink icon (a span like legacy: a button would size differently).
 export function FullscreenToggle({
   targetId,
   label = "Toggle fullscreen",
 }: FullscreenToggleProps) {
   return (
-    <button
-      type="button"
-      className="fullscreen-toggle align-middle border-0 bg-transparent p-0"
+    <span
+      role="button"
+      tabIndex={0}
+      className="fullscreen-toggle align-middle"
       aria-label={label}
       aria-controls={targetId}
       onClick={() => {
-        if (document.fullscreenElement === null) {
-          void document.getElementById(targetId)?.requestFullscreen();
-        } else {
-          void document.exitFullscreen();
-        }
+        toggleFullscreen(targetId);
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        toggleFullscreen(targetId);
       }}
     />
   );

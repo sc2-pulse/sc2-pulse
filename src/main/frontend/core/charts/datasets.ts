@@ -74,10 +74,25 @@ export function chartTable<L extends number | string>(
   };
 }
 
+/** Legacy `data-chart-performance="fast"` line width and point radius. */
+export const THIN_LINE_BORDER_WIDTH = 1.25;
+export const THICK_LINE_BORDER_WIDTH = 3;
+
+export interface LineStyle {
+  readonly borderWidth: number;
+  readonly pointRadius: number;
+}
+
+const DEFAULT_LINE_STYLE: LineStyle = Object.freeze({
+  borderWidth: LINE_BORDER_WIDTH,
+  pointRadius: 0.01,
+});
+
 export function chartDatasets(
   table: ChartTable<number | string>,
   kind: ChartKind,
   random: () => number,
+  lineStyle: LineStyle = DEFAULT_LINE_STYLE,
 ): ChartDataset[] {
   return table.headers.map((header, index) => {
     const data = table.values[index] ?? [];
@@ -86,8 +101,8 @@ export function chartDatasets(
     return kind === "line"
       ? {
           ...common,
-          borderWidth: LINE_BORDER_WIDTH,
-          pointRadius: 0.01,
+          borderWidth: lineStyle.borderWidth,
+          pointRadius: lineStyle.pointRadius,
           borderColor: color,
           pointBackgroundColor: color,
           backgroundColor: "rgba(0, 0, 0, 0)",

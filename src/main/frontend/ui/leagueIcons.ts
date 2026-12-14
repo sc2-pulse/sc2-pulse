@@ -27,3 +27,19 @@ export const LEAGUE_ICON_URLS: ReadonlyMap<League, string> = new Map<
 
 /** By 0-based tier id. */
 export const TIER_ICON_URLS: readonly string[] = [tier1, tier2, tier3];
+
+const REM_PX = 16;
+
+/** Legacy `SC2Restful.IMAGES` league icon sizes in pixels: width, height. */
+export const LEAGUE_ICON_SIZES: ReadonlyMap<League, readonly [number, number]> =
+  new Map<League, readonly [number, number]>([
+    [LEAGUE.BRONZE, [REM_PX, REM_PX / 2]],
+    [LEAGUE.SILVER, [REM_PX, REM_PX / 1.33]],
+    [LEAGUE.GOLD, [REM_PX, REM_PX]],
+    [LEAGUE.PLATINUM, [REM_PX, REM_PX]],
+    [LEAGUE.DIAMOND, [REM_PX, REM_PX / 1.6]],
+    [LEAGUE.MASTER, [REM_PX, REM_PX]],
+    [LEAGUE.GRANDMASTER, [REM_PX, REM_PX]],
+  ]);
+/** Legacy tier icon size: a square. */
+export const TIER_ICON_SIZE = REM_PX;

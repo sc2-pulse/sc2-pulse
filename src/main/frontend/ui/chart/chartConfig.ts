@@ -1,6 +1,6 @@
 // Chart.js configuration ported from legacy ChartUtil `createGenericChart`
-// (bar and line charts, a reference line; MMR annotations, percentage tooltips
-// and the line cursor come with the features that use them).
+// (bar and line charts, a reference line, custom annotations; percentage
+// tooltips come with the features that use them).
 
 import type {
   Chart,
@@ -12,6 +12,7 @@ import type {
   TooltipModel,
   TooltipPositionerMap,
 } from "chart.js";
+import type { AnnotationOptions } from "chartjs-plugin-annotation";
 import type { TimestackScaleOptions } from "chartjs-scale-timestack";
 import {
   LINE_BORDER_WIDTH,
@@ -22,6 +23,7 @@ import { categoryTickText } from "../../core/charts/ticks";
 import { DATE_TIME_OPTIONS } from "../../core/domain/format";
 import type { Theme } from "../../core/domain/enums";
 import { CHART_GRID_COLOR } from "../../core/theme/theme";
+import { setCursorTheme } from "./cursorPlugin";
 
 // The plugin's own augmentation doesn't resolve with chart.js 4.5 types.
 declare module "chart.js" {
@@ -43,7 +45,17 @@ export interface ChartSpec {
   readonly yTitle: string;
   /** A horizontal reference line at this y (legacy `customAnnotations`). */
   readonly yLine?: number;
+  /**
+   * Legacy `data-chart-performance="fast"`: no points, straight lines,
+   * sampled x ticks.
+   */
+  readonly fast?: boolean;
 }
+
+/** Annotations by name, created on every chart update. */
+export type ChartAnnotations = (
+  chart: Chart,
+) => Readonly<Record<string, AnnotationOptions>>;
 
 export interface ChartYRange {
   readonly min: number;
@@ -57,6 +69,10 @@ export interface ChartEnvironment {
   readonly yRange: ChartYRange | null;
   readonly aspectRatio: number;
   readonly beginAtZero: boolean;
+  /** Top% axes: the best (lowest) value on top. */
+  readonly yReversed: boolean;
+  /** Horizontal grid lines (legacy hides them under tier thresholds). */
+  readonly yGrid: boolean;
   readonly tooltipPosition: keyof TooltipPositionerMap;
   readonly numberFormat: Intl.NumberFormat;
   readonly decimalFormat: Intl.NumberFormat;
@@ -70,6 +86,8 @@ export interface ChartCallbacks {
   readonly onZoom: () => void;
   /** False cancels panning (the zoom modifier key is down). */
   readonly onPanStart: (event: { srcEvent?: { ctrlKey?: boolean } }) => boolean;
+  /** Legacy `createCustomAnnotationsCallback`. */
+  readonly annotations?: ChartAnnotations | undefined;
 }
 
 /** Zoom with ctrl + wheel/drag, pan with drag (legacy `CHART_ZOOM_MOD_KEY`). */
@@ -99,14 +117,14 @@ export function chartConfiguration(
         x: xScale(spec),
         y: {
           title: { display: false, text: spec.yTitle },
-          grid: { color: gridColor },
+          grid: { color: gridColor, display: environment.yGrid },
           border: { color: gridColor },
           ticks: {
             callback: (value) => environment.numberFormat.format(Number(value)),
           },
           stacked: spec.stacked,
           beginAtZero: environment.beginAtZero,
-          reverse: false,
+          reverse: environment.yReversed,
           ...(environment.yRange !== null && {
             min: environment.yRange.min,
             max: environment.yRange.max,
@@ -130,21 +148,7 @@ export function chartConfiguration(
         },
         legend: { onClick: toggleDataset },
         title: { display: false },
-        ...(spec.yLine !== undefined && {
-          annotation: {
-            clip: true,
-            annotations: {
-              yLine: {
-                type: "line",
-                yMin: spec.yLine,
-                yMax: spec.yLine,
-                borderColor: "rgba(220, 53, 69, 0.4)",
-                borderWidth: LINE_BORDER_WIDTH,
-                adjustScaleRange: false,
-              },
-            },
-          },
-        }),
+        ...annotationPlugin(spec, callbacks.annotations),
         ...(spec.zoom !== null && {
           zoom: {
             pan: {
@@ -170,11 +174,48 @@ export function chartConfiguration(
           },
         }),
       },
-      elements: { line: { tension: 0.4 } },
+      elements: { line: { tension: spec.fast === true ? 0 : 0.4 } },
       datasets: { bar: { inflateAmount: 0.33 } },
     },
   };
 }
+
+function annotationPlugin(
+  spec: ChartSpec,
+  annotations: ChartAnnotations | undefined,
+): { annotation?: { clip: boolean; annotations: AnnotationRecord } } {
+  const yLine: AnnotationRecord =
+    spec.yLine === undefined
+      ? {}
+      : {
+          yLine: {
+            type: "line",
+            yMin: spec.yLine,
+            yMax: spec.yLine,
+            borderColor: "rgba(220, 53, 69, 0.4)",
+            borderWidth: LINE_BORDER_WIDTH,
+            adjustScaleRange: false,
+          },
+        };
+  if (annotations === undefined)
+    return spec.yLine === undefined
+      ? {}
+      : { annotation: { clip: true, annotations: yLine } };
+  // The plugin resolves its `annotations` option as scriptable (legacy
+  // relied on it); its types don't say so.
+  const scriptable = (context: { chart: Chart }): AnnotationRecord => ({
+    ...yLine,
+    ...annotations(context.chart),
+  });
+  return {
+    annotation: {
+      clip: true,
+      annotations: scriptable as unknown as AnnotationRecord,
+    },
+  };
+}
+
+type AnnotationRecord = Record<string, AnnotationOptions>;
 
 export function chartData(
   content: ChartContent,
@@ -260,6 +301,7 @@ function xScale(spec: ChartSpec): XScaleOptions {
       minRotation: 0,
       maxRotation: 0,
       autoSkipPadding: autoSkipPadding(spec),
+      ...(spec.fast === true && { sampleSize: 50 }),
     },
     stacked: spec.stacked,
     offset: spec.kind === "bar",
@@ -307,14 +349,14 @@ export function applyChartEnvironment(
   const tooltipOptions = chart.options.plugins?.tooltip;
   if (tooltipOptions !== undefined)
     tooltipOptions.position = environment.tooltipPosition;
+  setCursorTheme(chart, environment.theme);
   const y = chart.options.scales?.["y"];
   if (y === undefined || !("beginAtZero" in y)) return false;
-  if (environment.yRange !== null) {
-    y.min = environment.yRange.min;
-    y.max = environment.yRange.max;
-  }
+  y.min = environment.yRange?.min;
+  y.max = environment.yRange?.max;
+  y.reverse = environment.yReversed;
   const gridColor = CHART_GRID_COLOR[environment.theme.name];
-  y.grid = { ...y.grid, color: gridColor };
+  y.grid = { ...y.grid, color: gridColor, display: environment.yGrid };
   y.border = { ...y.border, color: gridColor };
   if (y.beginAtZero === environment.beginAtZero) return false;
   y.beginAtZero = environment.beginAtZero;

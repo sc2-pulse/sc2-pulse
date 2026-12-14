@@ -1,4 +1,5 @@
 import type { Chart, ChartType, TooltipPositionerFunction } from "chart.js";
+import { CURSOR_PLUGIN } from "./cursorPlugin";
 
 declare module "chart.js" {
   interface TooltipPositionerMap {
@@ -27,6 +28,7 @@ export function loadChartJs(): Promise<typeof Chart> {
       zoom.default,
       annotation.default,
       timestack.TimestackScale,
+      CURSOR_PLUGIN,
     );
     // Legacy positioners, selected by the "chart-tooltip-position" setting.
     chartJs.Tooltip.positioners.dataXCursorY = (elements, position) => {
