@@ -88,6 +88,27 @@ async function submit(page: Page, formSelector: string): Promise<void> {
   await click(page, `${formSelector} button[type="submit"]`);
 }
 
+/** Reloads the page: legacy history restores the URL the view wrote. */
+async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await settle(page);
+}
+
+// ">" of the top pagination (First is disabled on the first page).
+async function nextLadderPage(page: Page): Promise<void> {
+  await click(
+    page,
+    '#ladder-top nav[aria-label="Ladder navigation top"] ' +
+      'li.page-item:not(.disabled) a[data-page-count="1"]',
+  );
+}
+
+async function searchFollowingLadder(page: Page): Promise<void> {
+  await click(page, "#personal-tab");
+  await click(page, "#personal-following-tab");
+  await submit(page, "#form-following-ladder");
+}
+
 // The VOD search with the default (empty) filters.
 async function searchVods(page: Page): Promise<void> {
   await click(page, "#search-all-tab");
@@ -197,13 +218,15 @@ export const VIEWS: readonly View[] = [
   {
     name: "ladder-page-2",
     url: LADDER,
+    steps: nextLadderPage,
+  },
+  {
+    // A link to a page: its cursor (`after`) in the URL.
+    name: "ladder-page-2-link",
+    url: LADDER,
     steps: async (page) => {
-      // ">" of the top pagination (First is disabled on the first page)
-      await click(
-        page,
-        '#ladder-top nav[aria-label="Ladder navigation top"] ' +
-          'li.page-item:not(.disabled) a[data-page-count="1"]',
-      );
+      await nextLadderPage(page);
+      await reload(page);
     },
   },
   { name: "home-signed-in", url: "/", user: SIGNED_IN },
@@ -212,10 +235,16 @@ export const VIEWS: readonly View[] = [
     url: "/",
     user: SIGNED_IN,
     data: [{ pathname: "/api/my/following/ladder", empty: [] }],
+    steps: searchFollowingLadder,
+  },
+  {
+    // A `?type=following-ladder` link.
+    name: "personal-following-link",
+    url: "/",
+    user: SIGNED_IN,
     steps: async (page) => {
-      await click(page, "#personal-tab");
-      await click(page, "#personal-following-tab");
-      await submit(page, "#form-following-ladder");
+      await searchFollowingLadder(page);
+      await reload(page);
     },
   },
   ...Object.keys(STATS_DATA).map((stats) =>
