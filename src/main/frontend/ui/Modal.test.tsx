@@ -140,11 +140,12 @@ describe("popup Modal", () => {
 
     expect(dialog).not.toHaveClass("show");
     expect(dialog).toBeInTheDocument();
+    // The unlock is a passive effect: it may run after the removal commit.
     await waitFor(() => {
       expect(dialog).not.toBeInTheDocument();
+      expect(document.body).not.toHaveClass("modal-open");
     });
     expect(document.querySelector(".modal-backdrop")).toBeNull();
-    expect(document.body).not.toHaveClass("modal-open");
   });
 
   it("keeps modal-open while a legacy modal is still shown", async () => {
