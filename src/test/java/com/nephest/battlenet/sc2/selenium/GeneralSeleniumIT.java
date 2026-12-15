@@ -77,6 +77,36 @@ public class GeneralSeleniumIT
     @Autowired
     private JdbcTemplate template;
 
+    private static final String RECORD_JS_ERRORS_SCRIPT = """
+        if(typeof Session !== "undefined" && !Session.seleniumErrors)
+        {
+            Session.seleniumErrors = [];
+            const onError = Session.onError;
+            Session.onError = function(error, ...rest)
+            {
+                Session.seleniumErrors.push
+                (
+                    error == null
+                        ? String(error)
+                        : error.stack || String(error)
+                );
+                return onError.call(this, error, ...rest);
+            };
+        }
+        """;
+    private static final String JS_ERROR_DETAILS_SCRIPT = """
+        const dialog = document.getElementById("error-generation-text");
+        return "recorded errors: "
+            + JSON.stringify
+            (
+                typeof Session === "undefined"
+                    ? null
+                    : Session.seleniumErrors ?? null
+            )
+            + ", error dialog: " + JSON.stringify(dialog?.textContent ?? null)
+            + ", url: " + location.href;
+        """;
+
     private static WebDriver driver;
     private static WebDriverWait wait;
     private static JavascriptExecutor js;
@@ -352,6 +382,7 @@ public class GeneralSeleniumIT
         driver.findElement(By.cssSelector("#team-buffer-clear")).click();
         driver.get(mmrHistoryUrl);
         wait.until(presenceOfElementLocated(By.cssSelector("tr[data-team-id]")));
+        recordJsErrors(driver);
         switchTabsAndToggleInputs(driver, wait, "#team-mmr-tabs");
         checkJsErrors();
     }
@@ -526,6 +557,7 @@ public class GeneralSeleniumIT
         waitToBeClickableAndClick(wait, e);
         wait.until(presenceOfElementLocated(By.cssSelector(waitSelector)));
         waitForInvisibilityOfLoadingScreen(wait);
+        recordJsErrors(driver);
     }
 
     public static void waitToBeClickableAndClick(WebDriverWait wait, WebElement element)
@@ -538,13 +570,26 @@ public class GeneralSeleniumIT
     {
         driver.get(url);
         wait.until(presenceOfElementLocated(By.cssSelector(waitSelector)));
+        recordJsErrors(driver);
+    }
+
+    /*
+        Records the errors legacy Session.onError flags with js-error-detected
+        (React reports its errors through it too) for the failure message of
+        checkJsErrors. Installed once per page, after it has loaded: errors of
+        an earlier moment only have the error dialog's text.
+     */
+    private static void recordJsErrors(WebDriver driver)
+    {
+        ((JavascriptExecutor) driver).executeScript(RECORD_JS_ERRORS_SCRIPT);
     }
 
     private static void checkJsErrors()
     {
         if(driver.findElement(By.cssSelector("body")).getAttribute("class").contains("js-error-detected"))
         {
-            fail("JavaScript errors detected");
+            fail("JavaScript errors detected: " + ((JavascriptExecutor) driver)
+                .executeScript(JS_ERROR_DETAILS_SCRIPT));
         }
     }
 
