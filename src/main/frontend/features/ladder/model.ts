@@ -20,6 +20,7 @@ import type {
 import {
   LADDER_FILTER_ARRAYS,
   LADDER_FILTER_SHAPE,
+  ladderFilterOf,
   ladderFilterUrlParams,
 } from "./filter";
 
@@ -62,7 +63,7 @@ const LADDER_SCHEMA = z
  * @throws InvalidUrlParamsError
  */
 export function parseLadderParams(search: URLSearchParams): LadderParams {
-  const { region, league, sort, before, after, ...filter } = parseUrlParams(
+  const { sort, before, after, ...filter } = parseUrlParams(
     LADDER_SCHEMA,
     search,
     { arrays: LADDER_FILTER_ARRAYS },
@@ -71,7 +72,7 @@ export function parseLadderParams(search: URLSearchParams): LadderParams {
   if (before !== undefined) cursor = { before };
   else if (after !== undefined) cursor = { after };
   return {
-    filter: { ...filter, regions: region, leagues: league },
+    filter: ladderFilterOf(filter),
     cursor,
     sort: sort ?? DEFAULT_LADDER_SORT,
   };

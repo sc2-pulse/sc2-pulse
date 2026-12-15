@@ -15,7 +15,16 @@ describe("parseLadderParams", () => {
         queue: "LOTV_1V1",
         teamType: "ARRANGED",
         regions: ["EU"],
-        leagues: [],
+        // missing: all
+        leagues: [
+          "BRONZE",
+          "SILVER",
+          "GOLD",
+          "PLATINUM",
+          "DIAMOND",
+          "MASTER",
+          "GRANDMASTER",
+        ],
       },
       cursor: { before: "b" },
       sort: "rating",

@@ -200,6 +200,25 @@ describe("createLadderController", () => {
     );
   });
 
+  it("requests all selected regions and leagues, the URL and the stats leave them out", async () => {
+    const { controller } = ladderController();
+    const all =
+      "region=US&region=EU&region=KR&region=CN&league=BRONZE&league=SILVER" +
+      "&league=GOLD&league=PLATINUM&league=DIAMOND&league=MASTER" +
+      "&league=GRANDMASTER";
+    const filter = "season=1&queue=LOTV_1V1&teamType=ARRANGED";
+
+    await controller.showForm(new URLSearchParams(`${filter}&${all}`));
+
+    expect(requests).toEqual([`?${filter}&${all}&sort=-rating`]);
+    expect(legacyCalls).toEqual([
+      "BEGIN",
+      `stats: ${filter}`,
+      "SUCCESS",
+      `push: ?${filter}&type=ladder&sort=-rating#ladder-top`,
+    ]);
+  });
+
   it("moves between pages of the shown filter without the stats", async () => {
     const { controller, showStats } = ladderController();
     await controller.showForm(new URLSearchParams(FILTER));
