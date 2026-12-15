@@ -8,8 +8,11 @@ import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
@@ -43,6 +46,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -239,6 +244,77 @@ public class MapStatsIT
             80, 82, 80, 80,
             82, 80, 80, 80,
             14, 14, 14, 14);
+    }
+
+    @Test
+    public void whenCurrent1v1Maps_thenReturnMapsWithStats()
+    throws Exception
+    {
+        List<Region> regions = List.of(Region.US, Region.EU);
+        List<BaseLeague.LeagueType> leagueTypes
+            = List.of(BaseLeague.LeagueType.values());
+        int teamsPerLeague = 2;
+        seasonGenerator.generateDefaultSeason
+        (
+            regions,
+            leagueTypes,
+            List.of(QueueType.LOTV_1V1),
+            TeamType.ARRANGED,
+            BaseLeagueTier.LeagueTierType.FIRST,
+            teamsPerLeague,
+            true
+        );
+        List<SC2Map> maps = new ArrayList<>();
+        for(int i = 0; i < 3; i++) maps.add(mapDAO.merge(Set.of(
+            new SC2Map(null, "map" + i))).iterator().next());
+        OffsetDateTime start = SC2Pulse.offsetDateTime().minusHours(10);
+        generateMatches
+        (
+            regions,
+            start,
+            leagueTypes.size(),
+            teamsPerLeague,
+            maps.get(1).getId()
+        );
+        mapStatsDAO.add(start, start.plusYears(1));
+
+        List<SC2Map> found = WebServiceTestUtil.getObject
+        (
+            mvc,
+            objectMapper,
+            new TypeReference<>(){},
+            "/api/maps?season={season}&teamFormat=_1V1",
+            SeasonGenerator.DEFAULT_SEASON_ID
+        );
+        assertEquals(1, found.size());
+        assertEquals(maps.get(1).getId(), found.get(0).getId());
+        assertEquals(maps.get(1).getName(), found.get(0).getName());
+    }
+
+    @CsvSource
+    ({
+        SeasonGenerator.DEFAULT_SEASON_ID + ", _2V2",
+        SeasonGenerator.DEFAULT_SEASON_ID + ", ARCHON",
+        (SeasonGenerator.DEFAULT_SEASON_ID - 1) + ", _1V1",
+        (SeasonGenerator.DEFAULT_SEASON_ID + 1) + ", _1V1"
+    })
+    @ParameterizedTest
+    public void whenNotCurrent1v1Maps_thenBadRequest
+    (
+        int season,
+        String teamFormat
+    )
+    throws Exception
+    {
+        seasonGenerator.generateDefaultSeason(0);
+
+        mvc.perform
+        (
+            get("/api/maps")
+                .queryParam("season", String.valueOf(season))
+                .queryParam("teamFormat", teamFormat)
+        )
+            .andExpect(status().isBadRequest());
     }
 
     private void generateMatches

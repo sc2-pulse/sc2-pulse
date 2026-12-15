@@ -6,6 +6,7 @@ package com.nephest.battlenet.sc2.web.controller;
 import static com.nephest.battlenet.sc2.model.BaseTeam.MAX_RATING;
 import static com.nephest.battlenet.sc2.web.controller.group.CharacterGroupArgumentResolver.areIdsInvalid;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.model.BaseLeague;
 import com.nephest.battlenet.sc2.model.BaseLeagueTier;
 import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
@@ -19,11 +20,13 @@ import com.nephest.battlenet.sc2.model.local.Account;
 import com.nephest.battlenet.sc2.model.local.AnonymousDonation;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.Donation;
+import com.nephest.battlenet.sc2.model.local.SC2Map;
 import com.nephest.battlenet.sc2.model.local.Season;
 import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.DonationRepository;
 import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterDAO;
+import com.nephest.battlenet.sc2.model.local.dao.SC2MapDAO;
 import com.nephest.battlenet.sc2.model.local.dao.SeasonDAO;
 import com.nephest.battlenet.sc2.model.local.inner.Group;
 import com.nephest.battlenet.sc2.model.local.ladder.LadderDistinctCharacter;
@@ -51,6 +54,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -90,6 +94,9 @@ public class MiscController
 
     @Autowired
     private SeasonDAO seasonDAO;
+
+    @Autowired
+    private SC2MapDAO mapDAO;
 
     @Autowired
     private LadderCharacterDAO ladderCharacterDAO;
@@ -156,6 +163,34 @@ public class MiscController
     )
     {
         return sc2MetaService.getPatches(buildMin);
+    }
+
+    /**
+     * Maps played in a ladder. Only the current season's 1v1 ladder is
+     * supported for now, other filter values are rejected.
+     */
+    @InternalApi
+    @GetMapping("/maps")
+    public List<SC2Map> getMaps
+    (
+        @RequestParam("season") int season,
+        @RequestParam("teamFormat") TeamFormat teamFormat
+    )
+    {
+        if(teamFormat != TeamFormat._1V1)
+            throw new ResponseStatusException
+            (
+                HttpStatus.BAD_REQUEST,
+                "Only the 1v1 team format is supported"
+            );
+        if(!Objects.equals(season, seasonDAO.getMaxPulseSeasonId()))
+            throw new ResponseStatusException
+            (
+                HttpStatus.BAD_REQUEST,
+                "Only the current season is supported"
+            );
+
+        return mapDAO.findCurrent1v1();
     }
 
     @GetMapping("/tier-thresholds")

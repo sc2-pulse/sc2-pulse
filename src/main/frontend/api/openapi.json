@@ -3625,6 +3625,44 @@
         "tags" : [ "ladder-controller" ]
       }
     },
+    "/api/maps" : {
+      "get" : {
+        "operationId" : "getMaps",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "season",
+          "required" : true,
+          "schema" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "teamFormat",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "_1V1", "_2V2", "_3V3", "_4V4", "ARCHON" ],
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/SC2Map"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "misc-controller" ]
+      }
+    },
     "/api/matches?vod" : {
       "get" : {
         "operationId" : "getVods",
