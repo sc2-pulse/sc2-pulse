@@ -82,6 +82,13 @@ async function submit(page: Page, formSelector: string): Promise<void> {
   await click(page, `${formSelector} button[type="submit"]`);
 }
 
+// The VOD search with the default (empty) filters.
+async function searchVods(page: Page): Promise<void> {
+  await click(page, "#search-all-tab");
+  await click(page, "#search-vod-tab");
+  await submit(page, "#form-search-vod");
+}
+
 function tab(
   name: string,
   url: string,
@@ -222,6 +229,22 @@ export const VIEWS: readonly View[] = [
       await click(page, "#search-all-tab");
       await click(page, "#search-team-tab");
       await submit(page, "#search-team");
+    },
+  },
+  {
+    name: "search-vod",
+    url: "/",
+    data: [{ pathname: "/api/matches", empty: EMPTY_PAGE }],
+    steps: searchVods,
+  },
+  {
+    name: "search-vod-more",
+    url: "/",
+    steps: async (page) => {
+      await searchVods(page);
+      // 3 pages: the last one hides the button
+      await click(page, "#load-more-matches-vod");
+      await click(page, "#load-more-matches-vod");
     },
   },
   tab(

@@ -27,6 +27,7 @@ import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberEventDAO;
 import com.nephest.battlenet.sc2.model.local.dao.LeagueStatsDAO;
+import com.nephest.battlenet.sc2.model.local.dao.MapStatsDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchParticipantDAO;
 import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterDAO;
@@ -174,6 +175,7 @@ public class TestDbInitializer
     private final MatchDAO matchDAO;
     private final MatchParticipantDAO matchParticipantDAO;
     private final SC2MapDAO mapDAO;
+    private final MapStatsDAO mapStatsDAO;
     private final PopulationStateDAO populationStateDAO;
     private final TeamHistoryDAO teamHistoryDAO;
     private final ProPlayerDAO proPlayerDAO;
@@ -199,6 +201,7 @@ public class TestDbInitializer
         MatchDAO matchDAO,
         MatchParticipantDAO matchParticipantDAO,
         SC2MapDAO mapDAO,
+        MapStatsDAO mapStatsDAO,
         PopulationStateDAO populationStateDAO,
         TeamHistoryDAO teamHistoryDAO,
         ProPlayerDAO proPlayerDAO,
@@ -222,6 +225,7 @@ public class TestDbInitializer
         this.matchDAO = matchDAO;
         this.matchParticipantDAO = matchParticipantDAO;
         this.mapDAO = mapDAO;
+        this.mapStatsDAO = mapStatsDAO;
         this.populationStateDAO = populationStateDAO;
         this.teamHistoryDAO = teamHistoryDAO;
         this.proPlayerDAO = proPlayerDAO;
@@ -336,6 +340,7 @@ public class TestDbInitializer
         playerCharacterDAO.updateCharacters(Set.copyOf(renamedCharacters));
         matchParticipantDAO.identify(SeasonGenerator.DEFAULT_SEASON_ID, startDateTime.minusYears(1));
         matchParticipantDAO.calculateRatingDifference(startDateTime.minusYears(1));
+        createVods(startDateTime.minusYears(1));
         clanDAO.updateStats(List.of(clan1.getId(), clan2.getId()));
         leagueStatsDAO.calculateForSeason(SeasonGenerator.DEFAULT_SEASON_ID);
         populationStateDAO.takeSnapshot(List.of(SeasonGenerator.DEFAULT_SEASON_ID));
@@ -346,6 +351,12 @@ public class TestDbInitializer
         seasonStateDAO.merge(SeasonGenerator.DEFAULT_SEASON_START.plusMinutes(1),
             SeasonGenerator.DEFAULT_SEASON_ID);
         teamHistoryDAO.trySync();
+        // the VOD search map list: maps with current 1v1 stats
+        mapStatsDAO.add
+        (
+            startDateTime.minusYears(1),
+            startDateTime.plusDays(1)
+        );
     }
 
     /*
@@ -840,6 +851,93 @@ public class TestDbInitializer
     private static BaseMatch.Decision decision(boolean win)
     {
         return win ? BaseMatch.Decision.WIN : BaseMatch.Decision.LOSS;
+    }
+
+    /*
+        Twitch VODs of the first character's matches with a known duration
+        (more than 2 VOD search pages) and sub-only VODs of its most frequent
+        opponent's matches against it, so both points of view occur. One
+        video per match, linked like MatchParticipantDAO.linkTwitchVideo,
+        which can't be used: the streamers' service user ids aren't
+        numeric.
+     */
+    private void createVods(OffsetDateTime from)
+    {
+        template.update
+        (
+            "INSERT INTO twitch_user(id, login, sub_only_vod) "
+            + "VALUES (1, 'kestrel', false), (2, 'opponent', true)"
+        );
+        long opponentId = template.queryForObject
+        (
+            """
+            SELECT opponent.player_character_id
+            FROM match_participant
+            INNER JOIN match ON match_participant.match_id = match.id
+            INNER JOIN match_participant opponent
+                ON match.id = opponent.match_id
+                AND opponent.player_character_id
+                    <> match_participant.player_character_id
+            WHERE match_participant.player_character_id = ?
+            AND match.duration IS NOT NULL
+            GROUP BY opponent.player_character_id
+            ORDER BY COUNT(*) DESC, opponent.player_character_id
+            LIMIT 1
+            """,
+            Long.class,
+            FIRST_TEAM_ID
+        );
+        linkVideos(1, FIRST_TEAM_ID, 1_000_000);
+        linkVideos(2, opponentId, 2_000_000);
+        matchDAO.updateTwitchVodStats(from);
+    }
+
+    private void linkVideos
+    (
+        long twitchUserId,
+        long characterId,
+        long videoIdOffset
+    )
+    {
+        template.update
+        (
+            """
+            INSERT INTO twitch_video(id, twitch_user_id, url, begin, "end")
+            SELECT ? + match.id, ?,
+                'https://www.twitch.tv/videos/' || (? + match.id),
+                match.date
+                    - make_interval(secs => match.duration::double precision)
+                    - INTERVAL '5 minutes',
+                match.date + INTERVAL '5 minutes'
+            FROM match_participant
+            INNER JOIN match ON match_participant.match_id = match.id
+            INNER JOIN match_participant first_participant
+                ON match.id = first_participant.match_id
+                AND first_participant.player_character_id = ?
+            WHERE match_participant.player_character_id = ?
+            AND match.duration IS NOT NULL
+            """,
+            videoIdOffset, twitchUserId, videoIdOffset,
+            FIRST_TEAM_ID, characterId
+        );
+        template.update
+        (
+            """
+            UPDATE match_participant
+            SET twitch_video_id = twitch_video.id,
+            twitch_video_offset = EXTRACT(EPOCH FROM (
+                match.date
+                - make_interval(secs => match.duration::double precision - ?)
+                - twitch_video.begin))
+            FROM match, twitch_video
+            WHERE match_participant.match_id = match.id
+            AND twitch_video.id = ? + match.id
+            AND match_participant.player_character_id = ?
+            """,
+            MatchParticipantDAO.TWITCH_VOD_OFFSET,
+            videoIdOffset,
+            characterId
+        );
     }
 
     private void createStreamers()

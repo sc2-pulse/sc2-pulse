@@ -27,6 +27,7 @@ import com.nephest.battlenet.sc2.web.service.community.VideoStreamSupplier;
 import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -452,6 +453,7 @@ public class ScreenshotFixturesIT
             "/api/entities?clanId=1",
             "/api/versus/common?clan1=1&clan2=2",
             "/api/season/state/1578009600000/WEEK",
+            "/api/maps?season=1&teamFormat=_1V1",
             "/api/clans?activeMembersMin=&activeMembersMax="
                 + "&avgRatingMin=&avgRatingMax="
                 + "&gamesPerActiveMemberPerDayMin="
@@ -506,6 +508,19 @@ public class ScreenshotFixturesIT
         + "&teamLegacyUid=201-0-1-1.0.2&teamLegacyUid=201-0-1-1.0.3"
         + "&teamLegacyUid=201-0-1-1.0.4";
 
+    /*
+        First pages of the VOD search, the recorder follows their "after"
+        cursors ("More matches") to the last page.
+     */
+    private static final List<String> VOD_SEARCH_URLS = List.of
+    (
+        // the legacy form sends every field, empty ones too
+        "/api/matches?race=&raceVersus=&ratingMin=&ratingMax="
+            + "&durationMin=&durationMax=&mapId=&vod=",
+        // the React form sends only filled fields
+        "/api/matches?vod=true"
+    );
+
     private static final List<String> NOT_FOUND_API_URLS = List.of
     (
         "/api/account/1/linked/external/account",
@@ -533,6 +548,7 @@ public class ScreenshotFixturesIT
 
         List<ApiFixture> api = new ArrayList<>();
         for(String url : apiUrls(recordedAt)) api.add(recordApi(url, 200));
+        for(String url : VOD_SEARCH_URLS) api.addAll(recordCursorPages(url));
         for(String url : NOT_FOUND_API_URLS) api.add(recordApi(url, 404));
 
         switch(RecordMode.fromProperty(System.getProperty(RECORD_PROPERTY)))
@@ -588,6 +604,31 @@ public class ScreenshotFixturesIT
         String withMarker = VITE_SCRIPT.matcher(html)
             .replaceFirst(Matcher.quoteReplacement(VITE_ENTRY_MARKER));
         return VITE_LINK.matcher(withMarker).replaceAll("");
+    }
+
+    // The page and every next page, by the "after" cursor of the previous one.
+    private List<ApiFixture> recordCursorPages(String firstPageUrl)
+    throws Exception
+    {
+        List<ApiFixture> pages = new ArrayList<>();
+        ApiFixture page = recordApi(firstPageUrl, 200);
+        pages.add(page);
+        while(true)
+        {
+            JsonNode body = (JsonNode) page.body();
+            JsonNode after = body.path("navigation").path("after");
+            if(after.isNull() || after.isMissingNode()
+                || body.path("result").isEmpty()) break;
+
+            page = recordApi
+            (
+                firstPageUrl + "&after="
+                    + URLEncoder.encode(after.asText(), StandardCharsets.UTF_8),
+                200
+            );
+            pages.add(page);
+        }
+        return pages;
     }
 
     private ApiFixture recordApi(String url, int expectedStatus)
