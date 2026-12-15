@@ -14,6 +14,7 @@ import { createOnlineController } from "../features/online";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
+import { createVodSearchController } from "../features/vod";
 import { notifyLegacyBufferChange } from "../legacy-bridge/legacyBuffer";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
@@ -41,6 +42,7 @@ export function startApp(): void {
     Date.now,
   );
   const teamSearch = createTeamSearchController(queryClient, client, Date.now);
+  const vodSearch = createVodSearchController(queryClient, client);
   const settings = createBrowserSettingsStore();
   const patches = createPatchCache(
     client,
@@ -67,6 +69,7 @@ export function startApp(): void {
     showCharacterSearch: (search) => characterSearch.showParams(search),
     showClanSearch: (search) => clanSearch.showUrl(search),
     showTeamSearch: (search) => teamSearch.showUrl(search),
+    showVodSearch: (search) => vodSearch.show(search),
     showTeamMmr: (search) => teamMmr.showUrl(search),
     teamMmrTitle: () => teamMmr.title(),
     teamMmrDescription: () => teamMmr.description(),
@@ -93,5 +96,6 @@ export function startApp(): void {
     stats,
     teamSearch,
     teamMmr,
+    vodSearch,
   });
 }

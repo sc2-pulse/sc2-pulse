@@ -776,6 +776,12 @@ label.required::after
     padding: 0.4em;
 }
 
+/* An invisible stand-in for a table link (React match tables): same size. */
+.table .link-placeholder
+{
+    padding: 0.4em;
+}
+
 .table td, .table td *, .table th[scope="row"]
 {
     vertical-align: middle;

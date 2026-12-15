@@ -262,7 +262,8 @@ class HistoryUtil
             case "vod-search":
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
                 scrollTo = "search-result-vod-all";
-                promises.push(VODUtil.update(params));
+                // React island (features/vod).
+                promises.push(window.SC2PulseReact.showVodSearch(params));
                 break;
             case "team-mmr":
                  lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));

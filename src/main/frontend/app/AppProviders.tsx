@@ -10,6 +10,7 @@ import type { OnlineController } from "../features/online";
 import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
+import type { VodSearchController } from "../features/vod";
 import { ApiClientProvider } from "../ui/api";
 import { EntityBufferProvider } from "../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
@@ -28,6 +29,7 @@ export interface AppContext {
   readonly stats: StatsController;
   readonly teamSearch: TeamSearchController;
   readonly teamMmr: TeamMmrController;
+  readonly vodSearch: VodSearchController;
 }
 
 export interface AppProvidersProps {

@@ -114,90 +114,10 @@
              data-view-name="vod-search"
              data-view-title="VOD search"
              data-view-description="Find twitch VODs by matchup, rating, and match duration"
+             data-react-root="vod-search"
     >
-        <header>
-            <h2>Twitch VOD search</h2>
-            <p>Please <a th:href="@{/contacts}">contact me</a> if you are
-            a streamer and want your VoDs to be indexed by this search, or if you want to report a sub-only VoD.</p>
-            <form id="form-search-vod" th:with="maxDuration=${T(com.nephest.battlenet.sc2.model.local.dao.MatchDAO).DURATION_MAX},
-                maxMmr=${T(com.nephest.battlenet.sc2.model.BaseTeam).MAX_RATING}"
-            >
-                <div class="form-group d-inline-block mr-2">
-                    <label for="vod-search-race">Race (PoV)</label>
-                    <select id="vod-search-race" class="form-control serializable" name="race">
-                        <option value="">All</option>
-                        <option th:each="type : ${T(com.nephest.battlenet.sc2.model.Race).values()}"
-                                th:value="${type}"
-                                th:text="${type.getName()}"
-                        >
-                        </option>
-                    </select>
-                </div>
-                <div class="form-group d-inline-block mr-2">
-                    <label for="vod-search-versus-race">Versus Race</label>
-                    <select id="vod-search-versus-race" class="form-control serializable" name="raceVersus">
-                        <option value="">All</option>
-                        <option th:each="type : ${T(com.nephest.battlenet.sc2.model.Race).values()}"
-                                th:value="${type}"
-                                th:text="${type.getName()}"
-                        >
-                        </option>
-                    </select>
-                </div>
-                <div class="d-inline-block">
-                    <div th:replace="~{fragments/search :: search-filter('MMR', 'vod-search-rating', 'rating', 0, ${maxMmr}, 1)}"></div>
-                    <div th:replace="~{fragments/search :: search-filter('Duration(minutes)', 'vod-search-duration', 'duration', 0, ${maxDuration}, 1)}"></div>
-                </div>
-                <div class="form-group d-inline-block mr-2">
-                    <label for="vod-search-map">Map</label>
-                    <select id="vod-search-map" class="form-control serializable" name="mapId">
-                        <option value="">All</option>
-                        <option th:each="map : ${@SC2MapDAO.findCurrent1v1()}"
-                                th:value="${map.id}"
-                                th:text="${map.name}"
-                        >
-                        </option>
-                    </select>
-                </div>
-                <div class="form-group d-inline-block align-bottom mr-2">
-                    <label for="vod-search-include-sub-only"><span>Sub only</br>VoDs</span></label>
-                    <input id="vod-search-include-sub-only" class="form-control serializable" name="includeSubOnly" type="checkbox" value="true"/>
-                </div>
-
-                <div class="error-out text-danger font-weight-bold mb-3 d-none"></div>
-                <button class="btn btn-primary mb-3 align-bottom" type="submit">
-                    <span>Find</span>
-                </button>
-            </form>
-        </header>
-        <div id="search-result-vod-all" class="d-none">
-            <div th:replace="~{fragments/section :: matches('-vod', false, true)}"></div>
-        </div>
     </section>
     </div>
 </section>
-<div th:fragment="search-filter(name, idRoot, namePrefix, minValue, maxValue, step)" class="d-inline-block mr-2">
-    <div th:utext="${name}"></div>
-    <div class="form-group d-inline-block">
-        <label th:for="|${idRoot}-min|">Min</label>
-        <input type="number"
-               th:min="${minValue}"
-               th:max="${maxValue}"
-               th:step="${step}"
-               th:data-name="|${name} Min|"
-               class="form-control serializable" th:id="|${idRoot}-min|" th:name="|${namePrefix}Min|">
-    </div>
-    <div class="form-group d-inline-block">
-        <label th:for="|${idRoot}-max|">Max</label>
-        <input type="number"
-               th:min="${minValue}"
-               th:max="${maxValue}"
-               th:step="${step}"
-               th:data-name="|${name} Max|"
-               th:data-greater-than="|#${idRoot}-min|"
-               th:data-greater-than-inclusive="true"
-               class="form-control serializable" th:id="|${idRoot}-max|" th:name="|${namePrefix}Max|">
-    </div>
-</div>
 </body>
 </html>

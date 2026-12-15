@@ -18,6 +18,7 @@ import {
 } from "../features/stats";
 import { TeamSearchTab } from "../features/team";
 import { TeamMmrHistory, TeamMmrTeams } from "../features/team-mmr";
+import { VodSearchTab } from "../features/vod";
 import { AppProviders, type AppContext } from "./AppProviders";
 
 // React islands inside the legacy page (plan §7.1), by `data-react-root` name.
@@ -38,6 +39,7 @@ export const ISLANDS: Readonly<
   ),
   "clan-search": (context) => <ClanSearchTab controller={context.clanSearch} />,
   "team-search": (context) => <TeamSearchTab controller={context.teamSearch} />,
+  "vod-search": (context) => <VodSearchTab controller={context.vodSearch} />,
   "team-mmr-history": (context) => (
     <TeamMmrHistory controller={context.teamMmr} />
   ),

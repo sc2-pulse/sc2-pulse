@@ -22,12 +22,10 @@ import { Popover } from "../../../ui/Popover";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { Table } from "../../../ui/Table";
-import { Tooltip } from "../../../ui/Tooltip";
+import { HintHeader } from "../../../ui/HintHeader";
 import { TeamBufferToggle } from "../../../ui/BufferToggle";
 import { PlayerLink } from "../../character";
 import { isCheaterTeam, lastPlayedStatus, teamWinRate } from "../model";
-
-const HOVER_HINT = "Hover over this column values to get a more detailed view";
 
 export interface TeamTableProps {
   /** The `.table-responsive` container's id. */
@@ -84,15 +82,22 @@ export function TeamTable({
               team={team}
               loadedAt={loadedAt}
               miscPrefix={miscPrefix?.(team)}
-              format={
-                showFormat
-                  ? {
-                      newSection:
-                        index > 0 &&
-                        teams[index - 1]?.league.queueType !==
-                          team.league.queueType,
-                    }
-                  : null
+              className={
+                showFormat &&
+                index > 0 &&
+                teams[index - 1]?.league.queueType !== team.league.queueType
+                  ? "section-splitter"
+                  : undefined
+              }
+              leadingCells={
+                showFormat && (
+                  <td>
+                    {getTeamFormatAndTeamTypeString(
+                      enumOfId(team.league.queueType, TEAM_FORMAT),
+                      enumOfId(team.league.teamType, TEAM_TYPE),
+                    )}
+                  </td>
+                )
               }
             />
           ))}
@@ -102,51 +107,57 @@ export function TeamTable({
   );
 }
 
-function HintHeader({ children }: { children: ReactNode }) {
-  return (
-    <Tooltip content={HOVER_HINT}>
-      {(triggerProps) => (
-        <th {...triggerProps} scope="col" className="hoverable">
-          {/* The space after the info icon, like the legacy markup. */}{" "}
-          <span>{children}</span>
-        </th>
-      )}
-    </Tooltip>
-  );
-}
-
-interface TeamRowProps {
+export interface TeamRowProps {
   team: LadderTeam;
-  loadedAt: number;
-  /** The format cell; null without the format column. */
-  format: { readonly newSection: boolean } | null;
-  miscPrefix: ReactNode;
+  /**
+   * Epoch millis "last played" is relative to; null hides the column
+   * (legacy `data-ladder-last-played-show="false"`).
+   */
+  loadedAt: number | null;
+  className?: string | undefined;
+  /** Cells before the rank: the format, a match's cells. */
+  leadingCells?: ReactNode;
+  /** After the rating, e.g. a match's MMR change. */
+  ratingSuffix?: ReactNode;
+  /** Classes of the team (members) cell. */
+  teamClassName?: string | undefined;
+  /** From this breakpoint on, two members share a line (legacy `multiRow`). */
+  membersBreakpoint?: "lg" | "xl";
+  /** Content before the misc cell's links. */
+  miscPrefix?: ReactNode;
 }
 
-function TeamRow({ team, loadedAt, format, miscPrefix }: TeamRowProps) {
+/** A row of legacy `TeamUtil.updateTeamsTable`. */
+export function TeamRow({
+  team,
+  loadedAt,
+  className,
+  leadingCells,
+  ratingSuffix,
+  teamClassName,
+  membersBreakpoint = "lg",
+  miscPrefix,
+}: TeamRowProps) {
   const cheater = isCheaterTeam(team);
   const region = team.region.toLowerCase();
   const winRate = teamWinRate(team);
   return (
     <tr
       data-team-id={team.id ?? undefined}
-      className={
-        classNames(
-          cheater && "team-cheater",
-          format?.newSection === true && "section-splitter",
-        ) || undefined
-      }
+      className={classNames(cheater && "team-cheater", className) || undefined}
     >
-      {format !== null && (
-        <td>
-          {getTeamFormatAndTeamTypeString(
-            enumOfId(team.league.queueType, TEAM_FORMAT),
-            enumOfId(team.league.teamType, TEAM_TYPE),
-          )}
-        </td>
-      )}
+      {leadingCells}
       <RankCell team={team} cheater={cheater} />
-      <td className="rating">{team.rating}</td>
+      <td className="rating">
+        {ratingSuffix == null ? (
+          team.rating
+        ) : (
+          <span className="text-nowrap">
+            <span>{team.rating}</span>
+            {ratingSuffix}
+          </span>
+        )}
+      </td>
       <LeagueCell team={team} />
       <td>
         <img
@@ -156,10 +167,14 @@ function TeamRow({ team, loadedAt, format, miscPrefix }: TeamRowProps) {
           className="table-image-long"
         />
       </td>
-      <MembersCell team={team} />
+      <MembersCell
+        team={team}
+        className={teamClassName}
+        breakpoint={membersBreakpoint}
+      />
       <GamesCell team={team} />
       <td>{winRate === null ? null : Math.round(winRate)}</td>
-      <LastPlayedCell team={team} loadedAt={loadedAt} />
+      {loadedAt !== null && <LastPlayedCell team={team} loadedAt={loadedAt} />}
       <MiscCell team={team} prefix={miscPrefix} />
     </tr>
   );
@@ -291,15 +306,20 @@ function LeagueRangeRow({
 }
 
 // Legacy `TeamUtil.createMembersCell`: one member per line on medium
-// screens, two per line on large ones.
-function MembersCell({ team }: TeamCellProps) {
+// screens, two per line from the breakpoint on.
+function MembersCell({
+  team,
+  className,
+  breakpoint,
+}: TeamCellProps & {
+  className: string | undefined;
+  breakpoint: "lg" | "xl";
+}) {
   const members = team.members ?? [];
-  const memberClassName =
-    members.length > 1
-      ? "team-member-info col-lg-6 col-md-12"
-      : "team-member-info col-lg-12 col-md-12";
+  const columns = members.length > 1 ? "6" : "12";
+  const memberClassName = `team-member-info col-${breakpoint}-${columns} col-md-12`;
   return (
-    <td className="complex cell-main team">
+    <td className={classNames("complex cell-main team", className)}>
       <span className="row no-gutters">
         {members.map((member, index) => (
           <span

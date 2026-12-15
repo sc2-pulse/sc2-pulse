@@ -23,7 +23,9 @@ import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
+import type { VodSearchController } from "../../features/vod";
 import type { LadderTeam } from "../../core/queries/teams";
+import type { LadderMatch } from "../../core/queries/matches";
 import { seasonsQuery } from "../../core/queries/seasons";
 import {
   activityQuery,
@@ -112,6 +114,41 @@ const SEARCH_TEAM: LadderTeam = {
   season: 1,
   lastPlayed: "2020-01-01T00:00:00Z",
   members: [SEARCH_CHARACTER.members],
+};
+
+const VOD_MATCH: LadderMatch = {
+  map: { id: 1, name: "Amber Basin LE" },
+  match: {
+    date: "2020-01-01T00:00:00Z",
+    discriminator: "1",
+    duration: 600,
+    mapId: 1,
+    region: "EU",
+    type: "_1V1",
+    updated: "2020-01-01T00:00:00Z",
+  },
+  participants: [
+    {
+      participant: { decision: "WIN", matchId: 1, playerCharacterId: 1 },
+      team: SEARCH_TEAM,
+      teamState: {
+        league: { type: 0, queueType: 201, teamType: 0 },
+        tier: 0,
+        teamState: {
+          dateTime: "2020-01-01T00:00:00Z",
+          games: 40,
+          wins: 30,
+          rating: 1240,
+          teamId: 1,
+        },
+      },
+      twitchVodUrl: "https://www.twitch.tv/videos/1?t=100s",
+      subOnlyTwitchVod: false,
+    },
+    {
+      participant: { decision: "LOSS", matchId: 1, playerCharacterId: 2 },
+    },
+  ],
 };
 
 function context(shown: typeof SHOWN_PERIOD | null): AppContext {
@@ -214,6 +251,25 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     }),
     subscribe: () => () => undefined,
   };
+  const vodSearch: VodSearchController = {
+    show: () => Promise.resolve(),
+    showMore: () => Promise.resolve(),
+    getShown: () => ({
+      params: {
+        race: null,
+        raceVersus: null,
+        ratingMin: null,
+        ratingMax: null,
+        durationMin: null,
+        durationMax: null,
+        mapId: null,
+        includeSubOnly: false,
+      },
+      matches: [VOD_MATCH],
+      next: "token",
+    }),
+    subscribe: () => () => undefined,
+  };
   const settings = new SettingsStore(new MemoryStorage());
   // Nothing shown: the page loads its teams in the browser.
   const teamMmr = createTeamMmrController({
@@ -246,6 +302,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     stats,
     teamSearch,
     teamMmr,
+    vodSearch,
   };
 }
 

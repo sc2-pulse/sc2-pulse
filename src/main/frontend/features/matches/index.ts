@@ -1,0 +1,13 @@
+// Public API of the matches feature: the match list shared by the VOD search
+// and, later, the character, group and versus views.
+export {
+  MatchesSection,
+  type MatchesSectionProps,
+} from "./components/MatchesSection";
+export { MatchTable, type MatchTableProps } from "./components/MatchTable";
+export {
+  checkTeamStates,
+  MissingTeamStateError,
+  type IsMainParticipant,
+  type MatchParticipantRef,
+} from "./model";

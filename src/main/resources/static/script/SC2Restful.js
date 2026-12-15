@@ -74,7 +74,6 @@ class SC2Restful
         {
             case START_MODE.FULL:
                 LadderUtil.enhanceLadderForm();
-                VODUtil.enhance();
                 CharacterUtil.enhanceAutoClanSearch();
                 CharacterUtil.enhanceAllCharacterReportsControls();
                 LadderUtil.enhanceMyLadderForm();

@@ -118,6 +118,9 @@ public class FrontendFixturesIT
                 TeamController.LAST_TEAM_IN_GROUP_LEGACY_UID_COUNT_MAX
             ),
             Map.entry("matchDurationOffset", MatchDAO.DURATION_OFFSET),
+            Map.entry("matchDurationMax", MatchDAO.DURATION_MAX),
+            Map.entry("matchTtlDays", MatchDAO.TTL_DAYS),
+            Map.entry("matchUpdatedTtlDays", MatchDAO.UPDATED_TTL_DAYS),
             Map.entry("clanStatsDepthDays", ClanDAO.CLAN_STATS_DEPTH_DAYS),
             Map.entry
             (

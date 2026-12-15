@@ -23,7 +23,10 @@
   "fakeName" : "f",
   "featuredStreamSkilledSlotCount" : 5,
   "lastTeamLegacyUidCountMax" : 100,
+  "matchDurationMax" : 5400,
   "matchDurationOffset" : 43,
+  "matchTtlDays" : 90,
+  "matchUpdatedTtlDays" : 30,
   "proPlayerEditAllowedLinkTypes" : [ "BILIBILI", "DISCORD", "INSTAGRAM", "LIQUIPEDIA", "TWITCH", "TWITTER", "YOUTUBE" ],
   "regionNames" : {
     "CN" : "CN",

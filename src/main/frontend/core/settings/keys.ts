@@ -337,3 +337,69 @@ export const VERSUS_MATCH_TYPE = defineSetting(
   STRING_CODEC,
   "all",
 );
+
+// Match lists (legacy MatchUtil users).
+
+/**
+ * The character match type select (`matches-type`, "all" or a match type
+ * name). Match table versus links pass it on in every view (legacy
+ * `VersusUtil.getVersusUrl("matches-type")`).
+ */
+export const CHARACTER_MATCH_TYPE = defineSetting(
+  "matches-type",
+  STRING_CODEC,
+  "all",
+);
+
+// VOD search form (legacy VODUtil `.serializable` inputs); number inputs are
+// stored as typed, an empty value means no filter.
+
+const VOD_RACE_CODEC = choiceCodec(["", "TERRAN", "PROTOSS", "ZERG", "RANDOM"]);
+
+/** The point of view's race; empty for any. */
+export const VOD_SEARCH_RACE = defineSetting(
+  "vod-search-race",
+  VOD_RACE_CODEC,
+  "",
+);
+/** The opponent's race; empty for any. */
+export const VOD_SEARCH_VERSUS_RACE = defineSetting(
+  "vod-search-versus-race",
+  VOD_RACE_CODEC,
+  "",
+);
+export const VOD_SEARCH_RATING_MIN = defineSetting(
+  "vod-search-rating-min",
+  STRING_CODEC,
+  "",
+);
+export const VOD_SEARCH_RATING_MAX = defineSetting(
+  "vod-search-rating-max",
+  STRING_CODEC,
+  "",
+);
+/** Minutes. */
+export const VOD_SEARCH_DURATION_MIN = defineSetting(
+  "vod-search-duration-min",
+  STRING_CODEC,
+  "",
+);
+/** Minutes. */
+export const VOD_SEARCH_DURATION_MAX = defineSetting(
+  "vod-search-duration-max",
+  STRING_CODEC,
+  "",
+);
+/** A map id; empty for any. Ids of other seasons' maps are ignored. */
+export const VOD_SEARCH_MAP = defineSetting("vod-search-map", STRING_CODEC, "");
+export const VOD_SEARCH_INCLUDE_SUB_ONLY = defineSetting(
+  "vod-search-include-sub-only",
+  BOOLEAN_CODEC,
+  false,
+);
+/** The VOD matches' teams as they were at the match (legacy default on). */
+export const VOD_MATCHES_HISTORICAL_MMR = defineSetting(
+  "matches-historical-mmr-vod",
+  BOOLEAN_CODEC,
+  true,
+);
