@@ -10,6 +10,7 @@ import com.nephest.battlenet.sc2.model.QueueType;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.TeamType;
+import com.nephest.battlenet.sc2.model.local.AccountFollowing;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.ClanMember;
 import com.nephest.battlenet.sc2.model.local.ClanMemberEvent;
@@ -23,6 +24,7 @@ import com.nephest.battlenet.sc2.model.local.SeasonGenerator;
 import com.nephest.battlenet.sc2.model.local.SocialMediaLink;
 import com.nephest.battlenet.sc2.model.local.Team;
 import com.nephest.battlenet.sc2.model.local.TeamState;
+import com.nephest.battlenet.sc2.model.local.dao.AccountFollowingDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberEventDAO;
@@ -56,6 +58,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
@@ -101,6 +104,11 @@ public class TestDbInitializer
     public static final long TOP_TEAM_ID = 280;
     public static final int TEAMS_PER_LEAGUE = 10;
     public static final Duration TEAM_HISTORY_DURATION = Duration.ofDays(60);
+    /*
+        The signed-in user of the screenshot fixtures: the first character's
+        account, it follows the streamers with ladder teams.
+     */
+    public static final long SIGNED_IN_ACCOUNT_ID = FIRST_TEAM_ID;
     public static final List<Streamer> STREAMERS = List.of
     (
         // the first character: a pro coaching on a bronze account
@@ -181,6 +189,7 @@ public class TestDbInitializer
     private final ProPlayerDAO proPlayerDAO;
     private final ProPlayerAccountDAO proPlayerAccountDAO;
     private final SocialMediaLinkDAO socialMediaLinkDAO;
+    private final AccountFollowingDAO accountFollowingDAO;
     private final JdbcTemplate template;
 
     @Autowired
@@ -207,6 +216,7 @@ public class TestDbInitializer
         ProPlayerDAO proPlayerDAO,
         ProPlayerAccountDAO proPlayerAccountDAO,
         SocialMediaLinkDAO socialMediaLinkDAO,
+        AccountFollowingDAO accountFollowingDAO,
         JdbcTemplate template
     )
     {
@@ -231,6 +241,7 @@ public class TestDbInitializer
         this.proPlayerDAO = proPlayerDAO;
         this.proPlayerAccountDAO = proPlayerAccountDAO;
         this.socialMediaLinkDAO = socialMediaLinkDAO;
+        this.accountFollowingDAO = accountFollowingDAO;
         this.template = template;
     }
 
@@ -357,6 +368,19 @@ public class TestDbInitializer
             startDateTime.minusYears(1),
             startDateTime.plusDays(1)
         );
+        createFollowings();
+    }
+
+    private void createFollowings()
+    {
+        STREAMERS.stream()
+            .map(Streamer::accountId)
+            .filter(Objects::nonNull)
+            .filter(id->id != SIGNED_IN_ACCOUNT_ID)
+            .forEach(id->accountFollowingDAO.create
+            (
+                new AccountFollowing(SIGNED_IN_ACCOUNT_ID, id)
+            ));
     }
 
     /*

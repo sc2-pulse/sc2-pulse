@@ -4,14 +4,18 @@ import { loadFixtures, readShell, VITE_ENTRY_MARKER } from "./fixtures";
 import { startFixtureServer, type PageRenderer } from "./fixtureServer";
 import { viteEntryTags } from "./viteEntry";
 
-// Like the backend: the theme cookie selects the shell, light by default.
+// Like the backend: the theme cookie selects the shell, light by default; a
+// signed-in user (the user cookie) gets its own shells, never anonymous ones.
 async function shellRenderer(): Promise<PageRenderer> {
   const { shells } = await loadFixtures();
   const entryTags = await viteEntryTags("index.ts");
-  return async (path, theme) => {
+  return async (path, theme, user) => {
+    const userShells = shells.filter(
+      (s) => s.path === path && s.user === (user ?? null),
+    );
     const shell =
-      shells.find((s) => s.path === path && s.theme === theme) ??
-      shells.find((s) => s.path === path && s.theme === "light");
+      userShells.find((s) => s.theme === theme) ??
+      userShells.find((s) => s.theme === "light");
     if (shell === undefined) return undefined;
     return (await readShell(shell)).replace(VITE_ENTRY_MARKER, entryTags);
   };

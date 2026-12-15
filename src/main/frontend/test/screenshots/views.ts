@@ -13,6 +13,10 @@ const CLAN_GROUP = "/?type=group&clanId=1&m=1";
 const TEAM_HISTORY =
   "/team/history?type=team-mmr&teamLegacyUid=201-0-5-1.2790.4";
 
+// ScreenshotFixturesIT.SIGNED_IN_USER: TestDbInitializer's signed-in account
+// (the first character's), which follows the streamers with ladder teams.
+const SIGNED_IN = "user";
+
 export const STATES = ["loading", "empty", "error"] as const;
 export type State = (typeof STATES)[number];
 
@@ -35,6 +39,8 @@ export interface View {
   steps?: (page: Page) => Promise<void>;
   // The view's own data; loading, empty and error states replace all of it (states.spec.ts).
   data?: readonly DataSource[];
+  /** The signed-in user ({@link SIGNED_IN}); anonymous by default. */
+  user?: string;
 }
 
 // sc2.css shows the side columns (featured streams) from 1900px on.
@@ -187,6 +193,30 @@ export const VIEWS: readonly View[] = [
     name: "ladder",
     url: LADDER,
     data: [{ pathname: "/api/teams", empty: EMPTY_PAGE }],
+  },
+  {
+    name: "ladder-page-2",
+    url: LADDER,
+    steps: async (page) => {
+      // ">" of the top pagination (First is disabled on the first page)
+      await click(
+        page,
+        '#ladder-top nav[aria-label="Ladder navigation top"] ' +
+          'li.page-item:not(.disabled) a[data-page-count="1"]',
+      );
+    },
+  },
+  { name: "home-signed-in", url: "/", user: SIGNED_IN },
+  {
+    name: "personal-following",
+    url: "/",
+    user: SIGNED_IN,
+    data: [{ pathname: "/api/my/following/ladder", empty: [] }],
+    steps: async (page) => {
+      await click(page, "#personal-tab");
+      await click(page, "#personal-following-tab");
+      await submit(page, "#form-following-ladder");
+    },
   },
   ...Object.keys(STATS_DATA).map((stats) =>
     tab(

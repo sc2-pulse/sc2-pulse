@@ -31,27 +31,53 @@ implements WithSecurityContextFactory<WithBlizzardMockUser>
     @Override
     public SecurityContext createSecurityContext(WithBlizzardMockUser withMockUser)
     {
-        OidcUser oidcUser = mock(OidcUser.class);
-        String subject = String.valueOf(withMockUser.subject());
-        Map<String, Object> subMap = Map.of("sub", subject);
-        when(oidcUser.getAttributes()).thenReturn(subMap);
-        when(oidcUser.getClaims()).thenReturn(subMap);
-        OAuth2User principal = new BlizzardOidcUser
+        Authentication auth = createAuthentication
         (
-            oidcUser,
-            new Account(withMockUser.id(), withMockUser.partition(), withMockUser.username()),
-            "password",
-            List.of()
-        );
-        Authentication auth = new OAuth2AuthenticationToken
-        (
-            principal,
+            new Account
+            (
+                withMockUser.id(),
+                withMockUser.partition(),
+                withMockUser.username()
+            ),
             List.of(withMockUser.roles()),
+            withMockUser.subject(),
             withMockUser.authorizedClientRegistrationId()
         );
         SecurityContext ctxt = SecurityContextHolder.createEmptyContext();
         ctxt.setAuthentication(auth);
         return ctxt;
+    }
+
+    /**
+     * A signed-in Blizzard OIDC user, like {@link WithBlizzardMockUser}, for
+     * requests outside its test method scope, e.g. MockMvc's
+     * {@code authentication(...)} request post processor.
+     */
+    public static Authentication createAuthentication
+    (
+        Account account,
+        List<SC2PulseAuthority> roles,
+        long subject,
+        String authorizedClientRegistrationId
+    )
+    {
+        OidcUser oidcUser = mock(OidcUser.class);
+        Map<String, Object> subMap = Map.of("sub", String.valueOf(subject));
+        when(oidcUser.getAttributes()).thenReturn(subMap);
+        when(oidcUser.getClaims()).thenReturn(subMap);
+        OAuth2User principal = new BlizzardOidcUser
+        (
+            oidcUser,
+            account,
+            "password",
+            List.of()
+        );
+        return new OAuth2AuthenticationToken
+        (
+            principal,
+            roles,
+            authorizedClientRegistrationId
+        );
     }
 
 }

@@ -16,9 +16,15 @@ export const VITE_ENTRY_MARKER = "<!--screenshot-fixture:vite-entry-->";
 export const THEMES = ["light", "dark"] as const;
 export type Theme = (typeof THEMES)[number];
 
+// The signed-in user (ScreenshotFixturesIT.SIGNED_IN_USER), null for an
+// anonymous visitor. The browser names it in this cookie, like a session.
+export const USER_COOKIE = "screenshot-user";
+const userSchema = z.string().nullable();
+
 const shellFixtureSchema = z.object({
   path: z.string(),
   theme: z.enum(THEMES),
+  user: userSchema,
   file: z.string(),
 });
 
@@ -26,6 +32,7 @@ const apiFixtureSchema = z.object({
   method: z.string(),
   path: z.string(),
   query: z.record(z.string(), z.array(z.string())),
+  user: userSchema,
   status: z.number(),
   contentType: z.string().nullable(),
   body: z.unknown(),

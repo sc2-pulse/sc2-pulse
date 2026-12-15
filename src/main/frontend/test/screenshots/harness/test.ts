@@ -10,6 +10,7 @@ import {
   apiRequestKey,
   loadFixtures,
   RECORD_COMMAND,
+  USER_COOKIE,
   type ApiFixture,
   type Theme,
 } from "./fixtures";
@@ -26,10 +27,18 @@ function loadReplay(): Promise<Replay> {
   replay ??= loadFixtures().then((fixtures) => ({
     recordedAt: new Date(fixtures.recordedAt),
     api: new Map(
-      fixtures.api.map((fixture) => [apiFixtureKey(fixture), fixture]),
+      fixtures.api.map((fixture) => [
+        userApiKey(fixture.user, apiFixtureKey(fixture)),
+        fixture,
+      ]),
     ),
   }));
   return replay;
+}
+
+/** Responses of a signed-in user are recorded apart from anonymous ones. */
+function userApiKey(user: string | null, requestKey: string): string {
+  return user === null ? requestKey : `${user} ${requestKey}`;
 }
 
 function fulfillBody(body: unknown): string {
@@ -85,8 +94,14 @@ const LOGGED_ERROR = /^(?!ApiError\b)[A-Z]\w*Error\b/;
  * - unrecorded API calls, missing assets, page errors and logged errors fail the test.
  */
 // Fixture callbacks are named "provide": "use" would be linted as the React hook.
-export const test = base.extend<{ theme: Theme; api: ApiOverrides }>({
+export const test = base.extend<{
+  theme: Theme;
+  /** The signed-in user (fixtures.ts USER_COOKIE), null for an anonymous visitor. */
+  user: string | null;
+  api: ApiOverrides;
+}>({
   theme: ["light", { option: true }],
+  user: [null, { option: true }],
   colorScheme: async ({ theme }, provide) => {
     await provide(theme);
   },
@@ -100,7 +115,7 @@ export const test = base.extend<{ theme: Theme; api: ApiOverrides }>({
       },
     });
   },
-  page: async ({ page, context, baseURL, theme }, provide) => {
+  page: async ({ page, context, baseURL, theme, user }, provide) => {
     if (baseURL === undefined) throw new Error("baseURL is set by globalSetup");
     const origin = new URL(baseURL).origin;
     const { recordedAt, api } = await loadReplay();
@@ -113,7 +128,12 @@ export const test = base.extend<{ theme: Theme; api: ApiOverrides }>({
     page.on("requestfinished", (request) => network.inFlight.delete(request));
     page.on("requestfailed", (request) => network.inFlight.delete(request));
 
-    await context.addCookies([{ name: "theme", value: theme, url: baseURL }]);
+    await context.addCookies([
+      { name: "theme", value: theme, url: baseURL },
+      ...(user === null
+        ? []
+        : [{ name: USER_COOKIE, value: user, url: baseURL }]),
+    ]);
     await page.clock.setFixedTime(recordedAt);
     await page.route(
       (url) => url.origin !== origin,
@@ -140,9 +160,16 @@ export const test = base.extend<{ theme: Theme; api: ApiOverrides }>({
           });
           return;
         }
-        const fixture = api.get(
-          apiRequestKey(request.method(), url.pathname, url.searchParams),
+        const requestKey = apiRequestKey(
+          request.method(),
+          url.pathname,
+          url.searchParams,
         );
+        // A signed-in user's requests that don't depend on the user are
+        // answered by the anonymous fixtures.
+        const fixture =
+          (user === null ? undefined : api.get(userApiKey(user, requestKey))) ??
+          api.get(requestKey);
         if (fixture === undefined) {
           problems.push(
             `unrecorded API call: ${request.method()} ${url.pathname}${url.search}`,

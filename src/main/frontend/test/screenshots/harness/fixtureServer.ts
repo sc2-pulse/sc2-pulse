@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve, sep } from "node:path";
 
 import { PROJECT_ROOT } from "./environment";
+import { USER_COOKIE } from "./fixtures";
 
 // The static locations of the dev profile (test resources), then the file locations the
 // environment adds, e.g. sponsor images in the devcontainer.
@@ -113,10 +114,14 @@ function cookie(header: string | undefined, name: string): string | undefined {
     .find(([key]) => key === name)?.[1];
 }
 
-/** Renders the shell of a path for a `theme` cookie value; undefined if there's none. */
+/**
+ * Renders the shell of a path for `theme` and `user` cookie values; undefined
+ * if there's none.
+ */
 export type PageRenderer = (
   path: string,
   theme: string | undefined,
+  user: string | undefined,
 ) => Promise<string | undefined>;
 
 // Serves the page shells and their assets; /api/** is answered by page.route in the specs.
@@ -129,6 +134,7 @@ export async function startFixtureServer(
       const page = await renderPage(
         url.pathname,
         cookie(request.headers.cookie, "theme"),
+        cookie(request.headers.cookie, USER_COOKIE),
       );
       if (page !== undefined) {
         response.writeHead(200, { "content-type": CONTENT_TYPES[".html"] });

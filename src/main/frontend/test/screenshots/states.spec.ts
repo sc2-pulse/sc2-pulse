@@ -49,17 +49,22 @@ for (const theme of THEMES) {
       const states = STATES.filter((state) =>
         sources.every((source) => source.states?.includes(state) ?? true),
       );
-      for (const state of states) {
-        test(`${view.name}-${state}`, async ({ page, api }) => {
-          for (const source of sources)
-            api.set(source, response(state, source));
-          await openView(page, view, state);
-          await expect(page).toHaveScreenshot(
-            `${view.name}-${state}-${theme}.png`,
-            { fullPage: true },
-          );
-        });
-      }
+      // Untitled: the test titles stay "<theme> › <view>-<state>".
+      test.describe(() => {
+        test.use({ user: view.user ?? null });
+
+        for (const state of states) {
+          test(`${view.name}-${state}`, async ({ page, api }) => {
+            for (const source of sources)
+              api.set(source, response(state, source));
+            await openView(page, view, state);
+            await expect(page).toHaveScreenshot(
+              `${view.name}-${state}-${theme}.png`,
+              { fullPage: true },
+            );
+          });
+        }
+      });
     }
   });
 }

@@ -7,14 +7,19 @@ for (const theme of THEMES) {
     test.use({ theme });
 
     for (const view of VIEWS) {
-      test(view.name, async ({ page }) => {
-        if (view.viewport !== undefined)
-          await page.setViewportSize(view.viewport);
-        await page.goto(view.url);
-        await settle(page);
-        await view.steps?.(page);
-        await expect(page).toHaveScreenshot(`${view.name}-${theme}.png`, {
-          fullPage: true,
+      // Untitled: the test titles stay "<theme> › <view>".
+      test.describe(() => {
+        test.use({ user: view.user ?? null });
+
+        test(view.name, async ({ page }) => {
+          if (view.viewport !== undefined)
+            await page.setViewportSize(view.viewport);
+          await page.goto(view.url);
+          await settle(page);
+          await view.steps?.(page);
+          await expect(page).toHaveScreenshot(`${view.name}-${theme}.png`, {
+            fullPage: true,
+          });
         });
       });
     }

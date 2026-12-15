@@ -4,6 +4,7 @@
 package com.nephest.battlenet.sc2.web.service.frontend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
@@ -13,8 +14,13 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.config.net.GlobalControllerAdvice;
+import com.nephest.battlenet.sc2.config.security.AccountSecurityContextFactory;
+import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
+import com.nephest.battlenet.sc2.config.security.WithBlizzardMockUser;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
 import com.nephest.battlenet.sc2.model.SocialMedia;
+import com.nephest.battlenet.sc2.model.local.Account;
+import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.model.util.TestDbInitializer;
 import com.nephest.battlenet.sc2.util.wrapper.ThreadLocalRandomSupplier;
@@ -38,6 +44,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,10 +58,12 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.security.core.Authentication;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.util.UriComponents;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
@@ -116,6 +125,13 @@ public class ScreenshotFixturesIT
     public static final String VITE_ENTRY_MARKER =
         "<!--screenshot-fixture:vite-entry-->";
     public static final List<String> THEMES = List.of("light", "dark");
+    /*
+        The signed-in user (TestDbInitializer#SIGNED_IN_ACCOUNT_ID), a USER;
+        the shells of its pages are rendered for it too.
+     */
+    public static final String SIGNED_IN_USER = "user";
+    public static final List<Shell> SIGNED_IN_SHELLS =
+        List.of(new Shell("/", "home"));
     public static final List<Shell> SHELLS = List.of
     (
         new Shell("/", "home"),
@@ -147,6 +163,9 @@ public class ScreenshotFixturesIT
 
     @Autowired
     private MockMvc mvc;
+
+    @Autowired
+    private AccountDAO accountDAO;
 
     @Autowired
     private TestDbInitializer testDbInitializer;
@@ -371,21 +390,46 @@ public class ScreenshotFixturesIT
     public record Shell(String path, String name)
     {
 
-        public String fileName(String theme)
+        /**
+         * @param user the signed-in user, null for an anonymous visitor
+         */
+        public String fileName(String theme, String user)
         {
-            return name + "." + theme + ".html";
+            return name + (user == null ? "" : "." + user)
+                + "." + theme + ".html";
         }
 
     }
 
-    public record ShellFixture(String path, String theme, String file)
+    /**
+     * @param user the signed-in user, null for an anonymous visitor
+     */
+    public record ShellFixture
+    (
+        String path,
+        String theme,
+        String user,
+        String file
+    )
     {}
 
+    /**
+     * A signed-in user of the recorded pages.
+     *
+     * @param name the harness' name of the user
+     */
+    public record SignedInUser(String name, Authentication authentication)
+    {}
+
+    /**
+     * @param user the signed-in user, null for an anonymous visitor
+     */
     public record ApiFixture
     (
         String method,
         String path,
         Map<String, List<String>> query,
+        String user,
         int status,
         String contentType,
         Object body
@@ -425,7 +469,6 @@ public class ScreenshotFixturesIT
         List<String> urls = new ArrayList<>(List.of
         (
             "/api/seasons?v=" + version,
-            "/api/teams?" + ladderFilter + "&sort=-rating",
             "/api/tier-thresholds?" + ladderFilter,
             "/api/stats/activity?" + queue + regions + leagues,
             "/api/stats/player-base?" + queue,
@@ -509,6 +552,29 @@ public class ScreenshotFixturesIT
         + "&teamLegacyUid=201-0-1-1.0.4";
 
     /*
+        The ladder's first page, the recorder follows its "after" cursors
+        (the pagination's next page) to the last page.
+     */
+    private static final String LADDER_FILTER = "season=1"
+        + "&queue=LOTV_1V1&teamType=ARRANGED"
+        + "&region=US&region=EU&region=KR&region=CN"
+        + "&league=BRONZE&league=SILVER&league=GOLD&league=PLATINUM"
+        + "&league=DIAMOND&league=MASTER&league=GRANDMASTER";
+    private static final String LADDER_URL =
+        "/api/teams?" + LADDER_FILTER + "&sort=-rating";
+
+    /*
+        API responses that depend on the signed-in user, recorded as that
+        user. Its pages' other requests are answered by the anonymous
+        fixtures.
+     */
+    private static final List<String> SIGNED_IN_API_URLS = List.of
+    (
+        "/api/my/common",
+        "/api/my/following/ladder?" + LADDER_FILTER
+    );
+
+    /*
         First pages of the VOD search, the recorder follows their "after"
         cursors ("More matches") to the last page.
      */
@@ -541,15 +607,29 @@ public class ScreenshotFixturesIT
         for(Shell shell : SHELLS)
             for(String theme : THEMES)
             {
-                String file = shell.fileName(theme);
-                shellFiles.put(file, renderShell(shell.path(), theme));
-                shells.add(new ShellFixture(shell.path(), theme, file));
+                String file = shell.fileName(theme, null);
+                shellFiles.put(file, renderShell(shell.path(), theme, null));
+                shells.add(new ShellFixture(shell.path(), theme, null, file));
+            }
+        SignedInUser user = signedInUser();
+        for(Shell shell : SIGNED_IN_SHELLS)
+            for(String theme : THEMES)
+            {
+                String file = shell.fileName(theme, user.name());
+                shellFiles.put(file, renderShell(shell.path(), theme, user));
+                shells.add
+                (
+                    new ShellFixture(shell.path(), theme, user.name(), file)
+                );
             }
 
         List<ApiFixture> api = new ArrayList<>();
         for(String url : apiUrls(recordedAt)) api.add(recordApi(url, 200));
+        api.addAll(recordCursorPages(LADDER_URL));
         for(String url : VOD_SEARCH_URLS) api.addAll(recordCursorPages(url));
         for(String url : NOT_FOUND_API_URLS) api.add(recordApi(url, 404));
+        for(String url : SIGNED_IN_API_URLS)
+            api.add(recordApi(url, 200, user));
 
         switch(RecordMode.fromProperty(System.getProperty(RECORD_PROPERTY)))
         {
@@ -569,12 +649,12 @@ public class ScreenshotFixturesIT
         }
     }
 
-    private String renderShell(String path, String theme)
+    private String renderShell(String path, String theme, SignedInUser user)
     throws Exception
     {
         MockHttpServletResponse response = mvc.perform
         (
-            get(path)
+            signedIn(get(path), user)
                 .cookie
                 (
                     new Cookie(GlobalControllerAdvice.THEME_COOKIE_NAME, theme)
@@ -634,8 +714,22 @@ public class ScreenshotFixturesIT
     private ApiFixture recordApi(String url, int expectedStatus)
     throws Exception
     {
+        return recordApi(url, expectedStatus, null);
+    }
+
+    /**
+     * @param user the signed-in user, null for an anonymous visitor
+     */
+    private ApiFixture recordApi
+    (
+        String url,
+        int expectedStatus,
+        SignedInUser user
+    )
+    throws Exception
+    {
         URI uri = URI.create(url);
-        MvcResult result = mvc.perform(get(uri)).andReturn();
+        MvcResult result = mvc.perform(signedIn(get(uri), user)).andReturn();
         // Async (e.g. streaming) response bodies come with asyncDispatch.
         MockHttpServletResponse response = result.getRequest().isAsyncStarted()
             ? mvc.perform(asyncDispatch(result)).andReturn().getResponse()
@@ -655,9 +749,39 @@ public class ScreenshotFixturesIT
             "GET",
             uri.getRawPath(),
             decodedQuery(uri),
+            user == null ? null : user.name(),
             response.getStatus(),
             contentType,
             body
+        );
+    }
+
+    private static MockHttpServletRequestBuilder signedIn
+    (
+        MockHttpServletRequestBuilder request,
+        SignedInUser user
+    )
+    {
+        return user == null
+            ? request
+            : request.with(authentication(user.authentication()));
+    }
+
+    private SignedInUser signedInUser()
+    {
+        Account account = accountDAO
+            .findByIds(Set.of(TestDbInitializer.SIGNED_IN_ACCOUNT_ID))
+            .get(0);
+        return new SignedInUser
+        (
+            SIGNED_IN_USER,
+            AccountSecurityContextFactory.createAuthentication
+            (
+                account,
+                List.of(SC2PulseAuthority.USER),
+                account.getId(),
+                WithBlizzardMockUser.BLIZZARD_OAUTH_REGISTRATION_ID
+            )
         );
     }
 
