@@ -113,7 +113,8 @@
         >
         <header>
             <h2><a id="generator-collapse" class="c-dropdown" href="#form-ladder" data-toggle="collapse" role="button" aria-expanded="true" aria-controls="form-ladder">Filters</a></h2>
-            <div th:replace="~{fragments/generator-form :: form('form-ladder', 'generator-collapse', 'generated-info-all')}"></div>
+            <div id="form-ladder" class="collapse show" data-scroll-to="generator-collapse"
+                 data-react-root="ladder-form"></div>
         </header>
         <div id="generated-info-all" class="d-none">
         <nav>
@@ -219,16 +220,8 @@
             </ul>
         </nav>
         <div id="ladder-all" class="tab-content">
-            <section id="ladder-top" class="tab-pane fade show active" data-view-title="MMR Ladder">
-                <h3>MMR Ladder</h3>
-                <nav class="pagination-container" aria-label="Ladder navigation top">
-                    <ul class="pagination pagination-ladder justify-content-center flex-wrap d-none" data-pagination-anchor="#generated-info-all"></ul>
-                </nav>
-                <div th:replace="~{fragments/table :: team('ladder-table-container', 'ladder', '', _)}"></div>
-                <nav class="pagination-container" aria-label="Ladder navigation bottom">
-                    <ul class="pagination pagination-ladder justify-content-center flex-wrap d-none" data-pagination-anchor="#generated-info-all"></ul>
-                </nav>
-            </section>
+            <section id="ladder-top" class="tab-pane fade show active" data-view-title="MMR Ladder"
+                     data-react-root="ladder"></section>
             <section id="stats-global" class="tab-pane fade c-height-linked" data-view-title="Global statistics"
                      data-react-root="stats-global"></section>
             <section id="stats-race" class="tab-pane fade c-height-linked" data-view-title="Race distribution"
@@ -401,13 +394,15 @@
                             data-view-title="Personal ladder"
                     >
                         <h3><a id="following-generator-collapse" class="c-dropdown" href="#form-following-ladder" data-toggle="collapse" role="button" aria-expanded="true" aria-controls="form-following-ladder">Filters</a></h3>
-                        <div th:replace="~{fragments/generator-form :: form('form-following-ladder', 'following-generator-collapse', 'following-ladder')}"></div>
+                        <div id="form-following-ladder" class="collapse show"
+                             data-scroll-to="following-generator-collapse"
+                             data-react-root="following-ladder-form"></div>
                         <p>This ladder consists of players you follow. You can follow a player by clicking the "Follow"
                             button in the player info section(click on a player to get there, the button is located at the bottom of the section). When following a player,
                             you will follow all their profiles in all regions. You can follow
                             <span th:text="${@accountFollowingService.getFollowingMax()}" th:remove="tag"></span> players max.
                         </p>
-                        <div th:replace="~{fragments/table :: team('following-ladder-container', 'following-ladder', 'd-none', _)}"></div>
+                        <div data-react-root="following-ladder"></div>
                     </section>
                     <section id="personal-following-characters"
                              class="tab-pane fade"

@@ -6,6 +6,10 @@ import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterSearchController } from "../features/character-search";
 import type { ClanSearchController } from "../features/clan";
+import type {
+  FollowingLadderController,
+  LadderController,
+} from "../features/ladder";
 import type { OnlineController } from "../features/online";
 import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
@@ -25,6 +29,8 @@ export interface AppContext {
   readonly buffer: EntityBuffer;
   readonly characterSearch: CharacterSearchController;
   readonly clanSearch: ClanSearchController;
+  readonly followingLadder: FollowingLadderController;
+  readonly ladder: LadderController;
   readonly online: OnlineController;
   readonly stats: StatsController;
   readonly teamSearch: TeamSearchController;

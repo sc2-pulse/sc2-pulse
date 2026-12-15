@@ -13,7 +13,7 @@ import {
 import { createApiClient } from "../../core/api/client";
 import { activityQuery } from "../../core/queries/stats";
 import { createStatsController } from "./controller";
-import { parseLadderFilter } from "./params";
+import { parseLadderFilter } from "../ladder";
 
 const FORM_PARAMS =
   "season=1&queue=LOTV_1V1&teamType=ARRANGED&region=US&region=EU" +

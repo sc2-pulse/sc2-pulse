@@ -89,21 +89,6 @@ export function paginationButtons(
   ];
 }
 
-/**
- * Legacy `Pagination.disableNext`: after an empty page, buttons moving at
- * least `minCount` pages are disabled, First excluded.
- */
-export function disableNext(
-  buttons: readonly PaginationButton[],
-  minCount = 1,
-): readonly PaginationButton[] {
-  return buttons.map((button) =>
-    button.count >= minCount && button.pageNumber !== 0
-      ? { ...button, enabled: false }
-      : button,
-  );
-}
-
 interface CursorResult {
   readonly result?: readonly unknown[] | null;
   readonly navigation?: CursorNavigation | null;

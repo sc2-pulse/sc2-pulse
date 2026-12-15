@@ -8,8 +8,10 @@ import type { LadderTeam } from "../core/queries/teams";
 export interface SC2PulseReactApi {
   /** `HistoryUtil.restoreState` of `?type=online` URLs. */
   readonly showOnline: (search: URLSearchParams) => Promise<void>;
-  /** The ladder form's submit and `?type=ladder` restoration. */
-  readonly showStats: (formParams: string) => Promise<void>;
+  /** `HistoryUtil.restoreState` of `?type=ladder` URLs (the ladder and stats). */
+  readonly showLadder: (search: URLSearchParams) => Promise<void>;
+  /** `HistoryUtil.restoreState` of `?type=following-ladder` URLs. */
+  readonly showFollowingLadder: (search: URLSearchParams) => Promise<void>;
   /** `HistoryUtil.restoreState` of `?type=search` URLs. */
   readonly showCharacterSearch: (search: URLSearchParams) => Promise<void>;
   /** `HistoryUtil.restoreState` of `?type=clan-search` URLs. */

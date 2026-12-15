@@ -10,12 +10,17 @@ import { browserLocalStorage } from "../core/settings/storage";
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterSearchController } from "../features/character-search";
 import { createClanSearchController } from "../features/clan";
+import {
+  createFollowingLadderController,
+  createLadderController,
+} from "../features/ladder";
 import { createOnlineController } from "../features/online";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
 import { createVodSearchController } from "../features/vod";
 import { notifyLegacyBufferChange } from "../legacy-bridge/legacyBuffer";
+import { setLegacyLadderState } from "../legacy-bridge/legacyLadder";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
@@ -41,6 +46,18 @@ export function startApp(): void {
     config.applicationVersion,
     Date.now,
   );
+  const ladder = createLadderController({
+    queryClient,
+    client,
+    now: Date.now,
+    showStats: (formParams) => stats.showParams(formParams),
+    onShown: setLegacyLadderState,
+  });
+  const followingLadder = createFollowingLadderController(
+    queryClient,
+    client,
+    Date.now,
+  );
   const teamSearch = createTeamSearchController(queryClient, client, Date.now);
   const vodSearch = createVodSearchController(queryClient, client);
   const settings = createBrowserSettingsStore();
@@ -64,8 +81,8 @@ export function startApp(): void {
   // Before legacy startup restores the URL's view (jQuery ready).
   exposeReactApi({
     showOnline: (search) => online.showUrl(search),
-    showStats: (formParams) =>
-      stats.showParams(new URLSearchParams(formParams)),
+    showLadder: (search) => ladder.showUrl(search),
+    showFollowingLadder: (search) => followingLadder.showUrl(search),
     showCharacterSearch: (search) => characterSearch.showParams(search),
     showClanSearch: (search) => clanSearch.showUrl(search),
     showTeamSearch: (search) => teamSearch.showUrl(search),
@@ -92,6 +109,8 @@ export function startApp(): void {
     buffer,
     characterSearch,
     clanSearch,
+    followingLadder,
+    ladder,
     online,
     stats,
     teamSearch,

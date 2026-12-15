@@ -9,7 +9,7 @@ import {
   type LadderFilter,
 } from "../../core/queries/stats";
 import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
-import { parseLadderFilter } from "./params";
+import { parseLadderFilter } from "../ladder";
 
 export interface StatsShown {
   readonly filter: LadderFilter;
@@ -18,8 +18,8 @@ export interface StatsShown {
 }
 
 /**
- * The shown ladder filter of the stats tabs. Legacy's ladder form shows it
- * (`SC2PulseReact.showStats`) and writes the URL until the ladder migrates.
+ * The shown ladder filter of the stats tabs. The ladder (`features/ladder`)
+ * shows it with every filter and writes the URL.
  */
 export interface StatsController {
   /**

@@ -233,21 +233,13 @@ class HistoryUtil
 
         const type = params.get("type"); params.delete("type");
         let scrollTo = null;
-        let cursor = null;
         switch(type)
         {
             case "ladder":
-                LadderUtil.restoreLadderFormState(document.getElementById("form-ladder"), params);
-                cursor = Cursor.fromUrlSearchParams(params);
-                for(const direction of Object.values(NAVIGATION_DIRECTION)) params.delete(direction.relativePosition);
-                const sort = SortParameter.fromPrefixedString(params.get("sort"));
-                params.delete("sort");
-                const formParams = params.toString();
                 scrollTo = "generated-info-all";
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
-                promises.push(LadderUtil.updateLadder(formParams, cursor, sort));
-                // React stats tabs (features/stats).
-                promises.push(window.SC2PulseReact.showStats(formParams));
+                // React islands (features/ladder): the ladder and the stats.
+                promises.push(window.SC2PulseReact.showLadder(params));
                 break;
             case "character":
                 const id = params.get("id"); params.delete("id");
@@ -283,10 +275,10 @@ class HistoryUtil
                 promises.push(window.SC2PulseReact.showClanSearch(params));
                 break;
             case "following-ladder":
-                LadderUtil.restoreLadderFormState(document.getElementById("form-following-ladder"), params);
                 scrollTo = "following-ladder";
                 lazyPromises.push(e=>BootstrapUtil.hideActiveModal("error-generation"));
-                promises.push(LadderUtil.updateMyLadder(params.toString()));
+                // React islands (features/ladder).
+                promises.push(window.SC2PulseReact.showFollowingLadder(params));
                 break;
             case "versus":
                 promises.push(VersusUtil.updateFromParams(params));

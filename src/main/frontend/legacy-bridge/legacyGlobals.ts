@@ -10,9 +10,23 @@ declare global {
     readonly ERROR: unknown;
   };
 
+  /** Legacy enum objects of enum.js, by key. */
+  type LegacyEnum = Readonly<Record<string, unknown>>;
+  const TEAM_FORMAT: LegacyEnum;
+  const TEAM_TYPE: LegacyEnum;
+
+  const EnumUtil: {
+    enumOfFullName(fullName: string, enumObj: LegacyEnum): unknown;
+    enumOfName(name: string, enumObj: LegacyEnum): unknown;
+  };
+
   const Session: {
     isHistorical: boolean;
     currentSearchParams: string;
+    /** The shown ladder's filter; legacy titles read it. */
+    currentSeason: number | string | null;
+    currentTeamFormat: unknown;
+    currentTeamType: unknown;
     /** `api/my/common` account followings; null until loaded or signed out. */
     readonly currentFollowing: Readonly<
       Record<string, { readonly followingAccountId: number }>

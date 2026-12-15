@@ -19,6 +19,10 @@ import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import type { CharacterSearchController } from "../../features/character-search";
 import type { ClanSearchController } from "../../features/clan";
+import type {
+  FollowingLadderController,
+  LadderController,
+} from "../../features/ladder";
 import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
@@ -270,6 +274,31 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     }),
     subscribe: () => () => undefined,
   };
+  const ladder: LadderController = {
+    showUrl: () => Promise.resolve(),
+    showForm: () => Promise.resolve(),
+    showPage: () => Promise.resolve(),
+    getShown: () => ({
+      params: { filter: STATS_FILTER, cursor: {}, sort: "-rating" },
+      teams: [SEARCH_TEAM],
+      navigation: { before: null, after: "token" },
+      meta: { page: 1, pageDiff: 1, isLastPage: false },
+      loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+    }),
+    getFormFilter: () => STATS_FILTER,
+    subscribe: () => () => undefined,
+  };
+  const followingLadder: FollowingLadderController = {
+    showUrl: () => Promise.resolve(),
+    showForm: () => Promise.resolve(),
+    getShown: () => ({
+      filter: STATS_FILTER,
+      teams: [SEARCH_TEAM],
+      loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+    }),
+    getFormFilter: () => STATS_FILTER,
+    subscribe: () => () => undefined,
+  };
   const settings = new SettingsStore(new MemoryStorage());
   // Nothing shown: the page loads its teams in the browser.
   const teamMmr = createTeamMmrController({
@@ -298,6 +327,8 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     buffer: createEntityBuffer(() => 0),
     characterSearch,
     clanSearch,
+    followingLadder,
+    ladder,
     online,
     stats,
     teamSearch,
@@ -356,6 +387,13 @@ describe("island SSR smoke", () => {
     const html = render(ISLANDS["team-search"] ?? (() => null), context(null));
     expect(html).toContain("Serral");
     expect(html).toContain("1 day");
+  });
+
+  it("renders the ladder and the following ladder on the server", () => {
+    for (const name of ["ladder", "following-ladder"])
+      expect(render(ISLANDS[name] ?? (() => null), context(null))).toContain(
+        "Serral",
+      );
   });
 
   it("renders the streams on the server", () => {

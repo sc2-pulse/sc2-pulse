@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseLadderFilter } from "./params";
+import { parseLadderFilter } from "./filter";
 
 function parse(search: string) {
   return parseLadderFilter(new URLSearchParams(search));

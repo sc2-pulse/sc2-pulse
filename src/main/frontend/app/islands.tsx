@@ -6,6 +6,12 @@ import { EntityBufferPanel } from "../features/buffer";
 import { CharacterSearchTab } from "../features/character-search";
 import { ClanSearchTab } from "../features/clan";
 import { FeaturedStreams, StreamSearchTab } from "../features/community";
+import {
+  FollowingLadderFilters,
+  FollowingLadderTable,
+  LadderFilters,
+  LadderTab,
+} from "../features/ladder";
 import { OnlineTab } from "../features/online";
 import { SettingsTab } from "../features/settings";
 import {
@@ -28,6 +34,14 @@ export const ISLANDS: Readonly<
 > = {
   settings: () => <SettingsTab />,
   online: (context) => <OnlineTab controller={context.online} />,
+  "ladder-form": (context) => <LadderFilters controller={context.ladder} />,
+  ladder: (context) => <LadderTab controller={context.ladder} />,
+  "following-ladder-form": (context) => (
+    <FollowingLadderFilters controller={context.followingLadder} />
+  ),
+  "following-ladder": (context) => (
+    <FollowingLadderTable controller={context.followingLadder} />
+  ),
   "stats-global": (context) => <ActivityTab controller={context.stats} />,
   "stats-race": (context) => <RaceTab controller={context.stats} />,
   "stats-match-up": (context) => <MatchUpTab controller={context.stats} />,

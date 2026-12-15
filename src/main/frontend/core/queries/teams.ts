@@ -5,6 +5,46 @@ import { batched } from "./batches";
 import type { QueryDefinition } from "./query";
 
 export type LadderTeam = components["schemas"]["LadderTeam"];
+export type LadderPage =
+  components["schemas"]["CursorNavigableResultListLadderTeam"];
+/** Filter, sort and cursor of a ladder page. */
+export type LadderQuery = NonNullable<
+  paths["/api/teams?queue&season"]["get"]["parameters"]["query"]
+>;
+/** Filter of the following ladder (the ladder form's). */
+export type FollowingLadderQuery = NonNullable<
+  paths["/api/my/following/ladder"]["get"]["parameters"]["query"]
+>;
+
+const EMPTY_LADDER_PAGE: LadderPage = { navigation: {}, result: [] };
+
+/** A ladder page by MMR (cursor navigation). */
+export function ladderQuery(
+  client: ApiClient,
+  query: LadderQuery,
+): QueryDefinition<LadderPage> {
+  return {
+    queryKey: ["ladder", query],
+    queryFn: async () =>
+      (await unwrap(
+        client.GET("/api/teams?queue&season", { params: { query } }),
+      )) ?? EMPTY_LADDER_PAGE,
+  };
+}
+
+/** Teams of the signed-in account's followed players (the personal ladder). */
+export function followingLadderQuery(
+  client: ApiClient,
+  query: FollowingLadderQuery,
+): QueryDefinition<readonly LadderTeam[]> {
+  return {
+    queryKey: ["following-ladder", query],
+    queryFn: async () =>
+      (await unwrap(
+        client.GET("/api/my/following/ladder", { params: { query } }),
+      )) ?? [],
+  };
+}
 /** Filters of the recently active teams search. */
 export type RecentTeamsQuery = Omit<
   paths["/api/teams?recent"]["get"]["parameters"]["query"],

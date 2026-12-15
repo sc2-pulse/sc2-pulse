@@ -39,7 +39,6 @@ class SC2Restful
                     SC2Restful.enhance(mode);
                     SC2Restful.afterEnhance(mode);
                     ChartUtil.observeChartables();
-                    PaginationUtil.createPaginations();
                     HistoryUtil.initActiveTabs();
                     ChartUtil.observeCharts();
                     res();
@@ -73,10 +72,8 @@ class SC2Restful
         switch(mode)
         {
             case START_MODE.FULL:
-                LadderUtil.enhanceLadderForm();
                 CharacterUtil.enhanceAutoClanSearch();
                 CharacterUtil.enhanceAllCharacterReportsControls();
-                LadderUtil.enhanceMyLadderForm();
                 BootstrapUtil.setFormCollapsibleScroll("form-ladder");
                 BootstrapUtil.setFormCollapsibleScroll("form-following-ladder");
                 BootstrapUtil.enhanceEmbedBackdropCloseControls();

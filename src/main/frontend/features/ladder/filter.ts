@@ -16,13 +16,15 @@ import {
 import type { LadderFilter } from "../../core/queries/stats";
 
 /** Missing regions or leagues select none, like the unchecked form. */
-const LADDER_FILTER_SCHEMA = z.object({
+export const LADDER_FILTER_SHAPE = {
   season: integerParam,
   queue: fullNameParam(TEAM_FORMAT),
   teamType: fullNameParam(TEAM_TYPE),
   region: z.array(fullNameParam(REGION)),
   league: z.array(fullNameParam(LEAGUE)),
-});
+};
+
+export const LADDER_FILTER_ARRAYS = ["region", "league"] as const;
 
 /**
  * The filter of the ladder form's URL parameters.
@@ -31,9 +33,21 @@ const LADDER_FILTER_SCHEMA = z.object({
  */
 export function parseLadderFilter(params: URLSearchParams): LadderFilter {
   const { region, league, ...filter } = parseUrlParams(
-    LADDER_FILTER_SCHEMA,
+    z.object(LADDER_FILTER_SHAPE),
     params,
-    { arrays: ["region", "league"] },
+    { arrays: LADDER_FILTER_ARRAYS },
   );
   return { ...filter, regions: region, leagues: league };
+}
+
+/** The form's parameters, in its order (legacy form data). */
+export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
+  const params = new URLSearchParams({
+    season: String(filter.season),
+    queue: filter.queue,
+    teamType: filter.teamType,
+  });
+  for (const region of filter.regions) params.append("region", region);
+  for (const league of filter.leagues) params.append("league", league);
+  return params;
 }

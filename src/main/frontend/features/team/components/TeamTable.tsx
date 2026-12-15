@@ -42,6 +42,29 @@ export interface TeamTableProps {
   showFormat?: boolean;
   /** Content before the misc cell's links, e.g. the buffer's group select. */
   miscPrefix?: (team: LadderTeam) => ReactNode;
+  /** The rank's top% (legacy `TeamUtil.appendRankInfo`), global by default. */
+  rankTopPercentage?: RankTopPercentage;
+}
+
+/**
+ * - global: of the global rank
+ * - none: hidden (legacy cursor pages: no page size)
+ * - position: of the position among the table's non-cheater teams (legacy
+ * page meta of a whole list)
+ */
+export type RankTopPercentage = "global" | "none" | "position";
+
+/** Top% of each team; undefined: global. */
+function topPercentages(
+  teams: readonly LadderTeam[],
+  mode: RankTopPercentage,
+): readonly (number | null | undefined)[] {
+  if (mode === "global") return teams.map(() => undefined);
+  if (mode === "none") return teams.map(() => null);
+  let position = 0;
+  return teams.map((team) =>
+    isCheaterTeam(team) ? null : (++position / teams.length) * 100,
+  );
 }
 
 // Legacy `fragments/table :: team` filled by `TeamUtil.updateTeamsTable`.
@@ -53,7 +76,9 @@ export function TeamTable({
   loadedAt,
   showFormat = false,
   miscPrefix,
+  rankTopPercentage = "global",
 }: TeamTableProps) {
+  const percentages = topPercentages(teams, rankTopPercentage);
   return (
     <div id={containerId} className="table-responsive">
       <table
@@ -81,6 +106,7 @@ export function TeamTable({
               key={team.id ?? `index-${String(index)}`}
               team={team}
               loadedAt={loadedAt}
+              topPercentage={percentages[index]}
               miscPrefix={miscPrefix?.(team)}
               className={
                 showFormat &&
@@ -125,6 +151,8 @@ export interface TeamRowProps {
   membersBreakpoint?: "lg" | "xl";
   /** Content before the misc cell's links. */
   miscPrefix?: ReactNode;
+  /** The rank's top%; null hides it, undefined: of the global rank. */
+  topPercentage?: number | null | undefined;
 }
 
 /** A row of legacy `TeamUtil.updateTeamsTable`. */
@@ -137,6 +165,7 @@ export function TeamRow({
   teamClassName,
   membersBreakpoint = "lg",
   miscPrefix,
+  topPercentage,
 }: TeamRowProps) {
   const cheater = isCheaterTeam(team);
   const region = team.region.toLowerCase();
@@ -147,7 +176,7 @@ export function TeamRow({
       className={classNames(cheater && "team-cheater", className) || undefined}
     >
       {leadingCells}
-      <RankCell team={team} cheater={cheater} />
+      <RankCell team={team} cheater={cheater} topPercentage={topPercentage} />
       <td className="rating">
         {ratingSuffix == null ? (
           team.rating
@@ -186,14 +215,28 @@ interface TeamCellProps {
 
 // Legacy `TeamUtil.appendRankInfo` and `createDynamicRankTable`. Cheaters
 // have no rank.
-function RankCell({ team, cheater }: TeamCellProps & { cheater: boolean }) {
+function RankCell({
+  team,
+  cheater,
+  topPercentage: topPercentageOverride,
+}: TeamCellProps & {
+  cheater: boolean;
+  topPercentage: number | null | undefined;
+}) {
   const formats = useFormats();
   const { globalRank, globalTeamCount } = team;
   const ranked = !cheater && isDefinedRank(globalRank);
-  const topPercentage =
+  const globalPercentage =
     ranked && globalTeamCount != null
-      ? `(${formats.decimal.format((globalRank / globalTeamCount) * 100)}%)`
+      ? (globalRank / globalTeamCount) * 100
       : null;
+  const percentage = cheater
+    ? null
+    : topPercentageOverride === undefined
+      ? globalPercentage
+      : topPercentageOverride;
+  const topPercentage =
+    percentage === null ? null : `(${formats.decimal.format(percentage)}%)`;
   return (
     <Popover
       content={
