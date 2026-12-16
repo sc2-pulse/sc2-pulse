@@ -1,6 +1,7 @@
 import { CHEATER_FLAG, type CheaterFlag } from "../../../core/domain/enums";
-import { openLegacyClanGroup } from "../../../legacy-bridge/legacyGroup";
+import { groupIds } from "../../../core/domain/group";
 import { classNames } from "../../../ui/classNames";
+import { useGroupOpener } from "../../../ui/groupOpener";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { CharacterController } from "../controller";
@@ -34,6 +35,7 @@ interface TitleClanLinkProps {
 // Legacy `.clan-auto-search` links: the clan's group view.
 function TitleClanLink({ id, clan }: TitleClanLinkProps) {
   const { contextPath } = useRuntimeConfig();
+  const openGroup = useGroupOpener();
   return (
     <a
       id={id}
@@ -41,7 +43,7 @@ function TitleClanLink({ id, clan }: TitleClanLinkProps) {
       href={`${contextPath}/?type=group&clanId=${String(clan.id)}#group-group`}
       onClick={(event) => {
         event.preventDefault();
-        openLegacyClanGroup(clan.id);
+        openGroup(groupIds({ clanId: [clan.id] }));
       }}
     >
       {clan.tag}

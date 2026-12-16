@@ -1,5 +1,6 @@
 import type { components, paths } from "@generated/api-schema";
 import { unwrap, type ApiClient } from "../api/client";
+import { groupQuery, type GroupIds } from "../domain/group";
 import type { QueryDefinition } from "./query";
 
 export type LadderMatch = components["schemas"]["LadderMatch"];
@@ -56,15 +57,18 @@ export type MatchType = NonNullable<
   >["type"]
 >[number];
 
-/** A page of a character's matches, newest first; `after` continues a page. */
-export function characterMatchesQuery(
+/**
+ * A page of the matches of a group's characters (the character view: a group
+ * of one character), newest first; `after` continues a page.
+ */
+export function groupMatchesQuery(
   client: ApiClient,
-  characterId: number,
+  ids: GroupIds,
   type: MatchType | null,
   after: string | null,
 ): QueryDefinition<MatchPage> {
   const query = {
-    characterId: [characterId],
+    ...groupQuery(ids),
     ...(type === null ? {} : { type: [type] }),
     ...(after === null ? {} : { after }),
   };

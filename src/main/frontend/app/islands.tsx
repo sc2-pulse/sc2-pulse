@@ -17,6 +17,15 @@ import { CharacterSearchTab } from "../features/character-search";
 import { ClanSearchTab } from "../features/clan";
 import { FeaturedStreams, StreamSearchTab } from "../features/community";
 import {
+  GroupCharactersTab,
+  GroupClanHistoryTab,
+  GroupEntitiesTab,
+  GroupLinksTab,
+  GroupMatchesTab,
+  GroupTeamsTab,
+  GroupTitle,
+} from "../features/group";
+import {
   FollowingLadderFilters,
   FollowingLadderTable,
   LadderFilters,
@@ -96,6 +105,16 @@ export const ISLANDS: Readonly<
   "character-footer": (context) => (
     <CharacterFooter controller={context.character} />
   ),
+  // The group view inside the legacy modal `#group`.
+  "group-title": (context) => <GroupTitle controller={context.group} />,
+  "group-group": (context) => <GroupEntitiesTab controller={context.group} />,
+  "group-teams": (context) => <GroupTeamsTab controller={context.group} />,
+  "group-characters": (context) => (
+    <GroupCharactersTab controller={context.group} />
+  ),
+  "group-matches": (context) => <GroupMatchesTab controller={context.group} />,
+  "group-clan": (context) => <GroupClanHistoryTab controller={context.group} />,
+  "group-links": (context) => <GroupLinksTab controller={context.group} />,
 };
 
 export function mountIslands(

@@ -20,7 +20,7 @@ import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import type { CharacterController } from "../controller";
 import { profileSuffix, proPlayerFields } from "../model";
-import { perOpen, queryLoadingStatus } from "./queryStatus";
+import { perOpen, queryLoadingStatus } from "../../../ui/queryStatus";
 import { useCharacterState } from "./useCharacterState";
 
 export interface CharacterLinksTabProps {

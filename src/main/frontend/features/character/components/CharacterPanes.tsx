@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useReducer, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
 import {
   linkedCharactersQuery,
@@ -7,10 +7,11 @@ import {
   type LadderTeamMember,
 } from "../../../core/queries/characters";
 import {
-  characterMatchesQuery,
+  groupMatchesQuery,
   type LadderMatch,
   type MatchType,
 } from "../../../core/queries/matches";
+import { groupIds } from "../../../core/domain/group";
 import { characterTeamsQuery } from "../../../core/queries/teams";
 import {
   CHARACTER_MATCH_TYPE,
@@ -20,14 +21,14 @@ import { useApiClient } from "../../../ui/api";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
-import { useInfiniteScroll } from "../../../ui/useInfiniteScroll";
+import { useCursorPages } from "../../../ui/useCursorPages";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useSeasonOptions } from "../../../ui/useSeasonOptions";
 import { CharacterTable } from "../../character-search";
 import { MatchesSection } from "../../matches";
 import { TeamTable } from "../../team";
 import type { CharacterController } from "../controller";
-import { perOpen, queryLoadingStatus } from "./queryStatus";
+import { perOpen, queryLoadingStatus } from "../../../ui/queryStatus";
 import { useCharacterState } from "./useCharacterState";
 
 export interface CharacterPaneProps {
@@ -163,53 +164,6 @@ function LinkedCharactersView({
   );
 }
 
-/** Pages of one open, character and type (`key`). */
-interface MatchPages {
-  readonly key: string;
-  readonly matches: readonly LadderMatch[];
-  /** The next page's cursor; null when there are no more pages. */
-  readonly after: string | null;
-  readonly status: LoadingStatus;
-}
-
-function firstPage(key: string): MatchPages {
-  return { key, matches: [], after: null, status: LOADING_STATUS.NONE };
-}
-
-// Pages of a former key (in flight while the type changed) are dropped.
-type MatchPagesAction =
-  | { readonly type: "reset"; readonly key: string }
-  | { readonly type: "loading"; readonly key: string }
-  | {
-      readonly type: "loaded";
-      readonly key: string;
-      readonly matches: readonly LadderMatch[];
-      readonly after: string | null;
-    }
-  | { readonly type: "failed"; readonly key: string };
-
-function matchPagesReducer(
-  pages: MatchPages,
-  action: MatchPagesAction,
-): MatchPages {
-  if (action.type === "reset") return firstPage(action.key);
-  if (action.key !== pages.key) return pages;
-  switch (action.type) {
-    case "loading":
-      return { ...pages, status: LOADING_STATUS.IN_PROGRESS };
-    case "loaded":
-      return {
-        ...pages,
-        matches: [...pages.matches, ...action.matches],
-        after: action.after,
-        status:
-          action.after === null ? LOADING_STATUS.COMPLETE : LOADING_STATUS.NONE,
-      };
-    case "failed":
-      return { ...pages, status: LOADING_STATUS.ERROR };
-  }
-}
-
 /**
  * The "Matches" tab pane `#player-stats-matches` (legacy
  * `CharacterUtil.updateNextMatches`): pages of the character's matches,
@@ -226,41 +180,27 @@ export function CharacterMatchesTab({ controller }: CharacterPaneProps) {
   const key = `${String(shown?.openId)}-${setting}`;
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const [pages, dispatch] = useReducer(matchPagesReducer, key, firstPage);
-  if (pages.key !== key) dispatch({ type: "reset", key });
-  const canLoad =
-    active &&
-    characterId !== null &&
-    pages.key === key &&
-    pages.status === LOADING_STATUS.NONE;
-  const loadNext = () => {
-    if (!canLoad) return;
-    dispatch({ type: "loading", key });
-    queryClient
-      .query({
-        ...characterMatchesQuery(client, characterId, type, pages.after),
+  const { items, status, observeIndicator } = useCursorPages<LadderMatch>({
+    key,
+    enabled: active && characterId !== null,
+    loadPage: async (after) => {
+      const page = await queryClient.query({
+        ...groupMatchesQuery(
+          client,
+          groupIds({ characterId: characterId === null ? [] : [characterId] }),
+          type,
+          after,
+        ),
         staleTime: 0,
-      })
-      .then(
-        (page) => {
-          dispatch({
-            type: "loaded",
-            key,
-            matches: page.result ?? [],
-            after: page.navigation.after ?? null,
-          });
-        },
-        () => {
-          dispatch({ type: "failed", key });
-        },
-      );
-  };
-  const indicatorRef = useInfiniteScroll(loadNext, canLoad);
+      });
+      return { items: page.result ?? [], after: page.navigation.after ?? null };
+    },
+  });
   return (
     <div ref={ref}>
       <MatchesSection
         suffix=""
-        matches={pages.matches}
+        matches={items}
         isMainParticipant={(participant) =>
           (participant.kind === "member"
             ? participant.member.character.id
@@ -269,8 +209,8 @@ export function CharacterMatchesTab({ controller }: CharacterPaneProps) {
         historicalSetting={CHARACTER_MATCHES_HISTORICAL_MMR}
         typeSetting={CHARACTER_MATCH_TYPE}
       />
-      <div className={`container-loading ${pages.status.className}`}>
-        <LoadingIndicator ref={indicatorRef} status={pages.status} />
+      <div className={`container-loading ${status.className}`}>
+        <LoadingIndicator ref={observeIndicator} status={status} />
       </div>
     </div>
   );

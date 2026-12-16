@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.nephest.battlenet.sc2.config.openapi.OpenApiDocsTestConfig;
 import com.nephest.battlenet.sc2.config.openapi.SpringDocConfig;
 import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
+import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardBaseTeam;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
@@ -25,6 +26,7 @@ import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
 import com.nephest.battlenet.sc2.web.service.ClanService;
 import com.nephest.battlenet.sc2.web.service.ProPlayerService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
+import com.nephest.battlenet.sc2.web.util.FormatUtil;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -198,6 +200,17 @@ public class FrontendFixturesIT
                 LadderCharacterDAO.CURRENT_STATS_QUEUE_TYPE
                     .getTeamFormat()
                     .getName()
+            ),
+            Map.entry
+            (
+                "toonHandleRegexp",
+                PlayerCharacterNaturalId.TOON_HANDLE_REGEXP
+            ),
+            Map.entry
+            (
+                "clanMemberInactiveAfterWords",
+                new FormatUtil()
+                    .formatWords(ClanService.CLAN_MEMBER_INACTIVE_AFTER)
             )
         );
 

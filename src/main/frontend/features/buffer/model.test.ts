@@ -9,7 +9,7 @@ import type { LadderTeam } from "../../core/queries/teams";
 import {
   characterIdsText,
   clanIdsText,
-  groupIdParams,
+  bufferGroupIds,
   teamLegacyUidsText,
   teamToolHref,
   versusUrlParams,
@@ -88,17 +88,15 @@ describe("versusUrlParams", () => {
   });
 });
 
-describe("groupIdParams", () => {
+describe("bufferGroupIds", () => {
   it("lists the clans", () => {
     expect(
-      groupIdParams(
-        buffer([team(1)], [clan(5), clan(6)]).getState(),
-      )?.toString(),
-    ).toBe("clanId=5&clanId=6");
+      bufferGroupIds(buffer([team(1)], [clan(5), clan(6)]).getState())?.clanId,
+    ).toEqual([5, 6]);
   });
 
   it("is null without clans", () => {
-    expect(groupIdParams(buffer([team(1)]).getState())).toBeNull();
+    expect(bufferGroupIds(buffer([team(1)]).getState())).toBeNull();
   });
 });
 

@@ -403,6 +403,24 @@ export const CHARACTER_MATCHES_HISTORICAL_MMR = defineSetting(
   BOOLEAN_CODEC,
   true,
 );
+/** The group view's Teams tab queue (legacy `#group-teams-queue`). */
+export const GROUP_TEAMS_QUEUE = defineSetting(
+  "group-teams-queue",
+  choiceCodec(["LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON"]),
+  "LOTV_1V1",
+);
+/** The group match type select (`matches-type-group`, "all" or a match type name). */
+export const GROUP_MATCH_TYPE = defineSetting(
+  "matches-type-group",
+  STRING_CODEC,
+  "all",
+);
+/** The group matches' teams as they were at the match (legacy default on). */
+export const GROUP_MATCHES_HISTORICAL_MMR = defineSetting(
+  "matches-historical-mmr-group",
+  BOOLEAN_CODEC,
+  true,
+);
 /** The VOD matches' teams as they were at the match (legacy default on). */
 export const VOD_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr-vod",

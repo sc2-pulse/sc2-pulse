@@ -1,9 +1,10 @@
 import { hasRole } from "../../../core/auth/auth";
-import { openLegacyGroup } from "../../../legacy-bridge/legacyGroup";
+import { groupHref, isEmptyGroup } from "../../../core/domain/group";
 import { classNames } from "../../../ui/classNames";
+import { useGroupOpener } from "../../../ui/groupOpener";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { CharacterController } from "../controller";
-import { characterGroupParams, groupHref } from "../model";
+import { characterGroupIds } from "../model";
 import { useCharacterState } from "./useCharacterState";
 
 export interface CharacterFooterProps {
@@ -19,8 +20,9 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
   const { contextPath, roles } = useRuntimeConfig();
   const state = useCharacterState(controller);
   const member = state.shown?.character.members;
-  const groupParams =
-    member === undefined ? null : characterGroupParams(member);
+  const openGroup = useGroupOpener();
+  const ids = member === undefined ? null : characterGroupIds(member);
+  const group = ids === null || isEmptyGroup(ids) ? null : ids;
   return (
     <>
       <button
@@ -52,10 +54,10 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
       <a
         role="button"
         className="group-link btn btn-primary"
-        href={groupParams === null ? "#" : groupHref(contextPath, groupParams)}
+        href={group === null ? "#" : groupHref(contextPath, group)}
         onClick={(event) => {
           event.preventDefault();
-          if (groupParams !== null) openLegacyGroup(groupParams);
+          if (group !== null) openGroup(group);
         }}
       >
         <span className="icofont-users mr-1" />

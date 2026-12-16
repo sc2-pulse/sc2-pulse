@@ -284,7 +284,8 @@ class HistoryUtil
                 promises.push(VersusUtil.updateFromParams(params));
                 break;
             case "group":
-                promises.push(GroupUtil.loadAndShowGroup(params));
+                // React feature: features/group, in the legacy modal.
+                promises.push(window.SC2PulseReact.showGroup(params));
                 break;
             case "modal":
                 const modalId = params.get("id"); params.delete("id");

@@ -1,6 +1,7 @@
 import type { components, paths } from "@generated/api-schema";
 import { unwrap, type ApiClient } from "../api/client";
 import { SERVER_CONSTANTS } from "../config/serverConstants";
+import { groupQuery, type GroupIds } from "../domain/group";
 import { batched } from "./batches";
 import type { QueryDefinition } from "./query";
 
@@ -15,6 +16,13 @@ export type LadderQuery = NonNullable<
 export type FollowingLadderQuery = NonNullable<
   paths["/api/my/following/ladder"]["get"]["parameters"]["query"]
 >;
+
+/** A queue's API name, e.g. "LOTV_1V1". */
+export type QueueTypeName = NonNullable<
+  NonNullable<
+    paths["/api/character-teams"]["get"]["parameters"]["query"]
+  >["queue"]
+>[number];
 
 const EMPTY_LADDER_PAGE: LadderPage = { navigation: {}, result: [] };
 
@@ -101,6 +109,27 @@ export function legacyUidTeamsQuery(
           }),
         ),
       ),
+  };
+}
+
+/**
+ * Teams of a group's characters of a queue in a season (the group view's
+ * "Teams" tab); the server requires one queue and one season for groups of
+ * more than one character.
+ */
+export function groupTeamsQuery(
+  client: ApiClient,
+  ids: GroupIds,
+  queue: QueueTypeName,
+  season: number,
+): QueryDefinition<readonly LadderTeam[]> {
+  const query = { ...groupQuery(ids), queue: [queue], season: [season] };
+  return {
+    queryKey: ["group-teams", query],
+    queryFn: async () =>
+      (await unwrap(
+        client.GET("/api/character-teams", { params: { query } }),
+      )) ?? [],
   };
 }
 

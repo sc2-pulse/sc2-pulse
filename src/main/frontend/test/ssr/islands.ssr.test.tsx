@@ -33,6 +33,8 @@ import {
   type CharacterState,
 } from "../../features/character";
 import type { VodSearchController } from "../../features/vod";
+import type { GroupController, GroupState } from "../../features/group";
+import { groupIds } from "../../core/domain/group";
 import type { LadderTeam } from "../../core/queries/teams";
 import type { LadderMatch } from "../../core/queries/matches";
 import { seasonsQuery } from "../../core/queries/seasons";
@@ -331,6 +333,22 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     ...characterController,
     getState: () => characterState,
   };
+  // The search result's clan is shown.
+  const groupState: GroupState = {
+    shown: {
+      ids: groupIds({ clanId: [SEARCH_CLAN.id ?? 0] }),
+      entities: { characters: [SEARCH_CHARACTER], clans: [SEARCH_CLAN] },
+      openId: 1,
+    },
+  };
+  const group: GroupController = {
+    open: () => Promise.resolve(),
+    showUrl: () => Promise.resolve(),
+    getState: () => groupState,
+    subscribe: () => () => undefined,
+    title: () => "[AURA]",
+    loadClanHistory: () => Promise.resolve({ items: [], after: null }),
+  };
   return {
     config: {
       contextPath: "",
@@ -352,6 +370,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     characterSearch,
     clanSearch,
     followingLadder,
+    group,
     ladder,
     online,
     stats,
@@ -408,6 +427,16 @@ describe("island SSR smoke", () => {
     );
     expect(render(ISLANDS["character-footer"] ?? (() => null), ctx)).toContain(
       "?type=group&amp;m=1&amp;accountId=",
+    );
+  });
+
+  it("renders the group view on the server", () => {
+    const ctx = context(null);
+    expect(render(ISLANDS["group-title"] ?? (() => null), ctx)).toContain(
+      "[AURA] Aura(+1)",
+    );
+    expect(render(ISLANDS["group-group"] ?? (() => null), ctx)).toContain(
+      "Serral",
     );
   });
 

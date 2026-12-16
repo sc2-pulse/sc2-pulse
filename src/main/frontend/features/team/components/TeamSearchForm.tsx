@@ -1,11 +1,6 @@
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
-import {
-  LEAGUE,
-  RACE,
-  REGION,
-  TEAM_FORMAT,
-  type TeamFormat,
-} from "../../../core/domain/enums";
+import { LEAGUE, RACE, REGION, TEAM_FORMAT } from "../../../core/domain/enums";
+import { TEAM_FORMAT_NAMES } from "../../../core/domain/teams";
 import { formDataParams } from "../../../core/domain/urls";
 import {
   TEAM_SEARCH_LEAGUE,
@@ -19,15 +14,6 @@ import { TEAM_SEARCH_WINS_MAX } from "../model";
 
 /** Race filters apply to 1v1 only (legacy `data-state-link-values`). */
 const RACE_QUEUE = TEAM_FORMAT._1V1.fullName;
-
-/** Legacy option text: Java `TeamFormat.getName()`. */
-const TEAM_FORMAT_NAMES: Readonly<Record<TeamFormat["fullName"], string>> = {
-  LOTV_1V1: "1v1",
-  LOTV_2V2: "2v2",
-  LOTV_3V3: "3v3",
-  LOTV_4V4: "4v4",
-  LOTV_ARCHON: "Archon",
-};
 
 /** Legacy option text: Java `Race.getName()`. */
 function raceName(name: string): string {

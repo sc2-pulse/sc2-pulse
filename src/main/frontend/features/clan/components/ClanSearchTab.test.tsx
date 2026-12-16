@@ -7,7 +7,9 @@ import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { Clan } from "../../../core/queries/clans";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { groupSearchParams, type GroupIds } from "../../../core/domain/group";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
+import { GroupOpenerProvider } from "../../../ui/groupOpener";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type { ClanSearchController, ClanSearchResult } from "../controller";
@@ -52,16 +54,14 @@ function result(
 
 let openedGroups: string[];
 
-// The legacy group view clan tag links open.
 beforeEach(() => {
   openedGroups = [];
-  Reflect.set(globalThis, "GroupUtil", {
-    loadAndShowGroup: (params: URLSearchParams) => {
-      openedGroups.push(params.toString());
-      return Promise.resolve();
-    },
-  });
 });
+
+// The group view's links record the opened group.
+function recordGroup(ids: GroupIds): void {
+  openedGroups.push(groupSearchParams(ids).toString());
+}
 
 function renderTab(
   initial: ClanSearchResult | null,
@@ -82,7 +82,11 @@ function renderTab(
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
-        <EntityBufferProvider buffer={buffer}>{children}</EntityBufferProvider>
+        <EntityBufferProvider buffer={buffer}>
+          <GroupOpenerProvider open={recordGroup}>
+            {children}
+          </GroupOpenerProvider>
+        </EntityBufferProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );

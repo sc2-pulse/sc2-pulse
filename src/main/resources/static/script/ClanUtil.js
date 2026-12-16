@@ -53,22 +53,4 @@ class ClanUtil
         return `[${clan.tag}]` + (includeName && clan.name ? ` ${clan.name}` : "");
     }
 
-    static updateClanHistoryTable(table, clanHistory, reset = false)
-    {
-        const tBody = table.querySelector(":scope tbody")
-        if(reset) ElementUtil.removeChildren(tBody);
-        for(const event of clanHistory.events)
-        {
-            const tr = tBody.insertRow();
-            const character = clanHistory.characters.get(event.playerCharacterId);
-            const clan = clanHistory.clans.get(event.clanId);
-            const type = EnumUtil.enumOfName(event.type, CLAN_MEMBER_EVENT_TYPE);
-            tr.insertCell().textContent = Util.DATE_TIME_FORMAT.format(Util.parseIsoDateTime(event.created));
-            TableUtil.insertCell(tr, "text-right").appendChild(TeamUtil.createMemberInfo(character, character.members));
-            tr.insertCell().appendChild(type.createElement());
-            tr.insertCell().appendChild(ElementUtil.createImage("flag/", clan.region.toLowerCase(), "table-image-long"));
-            TableUtil.insertCell(tr, "cell-main text-left").appendChild(ClanUtil.createClanTagElem(clan));
-        }
-    }
-
 }

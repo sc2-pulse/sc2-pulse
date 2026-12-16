@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { LEAGUE } from "../../../core/domain/enums";
 import { enumOfId } from "../../../core/domain/enumUtil";
@@ -17,10 +18,18 @@ import { orderSearchCharacters, shownSearchStats } from "../model";
 const CURRENT_FORMAT = SERVER_CONSTANTS.characterCurrentStatsTeamFormatName;
 
 export interface CharacterTableProps {
-  id: string;
+  id?: string;
   /** Extra table classes, e.g. "table-selectable-row". */
   className?: string;
-  caption?: string;
+  /** Extra `.table-responsive` container classes. */
+  containerClassName?: string | undefined;
+  /** A string is the caption's heading. */
+  caption?: ReactNode;
+  /**
+   * Headers of legacy `CharacterUtil.createCharacterTable` ("Best All
+   * League", …); the rows are the same.
+   */
+  allQueueHeaders?: boolean;
   characters: readonly LadderDistinctCharacter[];
   /** The row of this character is marked active (the character view's). */
   activeCharacterId?: number | undefined;
@@ -31,29 +40,34 @@ export interface CharacterTableProps {
 export function CharacterTable({
   id,
   className,
+  containerClassName,
   caption,
+  allQueueHeaders = false,
   characters,
   activeCharacterId,
 }: CharacterTableProps) {
+  const queue = allQueueHeaders ? "All" : "1v1";
   const includePrevious = useSetting(PLAYER_SEARCH_STATS_INCLUDE_PREVIOUS);
   const grayOutPrevious = useSetting(PLAYER_SEARCH_STATS_GRAY_OUT_PREVIOUS);
   return (
-    <div className="table-responsive">
+    <div className={classNames("table-responsive", containerClassName)}>
       <table
         id={id}
         className={classNames("table table-sm table-hover", className)}
       >
         {caption !== undefined && (
           <caption>
-            <h3>{caption}</h3>
+            {typeof caption === "string" ? <h3>{caption}</h3> : caption}
           </caption>
         )}
         <thead>
           <tr>
             <th scope="col">Region</th>
-            <th scope="col">Best 1v1 League</th>
-            <th scope="col">Best 1v1 MMR</th>
-            <th scope="col">Total 1v1 Games</th>
+            <th scope="col">{`Best ${queue} League`}</th>
+            <th scope="col">{`Best ${queue} MMR`}</th>
+            <th scope="col">
+              {allQueueHeaders ? "Total Games" : "Total 1v1 Games"}
+            </th>
             <th scope="col">{`Last ${CURRENT_FORMAT} MMR`}</th>
             <th scope="col">{`Last ${CURRENT_FORMAT} Games`}</th>
             <th scope="col">Player</th>

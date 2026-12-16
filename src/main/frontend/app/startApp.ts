@@ -11,6 +11,7 @@ import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterController } from "../features/character";
 import { createCharacterSearchController } from "../features/character-search";
 import { createClanSearchController } from "../features/clan";
+import { createGroupController } from "../features/group";
 import {
   createFollowingLadderController,
   createLadderController,
@@ -86,6 +87,11 @@ export function startApp(): void {
     loadPatches: () =>
       queryClient.query({ ...patchesQuery(patches), staleTime: Infinity }),
   });
+  const group = createGroupController({
+    queryClient,
+    client,
+    reportError: reportLegacyError,
+  });
   const buffer = createEntityBuffer(Date.now);
   buffer.subscribe(notifyLegacyBufferChange);
   // Before legacy startup restores the URL's view (jQuery ready).
@@ -105,6 +111,8 @@ export function startApp(): void {
     showCharacter: (search) => character.showUrl(search),
     characterTitle: () => character.title(),
     characterDescription: () => character.description(),
+    showGroup: (search) => group.showUrl(search),
+    groupTitle: () => group.title(),
     updateEvidenceVotes: (votes) => {
       character.updateEvidenceVotes(votes);
     },
@@ -129,6 +137,7 @@ export function startApp(): void {
     characterSearch,
     clanSearch,
     followingLadder,
+    group,
     ladder,
     online,
     stats,

@@ -7,6 +7,7 @@ import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterController } from "../features/character";
 import type { CharacterSearchController } from "../features/character-search";
 import type { ClanSearchController } from "../features/clan";
+import type { GroupController } from "../features/group";
 import type {
   FollowingLadderController,
   LadderController,
@@ -19,6 +20,7 @@ import type { VodSearchController } from "../features/vod";
 import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
 import { EntityBufferProvider } from "../ui/entityBuffer";
+import { GroupOpenerProvider } from "../ui/groupOpener";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
 
@@ -33,6 +35,7 @@ export interface AppContext {
   readonly characterSearch: CharacterSearchController;
   readonly clanSearch: ClanSearchController;
   readonly followingLadder: FollowingLadderController;
+  readonly group: GroupController;
   readonly ladder: LadderController;
   readonly online: OnlineController;
   readonly stats: StatsController;
@@ -58,7 +61,13 @@ export function AppProviders({ context, children }: AppProvidersProps) {
                   void context.character.open(characterId);
                 }}
               >
-                {children}
+                <GroupOpenerProvider
+                  open={(ids) => {
+                    void context.group.open(ids);
+                  }}
+                >
+                  {children}
+                </GroupOpenerProvider>
               </CharacterOpenerProvider>
             </EntityBufferProvider>
           </ApiClientProvider>

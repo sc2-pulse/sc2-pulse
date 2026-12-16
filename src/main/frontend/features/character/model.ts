@@ -22,6 +22,7 @@ import {
   TeamLegacyIdEntry,
   TeamLegacyUid,
 } from "../../core/domain/teamLegacyId";
+import { groupIds, type GroupIds } from "../../core/domain/group";
 import { integerParam, parseUrlParams } from "../../core/domain/urlParams";
 import { parseIsoDate } from "../../core/time/isoDate";
 import type {
@@ -139,22 +140,12 @@ export function characterDescription(member: LadderTeamMember): string {
  * Legacy `CharacterUtil.createTopCharacterGroupIdParameters`: the pro player,
  * or the account if the member isn't one.
  */
-export function characterGroupParams(
-  member: LadderTeamMember,
-): URLSearchParams {
-  return new URLSearchParams(
-    member.proId != null
-      ? [["proPlayerId", String(member.proId)]]
-      : [["accountId", String(member.account.id ?? "")]],
-  );
-}
-
-/** Legacy `GroupUtil.fullUrlSearchParams` link of the group's ids. */
-export function groupHref(
-  contextPath: string,
-  groupParams: URLSearchParams,
-): string {
-  return `${contextPath}/?type=group&m=1&${groupParams.toString()}#group-group`;
+export function characterGroupIds(member: LadderTeamMember): GroupIds {
+  return member.proId != null
+    ? groupIds({ proPlayerId: [member.proId] })
+    : groupIds({
+        accountId: member.account.id == null ? [] : [member.account.id],
+      });
 }
 
 /** Legacy `CharacterUtil.getCheaterFlag` of the character's reports. */

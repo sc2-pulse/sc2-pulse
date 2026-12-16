@@ -2,6 +2,7 @@ import type {
   BufferGroup,
   EntityBufferState,
 } from "../../core/buffer/entityBuffer";
+import { groupIds, type GroupIds } from "../../core/domain/group";
 import { teamLegacyUid } from "../../core/domain/teams";
 import type { LadderTeam } from "../../core/queries/teams";
 
@@ -38,13 +39,9 @@ export function versusUrlParams(
 }
 
 /** Legacy `BufferUtil.updateGroupLink`: the clans' ids; null without clans. */
-export function groupIdParams(
-  state: EntityBufferState,
-): URLSearchParams | null {
+export function bufferGroupIds(state: EntityBufferState): GroupIds | null {
   if (state.clans.size === 0) return null;
-  return new URLSearchParams(
-    Array.from(state.clans.keys(), (id) => ["clanId", String(id)]),
-  );
+  return groupIds({ clanId: [...state.clans.keys()] });
 }
 
 /**

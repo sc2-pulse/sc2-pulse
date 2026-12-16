@@ -398,59 +398,9 @@ class CharacterUtil
         });
     }
 
-    static renderLadderProPlayer(proPlayer)
-    {
-        return (proPlayer.proTeam != null ? "[" + proPlayer.proTeam.shortName + "]" : "")
-            + proPlayer.proPlayer.nickname;
-    }
-
-    static renderLadderProPlayerGroupLink(ladderProPlayer)
-    {
-        return GroupUtil.createGroupLink(
-            new URLSearchParams([["proPlayerId", ladderProPlayer.proPlayer.id]]),
-            CharacterUtil.renderLadderProPlayer(ladderProPlayer)
-        );
-    }
-
     static renderAccount(account)
     {
         return Util.isFakeBattleTag(account.battleTag) ? account.id : account.battleTag;
-    }
-
-    static createAccountGroupLink(account)
-    {
-        return GroupUtil.createGroupLink(
-            new URLSearchParams([["accountId", account.id]]),
-            CharacterUtil.renderAccount(account)
-        );
-    }
-
-    static createCharacterTable(header)
-    {
-        const table = TableUtil.createTable([
-            "Region",
-            "Best All League",
-            "Best All MMR",
-            "Total Games",
-            "Last 1v1 MMR",
-            "Last 1v1 Games",
-            "Player"
-        ]);
-        const tableElement = table.querySelector(":scope table");
-        tableElement.classList.add("table-character")
-        if(header != null) {
-            const caption = document.createElement("caption");
-            caption.appendChild(header);
-            tableElement.prepend(caption);
-        }
-        return table;
-    }
-
-    static renderCharacters(characters, header)
-    {
-        const table = CharacterUtil.createCharacterTable(header);
-        CharacterUtil.updateCharacters(table, characters);
-        return table;
     }
 
 }

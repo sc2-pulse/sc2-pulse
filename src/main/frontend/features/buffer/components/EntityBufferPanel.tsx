@@ -4,9 +4,9 @@ import type {
   EntityBufferState,
 } from "../../../core/buffer/entityBuffer";
 import { copyTextToClipboard } from "../../../core/browser/clipboard";
+import { groupSearchParams } from "../../../core/domain/group";
 import { teamsHistoryHref } from "../../../core/domain/teams";
 import { VERSUS_MATCH_TYPE } from "../../../core/settings/keys";
-import { openLegacyGroup } from "../../../legacy-bridge/legacyGroup";
 import { showLegacyError } from "../../../legacy-bridge/legacyRequests";
 import { openLegacyVersus } from "../../../legacy-bridge/legacyVersus";
 import { classNames } from "../../../ui/classNames";
@@ -16,6 +16,7 @@ import {
   useEntityBufferState,
 } from "../../../ui/entityBuffer";
 import { Dropdown, DropdownItem } from "../../../ui/Dropdown";
+import { useGroupOpener } from "../../../ui/groupOpener";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
 import { ClanTable } from "../../clan";
@@ -24,7 +25,7 @@ import {
   bufferedTeams,
   characterIdsText,
   clanIdsText,
-  groupIdParams,
+  bufferGroupIds,
   teamLegacyUidsText,
   teamToolHref,
   versusUrlParams,
@@ -192,12 +193,13 @@ function CopyDropdown({ state }: StateProps) {
 
 function GroupLink({ state }: StateProps) {
   const { contextPath } = useRuntimeConfig();
-  const params = groupIdParams(state);
-  if (params === null) return null;
+  const openGroup = useGroupOpener();
+  const ids = bufferGroupIds(state);
+  if (ids === null) return null;
   return (
     <a
       id="team-buffer-group"
-      href={`${contextPath}/?type=group&m=1&${params.toString()}`}
+      href={`${contextPath}/?type=group&m=1&${groupSearchParams(ids).toString()}`}
       rel="noopener"
       target="_blank"
       title="Group"
@@ -206,7 +208,7 @@ function GroupLink({ state }: StateProps) {
       onClick={(event) => {
         // Legacy: every click opens the view in the page.
         event.preventDefault();
-        openLegacyGroup(params);
+        openGroup(ids);
       }}
     >
       <span className="icofont-users" />

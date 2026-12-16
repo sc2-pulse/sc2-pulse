@@ -41,6 +41,13 @@ export interface SC2PulseReactApi {
   readonly characterTitle: () => string;
   /** `ElementUtil.generateCharacterDescription`. */
   readonly characterDescription: () => string;
+  /**
+   * `HistoryUtil.restoreState` of `?type=group` URLs and legacy group links
+   * (`GroupUtil.onGroupLinkClick`: the link's parameters).
+   */
+  readonly showGroup: (search: URLSearchParams) => Promise<void>;
+  /** `GroupUtil.generatePageTitle` without the tab title; null before a group. */
+  readonly groupTitle: () => string | null;
   /** Votes of the legacy all-reports view (`CharacterUtil.onEvidenceVote`). */
   readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   /**

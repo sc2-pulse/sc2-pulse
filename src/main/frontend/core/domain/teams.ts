@@ -8,6 +8,7 @@ import {
   TEAM_TYPE,
   TIER_RANGE,
   type Race,
+  type TeamFormat,
 } from "./enums";
 import { enumOfId, enumOfName } from "./enumUtil";
 import {
@@ -152,3 +153,14 @@ export function teamsRegion(
   const [region] = regions;
   return regions.size === 1 && region !== undefined ? region : defaultRegion;
 }
+
+/** Option text of a queue: Java `TeamFormat.getName()` (legacy `team-format-options`). */
+export const TEAM_FORMAT_NAMES: Readonly<
+  Record<TeamFormat["fullName"], string>
+> = Object.freeze({
+  LOTV_1V1: "1v1",
+  LOTV_2V2: "2v2",
+  LOTV_3V3: "3v3",
+  LOTV_4V4: "4v4",
+  LOTV_ARCHON: "Archon",
+});

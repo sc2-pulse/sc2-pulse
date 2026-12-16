@@ -9,7 +9,9 @@ import type { Clan } from "../../../core/queries/clans";
 import type { LadderTeam } from "../../../core/queries/teams";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { groupSearchParams, type GroupIds } from "../../../core/domain/group";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
+import { GroupOpenerProvider } from "../../../ui/groupOpener";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import { EntityBufferPanel } from "./EntityBufferPanel";
@@ -73,16 +75,10 @@ const TEAM: LadderTeam = {
 let openedGroups: string[];
 let openedVersus: string[];
 
-// The legacy views the group and versus links open.
+// The legacy versus view the versus link opens.
 beforeEach(() => {
   openedGroups = [];
   openedVersus = [];
-  Reflect.set(globalThis, "GroupUtil", {
-    loadAndShowGroup: (params: URLSearchParams) => {
-      openedGroups.push(params.toString());
-      return Promise.resolve();
-    },
-  });
   Reflect.set(globalThis, "VersusUtil", {
     updateFromParams: (params: URLSearchParams) => {
       openedVersus.push(params.toString());
@@ -91,12 +87,21 @@ beforeEach(() => {
   });
 });
 
+// The group view's links record the opened group.
+function recordGroup(ids: GroupIds): void {
+  openedGroups.push(groupSearchParams(ids).toString());
+}
+
 function renderPanel(storage = new MemoryStorage()) {
   const buffer = createEntityBuffer(Date.now);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
-        <EntityBufferProvider buffer={buffer}>{children}</EntityBufferProvider>
+        <EntityBufferProvider buffer={buffer}>
+          <GroupOpenerProvider open={recordGroup}>
+            {children}
+          </GroupOpenerProvider>
+        </EntityBufferProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );

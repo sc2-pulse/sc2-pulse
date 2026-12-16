@@ -66,10 +66,6 @@ declare global {
     updateEvidenceVotes(votes: readonly unknown[]): void;
   };
 
-  const GroupUtil: {
-    loadAndShowGroup(params: URLSearchParams): Promise<unknown>;
-  };
-
   const VersusUtil: {
     updateFromParams(params: URLSearchParams): Promise<unknown>;
   };

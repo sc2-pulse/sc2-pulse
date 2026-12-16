@@ -1,4 +1,4 @@
-import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
+import { LOADING_STATUS, type LoadingStatus } from "../core/domain/enums";
 
 /** A query's legacy loading status; disabled queries (inactive tabs): none. */
 export function queryLoadingStatus(query: {
