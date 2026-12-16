@@ -142,11 +142,21 @@ const SEASONS = [2, 1].map((id) => ({
   end: `2020-0${String(id + 1)}-01`,
 }));
 
+const REPLAY_STATS = {
+  playerCharacterId: 7,
+  type: "REPLAY_STATS",
+  relativeUrl: "/player/1",
+  absoluteUrl: "https://sc2replaystats.com/player/1",
+} as const;
+
 let requests: string[];
 let account: { id: number } | null;
+// Responses replacing the default ones, by path.
+let responses: Map<string, () => Response>;
 
 beforeEach(() => {
   requests = [];
+  responses = new Map();
   account = null;
   FakeIntersectionObserver.instances = [];
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
@@ -165,6 +175,8 @@ afterEach(() => {
 function respond(request: Request): Response {
   const url = new URL(request.url);
   requests.push(url.pathname + url.search);
+  const response = responses.get(url.pathname);
+  if (response !== undefined) return response();
   switch (url.pathname) {
     case "/api/seasons":
       return Response.json(SEASONS);
@@ -191,19 +203,7 @@ function respond(request: Request): Response {
         ],
       });
     case "/api/character-links":
-      return Response.json([
-        {
-          playerCharacterId: 7,
-          links: [
-            {
-              playerCharacterId: 7,
-              type: "REPLAY_STATS",
-              relativeUrl: "/player/1",
-              absoluteUrl: "https://sc2replaystats.com/player/1",
-            },
-          ],
-        },
-      ]);
+      return Response.json([{ playerCharacterId: 7, links: [REPLAY_STATS] }]);
     case "/api/account/3/linked/external/account":
       return new Response(null, { status: 404 });
     case "/api/characters":
@@ -515,6 +515,63 @@ describe("CharacterLinksTab", () => {
       "/api/entities?proPlayerId=1",
     ]);
   });
+
+  it("shows the resolved links of a partial failure and marks the error", async () => {
+    // The server answers 500 with the links of the services that answered.
+    responses.set("/api/character-links", () =>
+      Response.json(
+        [
+          {
+            playerCharacterId: 7,
+            links: [REPLAY_STATS],
+            failedTypes: ["BATTLE_NET"],
+          },
+        ],
+        { status: 500 },
+      ),
+    );
+    const { activate } = renderView((c) => (
+      <CharacterLinksTab controller={c} />
+    ));
+    activate();
+
+    expect(
+      await screen.findByRole("link", { name: "SC2Replaystats" }),
+    ).toHaveAttribute(
+      "href",
+      "https://sc2replaystats.com/player/1?tab=replays",
+    );
+    expect(document.getElementById("additional-link-loading")).toHaveClass(
+      "loading-error",
+    );
+    expect(document.getElementById("link-sc2-battle-net")).toBeNull();
+  });
+
+  it.each([
+    [1234, "serral#1234"],
+    [null, "serral"],
+  ])(
+    "shows the linked Discord account, discriminator %j",
+    async (discriminator, text) => {
+      responses.set("/api/account/3/linked/external/account", () =>
+        Response.json({ DISCORD: { name: "serral", discriminator } }),
+      );
+      const { activate } = renderView((c) => (
+        <CharacterLinksTab controller={c} />
+      ));
+      expect(document.getElementById("link-discord-connection")).toBeNull();
+
+      activate();
+
+      expect(await screen.findByRole("button", { name: text })).toBeVisible();
+      expect(document.getElementById("linked-external-accounts")).toHaveClass(
+        "loading-complete",
+      );
+      expect(
+        document.getElementById("link-discord-connection"),
+      ).toContainElement(screen.getByRole("img", { name: "Discord" }));
+    },
+  );
 
   it("hides fake BattleTags", () => {
     const { activate } = renderView(

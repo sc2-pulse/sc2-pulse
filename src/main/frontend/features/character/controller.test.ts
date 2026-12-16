@@ -11,7 +11,7 @@ import {
   it,
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
-import { LOADING_STATUS } from "../../core/domain/enums";
+import { LOADING_STATUS, TEAM_FORMAT } from "../../core/domain/enums";
 import type { LadderDistinctCharacter } from "../../core/queries/characters";
 import type {
   LadderEvidenceVote,
@@ -20,6 +20,7 @@ import type {
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import { createCharacterController } from "./controller";
+import { characterMmrQueueData } from "./model";
 
 function character(id: number, accountId = 3): LadderDistinctCharacter {
   return {
@@ -332,5 +333,52 @@ describe("createCharacterController", () => {
       controller.getState().reports.reports[0]?.evidence[0]?.votes,
     ).toEqual([VOTE]);
     expect(legacyCalls).toContain("votes: 1");
+  });
+
+  it("reloads the MMR history with the random team of another format", async () => {
+    const historyUids: string[][] = [];
+    server.use(
+      http.get("*/api/team-histories", ({ request }) => {
+        historyUids.push(
+          new URL(request.url).searchParams.getAll("teamLegacyUid"),
+        );
+        return HttpResponse.json([]);
+      }),
+      http.get("*/api/team-history-summaries", () => HttpResponse.json([])),
+      http.get("*/api/teams", () => HttpResponse.json([])),
+      http.get("*/api/seasons", () =>
+        HttpResponse.json([
+          {
+            region: "EU",
+            pulseSeasonId: 2,
+            battlenetId: 2,
+            year: 2020,
+            number: 2,
+            start: "2020-02-01",
+            end: "2020-03-01",
+          },
+        ]),
+      ),
+    );
+    const controller = characterController();
+    await controller.open(7);
+    await reportsLoaded(controller);
+    await controller.mmrHistory.load(
+      characterMmrQueueData(character(7).members, TEAM_FORMAT._1V1),
+    );
+
+    controller.changeMmrQueue(TEAM_FORMAT._2V2);
+
+    expect(controller.getState().mmrQueue).toBe(TEAM_FORMAT._2V2);
+    await expect
+      .poll(() => controller.mmrHistory.getState().allStatus)
+      .toBe(LOADING_STATUS.COMPLETE);
+    expect(historyUids).toEqual([
+      ["201-0-2-1.7.1", "201-0-2-1.7.2", "201-0-2-1.7.3", "201-0-2-1.7.4"],
+      ["202-1-2-1.7."],
+    ]);
+    expect(
+      controller.mmrHistory.getState().parameters?.queueData.teamNames,
+    ).toEqual(new Map([["202-1-2-1.7.", "all"]]));
   });
 });
