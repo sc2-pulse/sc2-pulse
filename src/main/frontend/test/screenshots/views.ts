@@ -16,6 +16,15 @@ const TEAM_HISTORY =
 // ScreenshotFixturesIT.SIGNED_IN_USER: TestDbInitializer's signed-in account
 // (the first character's), which follows the streamers with ladder teams.
 const SIGNED_IN = "user";
+// ScreenshotFixturesIT.STAFF_USER: a MODERATOR and REVEALER, for role-gated views.
+const STAFF = "staff";
+// ScreenshotFixturesIT.FOLLOWED_CHARACTER_ID: a streamer the signed-in user follows.
+const FOLLOWED_CHARACTER = "/?type=character&id=250&m=1";
+// TestDbInitializer#createReports: the first character's reports, only staff sees them.
+const CHARACTER_REPORTS = {
+  pathname: "/api/character/report/list/1",
+  empty: [],
+};
 
 export const STATES = ["loading", "empty", "error"] as const;
 export type State = (typeof STATES)[number];
@@ -39,7 +48,7 @@ export interface View {
   steps?: (page: Page) => Promise<void>;
   // The view's own data; loading, empty and error states replace all of it (states.spec.ts).
   data?: readonly DataSource[];
-  /** The signed-in user ({@link SIGNED_IN}); anonymous by default. */
+  /** The signed-in user ({@link SIGNED_IN}, {@link STAFF}); anonymous by default. */
   user?: string;
 }
 
@@ -82,6 +91,13 @@ async function addToBuffer(
   for (let index = 0; index < count; index++)
     await page.locator(selector).nth(index).click();
   await settle(page);
+}
+
+// The title's report flag expands the reports; none without reports.
+async function expandReports(page: Page): Promise<void> {
+  const flag = page.locator("#player-info-title .player-flag-class-cheater");
+  if ((await flag.count()) > 0)
+    await click(page, "#player-info-title .player-flag-class-cheater");
 }
 
 async function submit(page: Page, formSelector: string): Promise<void> {
@@ -245,6 +261,29 @@ export const VIEWS: readonly View[] = [
     steps: async (page) => {
       await searchFollowingLadder(page);
       await reload(page);
+    },
+  },
+  // The follow button: the user's own character isn't followed.
+  { name: "character-signed-in", url: CHARACTER, user: SIGNED_IN },
+  { name: "character-followed", url: FOLLOWED_CHARACTER, user: SIGNED_IN },
+  // Reports in every status with votes, the reveal button.
+  {
+    name: "character-staff",
+    url: CHARACTER,
+    user: STAFF,
+    data: [CHARACTER_REPORTS],
+    steps: expandReports,
+  },
+  {
+    // The voters of a vote count.
+    name: "character-staff-voters",
+    url: CHARACTER,
+    user: STAFF,
+    steps: async (page) => {
+      await expandReports(page);
+      await page.locator("#character-reports .vote").first().hover();
+      await page.locator(".popover").waitFor();
+      await settle(page);
     },
   },
   ...Object.keys(STATS_DATA).map((stats) =>

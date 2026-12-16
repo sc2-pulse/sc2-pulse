@@ -4,6 +4,7 @@
 package com.nephest.battlenet.sc2.web.service.frontend;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -18,9 +19,14 @@ import com.nephest.battlenet.sc2.config.security.AccountSecurityContextFactory;
 import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.config.security.WithBlizzardMockUser;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
+import com.nephest.battlenet.sc2.model.QueueType;
+import com.nephest.battlenet.sc2.model.Race;
+import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.SocialMedia;
+import com.nephest.battlenet.sc2.model.TeamType;
 import com.nephest.battlenet.sc2.model.local.Account;
 import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
+import com.nephest.battlenet.sc2.model.local.inner.TeamLegacyUid;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.model.util.TestDbInitializer;
 import com.nephest.battlenet.sc2.util.wrapper.ThreadLocalRandomSupplier;
@@ -39,6 +45,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +55,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.config.BeanPostProcessor;
@@ -126,10 +134,19 @@ public class ScreenshotFixturesIT
         "<!--screenshot-fixture:vite-entry-->";
     public static final List<String> THEMES = List.of("light", "dark");
     /*
-        The signed-in user (TestDbInitializer#SIGNED_IN_ACCOUNT_ID), a USER;
-        the shells of its pages are rendered for it too.
+        The signed-in users, the shells of their pages are rendered for them
+        too: a USER (TestDbInitializer#SIGNED_IN_ACCOUNT_ID) and a MODERATOR
+        and REVEALER (TestDbInitializer#STAFF_ACCOUNT_ID) for every role-gated
+        view.
      */
     public static final String SIGNED_IN_USER = "user";
+    public static final String STAFF_USER = "staff";
+    /*
+        A character of a streamer the signed-in user follows (NovaStrike),
+        its view shows the unfollow button.
+     */
+    public static final long FOLLOWED_CHARACTER_ID =
+        TestDbInitializer.STREAMERS.get(1).accountId();
     public static final List<Shell> SIGNED_IN_SHELLS =
         List.of(new Shell("/", "home"));
     public static final List<Shell> SHELLS = List.of
@@ -571,7 +588,11 @@ public class ScreenshotFixturesIT
     private static final List<String> SIGNED_IN_API_URLS = List.of
     (
         "/api/my/common",
-        "/api/my/following/ladder?" + LADDER_FILTER
+        "/api/my/following/ladder?" + LADDER_FILTER,
+        // only staff sees reports that aren't confirmed
+        "/api/character/report/list/1",
+        // the moderators' reports tab of the personal section
+        "/api/character/report/list"
     );
 
     /*
@@ -611,25 +632,32 @@ public class ScreenshotFixturesIT
                 shellFiles.put(file, renderShell(shell.path(), theme, null));
                 shells.add(new ShellFixture(shell.path(), theme, null, file));
             }
-        SignedInUser user = signedInUser();
-        for(Shell shell : SIGNED_IN_SHELLS)
-            for(String theme : THEMES)
-            {
-                String file = shell.fileName(theme, user.name());
-                shellFiles.put(file, renderShell(shell.path(), theme, user));
-                shells.add
-                (
-                    new ShellFixture(shell.path(), theme, user.name(), file)
-                );
-            }
+        List<SignedInUser> users = signedInUsers();
+        for(SignedInUser user : users)
+            for(Shell shell : SIGNED_IN_SHELLS)
+                for(String theme : THEMES)
+                {
+                    String file = shell.fileName(theme, user.name());
+                    shellFiles.put
+                    (
+                        file,
+                        renderShell(shell.path(), theme, user)
+                    );
+                    shells.add
+                    (
+                        new ShellFixture(shell.path(), theme, user.name(), file)
+                    );
+                }
 
         List<ApiFixture> api = new ArrayList<>();
         for(String url : apiUrls(recordedAt)) api.add(recordApi(url, 200));
         api.addAll(recordCursorPages(LADDER_URL));
         for(String url : VOD_SEARCH_URLS) api.addAll(recordCursorPages(url));
         for(String url : NOT_FOUND_API_URLS) api.add(recordApi(url, 404));
-        for(String url : SIGNED_IN_API_URLS)
-            api.add(recordApi(url, 200, user));
+        api.addAll(recordCharacter(FOLLOWED_CHARACTER_ID));
+        for(SignedInUser user : users)
+            for(String url : SIGNED_IN_API_URLS)
+                api.add(recordApi(url, 200, user));
 
         switch(RecordMode.fromProperty(System.getProperty(RECORD_PROPERTY)))
         {
@@ -711,6 +739,50 @@ public class ScreenshotFixturesIT
         return pages;
     }
 
+    /*
+        The character view with its default (MMR) tab: the character, its
+        linked characters and their reports, and the MMR history of its 1v1
+        teams of every race.
+     */
+    private List<ApiFixture> recordCharacter(long characterId)
+    throws Exception
+    {
+        ApiFixture characterFixture =
+            recordApi("/api/characters?characterId=" + characterId, 200);
+        JsonNode members =
+            ((JsonNode) characterFixture.body()).path(0).path("members");
+        JsonNode character = members.path("character");
+        assertEquals(characterId, character.path("id").asLong());
+        // the screenshot views use a pro player's character
+        long proPlayerId = members.path("proId").asLong();
+        assertTrue(proPlayerId > 0, "Pro player not found");
+        String legacyUids = Arrays.stream(Race.values())
+            .map(race->"teamLegacyUid=" + new TeamLegacyUid
+            (
+                QueueType.LOTV_1V1,
+                TeamType.ARRANGED,
+                Region.valueOf(character.path("region").asText()),
+                character.path("realm").asInt() + "."
+                    + character.path("battlenetId").asLong() + "."
+                    + race.getId()
+            ).toPulseString())
+            .collect(Collectors.joining("&"));
+
+        List<ApiFixture> fixtures = new ArrayList<>();
+        fixtures.add(characterFixture);
+        fixtures.add
+        (
+            recordApi("/api/characters?proPlayerId=" + proPlayerId, 200)
+        );
+        fixtures.add
+        (
+            recordApi("/api/character/report/list/" + characterId, 200)
+        );
+        for(String url : teamHistoryUrls(legacyUids))
+            fixtures.add(recordApi(url, 200));
+        return fixtures;
+    }
+
     private ApiFixture recordApi(String url, int expectedStatus)
     throws Exception
     {
@@ -767,18 +839,45 @@ public class ScreenshotFixturesIT
             : request.with(authentication(user.authentication()));
     }
 
-    private SignedInUser signedInUser()
+    private List<SignedInUser> signedInUsers()
     {
-        Account account = accountDAO
-            .findByIds(Set.of(TestDbInitializer.SIGNED_IN_ACCOUNT_ID))
-            .get(0);
+        return List.of
+        (
+            signedInUser
+            (
+                SIGNED_IN_USER,
+                TestDbInitializer.SIGNED_IN_ACCOUNT_ID,
+                List.of(SC2PulseAuthority.USER)
+            ),
+            signedInUser
+            (
+                STAFF_USER,
+                TestDbInitializer.STAFF_ACCOUNT_ID,
+                List.of
+                (
+                    SC2PulseAuthority.REVEALER,
+                    SC2PulseAuthority.MODERATOR,
+                    SC2PulseAuthority.USER
+                )
+            )
+        );
+    }
+
+    private SignedInUser signedInUser
+    (
+        String name,
+        long accountId,
+        List<SC2PulseAuthority> roles
+    )
+    {
+        Account account = accountDAO.findByIds(Set.of(accountId)).get(0);
         return new SignedInUser
         (
-            SIGNED_IN_USER,
+            name,
             AccountSecurityContextFactory.createAuthentication
             (
                 account,
-                List.of(SC2PulseAuthority.USER),
+                roles,
                 account.getId(),
                 WithBlizzardMockUser.BLIZZARD_OAUTH_REGISTRATION_ID
             )

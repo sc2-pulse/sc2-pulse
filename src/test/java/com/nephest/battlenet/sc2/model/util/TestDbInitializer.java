@@ -3,6 +3,7 @@
 
 package com.nephest.battlenet.sc2.model.util;
 
+import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.model.BaseLeague;
 import com.nephest.battlenet.sc2.model.BaseLeagueTier;
 import com.nephest.battlenet.sc2.model.BaseMatch;
@@ -14,9 +15,12 @@ import com.nephest.battlenet.sc2.model.local.AccountFollowing;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.ClanMember;
 import com.nephest.battlenet.sc2.model.local.ClanMemberEvent;
+import com.nephest.battlenet.sc2.model.local.Evidence;
+import com.nephest.battlenet.sc2.model.local.EvidenceVote;
 import com.nephest.battlenet.sc2.model.local.Match;
 import com.nephest.battlenet.sc2.model.local.MatchParticipant;
 import com.nephest.battlenet.sc2.model.local.PlayerCharacter;
+import com.nephest.battlenet.sc2.model.local.PlayerCharacterReport;
 import com.nephest.battlenet.sc2.model.local.ProPlayer;
 import com.nephest.battlenet.sc2.model.local.ProPlayerAccount;
 import com.nephest.battlenet.sc2.model.local.SC2Map;
@@ -25,14 +29,18 @@ import com.nephest.battlenet.sc2.model.local.SocialMediaLink;
 import com.nephest.battlenet.sc2.model.local.Team;
 import com.nephest.battlenet.sc2.model.local.TeamState;
 import com.nephest.battlenet.sc2.model.local.dao.AccountFollowingDAO;
+import com.nephest.battlenet.sc2.model.local.dao.AccountRoleDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ClanMemberEventDAO;
+import com.nephest.battlenet.sc2.model.local.dao.EvidenceDAO;
+import com.nephest.battlenet.sc2.model.local.dao.EvidenceVoteDAO;
 import com.nephest.battlenet.sc2.model.local.dao.LeagueStatsDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MapStatsDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchParticipantDAO;
 import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterDAO;
+import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterReportDAO;
 import com.nephest.battlenet.sc2.model.local.dao.PopulationStateDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ProPlayerAccountDAO;
 import com.nephest.battlenet.sc2.model.local.dao.ProPlayerDAO;
@@ -53,6 +61,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -109,6 +118,14 @@ public class TestDbInitializer
         account, it follows the streamers with ladder teams.
      */
     public static final long SIGNED_IN_ACCOUNT_ID = FIRST_TEAM_ID;
+    /*
+        The staff user of the screenshot fixtures, a MODERATOR and REVEALER:
+        the second character's account. It voted on the first character's
+        reports, which only staff can see (none is confirmed).
+     */
+    public static final long STAFF_ACCOUNT_ID = 2;
+    // another moderator, a reporter and voter of the first character's reports
+    public static final long MODERATOR_ACCOUNT_ID = 3;
     public static final List<Streamer> STREAMERS = List.of
     (
         // the first character: a pro coaching on a bronze account
@@ -190,6 +207,10 @@ public class TestDbInitializer
     private final ProPlayerAccountDAO proPlayerAccountDAO;
     private final SocialMediaLinkDAO socialMediaLinkDAO;
     private final AccountFollowingDAO accountFollowingDAO;
+    private final AccountRoleDAO accountRoleDAO;
+    private final PlayerCharacterReportDAO playerCharacterReportDAO;
+    private final EvidenceDAO evidenceDAO;
+    private final EvidenceVoteDAO evidenceVoteDAO;
     private final JdbcTemplate template;
 
     @Autowired
@@ -217,6 +238,10 @@ public class TestDbInitializer
         ProPlayerAccountDAO proPlayerAccountDAO,
         SocialMediaLinkDAO socialMediaLinkDAO,
         AccountFollowingDAO accountFollowingDAO,
+        AccountRoleDAO accountRoleDAO,
+        PlayerCharacterReportDAO playerCharacterReportDAO,
+        EvidenceDAO evidenceDAO,
+        EvidenceVoteDAO evidenceVoteDAO,
         JdbcTemplate template
     )
     {
@@ -242,6 +267,10 @@ public class TestDbInitializer
         this.proPlayerAccountDAO = proPlayerAccountDAO;
         this.socialMediaLinkDAO = socialMediaLinkDAO;
         this.accountFollowingDAO = accountFollowingDAO;
+        this.accountRoleDAO = accountRoleDAO;
+        this.playerCharacterReportDAO = playerCharacterReportDAO;
+        this.evidenceDAO = evidenceDAO;
+        this.evidenceVoteDAO = evidenceVoteDAO;
         this.template = template;
     }
 
@@ -369,6 +398,7 @@ public class TestDbInitializer
             startDateTime.plusDays(1)
         );
         createFollowings();
+        createReports(startDateTime);
     }
 
     private void createFollowings()
@@ -381,6 +411,107 @@ public class TestDbInitializer
             (
                 new AccountFollowing(SIGNED_IN_ACCOUNT_ID, id)
             ));
+    }
+
+    /*
+        Reports of the first character in every status: an undecided cheater
+        report with an undecided evidence (a vote each way) and a denied one,
+        and a denied alt account report. Statuses are set directly, the
+        report service doesn't recalculate them.
+     */
+    private void createReports(OffsetDateTime now)
+    {
+        accountRoleDAO.addRoles
+        (
+            STAFF_ACCOUNT_ID,
+            EnumSet.of(SC2PulseAuthority.MODERATOR, SC2PulseAuthority.REVEALER)
+        );
+        accountRoleDAO.addRoles
+        (
+            MODERATOR_ACCOUNT_ID,
+            EnumSet.of(SC2PulseAuthority.MODERATOR)
+        );
+        byte[] reporterIp = new byte[]{127, 0, 0, 1};
+
+        PlayerCharacterReport cheater = playerCharacterReportDAO.merge
+        (
+            new PlayerCharacterReport
+            (
+                FIRST_TEAM_ID,
+                null,
+                PlayerCharacterReport.PlayerCharacterReportType.CHEATER,
+                null,
+                false,
+                now.minusDays(3)
+            )
+        );
+        Evidence undecided = evidenceDAO.create(new Evidence
+        (
+            cheater.getId(),
+            MODERATOR_ACCOUNT_ID,
+            reporterIp,
+            "Suspiciously perfect macro in every replay of the last week.",
+            null,
+            now.minusDays(2),
+            now.minusDays(2)
+        ));
+        vote(undecided, STAFF_ACCOUNT_ID, true, now.minusDays(1));
+        vote(undecided, MODERATOR_ACCOUNT_ID, false, now.minusHours(12));
+        Evidence denied = evidenceDAO.create(new Evidence
+        (
+            cheater.getId(),
+            null,
+            reporterIp,
+            "Map hack, he always knows where my army is.",
+            false,
+            now.minusDays(3),
+            now.minusDays(4)
+        ));
+        vote(denied, STAFF_ACCOUNT_ID, false, now.minusDays(3));
+        vote(denied, MODERATOR_ACCOUNT_ID, false, now.minusDays(3));
+
+        PlayerCharacterReport link = playerCharacterReportDAO.merge
+        (
+            new PlayerCharacterReport
+            (
+                FIRST_TEAM_ID,
+                // the second character
+                FIRST_TEAM_ID + 1,
+                PlayerCharacterReport.PlayerCharacterReportType.LINK,
+                false,
+                false,
+                now.minusDays(5)
+            )
+        );
+        Evidence linkEvidence = evidenceDAO.create(new Evidence
+        (
+            link.getId(),
+            MODERATOR_ACCOUNT_ID,
+            reporterIp,
+            "Both accounts trade wins with each other.",
+            false,
+            now.minusDays(5),
+            now.minusDays(6)
+        ));
+        vote(linkEvidence, STAFF_ACCOUNT_ID, false, now.minusDays(5));
+    }
+
+    private void vote
+    (
+        Evidence evidence,
+        long voterAccountId,
+        boolean vote,
+        OffsetDateTime updated
+    )
+    {
+        evidenceVoteDAO.merge(new EvidenceVote
+        (
+            evidence.getId(),
+            evidence.getCreated(),
+            voterAccountId,
+            vote,
+            updated
+        ));
     }
 
     /*

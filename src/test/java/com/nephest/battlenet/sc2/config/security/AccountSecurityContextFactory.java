@@ -70,7 +70,8 @@ implements WithSecurityContextFactory<WithBlizzardMockUser>
             oidcUser,
             account,
             "password",
-            List.of()
+            // like a real login: /api/my/common lists the principal's roles
+            roles
         );
         return new OAuth2AuthenticationToken
         (
