@@ -9,6 +9,7 @@ const LADDER =
   "&league=MASTER&league=GRANDMASTER&sort=-rating";
 const CHARACTER = "/?type=character&id=1&m=1";
 const CLAN_GROUP = "/?type=group&clanId=1&m=1";
+const CHARACTER_GROUP = "/?type=group&characterId=1&m=1";
 // The first ladder team, ScreenshotFixturesIT#FIRST_LADDER_TEAM.
 const TEAM_HISTORY =
   "/team/history?type=team-mmr&teamLegacyUid=201-0-5-1.2790.4";
@@ -212,6 +213,8 @@ const CLAN_GROUP_DATA: Readonly<Record<string, readonly DataSource[]>> = {
       },
     },
   ],
+  // The clan's 140 active characters exceed the ReplayStats limit (20): no link request.
+  links: [{ pathname: "/api/characters", empty: [] }],
 };
 
 function dataOf(
@@ -403,7 +406,27 @@ export const VIEWS: readonly View[] = [
   ),
   {
     name: "group-character",
-    url: "/?type=group&characterId=1&m=1",
+    url: CHARACTER_GROUP,
+    data: [ENTITIES],
+  },
+  tab(
+    "group-character-links",
+    CHARACTER_GROUP,
+    [
+      { pathname: "/api/characters", empty: [] },
+      // The recorded links are already empty; legacy throws a TypeError on their errors.
+      { pathname: "/api/character-links", empty: [], states: LOADING_ONLY },
+    ],
+    "#group-links-tab",
+  ),
+  {
+    name: "group-account",
+    url: "/?type=group&accountId=1&m=1",
+    data: [ENTITIES],
+  },
+  {
+    name: "group-pro-player",
+    url: "/?type=group&proPlayerId=1&m=1",
     data: [ENTITIES],
   },
   {

@@ -511,6 +511,9 @@ public class ScreenshotFixturesIT
             "/api/characters?query=character",
             "/api/entities?characterId=1",
             "/api/entities?clanId=1",
+            "/api/entities?accountId=1",
+            // the group links tab of the first character (ReplayStats)
+            "/api/character-links?type=REPLAY_STATS&characterId=1",
             "/api/versus/common?clan1=1&clan2=2",
             "/api/season/state/1578009600000/WEEK",
             "/api/maps?season=1&teamFormat=_1V1",
