@@ -190,17 +190,10 @@ class ElementUtil
         return `${Util.getTeamFormatAndTeamTypeString(Session.currentTeamFormat, Session.currentTeamType)} ${ElementUtil.getTabTitle(hash)}${includeSeason ? ", " + Session.currentSeasons.find(s=>s.pulseSeasonId == Session.currentSeason).descriptiveName : ""}`;
     }
 
+    // React feature: features/character
     static generateCharacterTitle(params, hash)
     {
-        const clanEl = document.querySelector("#player-info-title-clan");
-        const teamEl = document.querySelector("#player-info-title-team");
-        const clanAdditionalEl = document.querySelector("#player-info-title-clan-additional");
-        const name = document.querySelector("#player-info-title-name").textContent;
-        const clan = clanEl.classList.contains("d-none") ? "" : "[" + clanEl.textContent + "]";
-        const team = teamEl.classList.contains("d-none") ? "" : "[" + teamEl.textContent + "]";
-        const clanAdditional = clanAdditionalEl.classList.contains("d-none") ? "" : "[" + clanAdditionalEl.textContent + "]";
-        const nameAdditional = document.querySelector("#player-info-title-name-additional").textContent;
-        return `${clan}${team}${name}(${clanAdditional}${nameAdditional}) ${ElementUtil.getTabTitle(hash)}`;
+        return `${window.SC2PulseReact.characterTitle()} ${ElementUtil.getTabTitle(hash)}`;
     }
 
     static generateOnlineTitle(params, hash)
@@ -268,12 +261,10 @@ class ElementUtil
         return desc;
     }
 
+    // React feature: features/character
     static generateCharacterDescription(params, hash)
     {
-        const name = document.querySelector("#player-info-title-name").textContent;
-        const battletag = document.querySelector("#link-battletag span").textContent;
-
-        return `${name}/${battletag} career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players`;
+        return window.SC2PulseReact.characterDescription();
     }
 
     static generateGenericTitle(constructors, params, hash, dataTarget, attrSuffix)

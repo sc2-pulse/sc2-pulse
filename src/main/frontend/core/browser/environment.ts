@@ -72,3 +72,9 @@ export function subscribeWindowEvent(
 export function dispatchWindowEvent(type: string): void {
   window.dispatchEvent(new Event(type));
 }
+
+/** Id of the active link of a tab list (e.g. `#player-stats-tabs`), null without one. */
+export function activeTabLinkId(navId: string): string | null {
+  const link = document.querySelector(`#${CSS.escape(navId)} .nav-link.active`);
+  return link === null || link.id === "" ? null : link.id;
+}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { LoadingStatus } from "../../../core/domain/enums";
 import { LeagueChartIcon, TierChartIcon } from "../../../ui/ChartIcons";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
@@ -19,6 +19,8 @@ export interface MmrSummaryTablesProps {
   /** Null while loading or after a failure. */
   rows: readonly SummaryRow[] | null;
   teamName: (legacyUid: string) => string;
+  /** The team name cells' content; the name by default. */
+  renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
 }
 
 // Legacy `mmr-history` summary and tier progress tables
@@ -29,6 +31,7 @@ export function MmrSummaryTables({
   status,
   rows,
   teamName,
+  renderTeamName = teamName,
 }: MmrSummaryTablesProps) {
   // Legacy set the progress table's team header with the first summary.
   const [summaryShown, setSummaryShown] = useState(false);
@@ -56,7 +59,7 @@ export function MmrSummaryTables({
           <tbody>
             {rows?.map((row) => (
               <tr key={row.legacyUid}>
-                <td>{teamName(row.legacyUid)}</td>
+                <td>{renderTeamName(row.legacyUid)}</td>
                 {NUMERIC_SUMMARY_COLUMNS.map((column) => (
                   <td key={column.fullName}>
                     {summaryCellText(column, row.values[column.fullName])}
@@ -104,7 +107,7 @@ export function MmrSummaryTables({
               return (
                 progress !== null && (
                   <tr key={row.legacyUid}>
-                    <td>{teamName(row.legacyUid)}</td>
+                    <td>{renderTeamName(row.legacyUid)}</td>
                     <td className="cell-main">
                       <TierProgressBar progress={progress} />
                     </td>

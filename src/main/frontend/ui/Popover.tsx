@@ -69,7 +69,8 @@ export function Popover({ title, content, children, placement }: PopoverProps) {
             )}
             role="tooltip"
             x-placement={finalPlacement}
-            style={floatingStyle}
+            // Bootstrap's Popper sets it: a layer of its own (text antialiasing).
+            style={{ ...floatingStyle, willChange: "transform" }}
           >
             <div ref={setArrow} className="arrow" style={arrowStyle} />
             {title !== undefined && <h3 className="popover-header">{title}</h3>}

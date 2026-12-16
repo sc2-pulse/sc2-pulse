@@ -1,0 +1,620 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApiClient } from "../../../core/api/client";
+import type { AccountRole } from "../../../core/auth/auth";
+import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
+import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
+import { LOADING_STATUS, TEAM_FORMAT } from "../../../core/domain/enums";
+import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
+import { SettingsStore } from "../../../core/settings/settingsStore";
+import { MemoryStorage } from "../../../core/settings/storage";
+import { ApiClientProvider } from "../../../ui/api";
+import { EntityBufferProvider } from "../../../ui/entityBuffer";
+import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
+import { SettingsProvider } from "../../../ui/settings";
+import { createMmrHistoryController } from "../../mmr-history";
+import {
+  CHARACTER_MMR_HISTORY,
+  type CharacterController,
+  type CharacterState,
+} from "../controller";
+import { CharacterFooter } from "./CharacterFooter";
+import { CharacterLinksTab } from "./CharacterLinksTab";
+import { CharacterMmrTab } from "./CharacterMmrTab";
+import {
+  CharacterLinkedTab,
+  CharacterMatchesTab,
+  CharacterTeamsTab,
+} from "./CharacterPanes";
+import { CharacterReports } from "./CharacterReports";
+import { CharacterTitle } from "./CharacterTitle";
+
+class FakeIntersectionObserver {
+  static instances: FakeIntersectionObserver[] = [];
+  disconnected = false;
+
+  constructor(readonly callback: IntersectionObserverCallback) {
+    FakeIntersectionObserver.instances.push(this);
+  }
+
+  observe() {
+    // The test intersects explicitly.
+  }
+
+  disconnect() {
+    this.disconnected = true;
+  }
+}
+
+/** Brings the infinite scroll indicator into view once it's observed. */
+async function scrollToIndicator() {
+  const observed = () =>
+    FakeIntersectionObserver.instances.filter((o) => !o.disconnected);
+  await vi.waitFor(() => {
+    expect(observed()).not.toEqual([]);
+  });
+  // The hook only reads isIntersecting.
+  const entry = {
+    isIntersecting: true,
+  } satisfies Partial<IntersectionObserverEntry>;
+  act(() => {
+    for (const observer of observed())
+      observer.callback(
+        [entry as IntersectionObserverEntry],
+        observer as unknown as IntersectionObserver,
+      );
+  });
+}
+
+function character(
+  id: number,
+  overrides: Partial<LadderDistinctCharacter["members"]> = {},
+): LadderDistinctCharacter {
+  return {
+    currentStats: { rating: 4000, gamesPlayed: 10 },
+    previousStats: {},
+    leagueMax: 5,
+    ratingMax: 4100,
+    totalGamesPlayed: 100,
+    members: {
+      character: {
+        id,
+        accountId: 3,
+        battlenetId: 11,
+        realm: 2,
+        region: "EU",
+        name: `Name${String(id)}#123`,
+      },
+      account: { id: 3, partition: "GLOBAL", battleTag: "Tag#456" },
+      ...overrides,
+    },
+  };
+}
+
+const REPORT: LadderPlayerCharacterReport = {
+  member: character(7).members,
+  report: {
+    id: 1,
+    playerCharacterId: 7,
+    type: "CHEATER",
+    status: null,
+    restrictions: false,
+    archived: false,
+    statusChangeDateTime: "2020-01-01T00:00:00Z",
+  },
+  evidence: [
+    {
+      evidence: {
+        id: 10,
+        playerCharacterReportId: 1,
+        description: "Map hack",
+        archived: false,
+        created: "2020-01-01T00:00:00Z",
+        statusChangeDateTime: "2020-01-01T00:00:00Z",
+      },
+      reporterAccount: { id: 4, partition: "GLOBAL", battleTag: "Rep#1" },
+      votes: [
+        {
+          vote: {
+            evidenceId: 10,
+            evidenceCreated: "2020-01-01T00:00:00Z",
+            voterAccountId: 2,
+            vote: true,
+            updated: "2020-01-02T00:00:00Z",
+          },
+        },
+      ],
+    },
+  ],
+};
+
+const SEASONS = [2, 1].map((id) => ({
+  region: "EU",
+  pulseSeasonId: id,
+  battlenetId: id,
+  year: 2020,
+  number: id,
+  start: `2020-0${String(id)}-01`,
+  end: `2020-0${String(id + 1)}-01`,
+}));
+
+let requests: string[];
+let account: { id: number } | null;
+
+beforeEach(() => {
+  requests = [];
+  account = null;
+  FakeIntersectionObserver.instances = [];
+  vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+  Reflect.set(globalThis, "Session", {
+    get currentAccount() {
+      return account;
+    },
+    currentFollowing: null,
+  });
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+// Answers by path; records requests with their query.
+function respond(request: Request): Response {
+  const url = new URL(request.url);
+  requests.push(url.pathname + url.search);
+  switch (url.pathname) {
+    case "/api/seasons":
+      return Response.json(SEASONS);
+    case "/api/entities":
+      return Response.json({
+        proPlayers: [
+          {
+            proPlayer: {
+              nickname: "Serral",
+              name: "Joona",
+              country: "FI",
+              earnings: 1000,
+            },
+            proTeam: { name: "ENCE" },
+            links: [
+              {
+                type: "LIQUIPEDIA",
+                url: "https://liquipedia.net/starcraft2/Serral",
+                proPlayerId: 1,
+                updated: "2020-01-01T00:00:00Z",
+              },
+            ],
+          },
+        ],
+      });
+    case "/api/character-links":
+      return Response.json([
+        {
+          playerCharacterId: 7,
+          links: [
+            {
+              playerCharacterId: 7,
+              type: "REPLAY_STATS",
+              relativeUrl: "/player/1",
+              absoluteUrl: "https://sc2replaystats.com/player/1",
+            },
+          ],
+        },
+      ]);
+    case "/api/account/3/linked/external/account":
+      return new Response(null, { status: 404 });
+    case "/api/characters":
+      return Response.json([character(7), character(8)]);
+    case "/api/character-teams":
+      return Response.json([]);
+    case "/api/character-matches":
+      return Response.json({
+        result: [],
+        navigation: { after: url.searchParams.has("after") ? null : "p2" },
+      });
+    default:
+      return new Response(null, { status: 500 });
+  }
+}
+
+function config(roles: AccountRole[] = []): RuntimeConfig {
+  return {
+    contextPath: "",
+    applicationVersion: "1",
+    debug: false,
+    authenticatedName: null,
+    roles,
+    sessionTimeoutSeconds: 1800,
+    alternativeUpdateRegions: [],
+    matchBatchSize: 10,
+    patchLastBuild: 0,
+    streamServices: [],
+  };
+}
+
+const SHOWN_STATE: CharacterState = {
+  shown: {
+    character: character(7, { proId: 1, proNickname: "Serral" }),
+    openId: 1,
+    loadedAt: 0,
+  },
+  reports: { status: LOADING_STATUS.COMPLETE, reports: [] },
+  reportsExpanded: false,
+  followed: null,
+  mmrQueue: TEAM_FORMAT._1V1,
+};
+
+function renderView(
+  view: (controller: CharacterController) => ReactNode,
+  state: Partial<CharacterState> = {},
+  roles: AccountRole[] = [],
+) {
+  const client = createApiClient({
+    contextPath: "",
+    applicationVersion: "1",
+    getCsrfToken: () => undefined,
+    fetch: (request) => Promise.resolve(respond(request)),
+  });
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const settings = new SettingsStore(new MemoryStorage());
+  let current: CharacterState = { ...SHOWN_STATE, ...state };
+  const listeners = new Set<() => void>();
+  const mmrHistory = createMmrHistoryController({
+    queryClient,
+    client,
+    settings,
+    keys: CHARACTER_MMR_HISTORY,
+    now: () => 0,
+    currentSeason: () => Promise.resolve(2),
+    reportError: () => undefined,
+    loadPatches: () => Promise.resolve([]),
+    showError: () => undefined,
+  });
+  const controller: CharacterController = {
+    open: vi.fn(() => Promise.resolve()),
+    showUrl: vi.fn(() => Promise.resolve()),
+    getState: () => current,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    toggleReports: vi.fn(),
+    follow: vi.fn(() => Promise.resolve()),
+    unfollow: vi.fn(() => Promise.resolve()),
+    vote: vi.fn(() => Promise.resolve()),
+    updateEvidenceVotes: vi.fn(),
+    changeMmrQueue: vi.fn(),
+    mmrHistory: { ...mmrHistory, load: vi.fn(() => Promise.resolve()) },
+    title: () => "",
+    description: () => "",
+  };
+  const result = render(
+    <section className="tab-pane">{view(controller)}</section>,
+    {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <RuntimeConfigProvider config={config(roles)}>
+          <QueryClientProvider client={queryClient}>
+            <ApiClientProvider client={client}>
+              <SettingsProvider store={settings}>
+                <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
+                  {children}
+                </EntityBufferProvider>
+              </SettingsProvider>
+            </ApiClientProvider>
+          </QueryClientProvider>
+        </RuntimeConfigProvider>
+      ),
+    },
+  );
+  const setState = (changes: Partial<CharacterState>) => {
+    act(() => {
+      current = { ...current, ...changes };
+      for (const listener of listeners) listener();
+    });
+  };
+  const activate = () => {
+    act(() => {
+      result.container.querySelector(".tab-pane")?.classList.add("active");
+    });
+  };
+  return { controller, setState, activate };
+}
+
+describe("CharacterTitle", () => {
+  it("shows the region, name, in-game name and pro flag", () => {
+    renderView((controller) => <CharacterTitle controller={controller} />, {
+      shown: {
+        character: character(7, {
+          clan: { id: 5, tag: "AURA", region: "EU", name: "Aura" },
+        }),
+        openId: 1,
+        loadedAt: 0,
+      },
+    });
+
+    expect(screen.getByRole("img", { name: "eu" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "AURA" })).toHaveAttribute(
+      "href",
+      "/?type=group&clanId=5#group-group",
+    );
+    expect(document.getElementById("player-info-title-name")).toHaveTextContent(
+      "Name7",
+    );
+    expect(
+      document.getElementById("player-info-title-name-additional"),
+    ).toHaveTextContent("#123");
+  });
+
+  it("toggles the collapsed reports with the report flag", async () => {
+    const user = userEvent.setup();
+    const { controller, setState } = renderView((c) => (
+      <>
+        <CharacterTitle controller={c} />
+        <CharacterReports controller={c} />
+      </>
+    ));
+    expect(document.getElementById("character-reports")).toHaveClass("d-none");
+    expect(screen.queryByRole("button", { name: "REPORTED" })).toBeNull();
+
+    setState({
+      reports: { status: LOADING_STATUS.COMPLETE, reports: [REPORT] },
+    });
+    await user.click(screen.getByRole("button", { name: "REPORTED" }));
+    expect(controller.toggleReports).toHaveBeenCalledOnce();
+    expect(document.getElementById("character-reports")).not.toHaveClass(
+      "d-none",
+    );
+    expect(document.getElementById("character-reports")).not.toHaveClass(
+      "show",
+    );
+
+    setState({ reportsExpanded: true });
+    // After Bootstrap's transition.
+    expect(document.getElementById("character-reports")).toHaveClass(
+      "collapsing",
+    );
+    await vi.waitFor(() => {
+      expect(document.getElementById("character-reports")).toHaveClass("show");
+    });
+    expect(screen.getByRole("button", { name: "REPORTED" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+  });
+});
+
+describe("CharacterReports", () => {
+  const reportsState = {
+    reports: { status: LOADING_STATUS.COMPLETE, reports: [REPORT] },
+    reportsExpanded: true,
+  };
+
+  it("shows the evidence, its votes and statuses", () => {
+    renderView((c) => <CharacterReports controller={c} />, reportsState);
+
+    expect(screen.getByText("Map hack")).toBeInTheDocument();
+    expect(screen.getByText("Rep#1")).toBeInTheDocument();
+    expect(screen.getAllByText("Undecided")).toHaveLength(2);
+    const votes = document.querySelectorAll(".vote");
+    expect([...votes].map((vote) => vote.textContent)).toEqual(["1", "0"]);
+    // Only moderators vote.
+    expect(screen.queryByRole("button", { name: "1" })).toBeNull();
+  });
+
+  it("highlights the signed-in account's own vote", () => {
+    account = { id: 2 };
+    renderView((c) => <CharacterReports controller={c} />, reportsState);
+
+    expect(document.querySelector('.vote[data-vote="true"]')).toHaveClass(
+      "bg-success",
+    );
+    expect(document.querySelector('.vote[data-vote="false"]')).toHaveClass(
+      "text-danger",
+    );
+  });
+
+  it("lets moderators vote", async () => {
+    const user = userEvent.setup();
+    const { controller } = renderView(
+      (c) => <CharacterReports controller={c} />,
+      reportsState,
+      ["MODERATOR"],
+    );
+
+    await user.click(screen.getByRole("button", { name: "0" }));
+
+    expect(controller.vote).toHaveBeenCalledWith(10, false);
+  });
+});
+
+describe("CharacterFooter", () => {
+  it("hides follow controls until the follow state is known", () => {
+    renderView((c) => <CharacterFooter controller={c} />);
+
+    expect(
+      screen.getByRole("button", { name: "Follow", hidden: true }),
+    ).toHaveClass("d-none");
+    expect(
+      screen.getByRole("button", { name: "Unfollow", hidden: true }),
+    ).toHaveClass("d-none");
+  });
+
+  it("follows an unfollowed character", async () => {
+    const user = userEvent.setup();
+    const { controller } = renderView(
+      (c) => <CharacterFooter controller={c} />,
+      {
+        followed: false,
+      },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Follow" }));
+
+    expect(controller.follow).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole("button", { name: "Unfollow", hidden: true }),
+    ).toHaveClass("d-none");
+  });
+
+  it("links the pro player's group", () => {
+    renderView((c) => <CharacterFooter controller={c} />);
+
+    expect(screen.getByRole("button", { name: "Group" })).toHaveAttribute(
+      "href",
+      "/?type=group&m=1&proPlayerId=1#group-group",
+    );
+  });
+
+  it.each([
+    [[], false],
+    [["REVEALER"], true],
+  ] as const)("shows the reveal button for roles %j: %s", (roles, shown) => {
+    renderView((c) => <CharacterFooter controller={c} />, {}, [...roles]);
+
+    expect(screen.queryByRole("button", { name: "Reveal" }) !== null).toBe(
+      shown,
+    );
+  });
+});
+
+describe("CharacterLinksTab", () => {
+  it("loads the links when the tab is shown", async () => {
+    const { activate } = renderView((c) => (
+      <CharacterLinksTab controller={c} />
+    ));
+    expect(requests).toEqual([]);
+
+    activate();
+
+    expect(await screen.findByText("Joona")).toBeInTheDocument();
+    expect(screen.getByText("ENCE")).toBeInTheDocument();
+    expect(screen.getByText("$1,000")).toBeInTheDocument();
+    expect(document.getElementById("link-liquipedia")).toHaveAttribute(
+      "href",
+      "https://liquipedia.net/starcraft2/Serral",
+    );
+    expect(document.getElementById("link-sc2arcade")).toHaveAttribute(
+      "href",
+      "https://sc2arcade.com/profile/2/2/11/lobbies-history",
+    );
+    expect(
+      await screen.findByRole("link", { name: "SC2Replaystats" }),
+    ).toHaveAttribute(
+      "href",
+      "https://sc2replaystats.com/player/1?tab=replays",
+    );
+    expect(screen.getByRole("button", { name: "Tag#456" })).toBeInTheDocument();
+    expect(requests.sort()).toEqual([
+      "/api/account/3/linked/external/account",
+      "/api/character-links?characterId=7",
+      "/api/entities?proPlayerId=1",
+    ]);
+  });
+
+  it("hides fake BattleTags", () => {
+    const { activate } = renderView(
+      (c) => <CharacterLinksTab controller={c} />,
+      {
+        shown: {
+          character: character(7, {
+            account: { id: 3, partition: "GLOBAL", battleTag: "f#123" },
+          }),
+          openId: 1,
+          loadedAt: 0,
+        },
+      },
+    );
+    activate();
+
+    expect(document.getElementById("link-battletag")).toBeNull();
+  });
+});
+
+describe("character tab panes", () => {
+  it("loads the teams of the selected season when the tab is shown", async () => {
+    const user = userEvent.setup();
+    const { activate } = renderView((c) => (
+      <CharacterTeamsTab controller={c} />
+    ));
+    const select = await screen.findByRole("combobox", { name: "Season" });
+    await screen.findAllByRole("option");
+    activate();
+    await vi.waitFor(() => {
+      expect(requests).toContain("/api/character-teams?characterId=7&season=2");
+    });
+
+    await user.selectOptions(select, "1");
+
+    await vi.waitFor(() => {
+      expect(requests).toContain("/api/character-teams?characterId=7&season=1");
+    });
+  });
+
+  it("marks the shown character among the linked ones", async () => {
+    const { activate } = renderView((c) => (
+      <CharacterLinkedTab controller={c} />
+    ));
+    activate();
+
+    const table = await screen.findByRole("table");
+    await within(table).findByText("Name8");
+    expect(requests).toEqual(["/api/characters?proPlayerId=1"]);
+    const activeRow = table.querySelector("tr.active");
+    expect(activeRow).not.toBeNull();
+    expect(activeRow).toHaveTextContent("Name7");
+  });
+
+  it("loads match pages while the indicator is in view, again for another type", async () => {
+    const user = userEvent.setup();
+    const { activate } = renderView((c) => (
+      <CharacterMatchesTab controller={c} />
+    ));
+    activate();
+
+    await scrollToIndicator();
+    await vi.waitFor(() => {
+      expect(requests).toEqual(["/api/character-matches?characterId=7"]);
+    });
+    await scrollToIndicator();
+    await vi.waitFor(() => {
+      expect(requests).toEqual([
+        "/api/character-matches?characterId=7",
+        "/api/character-matches?characterId=7&after=p2",
+      ]);
+    });
+
+    const typeSelect = screen.getByLabelText("Type");
+    await user.selectOptions(typeSelect, "_1V1");
+    // The pages start over, the controls stay.
+    expect(screen.getByLabelText("Type")).toBe(typeSelect);
+    await scrollToIndicator();
+    await vi.waitFor(() => {
+      expect(requests).toContain(
+        "/api/character-matches?characterId=7&type=_1V1",
+      );
+    });
+  });
+
+  it("loads the MMR history of every race once per open, when the tab is shown", async () => {
+    const { controller, activate, setState } = renderView((c) => (
+      <CharacterMmrTab controller={c} />
+    ));
+    expect(controller.mmrHistory.load).not.toHaveBeenCalled();
+
+    activate();
+    await vi.waitFor(() => {
+      expect(controller.mmrHistory.load).toHaveBeenCalledOnce();
+    });
+    setState({ reportsExpanded: true });
+
+    expect(controller.mmrHistory.load).toHaveBeenCalledOnce();
+    expect(
+      vi.mocked(controller.mmrHistory.load).mock.calls[0]?.[0].legacyUids,
+    ).toHaveLength(4);
+  });
+});

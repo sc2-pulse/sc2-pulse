@@ -207,7 +207,7 @@ class MatchUtil
         const playerLink = document.createElement("a");
         playerLink.setAttribute("data-character-id", charId);
         playerLink.setAttribute("href", `${ROOT_CONTEXT_PATH}?type=character&id=${charId}&m=1`);
-        playerLink.addEventListener("click", CharacterUtil.showCharacterInfo);
+        playerLink.addEventListener("click", CharacterUtil.onCharacterLinkClick);
         playerLink.classList.add("player-link", "col-md-12", "col-lg-12");
         playerLink.textContent = charId;
         rowSpan.appendChild(playerLink);

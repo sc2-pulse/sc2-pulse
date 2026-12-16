@@ -3,6 +3,7 @@
 
 import { setWindowProperty } from "../core/browser/environment";
 import type { Clan } from "../core/queries/clans";
+import type { LadderEvidenceVote } from "../core/queries/reports";
 import type { LadderTeam } from "../core/queries/teams";
 
 export interface SC2PulseReactApi {
@@ -26,6 +27,22 @@ export interface SC2PulseReactApi {
   readonly teamMmrTitle: () => string;
   /** `TeamUtil.generateTeamMmrDescription`. */
   readonly teamMmrDescription: () => string;
+  /**
+   * Legacy player links (`TeamUtil`, `MatchUtil`) and the reveal modal
+   * (`fullReload: false`) open the character view.
+   */
+  readonly openCharacter: (
+    characterId: number,
+    options?: { readonly fullReload?: boolean },
+  ) => Promise<void>;
+  /** `HistoryUtil.restoreState` of `?type=character` URLs. */
+  readonly showCharacter: (search: URLSearchParams) => Promise<void>;
+  /** `ElementUtil.generateCharacterTitle` without the tab title. */
+  readonly characterTitle: () => string;
+  /** `ElementUtil.generateCharacterDescription`. */
+  readonly characterDescription: () => string;
+  /** Votes of the legacy all-reports view (`CharacterUtil.onEvidenceVote`). */
+  readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   /**
    * Entity buffer toggles of legacy team and clan rows (`BufferUtil`). Legacy
    * passes its API objects; items without an id are ignored.

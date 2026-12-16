@@ -24,7 +24,7 @@ import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { Table } from "../../../ui/Table";
 import { HintHeader } from "../../../ui/HintHeader";
 import { TeamBufferToggle } from "../../../ui/BufferToggle";
-import { PlayerLink } from "../../character";
+import { PlayerLink } from "../../player";
 import { isCheaterTeam, lastPlayedStatus, teamWinRate } from "../model";
 
 export interface TeamTableProps {

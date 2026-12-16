@@ -1155,12 +1155,6 @@ class ChartUtil
         window.setTimeout(e=>ChartUtil.refresh(ChartUtil.CHARTS.get(evt.target.closest(".chart-input-group").getAttribute("data-chartable"))), 1);
     }
 
-    static enhanceMmrAnnotationControls()
-    {
-        document.querySelectorAll(".tier-thresholds-ctl, .seasons-ctl, .patches-ctl")
-            .forEach(c=>c.addEventListener("change", ChartUtil.updateChartFromCtlGroup));
-    }
-
     static isTierThresholdApplicable(yAxis)
     {
         return yAxis == "percent-region";

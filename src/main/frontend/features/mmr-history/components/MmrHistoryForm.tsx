@@ -1,4 +1,5 @@
 import type { ChangeEvent, ReactNode } from "react";
+import type { TeamFormat } from "../../../core/domain/enums";
 import type { Setting } from "../../../core/settings/setting";
 import type { MmrHistorySettings } from "../../../core/settings/keys";
 import { InfoIcon } from "../../../ui/InfoIcon";
@@ -10,15 +11,28 @@ const Y_AXIS_NAMES: Readonly<Record<MmrYAxis, string>> = {
   "percent-region": "Top% Region",
 };
 
+/** The character tab's team format filter (legacy `<prefix>-queue-filter`). */
+export interface MmrQueueSelect {
+  readonly value: TeamFormat;
+  readonly options: readonly TeamFormat[];
+  readonly onChange: (queue: TeamFormat) => void;
+}
+
 export interface MmrHistoryFormProps {
   prefix: string;
   keys: MmrHistorySettings;
+  /** The full form of the character tab: team format and best race. */
+  queueSelect?: MmrQueueSelect | undefined;
 }
 
-// Legacy `fragments/section :: form-mmr-history` without the character tab's
-// controls (team format, best race). Every control is a setting; the
-// controller follows the data settings, the chart the others.
-export function MmrHistoryForm({ prefix, keys }: MmrHistoryFormProps) {
+// Legacy `fragments/section :: form-mmr-history`. Every control except the
+// team format is a setting; the controller follows the data settings, the
+// chart the others.
+export function MmrHistoryForm({
+  prefix,
+  keys,
+  queueSelect,
+}: MmrHistoryFormProps) {
   const [yAxis, setYAxis] = useSettingState(keys.yAxis);
   const [depth, setDepth] = useSettingState(keys.depth);
   const [timeAxis] = useSettingState(keys.timeAxis);
@@ -52,6 +66,30 @@ export function MmrHistoryForm({ prefix, keys }: MmrHistoryFormProps) {
             ))}
           </select>
         </div>
+        {queueSelect !== undefined && (
+          <div className="form-group col">
+            <label htmlFor={`${prefix}-queue-filter`} className="text-nowrap">
+              Team format
+            </label>
+            <select
+              id={`${prefix}-queue-filter`}
+              className="form-control text-center"
+              value={queueSelect.value.fullName}
+              onChange={(event) => {
+                const queue = queueSelect.options.find(
+                  (option) => option.fullName === event.target.value,
+                );
+                if (queue !== undefined) queueSelect.onChange(queue);
+              }}
+            >
+              {queueSelect.options.map((queue) => (
+                <option key={queue.fullName} value={queue.fullName}>
+                  {queue.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="form-group col">
           <label htmlFor={`${prefix}-depth`} className="text-nowrap">
             Depth(days)
@@ -69,6 +107,13 @@ export function MmrHistoryForm({ prefix, keys }: MmrHistoryFormProps) {
           />
         </div>
       </div>
+      {queueSelect !== undefined && (
+        <>
+          <SettingCheck prefix={prefix} id="best-race" setting={keys.bestRace}>
+            Best race
+          </SettingCheck>{" "}
+        </>
+      )}
       <SettingCheck prefix={prefix} id="season-last" setting={keys.endOfSeason}>
         End of season
       </SettingCheck>

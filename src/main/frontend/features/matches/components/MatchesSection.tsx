@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
-import type { LadderMatch } from "../../../core/queries/matches";
+import type { LadderMatch, MatchType } from "../../../core/queries/matches";
 import type { Setting } from "../../../core/settings/setting";
 import { useSettingState } from "../../../ui/settings";
 import type { IsMainParticipant } from "../model";
@@ -13,17 +13,20 @@ export interface MatchesSectionProps {
   isMainParticipant: IsMainParticipant;
   /** The "Link with MMR history" checkbox (`matches-historical-mmr<suffix>`). */
   historicalSetting: Setting<boolean>;
+  /** The match type select (`matches-type<suffix>`): "all" or a match type. */
+  typeSetting?: Setting<string> | undefined;
   /** After the table, e.g. the VOD search's "More matches". */
   footer?: ReactNode;
 }
 
-// Legacy `fragments/section :: matches` without the type select. Legacy's
-// "More matches" button (`loadMoreCtl`) was the VOD search's only.
+// Legacy `fragments/section :: matches`. Legacy's "More matches" button
+// (`loadMoreCtl`) was the VOD search's only.
 export function MatchesSection({
   suffix,
   matches,
   isMainParticipant,
   historicalSetting,
+  typeSetting,
   footer,
 }: MatchesSectionProps) {
   const [historical, setHistorical] = useSettingState(historicalSetting);
@@ -45,6 +48,9 @@ export function MatchesSection({
             event.preventDefault();
           }}
         >
+          {typeSetting !== undefined && (
+            <MatchTypeSelect suffix={suffix} setting={typeSetting} />
+          )}
           <div className="form-check mb-3">
             <input
               id={`matches-historical-mmr${suffix}`}
@@ -71,6 +77,48 @@ export function MatchesSection({
         historical={historical}
       />
       {footer}
+    </div>
+  );
+}
+
+// `BaseMatch.MatchType` values with their names; the name, else the value.
+const MATCH_TYPE_OPTIONS: readonly (readonly [MatchType, string])[] = [
+  ["_1V1", "1v1"],
+  ["_2V2", "2v2"],
+  ["_3V3", "3v3"],
+  ["_4V4", "4v4"],
+  ["ARCHON", "archon"],
+  ["COOP", "coop"],
+  ["CUSTOM", "custom"],
+  ["UNKNOWN", "UNKNOWN"],
+];
+
+interface MatchTypeSelectProps {
+  suffix: string;
+  setting: Setting<string>;
+}
+
+function MatchTypeSelect({ suffix, setting }: MatchTypeSelectProps) {
+  const [type, setType] = useSettingState(setting);
+  return (
+    <div className="form-group mb-3">
+      <label htmlFor={`matches-type${suffix}`}>Type</label>
+      <select
+        id={`matches-type${suffix}`}
+        name="matches-type"
+        className="form-control mx-sm-3"
+        value={type}
+        onChange={(event) => {
+          setType(event.target.value);
+        }}
+      >
+        <option value="all">all</option>
+        {MATCH_TYPE_OPTIONS.map(([value, name]) => (
+          <option key={value} value={value}>
+            {name}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }

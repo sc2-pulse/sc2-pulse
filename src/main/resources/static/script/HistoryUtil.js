@@ -242,8 +242,8 @@ class HistoryUtil
                 promises.push(window.SC2PulseReact.showLadder(params));
                 break;
             case "character":
-                const id = params.get("id"); params.delete("id");
-                promises.push(CharacterUtil.showCharacterInfo(null, id));
+                // React feature: features/character, in the legacy modal.
+                promises.push(window.SC2PulseReact.showCharacter(params));
                 break;
             case "search":
                 scrollTo = "search-result-all";

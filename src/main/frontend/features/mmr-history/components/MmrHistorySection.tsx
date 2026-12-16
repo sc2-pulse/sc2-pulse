@@ -1,4 +1,9 @@
-import { useCallback, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import type { MmrHistorySettings } from "../../../core/settings/keys";
 import { FullscreenToggle } from "../../../ui/FullscreenToggle";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
@@ -11,7 +16,7 @@ import type {
 } from "../controller";
 import { historyEntryCount } from "../model/history";
 import { MmrHistoryChart } from "./MmrHistoryChart";
-import { MmrHistoryForm } from "./MmrHistoryForm";
+import { MmrHistoryForm, type MmrQueueSelect } from "./MmrHistoryForm";
 import { MmrSummaryTables } from "./MmrSummaryTables";
 
 export interface MmrHistorySectionProps {
@@ -27,6 +32,12 @@ export interface MmrHistorySectionProps {
   region: string;
   /** Id of the element the fullscreen toggle enlarges. */
   fullscreenTargetId: string;
+  /** The section's id (legacy `<prefix>-history`) if it isn't the tab pane's. */
+  id?: string | undefined;
+  /** The character tab's team format filter, with the best race control. */
+  queueSelect?: MmrQueueSelect | undefined;
+  /** The summary tables' team names, e.g. race icons; the name by default. */
+  renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
 }
 
 // Legacy `fragments/section :: mmr-history` with MmrHistory.js.
@@ -38,6 +49,9 @@ export function MmrHistorySection({
   size,
   region,
   fullscreenTargetId,
+  id,
+  queueSelect,
+  renderTeamName,
 }: MmrHistorySectionProps) {
   const state = useSyncExternalStore(
     controller.subscribe,
@@ -60,7 +74,7 @@ export function MmrHistorySection({
   if (currentFilterText !== null && currentFilterText !== filterText)
     setFilterText(currentFilterText);
   return (
-    <section className={`mmr-history mmr-history-${size}`}>
+    <section id={id} className={`mmr-history mmr-history-${size}`}>
       <h3>
         MMR history <FullscreenToggle targetId={fullscreenTargetId} />
       </h3>
@@ -77,7 +91,11 @@ export function MmrHistorySection({
             <div id={`${prefix}-history-filters`}>{filterText}</div>
             <div id={`${prefix}-history-games-avg-mmr`} />
           </div>
-          <MmrHistoryForm prefix={prefix} keys={keys} />
+          <MmrHistoryForm
+            prefix={prefix}
+            keys={keys}
+            queueSelect={queueSelect}
+          />
         </div>
         <MmrSummaryTables
           prefix={prefix}
@@ -85,6 +103,7 @@ export function MmrHistorySection({
           status={state.summaryStatus}
           rows={state.summary}
           teamName={teamName}
+          renderTeamName={renderTeamName}
         />
       </div>
       <MmrHistoryChart

@@ -431,27 +431,13 @@
                     <button class="close close-left" type="button" aria-label="Back">
                         <span aria-hidden="true">&lArr;</span>
                     </button>
-                    <h2 class="modal-title" id="player-info-title">
-                        <a id="player-info-title-clan" class="clan-auto-search player-team"></a>
-                        <span id="player-info-title-team" class="player-team"></span>
-                        <span id="player-info-title-name"></span>
-                        <span id="player-info-additional-container">
-                            <span class="text-secondary">(</span>
-                                <a id="player-info-title-clan-additional" class="clan-auto-search player-team"></a>
-                                <span id="player-info-title-name-additional" class="text-secondary"></span>
-                            <span class="text-secondary">)</span>
-                        </span>
-                    </h2>
+                    <h2 class="modal-title" id="player-info-title" data-react-root="character-title"></h2>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
                 <div class="modal-body">
-                    <section id="character-reports" class="d-none collapse mb-3 container-loading loading-none">
-                        <h3>Reports</h3>
-                        <div class="character-reports"></div>
-                        <div th:replace="~{fragments/section :: loading-indicator}"></div>
-                    </section>
+                    <div data-react-root="character-reports"></div>
                     <nav>
                         <ul id="player-stats-tabs" class="nav nav-fill nav-pills mb-3 justify-content-center" role="tablist">
                             <li class="nav-item">
@@ -527,180 +513,18 @@
                         </ul>
                     </nav>
                     <div id="player-stats-all" class="tab-content">
-                        <section th:id="player-stats-mmr"
+                        <section id="player-stats-mmr"
                                  class="tab-pane fade show active"
                                  data-view-title="MMR history"
-                        >
-                            <section th:replace="~{fragments/section :: mmr-history('mmr', 'Race', true, 's')}"></section>
-                        </section>
-                        <section id="player-stats-history" class="tab-pane fade container-loading loading-none" data-view-title="Teams">
-                            <section id="character-teams-section">
-                                <h3>Teams</h3>
-                                <select id="teams-season-select" class="form-control mb-2 text-center season-picker"></select>
-                                <div th:replace="~{fragments/table :: team('character-teams-table-container', 'character-teams-table', 'table-team teams table-selectable-row', 'true')}"></div>
-                                <div th:replace="~{fragments/section :: loading-indicator}"></div>
-                            </section>
-                        </section>
-                        <section id="player-stats-characters" class="tab-pane fade container-loading loading-none" data-view-title="Linked characters">
-                            <div th:replace="~{fragments/table :: player-search('linked-characters-table', 'Linked characters', 'table-selectable-row')}"></div>
-                            <p th:replace="~{fragments/section :: missing-characters-message}"></p>
-                            <div th:replace="~{fragments/section :: loading-indicator}"></div>
-                        </section>
-                        <section id="player-stats-player" class="tab-pane fade" data-view-title="Player info">
-                            <div id="player-stats-player-loading" class="container-loading loading-none"></div>
-                            <section id="pro-player-info" class="pro-player-info container-loading loading-none">
-                                <h3>Player</h3>
-                                <table class="table c-table-simple m-auto">
-                                    <tbody>
-                                    <tr id="pro-player-name" class="pro-player-info"><th scope="row">Name</th><td></td></tr>
-                                    <tr id="pro-player-birthday" class="pro-player-info"><th scope="row">Birthday</th><td></td></tr>
-                                    <tr id="pro-player-country" class="pro-player-info"><th scope="row">Country</th><td></td></tr>
-                                    <tr id="pro-player-team" class="pro-player-info"><th scope="row">Team</th><td></td></tr>
-                                    <tr id="pro-player-earnings" class="pro-player-info"><th scope="row">Earnings</th><td></td></tr>
-                                    </tbody>
-                                </table>
-                                <div th:replace="~{fragments/section :: loading-indicator}"></div>
-                            </section>
-                            <section id="character-links-section" class="container-loading loading-none">
-                                <h3>Links</h3>
-                                <ul id="character-links" class="list-unstyled text-center">
-                                    <li class="mb-3">
-                                        <ul class="d-flex flex-center-wrap-gap list-unstyled">
-                                            <li class="pro-player-info">
-                                                <a id="link-liquipedia" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/liquipedia.svg}" alt="Liquipedia"/>
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-aligulac" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    &sum;
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-instagram" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/instagram.svg}" alt="Instagram"/>
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-twitter" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/twitter.svg}" alt="Twitter"/>
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-twitch" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/twitch.svg}" alt="Twitch"/>
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-bilibili" class="social-media" href="#" target="_blank" rel="noopener" title="Bilibili">
-                                                    <span class="icofont icofont-bilibili"></span>
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-youtube" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/youtube.svg}" alt="Youtube"/>
-                                                </a>
-                                            </li>
-                                            <li class="pro-player-info">
-                                                <a id="link-discord" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/discord.svg}" alt="Discord"/>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a id="link-sc2arcade" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/sc2arcade.png}" alt="SC2Arcade"/>
-                                                </a>
-                                            </li>
-                                            <li>
-                                                <a id="link-nonapa" class="social-media" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/nonapa.png}" alt="Nonapa"/>
-                                                </a>
-                                            </li>
-                                            <li class="broken d-none">
-                                                <ul>
-                                                    <li>
-                                                        <a id="link-sc2" class="social-media" href="#" target="_blank" rel="noopener nofollow">
-                                                            <img th:src="@{/static/icon/logo/sc2.svg}" alt="SC2"/>
-                                                        </a>
-                                                    </li>
-                                                </ul>
-                                            </li>
-                                            <li class="additional-link-container">
-                                                <a id="link-sc2-replay-stats" class="social-media link-additional" href="#" target="_blank" rel="noopener">
-                                                    <img th:src="@{/static/icon/logo/replaystats.png}" alt="SC2Replaystats"/>
-                                                </a>
-                                            </li>
-                                            <li id="additional-link-loading" class="container-loading loading-none">
-                                               <div class="text-center"><div th:replace="~{fragments/section :: loading-indicator}"></div></div>
-                                            </li>
-                                        </ul>
-                                    </li>
-                                    <li id="linked-external-accounts" class="container-loading loading-none">
-                                        <ul class="d-inline-flex flex-column flex-center-wrap-gap list-unstyled flex-list">
-                                            <li>
-                                                <span id="link-battletag" class="social-media d-flex flex-center-wrap-gap">
-                                                    <img th:src="@{/static/icon/logo/battlenet.svg}" alt="BattleTag" title="BattleTag" class="flex-grow-1"/>
-                                                    <span class="tag copy-to-clipboard text-right"></span>
-                                                </span>
-                                            </li>
-                                            <li>
-                                                <span id="link-discord-connection" class="social-media account external d-flex flex-center-wrap-gap">
-                                                    <img th:src="@{/static/icon/logo/discord.svg}" alt="Discord" title="Discord" class="flex-grow-1"/>
-                                                    <span class="tag copy-to-clipboard text-right"></span>
-                                                </span>
-                                            </li>
-                                        </ul>
-                                        <div class="text-center"><div th:replace="~{fragments/section :: loading-indicator}"></div></div>
-                                    </li>
-                                    <li class="additional-link-container d-none">
-                                        <table class="inline-table table-gap-1">
-                                            <tbody>
-                                                <tr id="link-sc2-battle-net" class="social-media link-additional d-none">
-                                                    <th scope="row"><img th:src="@{/static/icon/logo/sc2.svg}" alt="SC2 BattleNet" title="SC2 BattleNet"/></th>
-                                                    <td><span class="copy-to-clipboard text-break-all"></span></td>
-                                                </tr>
-                                            </tbody>
-                                        </table>
-                                    </li>
-                                </ul>
-                            </section>
-                            <section id="revealed-report">
-                                <ul class="d-inline-block">
-                                    <li th:insert="~{fragments/section :: missing-battle-tag-message}"></li>
-                                    <li>Do you know which pro player plays on this account? Please
-                                        <a th:href="@{/contacts}">contact me</a>.
-                                    </li>
-                                    <li>Some information is taken from <a href="http://aligulac.com/" rel="noopener" target="_blank">aligulac</a>
-                                        and <a href="https://liquipedia.net/starcraft2/" rel="noopener" target="_blank">liquipedia</a>.
-                                        <aside>Found incorrect information in the "player"/"links" section? Report this to
-                                            the respective project or <a th:href="@{/contacts}">contact me</a>.</aside>
-                                    </li>
-                                </ul>
-                            </section>
-                        </section>
-                        <section id="player-stats-matches" class="tab-pane fade container-loading loading-none" data-view-title="Matches">
-                            <div th:replace="~{fragments/section :: matches('', true, false)}"></div>
-                            <div th:replace="~{fragments/section :: loading-indicator}"></div>
-                            <div id="player-stats-matches-reset-loading" class="container-loading loading-none"></div>
-                        </section>
+                                 data-react-root="character-mmr"
+                        ></section>
+                        <section id="player-stats-history" class="tab-pane fade" data-view-title="Teams" data-react-root="character-teams"></section>
+                        <section id="player-stats-characters" class="tab-pane fade" data-view-title="Linked characters" data-react-root="character-linked"></section>
+                        <section id="player-stats-player" class="tab-pane fade" data-view-title="Player info" data-react-root="character-links"></section>
+                        <section id="player-stats-matches" class="tab-pane fade" data-view-title="Matches" data-react-root="character-matches"></section>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button id="follow-button" type="button" class="btn btn-primary d-none">Follow</button>
-                    <button id="unfollow-button" type="button" class="btn btn-primary d-none">Unfollow</button>
-                    <a role="button" class="group-link btn btn-primary" type="button" href="#"><span class="icofont-users mr-1"></span>Group</a>
-                    <button
-                            sec:authorize="hasRole('ROLE_REVEALER')"
-                            class="btn btn-info"
-                            type="button"
-                            data-toggle="modal"
-                            data-target="#modal-reveal-player"
-                    >
-                        Reveal
-                    </button>
-                    <button class="btn btn-danger" type="button" id="report-character-toggle" data-toggle="modal" data-target="#report-character-modal">Report</button>
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                </div>
+                <div class="modal-footer" data-react-root="character-footer"></div>
             </div>
         </div>
     </div>

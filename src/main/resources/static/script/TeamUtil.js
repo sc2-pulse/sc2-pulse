@@ -251,7 +251,7 @@ class TeamUtil
             playerLink.classList.add("text-success");
         playerLink.setAttribute("href", `${ROOT_CONTEXT_PATH}?type=character&id=${member.character.id}&m=1`);
         playerLink.setAttribute("data-character-id", member.character.id);
-        playerLink.addEventListener("click", CharacterUtil.showCharacterInfo);
+        playerLink.addEventListener("click", CharacterUtil.onCharacterLinkClick);
         const container = document.createElement("span");
         container.classList.add("player-link-container");
         if(appendRaces) container.appendChild(TeamUtil.createRacesElem(member));

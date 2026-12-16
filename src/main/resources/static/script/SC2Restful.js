@@ -37,7 +37,6 @@ class SC2Restful
                     SC2Restful.initAll();
                     Session.restoreState();
                     SC2Restful.enhance(mode);
-                    SC2Restful.afterEnhance(mode);
                     ChartUtil.observeChartables();
                     HistoryUtil.initActiveTabs();
                     ChartUtil.observeCharts();
@@ -72,7 +71,6 @@ class SC2Restful
         switch(mode)
         {
             case START_MODE.FULL:
-                CharacterUtil.enhanceAutoClanSearch();
                 CharacterUtil.enhanceAllCharacterReportsControls();
                 BootstrapUtil.setFormCollapsibleScroll("form-ladder");
                 BootstrapUtil.setFormCollapsibleScroll("form-following-ladder");
@@ -82,18 +80,11 @@ class SC2Restful
                 Session.enhanceCsrfForms();
                 ChartUtil.enhanceHeightControls();
                 ChartUtil.enhanceBeginAtZeroControls();
-                ChartUtil.enhanceMmrAnnotationControls();
             case START_MODE.MINIMAL:
-                CharacterUtil.setCharacterViewTasks();
-                CharacterUtil.MMR_HISTORY.enhanceForm();
                 CharacterUtil.enhanceReportForm();
                 CharacterUtil.updateReportForm();
-                CharacterUtil.enhanceCharacterTeamsSeasonCtl();
-                CharacterUtil.enhanceMatchesHistoricalMmrInput();
-                CharacterUtil.enhanceMatchTypeInput();
                 RevealUtil.enhanceCtl();
                 VersusUtil.enhance();
-                FollowUtil.enhanceFollowButtons();
                 GroupUtil.enhance();
                 BufferUtil.enhance();
             case START_MODE.ESSENTIAL:
@@ -121,11 +112,6 @@ class SC2Restful
                 Session.refreshTheme();
                 ElementUtil.processFlags();
         }
-    }
-
-    static afterEnhance(mode = START_MODE.FULL)
-    {
-        CharacterUtil.afterEnhance();
     }
 
     static getPredefinedOrRandomColor(name, ix)

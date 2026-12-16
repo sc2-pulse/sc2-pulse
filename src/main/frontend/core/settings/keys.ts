@@ -397,6 +397,12 @@ export const VOD_SEARCH_INCLUDE_SUB_ONLY = defineSetting(
   BOOLEAN_CODEC,
   false,
 );
+/** The character's matches' teams as they were at the match (legacy default on). */
+export const CHARACTER_MATCHES_HISTORICAL_MMR = defineSetting(
+  "matches-historical-mmr",
+  BOOLEAN_CODEC,
+  true,
+);
 /** The VOD matches' teams as they were at the match (legacy default on). */
 export const VOD_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr-vod",

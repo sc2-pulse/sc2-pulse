@@ -103,3 +103,20 @@ export function legacyUidTeamsQuery(
       ),
   };
 }
+
+/** Teams of a character in a season (the character view's "Teams" tab). */
+export function characterTeamsQuery(
+  client: ApiClient,
+  characterId: number,
+  season: number,
+): QueryDefinition<readonly LadderTeam[]> {
+  return {
+    queryKey: ["character-teams", characterId, season],
+    queryFn: async () =>
+      (await unwrap(
+        client.GET("/api/character-teams", {
+          params: { query: { characterId: [characterId], season: [season] } },
+        }),
+      )) ?? [],
+  };
+}

@@ -6,6 +6,7 @@ import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { CharacterOpenerProvider } from "../../../ui/characterOpener";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type {
@@ -53,19 +54,13 @@ function character(
   };
 }
 
-let openedCharacters: (string | null)[];
+let openedCharacters: number[];
 let following: Record<string, { followingAccountId: number }> | null;
 
-// The legacy globals player links use.
+// The legacy global player links read the followings from.
 beforeEach(() => {
   openedCharacters = [];
   following = null;
-  Reflect.set(globalThis, "CharacterUtil", {
-    showCharacterInfo: (_: Event | null, id: string | null) => {
-      openedCharacters.push(id);
-      return Promise.resolve();
-    },
-  });
   Reflect.set(globalThis, "Session", {
     get currentFollowing() {
       return following;
@@ -87,7 +82,13 @@ function renderTab(
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
-        {children}
+        <CharacterOpenerProvider
+          open={(characterId) => {
+            openedCharacters.push(characterId);
+          }}
+        >
+          {children}
+        </CharacterOpenerProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
@@ -157,7 +158,7 @@ describe("CharacterSearchTab", () => {
     expect(screen.getByText("f#1")).toHaveClass("d-none");
   });
 
-  it("opens the legacy character modal and highlights followed players", async () => {
+  it("opens the character view and highlights followed players", async () => {
     const user = userEvent.setup();
     following = { "0": { followingAccountId: 2 } };
     renderTab({
@@ -177,6 +178,6 @@ describe("CharacterSearchTab", () => {
 
     await user.click(notFollowed);
 
-    expect(openedCharacters).toEqual(["1"]);
+    expect(openedCharacters).toEqual([1]);
   });
 });

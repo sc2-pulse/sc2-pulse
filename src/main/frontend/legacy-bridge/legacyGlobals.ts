@@ -15,6 +15,17 @@ declare global {
   const TEAM_FORMAT: LegacyEnum;
   const TEAM_TYPE: LegacyEnum;
 
+  /** Legacy enum.js view keys of `Model.DATA`. */
+  const VIEW: {
+    readonly CHARACTER: unknown;
+    readonly FOLLOWING_CHARACTERS: unknown;
+  };
+  const VIEW_DATA: { readonly VAR: unknown; readonly SEARCH: unknown };
+
+  const Model: {
+    readonly DATA: ReadonlyMap<unknown, Map<unknown, unknown>>;
+  };
+
   const EnumUtil: {
     enumOfFullName(fullName: string, enumObj: LegacyEnum): unknown;
     enumOfName(name: string, enumObj: LegacyEnum): unknown;
@@ -27,10 +38,13 @@ declare global {
     currentSeason: number | string | null;
     currentTeamFormat: unknown;
     currentTeamType: unknown;
+    /** `api/my/common` account; null until loaded or signed out. */
+    readonly currentAccount: { readonly id: number } | null;
     /** `api/my/common` account followings; null until loaded or signed out. */
-    readonly currentFollowing: Readonly<
-      Record<string, { readonly followingAccountId: number }>
-    > | null;
+    currentFollowing:
+      | Readonly<Record<string, { readonly followingAccountId: number }>>
+      | readonly { readonly followingAccountId: number }[]
+      | null;
     setGeneratingStatus(status: unknown): void;
     onPersonalException(error: Error): void;
     onError(error: Error): void;
@@ -42,11 +56,14 @@ declare global {
     updateActiveTabs(): void;
   };
 
+  const BootstrapUtil: {
+    hideActiveModal(skipIds?: string[]): Promise<unknown>;
+    showModal(id: string): Promise<unknown>;
+  };
+
   const CharacterUtil: {
-    showCharacterInfo(
-      event: Event | null,
-      explicitId: string | null,
-    ): Promise<unknown>;
+    updateFollowingCharactersView(): void;
+    updateEvidenceVotes(votes: readonly unknown[]): void;
   };
 
   const GroupUtil: {

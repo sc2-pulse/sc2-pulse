@@ -618,7 +618,10 @@ class GroupUtil
 
     static enhanceMisc()
     {
-        document.querySelectorAll(".group-link").forEach(link=>link.addEventListener("click", GroupUtil.onGroupLinkClick));
+        // React group links (the character view's) open the group themselves.
+        document.querySelectorAll(".group-link").forEach(link=>{
+            if(!link.closest("[data-react-root]")) link.addEventListener("click", GroupUtil.onGroupLinkClick);
+        });
     }
 
     static updateGroupTeams()

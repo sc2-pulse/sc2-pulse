@@ -1,10 +1,11 @@
-import type { League } from "../core/domain/enums";
+import type { League, Race } from "../core/domain/enums";
 import {
   LEAGUE_ICON_SIZES,
   LEAGUE_ICON_URLS,
   TIER_ICON_SIZE,
   TIER_ICON_URLS,
 } from "./leagueIcons";
+import { RACE_ICON_URLS } from "./raceIcons";
 
 const CLASS_NAME = "icon-chart table-image table-image-square";
 
@@ -34,6 +35,28 @@ export function TierChartIcon({ tierType }: { tierType: number }) {
       src={TIER_ICON_URLS[tierType]}
       alt={name}
       title={name}
+      className={CLASS_NAME}
+      width={TIER_ICON_SIZE}
+      height={TIER_ICON_SIZE}
+    />
+  );
+}
+
+// Legacy `ElementUtil.createRaceImage`: the `SC2Restful.IMAGES` race icon, or
+// a "no specific race" placeholder.
+export function RaceChartIcon({ race }: { race: Race | null }) {
+  if (race === null)
+    return (
+      <span
+        className="race-percentage race-percentage-none text-secondary table-image table-image-square"
+        title="no specific race"
+      />
+    );
+  return (
+    <img
+      src={RACE_ICON_URLS.get(race)}
+      alt={race.name}
+      title={race.name}
       className={CLASS_NAME}
       width={TIER_ICON_SIZE}
       height={TIER_ICON_SIZE}

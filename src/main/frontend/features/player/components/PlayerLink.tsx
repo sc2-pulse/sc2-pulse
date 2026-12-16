@@ -3,11 +3,9 @@ import { CHEATER_FLAG, type CheaterFlag } from "../../../core/domain/enums";
 import { convertFakeName, unmaskName } from "../../../core/domain/player";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import { MemberRaces } from "../../../ui/MemberRaces";
+import { useCharacterOpener } from "../../../ui/characterOpener";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import {
-  isLegacyFollowedAccount,
-  openLegacyCharacter,
-} from "../../../legacy-bridge/legacyCharacter";
+import { isLegacyFollowedAccount } from "../../../legacy-bridge/legacyCharacter";
 
 // Complete class names (plan §6.9).
 const CHEATER_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
@@ -28,6 +26,8 @@ export interface PlayerLinkProps {
   member: LadderTeamMember;
   /** Adds `c-divider` to the name, for content after it. */
   nameDivider?: boolean;
+  /** The race icons before the name (legacy `appendRaces`). */
+  races?: boolean;
   /** Rendered after the name and flags, e.g. the BattleTag. */
   children?: ReactNode;
 }
@@ -39,9 +39,11 @@ export interface PlayerLinkProps {
 export function PlayerLink({
   member,
   nameDivider = false,
+  races = true,
   children,
 }: PlayerLinkProps) {
   const { contextPath } = useRuntimeConfig();
+  const openCharacter = useCharacterOpener();
   const characterId = member.character.id;
   const accountId = member.account.id;
   const followed = accountId != null && isLegacyFollowedAccount(accountId);
@@ -66,11 +68,11 @@ export function PlayerLink({
       data-character-id={characterId ?? undefined}
       onClick={(event) => {
         event.preventDefault();
-        if (characterId != null) openLegacyCharacter(characterId);
+        if (characterId != null) openCharacter(characterId);
       }}
     >
       <span className="player-link-container">
-        <MemberRaces raceGames={member.raceGames} />
+        {races && <MemberRaces raceGames={member.raceGames} />}
         <PlayerName member={member} divider={nameDivider} />
         {cheaterFlag !== null && (
           <span

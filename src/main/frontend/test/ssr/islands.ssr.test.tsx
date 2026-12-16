@@ -27,6 +27,11 @@ import type { OnlineController } from "../../features/online";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
+import {
+  createCharacterController,
+  type CharacterController,
+  type CharacterState,
+} from "../../features/character";
 import type { VodSearchController } from "../../features/vod";
 import type { LadderTeam } from "../../core/queries/teams";
 import type { LadderMatch } from "../../core/queries/matches";
@@ -309,6 +314,23 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     now: () => 0,
     loadPatches: () => Promise.resolve([]),
   });
+  // The search result's character is shown.
+  const characterController = createCharacterController({
+    queryClient,
+    client: api,
+    settings,
+    applicationVersion: "1",
+    now: () => 0,
+    loadPatches: () => Promise.resolve([]),
+  });
+  const characterState: CharacterState = {
+    ...characterController.getState(),
+    shown: { character: SEARCH_CHARACTER, openId: 1, loadedAt: 0 },
+  };
+  const character: CharacterController = {
+    ...characterController,
+    getState: () => characterState,
+  };
   return {
     config: {
       contextPath: "",
@@ -326,6 +348,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     queryClient,
     api,
     buffer: createEntityBuffer(() => 0),
+    character,
     characterSearch,
     clanSearch,
     followingLadder,
@@ -376,6 +399,16 @@ describe("island SSR smoke", () => {
     expect(
       render(ISLANDS["character-search"] ?? (() => null), context(null)),
     ).toContain("Serral#456");
+  });
+
+  it("renders the character view on the server", () => {
+    const ctx = context(null);
+    expect(render(ISLANDS["character-title"] ?? (() => null), ctx)).toContain(
+      "Serral",
+    );
+    expect(render(ISLANDS["character-footer"] ?? (() => null), ctx)).toContain(
+      "?type=group&amp;m=1&amp;accountId=",
+    );
   });
 
   it("renders the clan search result on the server", () => {

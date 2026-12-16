@@ -1,4 +1,10 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { classNames } from "./classNames";
 
 // Bootstrap 4 `.collapsing` height transition.
@@ -16,7 +22,9 @@ const PHASE_CLASSES: Readonly<Record<Phase, string>> = {
 export interface CollapseProps {
   open: boolean;
   id: string;
-  className?: string;
+  className?: string | undefined;
+  /** The element, e.g. a legacy collapsible `section`. */
+  as?: "div" | "section";
   children?: ReactNode;
 }
 
@@ -30,8 +38,17 @@ export function collapseTriggerProps(id: string, open: boolean) {
 }
 
 // Children stay mounted while collapsed, like legacy collapsible sections.
-export function Collapse({ open, id, className, children }: CollapseProps) {
-  const ref = useRef<HTMLDivElement>(null);
+export function Collapse({
+  open,
+  id,
+  className,
+  as: Element = "div",
+  children,
+}: CollapseProps) {
+  const ref = useRef<HTMLElement | null>(null);
+  const setRef = useCallback((element: HTMLElement | null) => {
+    ref.current = element;
+  }, []);
   const [previousOpen, setPreviousOpen] = useState(open);
   const [phase, setPhase] = useState<Phase>(open ? "expanded" : "collapsed");
   const [height, setHeight] = useState<number | undefined>(undefined);
@@ -67,13 +84,13 @@ export function Collapse({ open, id, className, children }: CollapseProps) {
   }, [phase]);
 
   return (
-    <div
-      ref={ref}
+    <Element
+      ref={setRef}
       id={id}
       className={classNames(className, PHASE_CLASSES[phase])}
       style={height === undefined ? undefined : { height }}
     >
       {children}
-    </div>
+    </Element>
   );
 }

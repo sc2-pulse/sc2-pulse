@@ -8,6 +8,7 @@ import { createPatchCache, patchesQuery } from "../core/queries/patches";
 import { createBrowserSettingsStore } from "../core/settings/browserSettings";
 import { browserLocalStorage } from "../core/settings/storage";
 import { SYSTEM_CLOCK } from "../core/time/clock";
+import { createCharacterController } from "../features/character";
 import { createCharacterSearchController } from "../features/character-search";
 import { createClanSearchController } from "../features/clan";
 import {
@@ -76,6 +77,15 @@ export function startApp(): void {
     loadPatches: () =>
       queryClient.query({ ...patchesQuery(patches), staleTime: Infinity }),
   });
+  const character = createCharacterController({
+    queryClient,
+    client,
+    settings,
+    applicationVersion: config.applicationVersion,
+    now: Date.now,
+    loadPatches: () =>
+      queryClient.query({ ...patchesQuery(patches), staleTime: Infinity }),
+  });
   const buffer = createEntityBuffer(Date.now);
   buffer.subscribe(notifyLegacyBufferChange);
   // Before legacy startup restores the URL's view (jQuery ready).
@@ -90,6 +100,14 @@ export function startApp(): void {
     showTeamMmr: (search) => teamMmr.showUrl(search),
     teamMmrTitle: () => teamMmr.title(),
     teamMmrDescription: () => teamMmr.description(),
+    openCharacter: (characterId, options) =>
+      character.open(characterId, options),
+    showCharacter: (search) => character.showUrl(search),
+    characterTitle: () => character.title(),
+    characterDescription: () => character.description(),
+    updateEvidenceVotes: (votes) => {
+      character.updateEvidenceVotes(votes);
+    },
     toggleTeamBuffer: (team) => {
       buffer.toggleTeam(team);
     },
@@ -107,6 +125,7 @@ export function startApp(): void {
     queryClient,
     api: client,
     buffer,
+    character,
     characterSearch,
     clanSearch,
     followingLadder,

@@ -8,31 +8,41 @@ import {
   PLAYER_SEARCH_STATS_INCLUDE_PREVIOUS,
 } from "../../../core/settings/keys";
 import { LEAGUE_ICON_URLS } from "../../../ui/leagueIcons";
+import { classNames } from "../../../ui/classNames";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useSetting } from "../../../ui/settings";
-import { PlayerLink } from "../../character";
+import { PlayerLink } from "../../player";
 import { orderSearchCharacters, shownSearchStats } from "../model";
 
 const CURRENT_FORMAT = SERVER_CONSTANTS.characterCurrentStatsTeamFormatName;
 
 export interface CharacterTableProps {
   id: string;
+  /** Extra table classes, e.g. "table-selectable-row". */
+  className?: string;
   caption?: string;
   characters: readonly LadderDistinctCharacter[];
+  /** The row of this character is marked active (the character view's). */
+  activeCharacterId?: number | undefined;
 }
 
 // Legacy `fragments/table :: player-search` filled by
 // `CharacterUtil.updateCharacters`.
 export function CharacterTable({
   id,
+  className,
   caption,
   characters,
+  activeCharacterId,
 }: CharacterTableProps) {
   const includePrevious = useSetting(PLAYER_SEARCH_STATS_INCLUDE_PREVIOUS);
   const grayOutPrevious = useSetting(PLAYER_SEARCH_STATS_GRAY_OUT_PREVIOUS);
   return (
     <div className="table-responsive">
-      <table id={id} className="table table-sm table-hover">
+      <table
+        id={id}
+        className={classNames("table table-sm table-hover", className)}
+      >
         {caption !== undefined && (
           <caption>
             <h3>{caption}</h3>
@@ -56,6 +66,10 @@ export function CharacterTable({
                 // Ids are never null in practice; the index is a fallback.
                 key={character.members.character.id ?? `index-${String(index)}`}
                 character={character}
+                active={
+                  activeCharacterId !== undefined &&
+                  character.members.character.id === activeCharacterId
+                }
                 includePrevious={includePrevious}
                 grayOutPrevious={grayOutPrevious}
               />
@@ -69,12 +83,14 @@ export function CharacterTable({
 
 interface CharacterRowProps {
   character: LadderDistinctCharacter;
+  active: boolean;
   includePrevious: boolean;
   grayOutPrevious: boolean;
 }
 
 function CharacterRow({
   character,
+  active,
   includePrevious,
   grayOutPrevious,
 }: CharacterRowProps) {
@@ -86,7 +102,7 @@ function CharacterRow({
   const statsClass = grayOutPrevious && !current ? "text-secondary" : undefined;
   const battleTag = members.account.battleTag;
   return (
-    <tr>
+    <tr className={active ? "active" : undefined}>
       <td>
         <img
           src={REGION_FLAG_URLS.get(region)}

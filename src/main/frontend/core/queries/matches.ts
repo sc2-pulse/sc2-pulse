@@ -48,3 +48,31 @@ export function current1v1MapsQuery(
       )) ?? [],
   };
 }
+
+/** A match type filter of the API, e.g. "_1V1". */
+export type MatchType = NonNullable<
+  NonNullable<
+    paths["/api/character-matches"]["get"]["parameters"]["query"]
+  >["type"]
+>[number];
+
+/** A page of a character's matches, newest first; `after` continues a page. */
+export function characterMatchesQuery(
+  client: ApiClient,
+  characterId: number,
+  type: MatchType | null,
+  after: string | null,
+): QueryDefinition<MatchPage> {
+  const query = {
+    characterId: [characterId],
+    ...(type === null ? {} : { type: [type] }),
+    ...(after === null ? {} : { after }),
+  };
+  return {
+    queryKey: ["character-matches", query],
+    queryFn: async () =>
+      (await unwrap(
+        client.GET("/api/character-matches", { params: { query } }),
+      )) ?? EMPTY_PAGE,
+  };
+}

@@ -3,6 +3,16 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import type { IslandRoot } from "../core/browser/islands";
 import { EntityBufferPanel } from "../features/buffer";
+import {
+  CharacterFooter,
+  CharacterLinkedTab,
+  CharacterLinksTab,
+  CharacterMatchesTab,
+  CharacterMmrTab,
+  CharacterReports,
+  CharacterTeamsTab,
+  CharacterTitle,
+} from "../features/character";
 import { CharacterSearchTab } from "../features/character-search";
 import { ClanSearchTab } from "../features/clan";
 import { FeaturedStreams, StreamSearchTab } from "../features/community";
@@ -61,6 +71,31 @@ export const ISLANDS: Readonly<
   "stream-search": () => <StreamSearchTab />,
   "featured-streams": (_, element) => <FeaturedStreams container={element} />,
   "team-buffer": () => <EntityBufferPanel />,
+  // The character view inside the legacy modal `#player-info`.
+  "character-title": (context) => (
+    <CharacterTitle controller={context.character} />
+  ),
+  "character-reports": (context) => (
+    <CharacterReports controller={context.character} />
+  ),
+  "character-mmr": (context) => (
+    <CharacterMmrTab controller={context.character} />
+  ),
+  "character-teams": (context) => (
+    <CharacterTeamsTab controller={context.character} />
+  ),
+  "character-linked": (context) => (
+    <CharacterLinkedTab controller={context.character} />
+  ),
+  "character-matches": (context) => (
+    <CharacterMatchesTab controller={context.character} />
+  ),
+  "character-links": (context) => (
+    <CharacterLinksTab controller={context.character} />
+  ),
+  "character-footer": (context) => (
+    <CharacterFooter controller={context.character} />
+  ),
 };
 
 export function mountIslands(

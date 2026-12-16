@@ -1,20 +1,15 @@
-import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
   LEAGUE,
   REGION,
   TEAM_FORMAT,
   TEAM_TYPE,
 } from "../../../core/domain/enums";
-import { indexSeasons, withSeasonMeta } from "../../../core/domain/seasons";
 import { formDataParams } from "../../../core/domain/urls";
-import { seasonsQuery } from "../../../core/queries/seasons";
 import type { LadderFilter } from "../../../core/queries/stats";
-import { useApiClient } from "../../../ui/api";
-import { useFormats } from "../../../ui/formats";
 import { LEAGUE_ICON_URLS } from "../../../ui/leagueIcons";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
-import { useRuntimeConfig } from "../../../ui/runtimeConfig";
+import { useSeasonOptions } from "../../../ui/useSeasonOptions";
 import { ladderFormErrors } from "../model";
 
 /** Legacy option text. */
@@ -287,31 +282,4 @@ function CheckboxIconItem({
       </label>
     </div>
   );
-}
-
-interface SeasonOption {
-  readonly id: string;
-  readonly name: string;
-}
-
-/**
- * Seasons of the region with the most seasons, newest first (legacy
- * `SeasonUtil.updateSeasons`); names are as of their loading.
- */
-function useSeasonOptions(): readonly SeasonOption[] {
-  const client = useApiClient();
-  const { applicationVersion } = useRuntimeConfig();
-  const formats = useFormats();
-  const { data, dataUpdatedAt } = useQuery({
-    ...seasonsQuery(client, applicationVersion),
-    staleTime: Infinity,
-  });
-  return useMemo(() => {
-    if (data === undefined || data.length === 0) return [];
-    return indexSeasons(data).seasons.map((season) => ({
-      id: String(season.pulseSeasonId),
-      name: withSeasonMeta(season, dataUpdatedAt, formats.monthDate)
-        .descriptiveName,
-    }));
-  }, [data, dataUpdatedAt, formats]);
 }

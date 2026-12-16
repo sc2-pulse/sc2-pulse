@@ -2,8 +2,8 @@ import { useMemo, type ReactNode } from "react";
 import { CHARACTER_MATCH_TYPE } from "../../../core/settings/keys";
 import type { LadderMatch } from "../../../core/queries/matches";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
-import { openLegacyCharacter } from "../../../legacy-bridge/legacyCharacter";
 import { openLegacyVersus } from "../../../legacy-bridge/legacyVersus";
+import { useCharacterOpener } from "../../../ui/characterOpener";
 import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
 import { HintHeader } from "../../../ui/HintHeader";
@@ -242,6 +242,7 @@ function UnknownParticipantRow({
   teamClassName,
 }: UnknownParticipantRowProps) {
   const { contextPath } = useRuntimeConfig();
+  const openCharacter = useCharacterOpener();
   return (
     <tr className={className}>
       {leadingCells}
@@ -257,7 +258,7 @@ function UnknownParticipantRow({
             className="player-link col-md-12 col-lg-12"
             onClick={(event) => {
               event.preventDefault();
-              openLegacyCharacter(characterId);
+              openCharacter(characterId);
             }}
           >
             {characterId}

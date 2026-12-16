@@ -4,6 +4,7 @@ import type { ApiClient } from "../core/api/client";
 import type { EntityBuffer } from "../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
+import type { CharacterController } from "../features/character";
 import type { CharacterSearchController } from "../features/character-search";
 import type { ClanSearchController } from "../features/clan";
 import type {
@@ -16,6 +17,7 @@ import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
 import type { VodSearchController } from "../features/vod";
 import { ApiClientProvider } from "../ui/api";
+import { CharacterOpenerProvider } from "../ui/characterOpener";
 import { EntityBufferProvider } from "../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
@@ -27,6 +29,7 @@ export interface AppContext {
   readonly queryClient: QueryClient;
   readonly api: ApiClient;
   readonly buffer: EntityBuffer;
+  readonly character: CharacterController;
   readonly characterSearch: CharacterSearchController;
   readonly clanSearch: ClanSearchController;
   readonly followingLadder: FollowingLadderController;
@@ -50,7 +53,13 @@ export function AppProviders({ context, children }: AppProvidersProps) {
         <QueryClientProvider client={context.queryClient}>
           <ApiClientProvider client={context.api}>
             <EntityBufferProvider buffer={context.buffer}>
-              {children}
+              <CharacterOpenerProvider
+                open={(characterId) => {
+                  void context.character.open(characterId);
+                }}
+              >
+                {children}
+              </CharacterOpenerProvider>
             </EntityBufferProvider>
           </ApiClientProvider>
         </QueryClientProvider>
