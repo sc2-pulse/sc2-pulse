@@ -13,7 +13,7 @@ public class LadderPlayerCharacterReport
     @NotNull
     private LadderTeamMember member;
 
-    @NotNull
+    // null unless the report links two characters
     private LadderTeamMember additionalMember;
 
     @NotNull

@@ -840,7 +840,10 @@
       "LadderPlayerCharacterReport" : {
         "properties" : {
           "additionalMember" : {
-            "$ref" : "#/components/schemas/LadderTeamMember"
+            "allOf" : [ {
+              "$ref" : "#/components/schemas/LadderTeamMember"
+            } ],
+            "nullable" : true
           },
           "evidence" : {
             "items" : {
@@ -855,7 +858,7 @@
             "$ref" : "#/components/schemas/PlayerCharacterReport"
           }
         },
-        "required" : [ "additionalMember", "evidence", "member", "report" ],
+        "required" : [ "evidence", "member", "report" ],
         "type" : "object"
       },
       "LadderPlayerSearchStats" : {
