@@ -28,6 +28,7 @@ const CONFIG = {
   applicationVersion: "1",
   debug: false,
   authenticatedName: null,
+  roles: [],
   sessionTimeoutSeconds: 1800,
   alternativeUpdateRegions: [],
   matchBatchSize: 10,

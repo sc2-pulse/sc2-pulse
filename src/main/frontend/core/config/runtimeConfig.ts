@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAccountRole } from "../auth/auth";
 import { REGION, SOCIAL_MEDIA } from "../domain/enums";
 
 /** Element id of the config block rendered by the page shell. */
@@ -29,6 +30,8 @@ export const runtimeConfigSchema = z.object({
   applicationVersion: z.string(),
   debug: z.boolean(),
   authenticatedName: z.string().nullable(),
+  /** Roles of the authenticated user (empty if anonymous), unknown ones dropped. */
+  roles: z.array(z.string()).transform((roles) => roles.filter(isAccountRole)),
   sessionTimeoutSeconds: z.number().int().nonnegative(),
   alternativeUpdateRegions: z.array(enumOfJavaName(REGION)),
   matchBatchSize: z.number().int().positive(),

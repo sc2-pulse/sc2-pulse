@@ -6,7 +6,8 @@ const CONFIG = {
   contextPath: "/sc2",
   applicationVersion: "1.2.3",
   debug: false,
-  authenticatedName: null,
+  authenticatedName: "user",
+  roles: ["MODERATOR", "USER"],
   sessionTimeoutSeconds: 1800,
   alternativeUpdateRegions: ["EU", "KR"],
   matchBatchSize: 50,
@@ -21,6 +22,14 @@ describe("parseRuntimeConfig", () => {
       alternativeUpdateRegions: [REGION.EU, REGION.KR],
       streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
     });
+  });
+
+  it("drops unknown roles", () => {
+    expect(
+      parseRuntimeConfig(
+        JSON.stringify({ ...CONFIG, roles: ["ROOT", "REVEALER"] }),
+      ).roles,
+    ).toEqual(["REVEALER"]);
   });
 
   it.each([

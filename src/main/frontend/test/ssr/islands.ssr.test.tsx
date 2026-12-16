@@ -315,6 +315,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
       applicationVersion: "1",
       debug: false,
       authenticatedName: null,
+      roles: [],
       sessionTimeoutSeconds: 1800,
       alternativeUpdateRegions: [],
       matchBatchSize: 10,

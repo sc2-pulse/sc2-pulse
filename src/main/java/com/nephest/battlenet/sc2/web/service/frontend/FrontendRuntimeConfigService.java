@@ -6,6 +6,7 @@ package com.nephest.battlenet.sc2.web.service.frontend;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nephest.battlenet.sc2.Application;
+import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
 import com.nephest.battlenet.sc2.web.service.SC2MetaService;
 import com.nephest.battlenet.sc2.web.service.StatsService;
@@ -13,6 +14,9 @@ import com.nephest.battlenet.sc2.web.service.community.CommunityService;
 import jakarta.servlet.ServletContext;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +24,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.lang.Nullable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
@@ -74,6 +79,7 @@ public class FrontendRuntimeConfigService
             Arrays.asList(environment.getActiveProfiles())
                 .contains(DEBUG_PROFILE),
             getAuthenticatedName(),
+            getRoles(),
             sessionTimeout.toSeconds(),
             statsService.stream()
                 .flatMap(service->service.getAlternativeRegions().stream())
@@ -102,13 +108,37 @@ public class FrontendRuntimeConfigService
     @Nullable
     private static String getAuthenticatedName()
     {
+        Authentication authentication = getUserAuthentication();
+        return authentication == null ? null : authentication.getName();
+    }
+
+    /*
+        The roles that templates check with sec:authorize, in enum order.
+        Other authorities, e.g. OAuth2 scopes, are not roles.
+     */
+    private static List<SC2PulseAuthority> getRoles()
+    {
+        Authentication authentication = getUserAuthentication();
+        if(authentication == null) return List.of();
+
+        Set<String> authorities = authentication.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority)
+            .collect(Collectors.toSet());
+        return Arrays.stream(SC2PulseAuthority.values())
+            .filter(role->authorities.contains(role.getAuthority()))
+            .toList();
+    }
+
+    @Nullable
+    private static Authentication getUserAuthentication()
+    {
         Authentication authentication =
             SecurityContextHolder.getContext().getAuthentication();
         return authentication == null
             || !authentication.isAuthenticated()
             || authentication instanceof AnonymousAuthenticationToken
                 ? null
-                : authentication.getName();
+                : authentication;
     }
 
 }

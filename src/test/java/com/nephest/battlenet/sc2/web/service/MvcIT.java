@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nephest.battlenet.sc2.Application;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
+import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.config.filter.NoCacheFilter;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
@@ -42,6 +43,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -242,6 +244,7 @@ public class MvcIT
         assertEquals("", config.contextPath());
         assertEquals(Application.VERSION, config.applicationVersion());
         assertNull(config.authenticatedName());
+        assertEquals(List.of(), config.roles());
         assertEquals
         (
             Duration.ofMinutes(30).toSeconds(),
@@ -265,6 +268,27 @@ public class MvcIT
             getRuntimeConfig(get("/about").with(user(name)));
 
         assertEquals(name, config.authenticatedName());
+    }
+
+    @Test
+    public void whenAuthenticatedHtmlPage_thenRenderRolesOnly()
+    throws Exception
+    {
+        FrontendRuntimeConfig config = getRuntimeConfig
+        (
+            get("/about").with(user("user").authorities
+            (
+                SC2PulseAuthority.MODERATOR,
+                new SimpleGrantedAuthority("SCOPE_openid"),
+                SC2PulseAuthority.REVEALER
+            ))
+        );
+
+        assertEquals
+        (
+            List.of(SC2PulseAuthority.REVEALER, SC2PulseAuthority.MODERATOR),
+            config.roles()
+        );
     }
 
 }
