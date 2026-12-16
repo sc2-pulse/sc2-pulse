@@ -144,7 +144,7 @@ function CharacterLinks({ member, openId, enabled }: CharacterLinksProps) {
           >
             <ul className="d-inline-flex flex-column flex-center-wrap-gap list-unstyled flex-list">
               <li>
-                {!isFakeBattleTag(battleTag) && battleTag != null && (
+                {!isFakeBattleTag(battleTag) && (
                   <span
                     id="link-battletag"
                     className="social-media d-flex flex-center-wrap-gap"

@@ -25,7 +25,11 @@ function member(characterId: number, clan: Clan | null): LadderTeamMember {
       realm: 1,
       region: "EU",
     },
-    account: { id: characterId, partition: "GLOBAL" },
+    account: {
+      id: characterId,
+      partition: "GLOBAL",
+      battleTag: `tag${String(characterId)}#1`,
+    },
     clan,
   };
 }

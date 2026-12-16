@@ -132,7 +132,7 @@ implements java.io.Serializable
         this.discriminatedTag = null;
     }
 
-    @JsonProperty("battleTag")
+    @JsonProperty("battleTag") @NotNull
     public String getFakeOrRealBattleTag()
     {
         return getHidden() != null && getHidden()

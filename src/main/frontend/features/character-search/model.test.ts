@@ -25,7 +25,7 @@ function character(
         region: "EU",
         name: "name#1",
       },
-      account: { partition: "GLOBAL" },
+      account: { partition: "GLOBAL", battleTag: "tag#1" },
     },
   };
 }

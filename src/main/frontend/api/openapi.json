@@ -4,7 +4,6 @@
       "Account" : {
         "properties" : {
           "battleTag" : {
-            "nullable" : true,
             "type" : "string"
           },
           "discriminator" : {
@@ -30,7 +29,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "partition" ],
+        "required" : [ "battleTag", "partition" ],
         "type" : "object"
       },
       "AccountFollowing" : {

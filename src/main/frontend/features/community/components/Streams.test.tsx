@@ -85,7 +85,7 @@ function proStream(
       lastPlayed: "2020-01-01T00:00:00Z",
       members: [
         {
-          account: { partition: "GLOBAL" },
+          account: { partition: "GLOBAL", battleTag: "tag#1" },
           character: {
             accountId: 1,
             battlenetId: 2,

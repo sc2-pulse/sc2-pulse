@@ -128,7 +128,7 @@ export function characterPageTitle(title: CharacterTitle): string {
 export function characterDescription(member: LadderTeamMember): string {
   const battleTag = isFakeBattleTag(member.account.battleTag)
     ? ""
-    : (member.account.battleTag ?? "");
+    : member.account.battleTag;
   return (
     `${String(characterTitle(member).name)}/${battleTag} career best MMR for ` +
     "all brackets/races, all seasons teams, mmr history, profile links. " +

@@ -45,7 +45,7 @@ export function proPlayerName(player: LadderProPlayer): string {
 
 /** Legacy `CharacterUtil.renderAccount`: the BattleTag, the id if it's fake. */
 export function accountName(account: Account): string {
-  return isFakeBattleTag(account.battleTag) || account.battleTag == null
+  return isFakeBattleTag(account.battleTag)
     ? String(account.id ?? "")
     : account.battleTag;
 }

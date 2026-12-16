@@ -110,11 +110,13 @@ public class SpringDocIT
             internalAccount.getProperties();
         assertTrue(internalAccount.getRequired().contains("partition"));
         assertNull(internalProperties.get("partition").getNullable());
-        assertTrue(internalProperties.get("battleTag").getNullable());
+        assertTrue(internalAccount.getRequired().contains("battleTag"));
+        assertNull(internalProperties.get("battleTag").getNullable());
+        assertTrue(internalProperties.get("hidden").getNullable());
         // the public docs are not affected
         assertNull
         (
-            publicAccount.getProperties().get("battleTag").getNullable()
+            publicAccount.getProperties().get("hidden").getNullable()
         );
     }
 
