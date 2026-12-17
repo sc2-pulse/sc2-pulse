@@ -21,6 +21,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.lang.Nullable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -37,6 +38,11 @@ public class FrontendRuntimeConfigService
 {
 
     public static final String DEBUG_PROFILE = "dev";
+    public static final String BLIZZARD_PROFILE = "blizzard";
+    public static final String LADDER_REGIONS_PROPERTY =
+        "com.nephest.battlenet.sc2.ladder.regions";
+    private static final Set<String> GLOBAL_LOGIN_REGIONS =
+        Set.of("US", "EU", "KR");
 
     private final ServletContext servletContext;
     private final Environment environment;
@@ -89,8 +95,24 @@ public class FrontendRuntimeConfigService
             sc2MetaService.getPatches().isEmpty()
                 ? 0
                 : sc2MetaService.getPatches().get(0).getPatch().getBuild(),
-            communityService.getStreamServices().stream().sorted().toList()
+            communityService.getStreamServices().stream().sorted().toList(),
+            isBattleNetGlobalLoginEnabled()
         );
+    }
+
+    /*
+        The global BattleNet OAuth registration serves the US, EU and KR
+        regions. Legacy fragments/main-section :: login.
+     */
+    private boolean isBattleNetGlobalLoginEnabled()
+    {
+        if(!environment.acceptsProfiles(Profiles.of(BLIZZARD_PROFILE)))
+            return false;
+
+        String regions = environment.getProperty(LADDER_REGIONS_PROPERTY, "");
+        return Arrays.stream(regions.split(","))
+            .map(String::trim)
+            .anyMatch(GLOBAL_LOGIN_REGIONS::contains);
     }
 
     /**
@@ -100,8 +122,18 @@ public class FrontendRuntimeConfigService
     public String getConfigJson()
     throws JsonProcessingException
     {
+        return toEmbeddableJson(objectMapper, getConfig());
+    }
+
+    /**
+     * @return the value as JSON that is safe to embed in a {@code script}
+     * element
+     */
+    static String toEmbeddableJson(ObjectMapper objectMapper, Object value)
+    throws JsonProcessingException
+    {
         // "<" only occurs in JSON strings, where the escape is equivalent.
-        return objectMapper.writeValueAsString(getConfig())
+        return objectMapper.writeValueAsString(value)
             .replace("<", "\\u003c");
     }
 
@@ -130,7 +162,7 @@ public class FrontendRuntimeConfigService
     }
 
     @Nullable
-    private static Authentication getUserAuthentication()
+    static Authentication getUserAuthentication()
     {
         Authentication authentication =
             SecurityContextHolder.getContext().getAuthentication();

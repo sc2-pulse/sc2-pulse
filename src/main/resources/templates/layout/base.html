@@ -177,6 +177,8 @@
     <script th:src="@{/webjars/select2/js/select2.min.js}"></script>
     <script type="application/json" id="sc2pulse-config"
         th:utext="${@frontendRuntimeConfigService.getConfigJson()}"></script>
+    <script type="application/json" id="sc2pulse-account"
+        th:if="${accountDataJson != null}" th:utext="${accountDataJson}"></script>
     <script th:inline="javascript">
         // Runtime values come from the config block shared with the new frontend.
         const SC2PULSE_CONFIG = JSON.parse(document.getElementById("sc2pulse-config").textContent);

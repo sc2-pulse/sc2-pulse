@@ -20,6 +20,8 @@ import org.springframework.lang.Nullable;
  * @param matchBatchSize matches per page
  * @param patchLastBuild build of the latest known patch, 0 if unknown
  * @param streamServices services the stream search uses
+ * @param battleNetGlobalLoginEnabled whether the global BattleNet login (US,
+ * EU, KR) is offered
  */
 public record FrontendRuntimeConfig
 (
@@ -32,6 +34,7 @@ public record FrontendRuntimeConfig
     List<Region> alternativeUpdateRegions,
     int matchBatchSize,
     long patchLastBuild,
-    List<SocialMedia> streamServices
+    List<SocialMedia> streamServices,
+    boolean battleNetGlobalLoginEnabled
 )
 {}

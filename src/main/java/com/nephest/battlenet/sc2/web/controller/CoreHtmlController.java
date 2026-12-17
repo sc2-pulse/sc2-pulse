@@ -3,10 +3,14 @@
 
 package com.nephest.battlenet.sc2.web.controller;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.nephest.battlenet.sc2.web.service.frontend.FrontendAccountDataService;
 import io.swagger.v3.oas.annotations.Hidden;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
@@ -23,9 +27,14 @@ public class CoreHtmlController
     @Value("#{environment.acceptsProfiles('discord')}")
     private boolean discordEnabled;
 
+    @Autowired
+    private FrontendAccountDataService frontendAccountDataService;
+
     @GetMapping("/")
-    public String home()
+    public String home(Model model)
+    throws JsonProcessingException
     {
+        addAccountData(model);
         return "home";
     }
 
@@ -78,8 +87,10 @@ public class CoreHtmlController
     }
 
     @GetMapping("/team/history")
-    public String teamHistory()
+    public String teamHistory(Model model)
+    throws JsonProcessingException
     {
+        addAccountData(model);
         return "team-history";
     }
 
@@ -90,6 +101,17 @@ public class CoreHtmlController
         if(!discordEnabled) throw new NoResourceFoundException(HttpMethod.GET, "/discord/bot");
 
         return "discord-bot";
+    }
+
+    // Pages whose player links or personal section need the account.
+    private void addAccountData(Model model)
+    throws JsonProcessingException
+    {
+        model.addAttribute
+        (
+            FrontendAccountDataService.MODEL_ATTRIBUTE,
+            frontendAccountDataService.getAccountDataJson()
+        );
     }
 
 }

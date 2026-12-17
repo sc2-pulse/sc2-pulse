@@ -5,28 +5,22 @@ package com.nephest.battlenet.sc2.web.controller;
 
 import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.config.security.AccountUser;
-import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.model.BaseLeague;
 import com.nephest.battlenet.sc2.model.QueueType;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.TeamType;
-import com.nephest.battlenet.sc2.model.discord.DiscordUser;
-import com.nephest.battlenet.sc2.model.discord.dao.DiscordUserDAO;
 import com.nephest.battlenet.sc2.model.local.Account;
 import com.nephest.battlenet.sc2.model.local.AccountFollowing;
-import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
-import com.nephest.battlenet.sc2.model.local.dao.AccountDiscordUserDAO;
 import com.nephest.battlenet.sc2.model.local.dao.AccountRoleDAO;
-import com.nephest.battlenet.sc2.model.local.ladder.LadderDiscordUser;
 import com.nephest.battlenet.sc2.model.local.ladder.LadderDistinctCharacter;
 import com.nephest.battlenet.sc2.model.local.ladder.LadderTeam;
 import com.nephest.battlenet.sc2.model.local.ladder.common.CommonPersonalData;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderSearchDAO;
 import com.nephest.battlenet.sc2.service.AccountFollowingService;
+import com.nephest.battlenet.sc2.web.service.CommonPersonalDataService;
 import java.util.List;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -46,9 +40,6 @@ public class PersonalController
 {
 
     @Autowired
-    private AccountDAO accountDAO;
-
-    @Autowired
     private AccountRoleDAO accountRoleDAO;
 
     @Autowired
@@ -58,42 +49,21 @@ public class PersonalController
     private LadderCharacterDAO ladderCharacterDAO;
 
     @Autowired
-    private DiscordUserDAO discordUserDAO;
-
-    @Autowired
-    private AccountDiscordUserDAO accountDiscordUserDAO;
-
-    @Autowired
     private AccountFollowingService accountFollowingService;
+
+    @Autowired
+    private CommonPersonalDataService commonPersonalDataService;
 
     @GetMapping("/common")
     public CommonPersonalData getCommon(@AuthenticationPrincipal AccountUser user)
     {
-        DiscordUser discordUser = discordUserDAO
-            .findByAccountId(user.getAccount().getId(), false)
-            .orElse(null);
-        return new CommonPersonalData
-        (
-            getAccount(user),
-            user.getAuthorities().stream().map(a->(SC2PulseAuthority) a).collect(Collectors.toList()),
-            ladderCharacterDAO.findLinkedDistinctCharactersByAccountId(user.getAccount().getId()),
-            accountFollowingService.getAccountFollowingList(user.getAccount().getId()),
-            ladderCharacterDAO.findDistinctCharactersByFollowing(user.getAccount().getId()),
-            discordUser == null
-                ? null
-                : new LadderDiscordUser
-                (
-                    discordUser,
-                    accountDiscordUserDAO.findMeta(discordUser.getId()).orElse(null)
-                )
-        );
+        return commonPersonalDataService.getCommonPersonalData(user);
     }
 
     @GetMapping("/account")
     public Account getAccount(@AuthenticationPrincipal AccountUser user)
     {
-        //Spring security nullifies battletags, fetching account by id until I figure out how to fix the issue
-        return accountDAO.findByIds(Set.of(user.getAccount().getId())).get(0);
+        return commonPersonalDataService.getAccount(user);
     }
 
     @GetMapping("/characters")
