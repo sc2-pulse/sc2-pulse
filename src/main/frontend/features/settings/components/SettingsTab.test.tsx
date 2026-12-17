@@ -21,6 +21,7 @@ const CONFIG: RuntimeConfig = {
   matchBatchSize: 10,
   patchLastBuild: 0,
   streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
+  battleNetGlobalLoginEnabled: false,
 };
 
 let storage: MemoryStorage;

@@ -195,6 +195,7 @@ const CONFIG: RuntimeConfig = {
   matchBatchSize: 10,
   patchLastBuild: 0,
   streamServices: [],
+  battleNetGlobalLoginEnabled: false,
 };
 
 function shownState(ids: GroupIds = groupIds({ clanId: [1] })): GroupState {

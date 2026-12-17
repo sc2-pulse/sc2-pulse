@@ -5,15 +5,18 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import type { AccountRole } from "../../../core/auth/auth";
+import { createMyAccount } from "../../../core/auth/myAccount";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import { LOADING_STATUS, TEAM_FORMAT } from "../../../core/domain/enums";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import type { CommonPersonalData } from "../../../core/queries/personal";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
+import { MyAccountProvider } from "../../../ui/myAccount";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import { createMmrHistoryController } from "../../mmr-history";
@@ -150,23 +153,34 @@ const REPLAY_STATS = {
 } as const;
 
 let requests: string[];
-let account: { id: number } | null;
+// The signed-in account; null if signed out.
+let accountData: CommonPersonalData | null;
 // Responses replacing the default ones, by path.
 let responses: Map<string, () => Response>;
 
 beforeEach(() => {
   requests = [];
   responses = new Map();
-  account = null;
+  accountData = null;
   FakeIntersectionObserver.instances = [];
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
-  Reflect.set(globalThis, "Session", {
-    get currentAccount() {
-      return account;
-    },
-    currentFollowing: null,
-  });
 });
+
+function signedIn(
+  accountId: number,
+  followingAccountIds: readonly number[] = [],
+): CommonPersonalData {
+  return {
+    account: { id: accountId, partition: "GLOBAL", battleTag: "Me#1" },
+    roles: ["USER"],
+    characters: [],
+    accountFollowings: followingAccountIds.map((followingAccountId) => ({
+      accountId,
+      followingAccountId,
+    })),
+    followingCharacters: [],
+  };
+}
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -232,6 +246,7 @@ function config(roles: AccountRole[] = []): RuntimeConfig {
     matchBatchSize: 10,
     patchLastBuild: 0,
     streamServices: [],
+    battleNetGlobalLoginEnabled: false,
   };
 }
 
@@ -243,7 +258,6 @@ const SHOWN_STATE: CharacterState = {
   },
   reports: { status: LOADING_STATUS.COMPLETE, reports: [] },
   reportsExpanded: false,
-  followed: null,
   mmrQueue: TEAM_FORMAT._1V1,
 };
 
@@ -301,9 +315,13 @@ function renderView(
           <QueryClientProvider client={queryClient}>
             <ApiClientProvider client={client}>
               <SettingsProvider store={settings}>
-                <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-                  {children}
-                </EntityBufferProvider>
+                <MyAccountProvider
+                  account={createMyAccount(client, accountData)}
+                >
+                  <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
+                    {children}
+                  </EntityBufferProvider>
+                </MyAccountProvider>
               </SettingsProvider>
             </ApiClientProvider>
           </QueryClientProvider>
@@ -407,7 +425,7 @@ describe("CharacterReports", () => {
   });
 
   it("highlights the signed-in account's own vote", () => {
-    account = { id: 2 };
+    accountData = signedIn(2);
     renderView((c) => <CharacterReports controller={c} />, reportsState);
 
     expect(document.querySelector('.vote[data-vote="true"]')).toHaveClass(
@@ -433,7 +451,7 @@ describe("CharacterReports", () => {
 });
 
 describe("CharacterFooter", () => {
-  it("hides follow controls until the follow state is known", () => {
+  it("hides follow controls when signed out", () => {
     renderView((c) => <CharacterFooter controller={c} />);
 
     expect(
@@ -446,12 +464,10 @@ describe("CharacterFooter", () => {
 
   it("follows an unfollowed character", async () => {
     const user = userEvent.setup();
-    const { controller } = renderView(
-      (c) => <CharacterFooter controller={c} />,
-      {
-        followed: false,
-      },
-    );
+    accountData = signedIn(1, [4]);
+    const { controller } = renderView((c) => (
+      <CharacterFooter controller={c} />
+    ));
 
     await user.click(screen.getByRole("button", { name: "Follow" }));
 

@@ -34,6 +34,7 @@ const CONFIG = {
   matchBatchSize: 10,
   patchLastBuild: 0,
   streamServices: [],
+  battleNetGlobalLoginEnabled: false,
 };
 const FILTER: LadderFilter = {
   season: 1,

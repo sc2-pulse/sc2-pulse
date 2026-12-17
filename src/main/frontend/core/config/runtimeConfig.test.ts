@@ -13,6 +13,7 @@ const CONFIG = {
   matchBatchSize: 50,
   patchLastBuild: 91115,
   streamServices: ["TWITCH", "UNKNOWN"],
+  battleNetGlobalLoginEnabled: false,
 };
 
 describe("parseRuntimeConfig", () => {
@@ -21,6 +22,7 @@ describe("parseRuntimeConfig", () => {
       ...CONFIG,
       alternativeUpdateRegions: [REGION.EU, REGION.KR],
       streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
+      battleNetGlobalLoginEnabled: false,
     });
   });
 

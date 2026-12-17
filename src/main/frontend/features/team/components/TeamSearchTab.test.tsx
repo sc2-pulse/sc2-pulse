@@ -25,6 +25,7 @@ const CONFIG: RuntimeConfig = {
   matchBatchSize: 10,
   patchLastBuild: 0,
   streamServices: [],
+  battleNetGlobalLoginEnabled: false,
 };
 
 const LOADED_AT = Date.parse("2020-01-15T00:00:00Z");

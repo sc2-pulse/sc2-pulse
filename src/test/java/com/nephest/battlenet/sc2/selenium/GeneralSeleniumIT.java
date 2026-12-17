@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 import static org.openqa.selenium.support.ui.ExpectedConditions.elementToBeClickable;
 import static org.openqa.selenium.support.ui.ExpectedConditions.invisibilityOf;
 import static org.openqa.selenium.support.ui.ExpectedConditions.invisibilityOfElementLocated;
+import static org.openqa.selenium.support.ui.ExpectedConditions.numberOfElementsToBe;
 import static org.openqa.selenium.support.ui.ExpectedConditions.presenceOfElementLocated;
 import static org.openqa.selenium.support.ui.ExpectedConditions.stalenessOf;
 import static org.openqa.selenium.support.ui.ExpectedConditions.textToBe;
@@ -504,6 +505,15 @@ public class GeneralSeleniumIT
             );
             checkJsErrors();
 
+            testFollow();
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#personal-tab",
+                "#personal.show.active"
+            );
+
             clickAndWait
             (
                 driver,
@@ -542,6 +552,54 @@ public class GeneralSeleniumIT
         {
             signOut();
         }
+    }
+
+    /*
+        Follows and unfollows a character in the character view, the personal
+        following table follows the changes.
+     */
+    private void testFollow()
+    {
+        // the staff user's character isn't followed (TestDbInitializer)
+        long characterId = TestDbInitializer.STAFF_ACCOUNT_ID;
+        String followingRow = "#following-characters-table"
+            + " a[data-character-id=\"" + characterId + "\"]";
+        getAndWait
+        (
+            driver,
+            wait,
+            root + "/?type=character&m=1&id=" + characterId,
+            "#player-info.modal.show #follow-button:not(.d-none)"
+        );
+        assertEquals
+        (
+            0,
+            driver.findElements(By.cssSelector(followingRow)).size()
+        );
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#follow-button",
+            "#unfollow-button:not(.d-none)"
+        );
+        wait.until(presenceOfElementLocated(By.cssSelector(followingRow)));
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#unfollow-button",
+            "#follow-button:not(.d-none)"
+        );
+        wait.until(numberOfElementsToBe(By.cssSelector(followingRow), 0));
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#player-info button.close:not(.close-left)",
+            "#player-info:not(.show)"
+        );
+        checkJsErrors();
     }
 
     @Test

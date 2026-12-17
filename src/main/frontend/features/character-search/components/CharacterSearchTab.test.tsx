@@ -2,11 +2,14 @@ import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createApiClient } from "../../../core/api/client";
+import { createMyAccount } from "../../../core/auth/myAccount";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { CharacterOpenerProvider } from "../../../ui/characterOpener";
+import { MyAccountProvider } from "../../../ui/myAccount";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type {
@@ -26,6 +29,7 @@ const CONFIG: RuntimeConfig = {
   matchBatchSize: 10,
   patchLastBuild: 0,
   streamServices: [],
+  battleNetGlobalLoginEnabled: false,
 };
 
 function character(
@@ -55,18 +59,37 @@ function character(
 }
 
 let openedCharacters: number[];
-let following: Record<string, { followingAccountId: number }> | null;
+// Accounts the signed-in account follows; null if signed out.
+let following: readonly number[] | null;
 
-// The legacy global player links read the followings from.
 beforeEach(() => {
   openedCharacters = [];
   following = null;
-  Reflect.set(globalThis, "Session", {
-    get currentFollowing() {
-      return following;
-    },
-  });
 });
+
+function myAccount() {
+  const client = createApiClient({
+    contextPath: "",
+    applicationVersion: "1",
+    getCsrfToken: () => undefined,
+    fetch: () => Promise.reject(new Error("no requests")),
+  });
+  return createMyAccount(
+    client,
+    following === null
+      ? null
+      : {
+          account: { id: 100, partition: "GLOBAL", battleTag: "Me#1" },
+          roles: ["USER"],
+          characters: [],
+          accountFollowings: following.map((followingAccountId) => ({
+            accountId: 100,
+            followingAccountId,
+          })),
+          followingCharacters: [],
+        },
+  );
+}
 
 function renderTab(
   shown: CharacterSearchResult | null,
@@ -79,16 +102,19 @@ function renderTab(
     getShown: () => shown,
     subscribe: () => () => undefined,
   };
+  const account = myAccount();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
-        <CharacterOpenerProvider
-          open={(characterId) => {
-            openedCharacters.push(characterId);
-          }}
-        >
-          {children}
-        </CharacterOpenerProvider>
+        <MyAccountProvider account={account}>
+          <CharacterOpenerProvider
+            open={(characterId) => {
+              openedCharacters.push(characterId);
+            }}
+          >
+            {children}
+          </CharacterOpenerProvider>
+        </MyAccountProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
@@ -160,7 +186,7 @@ describe("CharacterSearchTab", () => {
 
   it("opens the character view and highlights followed players", async () => {
     const user = userEvent.setup();
-    following = { "0": { followingAccountId: 2 } };
+    following = [2];
     renderTab({
       name: "Name",
       characters: [character(1, "Tag#1", 4500), character(2, "Tag#2", 4000)],

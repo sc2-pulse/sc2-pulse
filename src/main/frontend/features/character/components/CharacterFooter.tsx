@@ -2,6 +2,7 @@ import { hasRole } from "../../../core/auth/auth";
 import { groupHref, isEmptyGroup } from "../../../core/domain/group";
 import { classNames } from "../../../ui/classNames";
 import { useGroupOpener } from "../../../ui/groupOpener";
+import { useIsFollowedAccount, useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { CharacterController } from "../controller";
 import { characterGroupIds } from "../model";
@@ -21,6 +22,10 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
   const state = useCharacterState(controller);
   const member = state.shown?.character.members;
   const openGroup = useGroupOpener();
+  const signedIn = useMyAccountData() !== null;
+  const isFollowed = useIsFollowedAccount(member?.account.id);
+  // Unknown (no buttons) when signed out or without a character.
+  const followed = !signedIn || member?.account.id == null ? null : isFollowed;
   const ids = member === undefined ? null : characterGroupIds(member);
   const group = ids === null || isEmptyGroup(ids) ? null : ids;
   return (
@@ -30,7 +35,7 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
         type="button"
         className={classNames(
           "btn btn-primary",
-          state.followed !== false && "d-none",
+          followed !== false && "d-none",
         )}
         onClick={() => {
           void controller.follow();
@@ -41,10 +46,7 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
       <button
         id="unfollow-button"
         type="button"
-        className={classNames(
-          "btn btn-primary",
-          state.followed !== true && "d-none",
-        )}
+        className={classNames("btn btn-primary", followed !== true && "d-none")}
         onClick={() => {
           void controller.unfollow();
         }}

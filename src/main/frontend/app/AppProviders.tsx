@@ -1,6 +1,7 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ApiClient } from "../core/api/client";
+import type { MyAccount } from "../core/auth/myAccount";
 import type { EntityBuffer } from "../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
@@ -13,6 +14,7 @@ import type {
   LadderController,
 } from "../features/ladder";
 import type { OnlineController } from "../features/online";
+import type { PersonalController } from "../features/personal";
 import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
@@ -22,6 +24,7 @@ import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
 import { EntityBufferProvider } from "../ui/entityBuffer";
 import { GroupOpenerProvider } from "../ui/groupOpener";
+import { MyAccountProvider } from "../ui/myAccount";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
 import { VersusOpenerProvider } from "../ui/versusOpener";
@@ -32,6 +35,7 @@ export interface AppContext {
   readonly settings: SettingsStore;
   readonly queryClient: QueryClient;
   readonly api: ApiClient;
+  readonly account: MyAccount;
   readonly buffer: EntityBuffer;
   readonly character: CharacterController;
   readonly characterSearch: CharacterSearchController;
@@ -40,6 +44,7 @@ export interface AppContext {
   readonly group: GroupController;
   readonly ladder: LadderController;
   readonly online: OnlineController;
+  readonly personal: PersonalController;
   readonly stats: StatsController;
   readonly teamSearch: TeamSearchController;
   readonly teamMmr: TeamMmrController;
@@ -58,27 +63,29 @@ export function AppProviders({ context, children }: AppProvidersProps) {
       <SettingsProvider store={context.settings}>
         <QueryClientProvider client={context.queryClient}>
           <ApiClientProvider client={context.api}>
-            <EntityBufferProvider buffer={context.buffer}>
-              <CharacterOpenerProvider
-                open={(characterId) => {
-                  void context.character.open(characterId);
-                }}
-              >
-                <GroupOpenerProvider
-                  open={(ids) => {
-                    void context.group.open(ids);
+            <MyAccountProvider account={context.account}>
+              <EntityBufferProvider buffer={context.buffer}>
+                <CharacterOpenerProvider
+                  open={(characterId) => {
+                    void context.character.open(characterId);
                   }}
                 >
-                  <VersusOpenerProvider
-                    open={(params) => {
-                      void context.versus.open(params);
+                  <GroupOpenerProvider
+                    open={(ids) => {
+                      void context.group.open(ids);
                     }}
                   >
-                    {children}
-                  </VersusOpenerProvider>
-                </GroupOpenerProvider>
-              </CharacterOpenerProvider>
-            </EntityBufferProvider>
+                    <VersusOpenerProvider
+                      open={(params) => {
+                        void context.versus.open(params);
+                      }}
+                    >
+                      {children}
+                    </VersusOpenerProvider>
+                  </GroupOpenerProvider>
+                </CharacterOpenerProvider>
+              </EntityBufferProvider>
+            </MyAccountProvider>
           </ApiClientProvider>
         </QueryClientProvider>
       </SettingsProvider>

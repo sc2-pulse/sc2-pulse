@@ -4,8 +4,8 @@ import { convertFakeName, unmaskName } from "../../../core/domain/player";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import { MemberRaces } from "../../../ui/MemberRaces";
 import { useCharacterOpener } from "../../../ui/characterOpener";
+import { useIsFollowedAccount } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import { isLegacyFollowedAccount } from "../../../legacy-bridge/legacyCharacter";
 
 // Complete class names (plan §6.9).
 const CHEATER_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
@@ -46,7 +46,7 @@ export function PlayerLink({
   const openCharacter = useCharacterOpener();
   const characterId = member.character.id;
   const accountId = member.account.id;
-  const followed = accountId != null && isLegacyFollowedAccount(accountId);
+  const followed = useIsFollowedAccount(accountId);
   const cheaterFlag =
     member.restrictions == null
       ? null

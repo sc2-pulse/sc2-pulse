@@ -32,6 +32,7 @@ const CONFIG: RuntimeConfig = {
   matchBatchSize: 10,
   patchLastBuild: 0,
   streamServices: [],
+  battleNetGlobalLoginEnabled: false,
 };
 
 const CLAN: Clan = {

@@ -1,6 +1,12 @@
 import { createBrowserApi } from "../core/api/browserClient";
+import { createMyAccount } from "../core/auth/myAccount";
+import { readAccountData } from "../core/browser/accountData";
 import { createEntityBuffer } from "../core/buffer/entityBuffer";
 import { getCsrfToken } from "../core/browser/cookies";
+import {
+  hasLocationSearchParam,
+  showLegacySignedInSections,
+} from "../core/browser/environment";
 import { findIslandRoots } from "../core/browser/islands";
 import { browserRateLimiterApis } from "../core/browser/rateLimiterApis";
 import { readRuntimeConfig } from "../core/browser/runtimeConfig";
@@ -17,6 +23,7 @@ import {
   createLadderController,
 } from "../features/ladder";
 import { createOnlineController } from "../features/online";
+import { createPersonalController } from "../features/personal";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
@@ -24,6 +31,7 @@ import { createVersusController } from "../features/versus";
 import { createVodSearchController } from "../features/vod";
 import { notifyLegacyBufferChange } from "../legacy-bridge/legacyBuffer";
 import { setLegacyLadderState } from "../legacy-bridge/legacyLadder";
+import { setLegacyAccount } from "../legacy-bridge/legacyPersonal";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
@@ -40,6 +48,16 @@ export function startApp(): void {
     browserRateLimiterApis(),
     getCsrfToken,
   );
+  const account = createMyAccount(client, readAccountData());
+  // Legacy reads it once its startup has waited for this module.
+  setLegacyAccount(account.getState().data);
+  account.subscribe(() => {
+    setLegacyAccount(account.getState().data);
+  });
+  showLegacySignedInSections(account.getState().data !== null);
+  const personal = createPersonalController(client, account, {
+    oauthError: hasLocationSearchParam("oauthError"),
+  });
   const characterSearch = createCharacterSearchController(queryClient, client);
   const clanSearch = createClanSearchController(queryClient, client);
   const online = createOnlineController(queryClient, client);
@@ -82,6 +100,7 @@ export function startApp(): void {
   const character = createCharacterController({
     queryClient,
     client,
+    account,
     settings,
     applicationVersion: config.applicationVersion,
     now: Date.now,
@@ -142,6 +161,7 @@ export function startApp(): void {
     settings,
     queryClient,
     api: client,
+    account,
     buffer,
     character,
     characterSearch,
@@ -150,6 +170,7 @@ export function startApp(): void {
     group,
     ladder,
     online,
+    personal,
     stats,
     teamSearch,
     teamMmr,

@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
+import type { MyAccount } from "../../core/auth/myAccount";
 import { activeTabLinkId } from "../../core/browser/environment";
 import {
   LOADING_STATUS,
@@ -14,11 +15,7 @@ import {
   linkedCharactersQuery,
   type LadderDistinctCharacter,
 } from "../../core/queries/characters";
-import {
-  fetchFollowings,
-  followAccount,
-  unfollowAccount,
-} from "../../core/queries/following";
+import { followAccount, unfollowAccount } from "../../core/queries/following";
 import {
   characterReportsQuery,
   voteOnEvidence,
@@ -30,12 +27,8 @@ import { mmrHistorySettings } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import {
   hideLegacyModal,
-  isLegacyFollowedAccount,
-  isLegacySignedIn,
   pushLegacyCharacterHistory,
-  removeLegacyFollowingCharacters,
   setLegacyCharacter,
-  setLegacyFollowings,
   showLegacyModal,
   updateLegacyEvidenceVotes,
 } from "../../legacy-bridge/legacyCharacter";
@@ -85,8 +78,6 @@ export interface CharacterState {
   readonly reports: CharacterReports;
   /** The reports section, toggled by the title's report flag. */
   readonly reportsExpanded: boolean;
-  /** Whether the signed-in account follows the character; null if unknown. */
-  readonly followed: boolean | null;
   /** The MMR tab's team format (legacy `#mmr-queue-filter`, not stored). */
   readonly mmrQueue: TeamFormat;
 }
@@ -112,6 +103,7 @@ export interface CharacterController {
   readonly getState: () => CharacterState;
   readonly subscribe: (listener: () => void) => () => void;
   readonly toggleReports: () => void;
+  /** The signed-in account follows the shown character's account. */
   readonly follow: () => Promise<void>;
   readonly unfollow: () => Promise<void>;
   /** A moderator's vote on an evidence. */
@@ -129,6 +121,8 @@ export interface CharacterController {
 export interface CharacterControllerOptions {
   readonly queryClient: QueryClient;
   readonly client: ApiClient;
+  /** The signed-in account; reloaded after follow changes. */
+  readonly account: MyAccount;
   readonly settings: SettingsStore;
   readonly applicationVersion: string;
   readonly now: () => number;
@@ -139,6 +133,7 @@ export interface CharacterControllerOptions {
 export function createCharacterController({
   queryClient,
   client,
+  account,
   settings,
   applicationVersion,
   now,
@@ -148,7 +143,6 @@ export function createCharacterController({
     shown: null,
     reports: NO_REPORTS,
     reportsExpanded: false,
-    followed: null,
     mmrQueue: TEAM_FORMAT._1V1,
   };
   let opens = 0;
@@ -223,16 +217,11 @@ export function createCharacterController({
       if (character === null) throw new Error("Character not found");
       if (openId !== opens) return;
       setLegacyCharacter(character);
-      const accountId = character.members.account.id;
       const shown = { character, openId, loadedAt: now() };
       update({
         shown,
         reports: { status: LOADING_STATUS.IN_PROGRESS, reports: [] },
         reportsExpanded: false,
-        followed:
-          isLegacySignedIn() && accountId != null
-            ? isLegacyFollowedAccount(accountId)
-            : null,
       });
       void loadReports(shown);
     });
@@ -249,10 +238,6 @@ export function createCharacterController({
 
   function shownAccountId(): number | null {
     return state.shown?.character.members.account.id ?? null;
-  }
-
-  async function reloadFollowings(): Promise<void> {
-    setLegacyFollowings(await fetchFollowings(client));
   }
 
   return {
@@ -286,17 +271,14 @@ export function createCharacterController({
         const accountId = shownAccountId();
         if (accountId === null) return;
         await followAccount(client, accountId);
-        update({ followed: true });
-        await reloadFollowings();
+        await account.reload();
       }),
     unfollow: () =>
       runLegacyRequest(async () => {
         const accountId = shownAccountId();
         if (accountId === null) return;
         await unfollowAccount(client, accountId);
-        update({ followed: false });
-        removeLegacyFollowingCharacters(accountId);
-        await reloadFollowings();
+        await account.reload();
       }),
     vote: (evidenceId, vote) =>
       runLegacyRequest(async () => {

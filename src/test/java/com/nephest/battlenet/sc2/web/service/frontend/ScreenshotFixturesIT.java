@@ -595,7 +595,6 @@ public class ScreenshotFixturesIT
      */
     private static final List<String> SIGNED_IN_API_URLS = List.of
     (
-        "/api/my/common",
         "/api/my/following/ladder?" + LADDER_FILTER,
         // only staff sees reports that aren't confirmed
         "/api/character/report/list/1",

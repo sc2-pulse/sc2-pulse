@@ -11,6 +11,7 @@ import {
   it,
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
+import { SIGNED_OUT_ACCOUNT } from "../../core/auth/myAccount";
 import { LOADING_STATUS, TEAM_FORMAT } from "../../core/domain/enums";
 import type { LadderDistinctCharacter } from "../../core/queries/characters";
 import type {
@@ -101,16 +102,10 @@ beforeEach(() => {
     'id="player-stats-matches-tab"></a></li></ul>';
   legacyModel = new Map<string, Map<string, unknown>>([
     ["character", new Map<string, unknown>()],
-    [
-      "following-characters",
-      new Map<string, unknown>([["search", [character(8, 4)]]]),
-    ],
   ]);
   session = {
     isHistorical: false,
     currentSearchParams: "",
-    currentAccount: null,
-    currentFollowing: null,
     setGeneratingStatus: (status: string) => legacyCalls.push(status),
     onPersonalException: (error: Error) =>
       legacyCalls.push(`error: ${error.message}`),
@@ -125,7 +120,6 @@ beforeEach(() => {
   Reflect.set(globalThis, "Session", session);
   Reflect.set(globalThis, "VIEW", {
     CHARACTER: "character",
-    FOLLOWING_CHARACTERS: "following-characters",
   });
   Reflect.set(globalThis, "VIEW_DATA", { VAR: "var", SEARCH: "search" });
   Reflect.set(globalThis, "Model", { DATA: legacyModel });
@@ -145,7 +139,6 @@ beforeEach(() => {
     },
   });
   Reflect.set(globalThis, "CharacterUtil", {
-    updateFollowingCharactersView: () => legacyCalls.push("following view"),
     updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) =>
       legacyCalls.push(`votes: ${String(votes.length)}`),
   });
@@ -170,9 +163,6 @@ beforeEach(() => {
       requests.push(`unfollow/${String(params["id"])}`);
       return new HttpResponse(null, { status: 200 });
     }),
-    http.get("*/api/my/following", () =>
-      HttpResponse.json([{ accountId: 1, followingAccountId: 3 }]),
-    ),
     http.post("*/api/character/report/vote/:evidenceId/:vote", ({ params }) => {
       requests.push(
         `vote/${String(params["evidenceId"])}/${String(params["vote"])}`,
@@ -193,6 +183,13 @@ function characterController() {
       getCsrfToken: () => undefined,
       fetch: (request) => fetch(request),
     }),
+    account: {
+      ...SIGNED_OUT_ACCOUNT,
+      reload: () => {
+        requests.push("reload account");
+        return Promise.resolve();
+      },
+    },
     settings: new SettingsStore(new MemoryStorage()),
     applicationVersion: "1",
     now: () => 1000,
@@ -284,41 +281,21 @@ describe("createCharacterController", () => {
     expect(requests).toEqual([]);
   });
 
-  it("knows the follow state only when signed in", async () => {
-    const controller = characterController();
-    await controller.open(7);
-    await reportsLoaded(controller);
-    expect(controller.getState().followed).toBeNull();
-
-    session["currentAccount"] = { id: 1 };
-    session["currentFollowing"] = [{ followingAccountId: 3 }];
-    await controller.open(7);
-    await reportsLoaded(controller);
-
-    expect(controller.getState().followed).toBe(true);
-  });
-
-  it("follows and unfollows the account, reloading the legacy followings", async () => {
-    session["currentAccount"] = { id: 1 };
-    session["currentFollowing"] = [];
+  it("follows and unfollows the account, reloading the signed-in account", async () => {
     const controller = characterController();
     await controller.open(8, { fullReload: false });
     await reportsLoaded(controller);
     requests = [];
 
     await controller.follow();
-    expect(controller.getState().followed).toBe(true);
-    expect(session["currentFollowing"]).toEqual([
-      { accountId: 1, followingAccountId: 3 },
-    ]);
-
     await controller.unfollow();
-    expect(controller.getState().followed).toBe(false);
-    expect(requests).toEqual(["follow/3", "unfollow/3"]);
-    expect(legacyModel.get("following-characters")?.get("search")).toEqual([
-      character(8, 4),
+
+    expect(requests).toEqual([
+      "follow/3",
+      "reload account",
+      "unfollow/3",
+      "reload account",
     ]);
-    expect(legacyCalls).toContain("following view");
   });
 
   it("updates the voted evidence and the legacy all-reports view", async () => {

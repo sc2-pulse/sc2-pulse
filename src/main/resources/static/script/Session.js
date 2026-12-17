@@ -4,14 +4,16 @@
 class Session
 {
 
+    // React owns the signed-in account (features/personal) and sets
+    // currentAccount, currentFollowing and currentRoles before the document is
+    // parsed. REMOVE WHEN: Phase 6 (reports).
     static getMyInfo()
     {
         if(!Session.isAuthenticated()) return Promise.resolve(1);
-        return PersonalUtil.getMyAccount()
+        return SC2Restful.whenParsed()
             .then(e=>{
                 Session.updateMyInfoThen();
-                Session.sessionStartTimestamp = Date.now();
-                return e
+                return 1;
             });
     }
 
@@ -87,18 +89,7 @@ class Session
     static updateMyInfoThen()
     {
         if (Session.currentAccount != null)
-        {
-            CharacterUtil.updatePersonalCharactersView();
-            CharacterUtil.updateFollowingCharactersView();
             CharacterUtil.updateAllCharacterReports(localStorage.getItem("character-report-only-unreviewed") === "true");
-            for(const e of document.querySelectorAll(".login-anonymous")) e.classList.add("d-none");
-            for(const e of document.querySelectorAll(".login-user")) e.classList.remove("d-none");
-        }
-        else
-        {
-            for(const e of document.querySelectorAll(".login-anonymous")) e.classList.remove("d-none");
-            for(const e of document.querySelectorAll(".login-user")) e.classList.add("d-none");
-        }
     }
 
     static updateReportsNotifications()
@@ -511,106 +502,3 @@ Session.CACHED_LOCAL_STORAGE = new CachedLocalStorage();
 
 Session.sectionParams = new Map();
 
-class PersonalUtil
-{
-    static getMyAccount()
-    {
-        Session.setGeneratingStatus(STATUS.BEGIN);
-        const request = ROOT_CONTEXT_PATH + "api/my/common";
-        return Session.beforeRequest()
-            .then(e=>Session.fetch(request))
-            .then(Session.verifyJsonResponse)
-            .then(json => {
-                Model.DATA.get(VIEW.PERSONAL_CHARACTERS).set(VIEW_DATA.SEARCH, json.characters);
-                Model.DATA.get(VIEW.FOLLOWING_CHARACTERS).set(VIEW_DATA.SEARCH, json.followingCharacters);
-                Session.currentFollowing = json.accountFollowings;
-                Session.currentRoles = json.roles;
-                PersonalUtil.updateMyAccount(json);
-                Session.setGeneratingStatus(STATUS.SUCCESS);
-            })
-            .catch(error => Session.onPersonalException(error));
-    }
-
-    static updateMyAccount(data)
-    {
-        Session.currentAccount = data.account;
-        const btagElem = document.querySelector("#login-battletag");
-        if(btagElem) btagElem.textContent = Session.currentAccount.battleTag;
-        const myTab = document.querySelector("#personal-tab");
-        if(myTab) myTab.querySelector(":scope .tab-name").textContent = Session.currentAccount.battleTag;
-
-        const rolesElem = document.querySelector("#login-roles");
-        if(rolesElem) {
-            rolesElem.textContent = data.roles.sort((a, b)=>a.localeCompare(b)).join(", ");
-            const additionalInfo = document.querySelector("#account-additional-info");
-            ElementUtil.removeChildren(additionalInfo);
-        }
-        PersonalUtil.updateAccountConnections(data);
-    }
-
-    static updateAccountConnections(data)
-    {
-        const table = document.querySelector("#account-linked-accounts-table");
-        if(!table) return;
-
-        table.querySelectorAll(".dynamic").forEach(ElementUtil.removeChildren);
-        const section = document.querySelector("#account-linked-accounts");
-        if(!data.characters) {
-            section.querySelectorAll(":scope .eligible").forEach(e=>e.classList.add("d-none"));
-            section.querySelectorAll(":scope .ineligible").forEach(e=>e.classList.remove("d-none"));
-        } else {
-            section.querySelectorAll(":scope .eligible").forEach(e=>e.classList.remove("d-none"));
-            section.querySelectorAll(":scope .ineligible").forEach(e=>e.classList.add("d-none"));
-            PersonalUtil.updateDiscordConnection(table, data);
-        }
-    }
-
-    static updateDiscordConnection(table, data)
-    {
-        const tr = table.querySelector(":scope #account-connection-discord");
-        if(!data.discordUser) {
-            tr.querySelector(":scope .account-connection-action").appendChild(ElementUtil.createElement(
-                "a",
-                null,
-                "btn btn-outline-success",
-                "Link",
-                [["href", ROOT_CONTEXT_PATH + "verify/discord"]]
-            ));
-        } else {
-            tr.querySelector(":scope .account-connection-name").textContent =
-                data.discordUser.user.name + (data.discordUser.user.discriminator ? "#" + data.discordUser.user.discriminator : "");
-
-            const action = ElementUtil.createElement("a", null, "btn btn-outline-danger", "Unlink", [["href", "#"]]);
-            action.addEventListener("click", PersonalUtil.unlinkDiscordAccount);
-            tr.querySelector(":scope .account-connection-action").appendChild(action);
-
-            const publicCtl = ElementUtil.createElement("input", null, "", null, [["type", "checkbox"]]);
-            ElementUtil.changeInputValue(publicCtl, data.discordUser.meta.public);
-            publicCtl.addEventListener("click", PersonalUtil.updateDiscordAccountVisibility);
-            tr.querySelector(":scope .account-connection-public").appendChild(publicCtl);
-        }
-    }
-
-    static unlinkDiscordAccount()
-    {
-        Session.setGeneratingStatus(STATUS.BEGIN);
-        return Session.beforeRequest()
-            .then(n=>Session.fetch(ROOT_CONTEXT_PATH + "api/my/discord/unlink", Util.addCsrfHeader({method: "POST"})))
-            .then(Session.verifyResponse)
-            .then(Session.getMyInfo)
-            .then(Session.successStatusPromise)
-            .catch(error => Session.onPersonalException(error));
-    }
-
-    static updateDiscordAccountVisibility(evt)
-    {
-        Session.setGeneratingStatus(STATUS.BEGIN);
-        return Session.beforeRequest()
-            .then(n=>Session.fetch(ROOT_CONTEXT_PATH + "api/my/discord/public/" + evt.target.checked, Util.addCsrfHeader({method: "POST"})))
-            .then(Session.verifyResponse)
-            .then(Session.getMyInfo)
-            .then(Session.successStatusPromise)
-            .catch(error => Session.onPersonalException(error));
-    }
-
-}

@@ -18,7 +18,6 @@ declare global {
   /** Legacy enum.js view keys of `Model.DATA`. */
   const VIEW: {
     readonly CHARACTER: unknown;
-    readonly FOLLOWING_CHARACTERS: unknown;
   };
   const VIEW_DATA: { readonly VAR: unknown; readonly SEARCH: unknown };
 
@@ -38,13 +37,10 @@ declare global {
     currentSeason: number | string | null;
     currentTeamFormat: unknown;
     currentTeamType: unknown;
-    /** `api/my/common` account; null until loaded or signed out. */
-    readonly currentAccount: { readonly id: number } | null;
-    /** `api/my/common` account followings; null until loaded or signed out. */
-    currentFollowing:
-      | Readonly<Record<string, { readonly followingAccountId: number }>>
-      | readonly { readonly followingAccountId: number }[]
-      | null;
+    /** The signed-in account (`legacyPersonal`); null if signed out. */
+    currentAccount: { readonly id?: number | null } | null;
+    currentFollowing: readonly { readonly followingAccountId: number }[] | null;
+    currentRoles: readonly string[] | null;
     setGeneratingStatus(status: unknown): void;
     onPersonalException(error: Error): void;
     onError(error: Error): void;
@@ -62,7 +58,6 @@ declare global {
   };
 
   const CharacterUtil: {
-    updateFollowingCharactersView(): void;
     updateEvidenceVotes(votes: readonly unknown[]): void;
   };
 }

@@ -5,11 +5,11 @@ import type {
   LadderPlayerCharacterReport,
 } from "../../../core/queries/reports";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
-import { legacySignedInAccountId } from "../../../legacy-bridge/legacyCharacter";
 import { classNames } from "../../../ui/classNames";
 import { Collapse } from "../../../ui/Collapse";
 import { useFormats } from "../../../ui/formats";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
+import { useMyAccountData } from "../../../ui/myAccount";
 import { Popover } from "../../../ui/Popover";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { PlayerLink } from "../../player";
@@ -147,8 +147,10 @@ interface VotesProps {
 function Votes({ evidence, vote, onVote }: VotesProps) {
   const { roles } = useRuntimeConfig();
   const votes = evidenceVotes(evidence, vote);
-  const accountId = legacySignedInAccountId();
-  const own = votes.some((entry) => entry.vote.voterAccountId === accountId);
+  const accountId = useMyAccountData()?.account.id;
+  const own =
+    accountId != null &&
+    votes.some((entry) => entry.vote.voterAccountId === accountId);
   const moderator = hasRole(roles, "MODERATOR");
   const evidenceId = evidence.evidence.id;
   const classes = VOTE_CLASSES[vote ? "true" : "false"];

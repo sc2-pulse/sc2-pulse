@@ -5,6 +5,7 @@ import { AppProviders, type AppContext } from "../../app/AppProviders";
 import { ISLANDS } from "../../app/islands";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createApiClient } from "../../core/api/client";
+import { createMyAccount } from "../../core/auth/myAccount";
 import { createEntityBuffer } from "../../core/buffer/entityBuffer";
 import { SOCIAL_MEDIA } from "../../core/domain/enums";
 import {
@@ -24,6 +25,7 @@ import type {
   LadderController,
 } from "../../features/ladder";
 import type { OnlineController } from "../../features/online";
+import { createPersonalController } from "../../features/personal";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
@@ -317,10 +319,13 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     now: () => 0,
     loadPatches: () => Promise.resolve([]),
   });
+  // Signed in in the browser only: the server renders signed out.
+  const account = createMyAccount(api, null);
   // The search result's character is shown.
   const characterController = createCharacterController({
     queryClient,
     client: api,
+    account,
     settings,
     applicationVersion: "1",
     now: () => 0,
@@ -394,10 +399,13 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
       matchBatchSize: 10,
       patchLastBuild: 0,
       streamServices: [SOCIAL_MEDIA.TWITCH],
+      battleNetGlobalLoginEnabled: false,
     },
     settings,
     queryClient,
     api,
+    account,
+    personal: createPersonalController(api, account, { oauthError: false }),
     buffer: createEntityBuffer(() => 0),
     character,
     characterSearch,

@@ -32,6 +32,13 @@ import {
   LadderTab,
 } from "../features/ladder";
 import { OnlineTab } from "../features/online";
+import {
+  FollowingCharacters,
+  PersonalAccount,
+  PersonalCharacters,
+  PersonalLogin,
+  PersonalTabName,
+} from "../features/personal";
 import { SettingsTab } from "../features/settings";
 import {
   ActivityTab,
@@ -61,6 +68,16 @@ export const ISLANDS: Readonly<
   ),
   "following-ladder": (context) => (
     <FollowingLadderTable controller={context.followingLadder} />
+  ),
+  // The personal tab ("My"); its tabs stay legacy.
+  "personal-tab-name": () => <PersonalTabName />,
+  "personal-login": (context) => (
+    <PersonalLogin controller={context.personal} />
+  ),
+  "personal-characters": () => <PersonalCharacters />,
+  "following-characters": () => <FollowingCharacters />,
+  "personal-account": (context) => (
+    <PersonalAccount controller={context.personal} />
   ),
   "stats-global": (context) => <ActivityTab controller={context.stats} />,
   "stats-race": (context) => <RaceTab controller={context.stats} />,

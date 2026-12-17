@@ -38,6 +38,8 @@ export const runtimeConfigSchema = z.object({
   /** 0 if unknown */
   patchLastBuild: z.number().int().nonnegative(),
   streamServices: z.array(enumOfJavaName(SOCIAL_MEDIA)),
+  /** The global BattleNet login (US, EU, KR) is offered. */
+  battleNetGlobalLoginEnabled: z.boolean(),
 });
 
 export type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;
