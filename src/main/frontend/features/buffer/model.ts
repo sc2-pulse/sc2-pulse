@@ -4,38 +4,37 @@ import type {
 } from "../../core/buffer/entityBuffer";
 import { groupIds, type GroupIds } from "../../core/domain/group";
 import { teamLegacyUid } from "../../core/domain/teams";
+import { matchTypesOfValue, type VersusParams } from "../../core/domain/versus";
 import type { LadderTeam } from "../../core/queries/teams";
-
-const ALL_MATCH_TYPES = "all";
 
 export function bufferedTeams(state: EntityBufferState): LadderTeam[] {
   return Array.from(state.teams.values(), (entry) => entry.item);
 }
 
 /**
- * Legacy `BufferUtil.updateVersusLink`: `?type=versus&m=1` with the teams'
- * legacy uids and the clans' ids by group, and the versus match type unless
- * it's "all". Null until both groups have an item.
+ * Legacy `BufferUtil.updateVersusLink`: the teams' legacy uids and the
+ * clans' ids by group, and the versus match type select's value. Null until
+ * both groups have an item.
  */
-export function versusUrlParams(
+export function bufferVersusParams(
   state: EntityBufferState,
-  matchType: string,
-): URLSearchParams | null {
-  const params = new URLSearchParams([
-    ["type", "versus"],
-    ["m", "1"],
-  ]);
-  const groups = new Set<BufferGroup>();
-  for (const { item, group } of state.teams.values()) {
-    params.append(`team${String(group)}`, teamLegacyUid(item));
-    groups.add(group);
-  }
-  for (const [id, { group }] of state.clans) {
-    params.append(`clan${String(group)}`, String(id));
-    groups.add(group);
-  }
-  if (matchType !== ALL_MATCH_TYPES) params.append("matchType", matchType);
-  return groups.size === 2 ? params : null;
+  matchTypeValue: string,
+): VersusParams | null {
+  const teams: Record<BufferGroup, string[]> = { 1: [], 2: [] };
+  const clans: Record<BufferGroup, number[]> = { 1: [], 2: [] };
+  for (const { item, group } of state.teams.values())
+    teams[group].push(teamLegacyUid(item));
+  for (const [id, { group }] of state.clans) clans[group].push(id);
+  const groupEmpty = (group: BufferGroup) =>
+    teams[group].length === 0 && clans[group].length === 0;
+  if (groupEmpty(1) || groupEmpty(2)) return null;
+  return {
+    clan1: clans[1],
+    team1: teams[1],
+    clan2: clans[2],
+    team2: teams[2],
+    matchType: matchTypesOfValue(matchTypeValue),
+  };
 }
 
 /** Legacy `BufferUtil.updateGroupLink`: the clans' ids; null without clans. */

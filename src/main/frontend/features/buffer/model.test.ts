@@ -7,12 +7,12 @@ import type { LadderTeamMember } from "../../core/queries/characters";
 import type { Clan } from "../../core/queries/clans";
 import type { LadderTeam } from "../../core/queries/teams";
 import {
+  bufferGroupIds,
+  bufferVersusParams,
   characterIdsText,
   clanIdsText,
-  bufferGroupIds,
   teamLegacyUidsText,
   teamToolHref,
-  versusUrlParams,
 } from "./model";
 
 function member(characterId: number, clan: Clan | null): LadderTeamMember {
@@ -65,29 +65,36 @@ function buffer(teams: LadderTeam[], clans: Clan[] = []): EntityBuffer {
   return result;
 }
 
-describe("versusUrlParams", () => {
-  it("lists teams, then clans by group, then a match type", () => {
+describe("bufferVersusParams", () => {
+  it("lists teams and clans by group, and a match type", () => {
     const items = buffer([team(1), team(2)], [clan(5)]);
     items.setTeamGroup(2, 2);
 
-    expect(versusUrlParams(items.getState(), "_1V1")?.toString()).toBe(
-      "type=versus&m=1&team1=201-0-2-1.1.1&team2=201-0-2-1.2.1&clan1=5" +
-        "&matchType=_1V1",
-    );
+    expect(bufferVersusParams(items.getState(), "_1V1")).toEqual({
+      clan1: [5],
+      team1: ["201-0-2-1.1.1"],
+      clan2: [],
+      team2: ["201-0-2-1.2.1"],
+      matchType: ["_1V1"],
+    });
   });
 
-  it("omits the all match type", () => {
+  it("has no match type for all", () => {
     const items = buffer([team(1)], [clan(5)]);
     items.setClanGroup(5, 2);
 
-    expect(versusUrlParams(items.getState(), "all")?.toString()).toBe(
-      "type=versus&m=1&team1=201-0-2-1.1.1&clan2=5",
-    );
+    expect(bufferVersusParams(items.getState(), "all")).toEqual({
+      clan1: [],
+      team1: ["201-0-2-1.1.1"],
+      clan2: [5],
+      team2: [],
+      matchType: [],
+    });
   });
 
   it("needs items in both groups", () => {
     expect(
-      versusUrlParams(buffer([team(1)], [clan(5)]).getState(), "all"),
+      bufferVersusParams(buffer([team(1)], [clan(5)]).getState(), "all"),
     ).toBeNull();
   });
 });

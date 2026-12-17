@@ -11,36 +11,7 @@
 </head>
 <body>
 <div th:fragment="versus">
-  <section data-view-name="versus" data-view-title="Versus">
-    <div th:replace="~{fragments/section :: matches-header('-versus', true)}"></div>
-    <section>
-      <h3>Summary</h3>
-      <div data-view-name="versusClans1">
-        <div th:replace="~{fragments/table :: clan('versus-clans1-container', 'versus-clans1', 'd-none')}"></div>
-      </div>
-      <div data-view-name="versusTeams1">
-        <div th:replace="~{fragments/table :: team('versus-teams1-container', 'versus-teams1', 'd-none', true)}"></div>
-      </div>
-
-      <div class="mb-4 font-large-2">
-        <strong>
-          <span id="versus-result-1">0</span> - <span id="versus-result-2">0</span>
-        </strong>
-      </div>
-
-      <div data-view-name="versusClans2">
-        <div th:replace="~{fragments/table :: clan('versus-clans2-container', 'versus-clans2', 'd-none')}"></div>
-      </div>
-      <div data-view-name="versusTeams2">
-        <div th:replace="~{fragments/table :: team('versus-teams2-container', 'versus-teams2', 'd-none', true)}"></div>
-      </div>
-    </section>
-    <section>
-      <h3>Matches</h3>
-      <div th:replace="~{fragments/table :: match('matches-versus', '')}"></div>
-      <button id="load-more-matches-versus" type="button" class="btn btn-primary mb-3">More matches</button>
-    </section>
-  </section>
+  <section data-view-name="versus" data-view-title="Versus" data-react-root="versus"></section>
 </div>
 <section th:replace="~{fragments/app :: modal}"></section>
 <script id="main-script-block">SC2Restful.start(START_MODE.MINIMAL);</script>

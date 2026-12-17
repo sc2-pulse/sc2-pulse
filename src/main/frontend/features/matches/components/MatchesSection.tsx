@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import type { LadderMatch, MatchType } from "../../../core/queries/matches";
 import type { Setting } from "../../../core/settings/setting";
-import { useSettingState } from "../../../ui/settings";
+import { useSetting, useSettingState } from "../../../ui/settings";
 import type { IsMainParticipant } from "../model";
 import { MatchTable } from "./MatchTable";
 
@@ -29,47 +29,15 @@ export function MatchesSection({
   typeSetting,
   footer,
 }: MatchesSectionProps) {
-  const [historical, setHistorical] = useSettingState(historicalSetting);
+  const historical = useSetting(historicalSetting);
   return (
     <div>
       <h3>Recent ladder matches</h3>
-      <div>
-        <p className="text-warning font-weight-bold">
-          This feature is done on the best effort basis. Some matches may be
-          missing/invalid. 1v1 matches are prioritized, other modes may be less
-          precise. Match history length is ~
-          <span>{SERVER_CONSTANTS.matchUpdatedTtlDays}</span> days (up to{" "}
-          <span>{SERVER_CONSTANTS.matchTtlDays}</span> days in some cases)
-        </p>
-        <form
-          id={`matches-form${suffix}`}
-          className="form-inline justify-content-center"
-          onSubmit={(event) => {
-            event.preventDefault();
-          }}
-        >
-          {typeSetting !== undefined && (
-            <MatchTypeSelect suffix={suffix} setting={typeSetting} />
-          )}
-          <div className="form-check mb-3">
-            <input
-              id={`matches-historical-mmr${suffix}`}
-              className="form-check-input"
-              type="checkbox"
-              checked={historical}
-              onChange={(event) => {
-                setHistorical(event.target.checked);
-              }}
-            />{" "}
-            <label
-              htmlFor={`matches-historical-mmr${suffix}`}
-              className="text-nowrap form-check-label"
-            >
-              Link with MMR history
-            </label>
-          </div>
-        </form>
-      </div>
+      <MatchesHeader
+        suffix={suffix}
+        historicalSetting={historicalSetting}
+        typeSetting={typeSetting}
+      />
       <MatchTable
         id={`matches${suffix}`}
         matches={matches}
@@ -77,6 +45,68 @@ export function MatchesSection({
         historical={historical}
       />
       {footer}
+    </div>
+  );
+}
+
+export interface MatchesHeaderProps {
+  /** Legacy id suffix, e.g. "-vod": `#matches-form-vod`. */
+  suffix: string;
+  historicalSetting: Setting<boolean>;
+  typeSetting?: Setting<string> | undefined;
+  /** After the user selects a type; the setting has it already. */
+  onTypeChange?: ((value: string) => void) | undefined;
+}
+
+/** Legacy `fragments/section :: matches-header`: the warning and the form. */
+export function MatchesHeader({
+  suffix,
+  historicalSetting,
+  typeSetting,
+  onTypeChange,
+}: MatchesHeaderProps) {
+  const [historical, setHistorical] = useSettingState(historicalSetting);
+  return (
+    <div>
+      <p className="text-warning font-weight-bold">
+        This feature is done on the best effort basis. Some matches may be
+        missing/invalid. 1v1 matches are prioritized, other modes may be less
+        precise. Match history length is ~
+        <span>{SERVER_CONSTANTS.matchUpdatedTtlDays}</span> days (up to{" "}
+        <span>{SERVER_CONSTANTS.matchTtlDays}</span> days in some cases)
+      </p>
+      <form
+        id={`matches-form${suffix}`}
+        className="form-inline justify-content-center"
+        onSubmit={(event) => {
+          event.preventDefault();
+        }}
+      >
+        {typeSetting !== undefined && (
+          <MatchTypeSelect
+            suffix={suffix}
+            setting={typeSetting}
+            onChange={onTypeChange}
+          />
+        )}
+        <div className="form-check mb-3">
+          <input
+            id={`matches-historical-mmr${suffix}`}
+            className="form-check-input"
+            type="checkbox"
+            checked={historical}
+            onChange={(event) => {
+              setHistorical(event.target.checked);
+            }}
+          />{" "}
+          <label
+            htmlFor={`matches-historical-mmr${suffix}`}
+            className="text-nowrap form-check-label"
+          >
+            Link with MMR history
+          </label>
+        </div>
+      </form>
     </div>
   );
 }
@@ -96,9 +126,10 @@ const MATCH_TYPE_OPTIONS: readonly (readonly [MatchType, string])[] = [
 interface MatchTypeSelectProps {
   suffix: string;
   setting: Setting<string>;
+  onChange: ((value: string) => void) | undefined;
 }
 
-function MatchTypeSelect({ suffix, setting }: MatchTypeSelectProps) {
+function MatchTypeSelect({ suffix, setting, onChange }: MatchTypeSelectProps) {
   const [type, setType] = useSettingState(setting);
   return (
     <div className="form-group mb-3">
@@ -110,6 +141,7 @@ function MatchTypeSelect({ suffix, setting }: MatchTypeSelectProps) {
         value={type}
         onChange={(event) => {
           setType(event.target.value);
+          onChange?.(event.target.value);
         }}
       >
         <option value="all">all</option>

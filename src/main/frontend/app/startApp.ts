@@ -20,6 +20,7 @@ import { createOnlineController } from "../features/online";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
+import { createVersusController } from "../features/versus";
 import { createVodSearchController } from "../features/vod";
 import { notifyLegacyBufferChange } from "../legacy-bridge/legacyBuffer";
 import { setLegacyLadderState } from "../legacy-bridge/legacyLadder";
@@ -92,6 +93,13 @@ export function startApp(): void {
     client,
     reportError: reportLegacyError,
   });
+  const versus = createVersusController({
+    queryClient,
+    client,
+    settings,
+    matchBatchSize: config.matchBatchSize,
+    now: Date.now,
+  });
   const buffer = createEntityBuffer(Date.now);
   buffer.subscribe(notifyLegacyBufferChange);
   // Before legacy startup restores the URL's view (jQuery ready).
@@ -113,6 +121,8 @@ export function startApp(): void {
     characterDescription: () => character.description(),
     showGroup: (search) => group.showUrl(search),
     groupTitle: () => group.title(),
+    showVersus: (search) => versus.showUrl(search),
+    versusTitle: () => versus.title(),
     updateEvidenceVotes: (votes) => {
       character.updateEvidenceVotes(votes);
     },
@@ -143,6 +153,7 @@ export function startApp(): void {
     stats,
     teamSearch,
     teamMmr,
+    versus,
     vodSearch,
   });
 }

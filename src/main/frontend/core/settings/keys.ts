@@ -421,6 +421,12 @@ export const GROUP_MATCHES_HISTORICAL_MMR = defineSetting(
   BOOLEAN_CODEC,
   true,
 );
+/** The versus matches' teams as they were at the match (legacy default on). */
+export const VERSUS_MATCHES_HISTORICAL_MMR = defineSetting(
+  "matches-historical-mmr-versus",
+  BOOLEAN_CODEC,
+  true,
+);
 /** The VOD matches' teams as they were at the match (legacy default on). */
 export const VOD_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr-vod",

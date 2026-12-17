@@ -1,14 +1,15 @@
 import { useMemo, type ReactNode } from "react";
-import { CHARACTER_MATCH_TYPE } from "../../../core/settings/keys";
+import { versusHref, type VersusParams } from "../../../core/domain/versus";
 import type { LadderMatch } from "../../../core/queries/matches";
+import { CHARACTER_MATCH_TYPE } from "../../../core/settings/keys";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
-import { openLegacyVersus } from "../../../legacy-bridge/legacyVersus";
 import { useCharacterOpener } from "../../../ui/characterOpener";
 import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
 import { HintHeader } from "../../../ui/HintHeader";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
+import { useVersusOpener } from "../../../ui/versusOpener";
 import { TeamRow } from "../../team";
 import {
   decisionClassName,
@@ -17,6 +18,7 @@ import {
   type IsMainParticipant,
   type MatchRow,
   type MatchView,
+  type VersusLinks,
 } from "../model";
 
 export interface MatchTableProps {
@@ -26,6 +28,11 @@ export interface MatchTableProps {
   isMainParticipant: IsMainParticipant;
   /** Teams as they were at the match, with MMR changes. */
   historical: boolean;
+  /**
+   * The versus view's versus: its first group's teams are the main teams,
+   * versus links lead from the group. Otherwise from the main team.
+   */
+  versusFrom?: VersusParams | undefined;
 }
 
 // Legacy `fragments/table :: match` filled by `MatchUtil.updateMatchTable`.
@@ -34,13 +41,17 @@ export function MatchTable({
   matches,
   isMainParticipant,
   historical,
+  versusFrom,
 }: MatchTableProps) {
-  // Legacy `VersusUtil.getVersusUrl("matches-type")` in every view.
-  const versusMatchType = useSetting(CHARACTER_MATCH_TYPE);
-  const views = useMemo(
-    () => matchViews(matches, isMainParticipant, historical, versusMatchType),
-    [matches, isMainParticipant, historical, versusMatchType],
-  );
+  // Legacy `VersusUtil.getVersusUrl("matches-type")` in every other view.
+  const matchTypeValue = useSetting(CHARACTER_MATCH_TYPE);
+  const views = useMemo(() => {
+    const versusLinks: VersusLinks =
+      versusFrom === undefined
+        ? { kind: "main-team", matchTypeValue }
+        : { kind: "group", from: versusFrom };
+    return matchViews(matches, isMainParticipant, historical, versusLinks);
+  }, [matches, isMainParticipant, historical, matchTypeValue, versusFrom]);
   return (
     <div className="table-responsive">
       <table id={id} className="table table-sm table-hover matches">
@@ -142,9 +153,7 @@ function MatchRowView({ view, row, first }: MatchRowViewProps) {
               VS
             </span>
           ) : (
-            row.versusParams !== null && (
-              <VersusLink params={row.versusParams} />
-            )
+            row.versus !== null && <VersusLink versus={row.versus} />
           )}
         </>
       }
@@ -205,20 +214,21 @@ function VodLink({
   );
 }
 
-// Legacy `MatchUtil.appendVersusLink`: opens the legacy versus view.
-function VersusLink({ params }: { params: URLSearchParams }) {
+// Legacy `MatchUtil.appendVersusLink`: opens the versus view.
+function VersusLink({ versus }: { versus: VersusParams }) {
   const { contextPath } = useRuntimeConfig();
+  const openVersus = useVersusOpener();
   return (
     <a
       className="font-weight-bold d-inline-block mr-3 link-versus"
-      href={`${contextPath}/?${params.toString()}`}
+      href={versusHref(contextPath, versus)}
       rel="noopener"
       target="_blank"
       role="button"
       onClick={(event) => {
         // Legacy: every click opens the view in the page.
         event.preventDefault();
-        openLegacyVersus(params);
+        openVersus(versus);
       }}
     >
       VS

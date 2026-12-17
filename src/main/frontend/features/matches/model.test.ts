@@ -14,6 +14,7 @@ import {
   teamAtMatch,
   type IsMainParticipant,
   type MatchRow,
+  type VersusLinks,
 } from "./model";
 
 function team(id: number, legacyId: string): LadderTeam {
@@ -54,6 +55,7 @@ function team(id: number, legacyId: string): LadderTeam {
 
 const TEAM_1 = team(1, "1.1.1");
 const TEAM_2 = team(2, "1.2.1");
+const TEAM_3 = team(3, "1.3.1");
 
 function participant(
   characterId: number,
@@ -93,6 +95,8 @@ function match(
   };
 }
 
+const ALL_TYPES: VersusLinks = { kind: "main-team", matchTypeValue: "all" };
+
 const MAIN_TEAM_1: IsMainParticipant = (ref) =>
   ref.kind === "member" && ref.team.team.id === 1;
 
@@ -117,7 +121,7 @@ describe("matchViews", () => {
       ],
       MAIN_TEAM_1,
       false,
-      "_1V1",
+      { kind: "main-team", matchTypeValue: "_1V1" },
     );
 
     expect(view?.rows.map((row) => row.kind)).toEqual([
@@ -129,16 +133,20 @@ describe("matchViews", () => {
     expect(main).toMatchObject({
       decision: "WIN",
       main: true,
-      versusParams: null,
+      versus: null,
       ratingChange: null,
       vod: { url: "https://www.twitch.tv/videos/1?t=10s", subOnly: true },
     });
     const other = teamRow(view?.rows[1]);
     expect(other.main).toBe(false);
     expect(other.vod).toBeNull();
-    expect(other.versusParams?.toString()).toBe(
-      "type=versus&m=1&matchType=_1V1&team1=201-0-2-1.1.1&team2=201-0-2-1.2.1",
-    );
+    expect(other.versus).toEqual({
+      clan1: [],
+      team1: ["201-0-2-1.1.1"],
+      clan2: [],
+      team2: ["201-0-2-1.2.1"],
+      matchType: ["_1V1"],
+    });
     expect(view?.rows[2]).toEqual({
       kind: "unknown",
       characterId: 3,
@@ -153,7 +161,7 @@ describe("matchViews", () => {
         [match("2020-01-02T00:00:00Z", [participant(2, "LOSS", TEAM_2)])],
         () => false,
         false,
-        "all",
+        ALL_TYPES,
       ),
       matchViews(
         [
@@ -164,14 +172,44 @@ describe("matchViews", () => {
         ],
         MAIN_TEAM_1,
         false,
-        "all",
+        ALL_TYPES,
       ),
     ];
 
-    expect(teamRow(noMain[0]?.rows[0]).versusParams).toBeNull();
-    expect(teamRow(allTypes[0]?.rows[1]).versusParams?.get("matchType")).toBe(
-      null,
+    expect(teamRow(noMain[0]?.rows[0]).versus).toBeNull();
+    expect(teamRow(allTypes[0]?.rows[1]).versus?.matchType).toEqual([]);
+  });
+
+  it("links the versus view's first group to every other team; its teams are all main", () => {
+    const from = {
+      clan1: [5],
+      team1: [],
+      clan2: [6],
+      team2: [],
+      matchType: ["_1V1" as const],
+    };
+    const [view] = matchViews(
+      [
+        match("2020-01-02T00:00:00Z", [
+          participant(1, "WIN", TEAM_1),
+          participant(2, "WIN", TEAM_2),
+          participant(3, "LOSS", TEAM_3),
+        ]),
+      ],
+      (ref) => ref.kind === "member" && ref.team.team.id !== 3,
+      false,
+      { kind: "group", from },
     );
+
+    const [first, second, third] = (view?.rows ?? []).map(teamRow);
+    expect(first).toMatchObject({ main: true, versus: null });
+    expect(second).toMatchObject({ main: true, versus: null });
+    expect(third?.main).toBe(false);
+    expect(third?.versus).toEqual({
+      ...from,
+      clan2: [],
+      team2: ["201-0-2-1.3.1"],
+    });
   });
 
   it("shows teams as they were at the match with MMR changes in historical mode", () => {
@@ -196,7 +234,7 @@ describe("matchViews", () => {
       ],
       MAIN_TEAM_1,
       true,
-      "all",
+      ALL_TYPES,
     );
 
     const row = teamRow(view?.rows[0]);

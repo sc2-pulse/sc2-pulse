@@ -44,6 +44,8 @@ export interface TeamTableProps {
   miscPrefix?: (team: LadderTeam) => ReactNode;
   /** The rank's top% (legacy `TeamUtil.appendRankInfo`), global by default. */
   rankTopPercentage?: RankTopPercentage;
+  /** From this breakpoint on, two members share a line (legacy `multiRow`). */
+  membersBreakpoint?: "lg" | "xl" | undefined;
 }
 
 /**
@@ -77,6 +79,7 @@ export function TeamTable({
   showFormat = false,
   miscPrefix,
   rankTopPercentage = "global",
+  membersBreakpoint,
 }: TeamTableProps) {
   const percentages = topPercentages(teams, rankTopPercentage);
   return (
@@ -108,6 +111,7 @@ export function TeamTable({
               loadedAt={loadedAt}
               topPercentage={percentages[index]}
               miscPrefix={miscPrefix?.(team)}
+              membersBreakpoint={membersBreakpoint}
               className={
                 showFormat &&
                 index > 0 &&
@@ -148,7 +152,7 @@ export interface TeamRowProps {
   /** Classes of the team (members) cell. */
   teamClassName?: string | undefined;
   /** From this breakpoint on, two members share a line (legacy `multiRow`). */
-  membersBreakpoint?: "lg" | "xl";
+  membersBreakpoint?: "lg" | "xl" | undefined;
   /** Content before the misc cell's links. */
   miscPrefix?: ReactNode;
   /** The rank's top%; null hides it, undefined: of the global rank. */

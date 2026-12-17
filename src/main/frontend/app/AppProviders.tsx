@@ -16,6 +16,7 @@ import type { OnlineController } from "../features/online";
 import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
+import type { VersusController } from "../features/versus";
 import type { VodSearchController } from "../features/vod";
 import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
@@ -23,6 +24,7 @@ import { EntityBufferProvider } from "../ui/entityBuffer";
 import { GroupOpenerProvider } from "../ui/groupOpener";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
+import { VersusOpenerProvider } from "../ui/versusOpener";
 
 /** Page-wide services; all island roots share them. */
 export interface AppContext {
@@ -41,6 +43,7 @@ export interface AppContext {
   readonly stats: StatsController;
   readonly teamSearch: TeamSearchController;
   readonly teamMmr: TeamMmrController;
+  readonly versus: VersusController;
   readonly vodSearch: VodSearchController;
 }
 
@@ -66,7 +69,13 @@ export function AppProviders({ context, children }: AppProvidersProps) {
                     void context.group.open(ids);
                   }}
                 >
-                  {children}
+                  <VersusOpenerProvider
+                    open={(params) => {
+                      void context.versus.open(params);
+                    }}
+                  >
+                    {children}
+                  </VersusOpenerProvider>
                 </GroupOpenerProvider>
               </CharacterOpenerProvider>
             </EntityBufferProvider>

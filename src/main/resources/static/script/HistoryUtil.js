@@ -281,7 +281,8 @@ class HistoryUtil
                 promises.push(window.SC2PulseReact.showFollowingLadder(params));
                 break;
             case "versus":
-                promises.push(VersusUtil.updateFromParams(params));
+                // React feature: features/versus, in the legacy modal.
+                promises.push(window.SC2PulseReact.showVersus(params));
                 break;
             case "group":
                 // React feature: features/group, in the legacy modal.

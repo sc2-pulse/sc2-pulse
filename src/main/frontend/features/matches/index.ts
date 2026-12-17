@@ -1,7 +1,9 @@
-// Public API of the matches feature: the match list shared by the VOD search
-// and, later, the character, group and versus views.
+// Public API of the matches feature: the match list shared by the VOD search,
+// the character, group and versus views.
 export {
+  MatchesHeader,
   MatchesSection,
+  type MatchesHeaderProps,
   type MatchesSectionProps,
 } from "./components/MatchesSection";
 export { MatchTable, type MatchTableProps } from "./components/MatchTable";

@@ -48,6 +48,10 @@ export interface SC2PulseReactApi {
   readonly showGroup: (search: URLSearchParams) => Promise<void>;
   /** `GroupUtil.generatePageTitle` without the tab title; null before a group. */
   readonly groupTitle: () => string | null;
+  /** `HistoryUtil.restoreState` of `?type=versus` URLs. */
+  readonly showVersus: (search: URLSearchParams) => Promise<void>;
+  /** `VersusUtil.generateVersusTitle`. */
+  readonly versusTitle: () => string;
   /** Votes of the legacy all-reports view (`CharacterUtil.onEvidenceVote`). */
   readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   /**

@@ -43,6 +43,7 @@ import {
 } from "../features/stats";
 import { TeamSearchTab } from "../features/team";
 import { TeamMmrHistory, TeamMmrTeams } from "../features/team-mmr";
+import { VersusView } from "../features/versus";
 import { VodSearchTab } from "../features/vod";
 import { AppProviders, type AppContext } from "./AppProviders";
 
@@ -115,6 +116,8 @@ export const ISLANDS: Readonly<
   "group-matches": (context) => <GroupMatchesTab controller={context.group} />,
   "group-clan": (context) => <GroupClanHistoryTab controller={context.group} />,
   "group-links": (context) => <GroupLinksTab controller={context.group} />,
+  // The versus view inside the legacy modal `#versus-modal`.
+  versus: (context) => <VersusView controller={context.versus} />,
 };
 
 export function mountIslands(

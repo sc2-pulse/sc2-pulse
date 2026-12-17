@@ -84,7 +84,6 @@ class SC2Restful
                 CharacterUtil.enhanceReportForm();
                 CharacterUtil.updateReportForm();
                 RevealUtil.enhanceCtl();
-                VersusUtil.enhance();
                 BufferUtil.enhance();
             case START_MODE.ESSENTIAL:
                 BootstrapUtil.enhanceTabs();

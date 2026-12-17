@@ -6,9 +6,9 @@ import type {
 import { copyTextToClipboard } from "../../../core/browser/clipboard";
 import { groupSearchParams } from "../../../core/domain/group";
 import { teamsHistoryHref } from "../../../core/domain/teams";
+import { versusHref } from "../../../core/domain/versus";
 import { VERSUS_MATCH_TYPE } from "../../../core/settings/keys";
 import { showLegacyError } from "../../../legacy-bridge/legacyRequests";
-import { openLegacyVersus } from "../../../legacy-bridge/legacyVersus";
 import { classNames } from "../../../ui/classNames";
 import { Collapse } from "../../../ui/Collapse";
 import {
@@ -19,16 +19,17 @@ import { Dropdown, DropdownItem } from "../../../ui/Dropdown";
 import { useGroupOpener } from "../../../ui/groupOpener";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
+import { useVersusOpener } from "../../../ui/versusOpener";
 import { ClanTable } from "../../clan";
 import { TeamTable } from "../../team";
 import {
   bufferedTeams,
+  bufferGroupIds,
+  bufferVersusParams,
   characterIdsText,
   clanIdsText,
-  bufferGroupIds,
   teamLegacyUidsText,
   teamToolHref,
-  versusUrlParams,
 } from "../model";
 
 const CHAT_MMR_COMMAND_ROOT = "https://sc2-pulse.github.io/chat-mmr/?";
@@ -218,13 +219,14 @@ function GroupLink({ state }: StateProps) {
 
 function VersusLink({ state }: StateProps) {
   const { contextPath } = useRuntimeConfig();
+  const openVersus = useVersusOpener();
   const matchType = useSetting(VERSUS_MATCH_TYPE);
-  const params = versusUrlParams(state, matchType);
-  if (params === null) return null;
+  const versus = bufferVersusParams(state, matchType);
+  if (versus === null) return null;
   return (
     <a
       id="team-buffer-versus"
-      href={`${contextPath}/?${params.toString()}`}
+      href={versusHref(contextPath, versus)}
       rel="noopener"
       target="_blank"
       className="font-weight-bold d-inline-block"
@@ -232,7 +234,7 @@ function VersusLink({ state }: StateProps) {
       onClick={(event) => {
         // Legacy: every click opens the view in the page.
         event.preventDefault();
-        openLegacyVersus(params);
+        openVersus(versus);
       }}
     >
       VS

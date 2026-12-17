@@ -65,10 +65,6 @@ declare global {
     updateFollowingCharactersView(): void;
     updateEvidenceVotes(votes: readonly unknown[]): void;
   };
-
-  const VersusUtil: {
-    updateFromParams(params: URLSearchParams): Promise<unknown>;
-  };
 }
 
 export {};

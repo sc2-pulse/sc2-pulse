@@ -10,10 +10,15 @@ import type { LadderTeam } from "../../../core/queries/teams";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { groupSearchParams, type GroupIds } from "../../../core/domain/group";
+import {
+  versusSearchParams,
+  type VersusParams,
+} from "../../../core/domain/versus";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { GroupOpenerProvider } from "../../../ui/groupOpener";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
+import { VersusOpenerProvider } from "../../../ui/versusOpener";
 import { EntityBufferPanel } from "./EntityBufferPanel";
 
 const CONFIG: RuntimeConfig = {
@@ -75,21 +80,19 @@ const TEAM: LadderTeam = {
 let openedGroups: string[];
 let openedVersus: string[];
 
-// The legacy versus view the versus link opens.
 beforeEach(() => {
   openedGroups = [];
   openedVersus = [];
-  Reflect.set(globalThis, "VersusUtil", {
-    updateFromParams: (params: URLSearchParams) => {
-      openedVersus.push(params.toString());
-      return Promise.resolve();
-    },
-  });
 });
 
 // The group view's links record the opened group.
 function recordGroup(ids: GroupIds): void {
   openedGroups.push(groupSearchParams(ids).toString());
+}
+
+// The versus view's links record the opened versus.
+function recordVersus(params: VersusParams): void {
+  openedVersus.push(versusSearchParams(params).toString());
 }
 
 function renderPanel(storage = new MemoryStorage()) {
@@ -99,7 +102,9 @@ function renderPanel(storage = new MemoryStorage()) {
       <SettingsProvider store={new SettingsStore(storage)}>
         <EntityBufferProvider buffer={buffer}>
           <GroupOpenerProvider open={recordGroup}>
-            {children}
+            <VersusOpenerProvider open={recordVersus}>
+              {children}
+            </VersusOpenerProvider>
           </GroupOpenerProvider>
         </EntityBufferProvider>
       </SettingsProvider>
@@ -167,9 +172,8 @@ describe("EntityBufferPanel", () => {
     await user.selectOptions(clanSelect, "2");
 
     const versus = screen.getByRole("button", { name: "VS" });
-    const expected =
-      "type=versus&m=1&team1=201-0-2-1.10.1&clan2=7&matchType=_1V1";
-    expect(versus).toHaveAttribute("href", `/sc2/?${expected}`);
+    const expected = "team1=201-0-2-1.10.1&clan2=7&matchType=_1V1";
+    expect(versus).toHaveAttribute("href", `/sc2/?type=versus&m=1&${expected}`);
     await user.click(versus);
     expect(openedVersus).toEqual([expected]);
   });

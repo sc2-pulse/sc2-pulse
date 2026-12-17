@@ -34,6 +34,7 @@ import {
 } from "../../features/character";
 import type { VodSearchController } from "../../features/vod";
 import type { GroupController, GroupState } from "../../features/group";
+import type { VersusController, VersusState } from "../../features/versus";
 import { groupIds } from "../../core/domain/group";
 import type { LadderTeam } from "../../core/queries/teams";
 import type { LadderMatch } from "../../core/queries/matches";
@@ -349,6 +350,38 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     title: () => "[AURA]",
     loadClanHistory: () => Promise.resolve({ items: [], after: null }),
   };
+  // The search result's clan vs its team.
+  const versusState: VersusState = {
+    shown: {
+      params: {
+        clan1: [SEARCH_CLAN.id ?? 0],
+        team1: [],
+        clan2: [],
+        team2: ["201-0-2-1.1.1"],
+        matchType: [],
+      },
+      versus: {
+        clansGroup1: [SEARCH_CLAN],
+        teamsGroup1: [],
+        clansGroup2: [],
+        teamsGroup2: [SEARCH_TEAM],
+        summary: { matches: 1, wins: 0, losses: 1 },
+        matches: { navigation: {}, result: [VOD_MATCH] },
+      },
+      matches: [VOD_MATCH],
+      more: false,
+      loadedAt: 0,
+    },
+  };
+  const versus: VersusController = {
+    open: () => Promise.resolve(),
+    showUrl: () => Promise.resolve(),
+    changeMatchType: () => Promise.resolve(),
+    loadMoreMatches: () => Promise.resolve(),
+    getState: () => versusState,
+    subscribe: () => () => undefined,
+    title: () => "[AURA] VS 1V1",
+  };
   return {
     config: {
       contextPath: "",
@@ -371,6 +404,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     clanSearch,
     followingLadder,
     group,
+    versus,
     ladder,
     online,
     stats,
@@ -438,6 +472,12 @@ describe("island SSR smoke", () => {
     expect(render(ISLANDS["group-group"] ?? (() => null), ctx)).toContain(
       "Serral",
     );
+  });
+
+  it("renders the versus view on the server", () => {
+    const html = render(ISLANDS["versus"] ?? (() => null), context(null));
+    expect(html).toContain("Aura");
+    expect(html).toContain("Amber Basin LE");
   });
 
   it("renders the clan search result on the server", () => {

@@ -1,13 +1,22 @@
-// The legacy versus view (`VersusUtil`), opened by the entity buffer.
-// REMOVE WHEN: Phase 6 (`versus` feature).
+// The legacy page around the versus view (`features/versus`): its history.
+// REMOVE WHEN: Phase 6 (router takeover).
 
 import "./legacyGlobals";
+import { documentTitle } from "../core/browser/environment";
+import { versusSearchParams, type VersusParams } from "../core/domain/versus";
 
 /**
- * Legacy `VersusUtil.onVersusLinkClick`: loads and shows the versus modal of
- * `team1`/`clan1`, `team2`/`clan2` and `matchType` params; legacy shows the
- * overlay and the error dialog.
+ * The history entry of a shown versus (legacy `VersusUtil.updateVersus`):
+ * `?type=versus&m=1&<params>#versus`; none while legacy restores history.
+ * The current search params leave out `m` like legacy history compares them.
  */
-export function openLegacyVersus(params: URLSearchParams): void {
-  void VersusUtil.updateFromParams(params);
+export function pushLegacyVersusHistory(params: VersusParams): void {
+  const search = `type=versus&${versusSearchParams(params).toString()}`;
+  if (!Session.isHistorical)
+    HistoryUtil.pushState(
+      {},
+      documentTitle(),
+      `?type=versus&m=1&${versusSearchParams(params).toString()}#versus`,
+    );
+  Session.currentSearchParams = search;
 }

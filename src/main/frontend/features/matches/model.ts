@@ -1,10 +1,11 @@
 // The match list (legacy MatchUtil.js): matches with one row per team,
-// shared by the VOD search and, later, the character, group and versus views.
+// shared by the VOD search, the character, group and versus views.
 
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
 import { TEAM_FORMAT } from "../../core/domain/enums";
 import { findEnumOfName } from "../../core/domain/enumUtil";
 import { teamLegacyUid } from "../../core/domain/teams";
+import { matchTypesOfValue, type VersusParams } from "../../core/domain/versus";
 import type {
   LadderMatch,
   LadderMatchParticipant,
@@ -42,10 +43,10 @@ export type MatchRow =
       readonly decision: MatchDecision;
       /** Shown in historical mode only; null without a change. */
       readonly ratingChange: number | null;
-      /** The team of the view's main participant (bold, no versus link). */
+      /** A team of the view's main participants (bold, no versus link). */
       readonly main: boolean;
-      /** Versus link to this team from the main team; null without one. */
-      readonly versusParams: URLSearchParams | null;
+      /** The versus of this team's link; null without one. */
+      readonly versus: VersusParams | null;
       readonly vod: { readonly url: string; readonly subOnly: boolean } | null;
     }
   | {
@@ -63,7 +64,18 @@ export interface MatchView {
   readonly rows: readonly MatchRow[];
 }
 
-const ALL_MATCH_TYPES = "all";
+/** Where the versus links of a match's other teams lead from. */
+export type VersusLinks =
+  /**
+   * The match's first team with a main participant (the only main team), of
+   * the match type select's value (legacy `VersusUtil.getVersusUrl`).
+   */
+  | { readonly kind: "main-team"; readonly matchTypeValue: string }
+  /**
+   * The versus view's first group (legacy `versusLinkPrefix`); every team
+   * with a main participant is a main team.
+   */
+  | { readonly kind: "group"; readonly from: VersusParams };
 
 /**
  * A team participant without its team state at the match. The API always
@@ -139,18 +151,17 @@ export function teamAtMatch(
  * decision (descending), one row per team, unknown participants as their
  * own rows.
  *
- * @param versusMatchType the match type of versus links ("all" for any)
  */
 export function matchViews(
   matches: readonly LadderMatch[],
   isMainParticipant: IsMainParticipant,
   historical: boolean,
-  versusMatchType: string,
+  versusLinks: VersusLinks,
 ): MatchView[] {
   return matches.map((match, index) => ({
     match,
     length: matchLength(matches, index),
-    rows: matchRows(match, isMainParticipant, historical, versusMatchType),
+    rows: matchRows(match, isMainParticipant, historical, versusLinks),
   }));
 }
 
@@ -162,7 +173,7 @@ function matchRows(
   match: LadderMatch,
   isMainParticipant: IsMainParticipant,
   historical: boolean,
-  versusMatchType: string,
+  versusLinks: VersusLinks,
 ): MatchRow[] {
   const participants = match.participants.toSorted((a, b) =>
     b.participant.decision.localeCompare(a.participant.decision),
@@ -185,12 +196,12 @@ function matchRows(
         },
       });
   }
+  const isMainTeam = (matchTeam: MatchTeam) =>
+    (matchTeam.team.members ?? []).some((member) =>
+      isMainParticipant({ kind: "member", team: matchTeam, member }),
+    );
   const mainTeam = entries.find(
-    (entry) =>
-      entry.kind === "team" &&
-      (entry.matchTeam.team.members ?? []).some((member) =>
-        isMainParticipant({ kind: "member", team: entry.matchTeam, member }),
-      ),
+    (entry) => entry.kind === "team" && isMainTeam(entry.matchTeam),
   );
   return entries.map((entry): MatchRow => {
     if (entry.kind === "unknown") {
@@ -203,7 +214,10 @@ function matchRows(
       };
     }
     const { team, participant } = entry.matchTeam;
-    const main = entry === mainTeam;
+    const main =
+      versusLinks.kind === "group"
+        ? isMainTeam(entry.matchTeam)
+        : entry === mainTeam;
     return {
       kind: "team",
       team,
@@ -212,10 +226,7 @@ function matchRows(
         ? (participant.participant.ratingChange ?? null)
         : null,
       main,
-      versusParams:
-        main || mainTeam?.kind !== "team"
-          ? null
-          : versusParams(mainTeam.matchTeam.team, team, versusMatchType),
+      versus: main ? null : versusLink(versusLinks, mainTeam, team),
       vod:
         participant.twitchVodUrl == null
           ? null
@@ -228,24 +239,25 @@ function matchRows(
 }
 
 /**
- * Legacy `MatchUtil.appendVersusLink` (without a versus link prefix):
- * `?type=versus&m=1`, the match type unless "all", the main team and the
- * other team.
+ * Legacy `MatchUtil.appendVersusLink`: the main team (or the versus view's
+ * first group) vs the other team; null without a main team.
  */
-function versusParams(
-  mainTeam: LadderTeam,
+function versusLink(
+  versusLinks: VersusLinks,
+  mainTeam: Entry | undefined,
   team: LadderTeam,
-  matchType: string,
-): URLSearchParams {
-  const params = new URLSearchParams([
-    ["type", "versus"],
-    ["m", "1"],
-  ]);
-  if (matchType !== "" && matchType !== ALL_MATCH_TYPES)
-    params.append("matchType", matchType);
-  params.append("team1", teamLegacyUid(mainTeam));
-  params.append("team2", teamLegacyUid(team));
-  return params;
+): VersusParams | null {
+  const team2 = [teamLegacyUid(team)];
+  if (versusLinks.kind === "group")
+    return { ...versusLinks.from, clan2: [], team2 };
+  if (mainTeam?.kind !== "team") return null;
+  return {
+    clan1: [],
+    team1: [teamLegacyUid(mainTeam.matchTeam.team)],
+    clan2: [],
+    team2,
+    matchType: matchTypesOfValue(versusLinks.matchTypeValue),
+  };
 }
 
 /** Legacy `MatchUtil.getDecisionClass`. */
