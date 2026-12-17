@@ -266,6 +266,29 @@ export const VIEWS: readonly View[] = [
       await reload(page);
     },
   },
+  // The personal tab's panes: the user's characters, the followed players'
+  // characters, the account (BattleTag, roles, linked services).
+  ...(
+    [
+      ["personal-characters", "#personal-characters-tab"],
+      ["personal-following-characters", "#personal-following-characters-tab"],
+      ["personal-account", "#personal-account-tab"],
+    ] as const
+  ).map(([name, tabSelector]) => ({
+    name,
+    url: "/",
+    user: SIGNED_IN,
+    steps: async (page: Page) => {
+      await click(page, "#personal-tab");
+      await click(page, tabSelector);
+    },
+  })),
+  // The personal tab signed out: log in.
+  {
+    name: "personal-signed-out",
+    url: "/",
+    steps: (page) => click(page, "#personal-tab"),
+  },
   // The follow button: the user's own character isn't followed.
   { name: "character-signed-in", url: CHARACTER, user: SIGNED_IN },
   { name: "character-followed", url: FOLLOWED_CHARACTER, user: SIGNED_IN },
