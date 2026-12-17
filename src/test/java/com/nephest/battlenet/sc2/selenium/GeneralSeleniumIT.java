@@ -7,12 +7,15 @@ package com.nephest.battlenet.sc2.selenium;
     This test does all UI interactions and searches for any js errors
  */
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.openqa.selenium.support.ui.ExpectedConditions.elementToBeClickable;
 import static org.openqa.selenium.support.ui.ExpectedConditions.invisibilityOf;
 import static org.openqa.selenium.support.ui.ExpectedConditions.invisibilityOfElementLocated;
 import static org.openqa.selenium.support.ui.ExpectedConditions.presenceOfElementLocated;
+import static org.openqa.selenium.support.ui.ExpectedConditions.stalenessOf;
+import static org.openqa.selenium.support.ui.ExpectedConditions.textToBe;
 import static org.openqa.selenium.support.ui.ExpectedConditions.visibilityOf;
 
 import com.nephest.battlenet.sc2.config.AllTestConfig;
@@ -24,8 +27,10 @@ import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
 import com.nephest.battlenet.sc2.model.util.TestDbInitializer;
 import com.nephest.battlenet.sc2.web.util.WebContextUtil;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,6 +82,9 @@ public class GeneralSeleniumIT
     @Autowired
     private JdbcTemplate template;
 
+    @Autowired
+    private AccountDAO accountDAO;
+
     private static final String RECORD_JS_ERRORS_SCRIPT = """
         if(typeof Session !== "undefined" && !Session.seleniumErrors)
         {
@@ -105,6 +113,12 @@ public class GeneralSeleniumIT
             )
             + ", error dialog: " + JSON.stringify(dialog?.textContent ?? null)
             + ", url: " + location.href;
+        """;
+
+    // the server-rendered runtime config: the session's principal
+    private static final String AUTHENTICATED_NAME_SCRIPT = """
+        const config = document.getElementById("sc2pulse-config");
+        return JSON.parse(config.textContent).authenticatedName;
         """;
 
     private static WebDriver driver;
@@ -187,7 +201,10 @@ public class GeneralSeleniumIT
     {
         FirefoxOptions options = new FirefoxOptions();
         options.addPreference("dom.securecontext.allowlist", testContainersHost)
-            .addPreference("security.mixed_content.upgrade_display_content", false);
+            .addPreference("security.mixed_content.upgrade_display_content", false)
+            //the allowlisted host is a secure context: POST forms (logout)
+            //would ask before sending to http
+            .addPreference("security.warn_submit_secure_to_insecure", false);
         if(headless)
         {
             options.addArguments("--headless");
@@ -437,6 +454,97 @@ public class GeneralSeleniumIT
     }
 
     @Test
+    public void testPersonal()
+    {
+        String battleTag = accountDAO
+            .findByIds(Set.of(TestDbInitializer.SIGNED_IN_ACCOUNT_ID))
+            .get(0)
+            .getFakeOrRealBattleTag();
+        signIn(TestDbInitializer.SIGNED_IN_ACCOUNT_ID);
+        try
+        {
+            loadMainPage(driver, wait);
+            wait.until(textToBe(
+                By.cssSelector("#personal-tab .tab-name"), battleTag));
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#personal-tab",
+                "#personal.show.active"
+            );
+            switchTabsAndToggleInputs(driver, wait, "#personal-tabs");
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#personal-characters-tab",
+                "#personal-characters-table tbody tr"
+            );
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#personal-following-characters-tab",
+                "#following-characters-table tbody tr"
+            );
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#personal-following-tab",
+                "#personal-following.show.active"
+            );
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#form-following-ladder button[type=\"submit\"]",
+                "#following-ladder tr[data-team-id]"
+            );
+            checkJsErrors();
+
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#personal-account-tab",
+                "#personal-account.show.active"
+            );
+            assertEquals
+            (
+                battleTag,
+                driver.findElement(By.cssSelector("#login-battletag")).getText()
+            );
+            assertEquals
+            (
+                "user",
+                driver.findElement(By.cssSelector("#login-roles")).getText()
+            );
+            WebElement logout = driver.findElement(By.cssSelector
+            (
+                "#personal-account form button[type=\"submit\"]"
+            ));
+            waitToBeClickableAndClick(wait, logout);
+            wait.until(stalenessOf(logout));
+            loadMainPage(driver, wait);
+            Object authenticatedName =
+                js.executeScript(AUTHENTICATED_NAME_SCRIPT);
+            assertTrue
+            (
+                authenticatedName == null
+                    || "anonymousUser".equals(authenticatedName),
+                "signed in after logout: " + authenticatedName
+            );
+            checkJsErrors();
+        }
+        finally
+        {
+            signOut();
+        }
+    }
+
+    @Test
     public void testStreamUI()
     {
         loadMainPage(driver, wait);
@@ -538,6 +646,20 @@ public class GeneralSeleniumIT
                 toggleInputs(driver, contentId);
                 clickCanvases(driver, wait, contentId);
             });
+    }
+
+    /*
+        Signs the browser in as the account (test-only TestLoginController,
+        no OAuth2 flow). The driver is shared: pair it with signOut.
+     */
+    private static void signIn(long accountId)
+    {
+        driver.get(root + "/test/login?accountId=" + accountId);
+    }
+
+    private static void signOut()
+    {
+        driver.manage().deleteAllCookies();
     }
 
     public static void loadMainPage(WebDriver driver, WebDriverWait wait)
@@ -664,8 +786,14 @@ public class GeneralSeleniumIT
                 }
                 else
                 {
-                    for(int i = 0; i < s.getOptions().size(); i++) s.selectByIndex(i);
-                    for(int i = s.getOptions().size() - 1; i >= 0; i--) s.selectByIndex(i);
+                    //disabled options can't be selected, e.g. the random team
+                    //type of 1v1
+                    List<Integer> enabled = new ArrayList<>();
+                    for(int i = 0; i < s.getOptions().size(); i++)
+                        if(s.getOptions().get(i).isEnabled()) enabled.add(i);
+                    enabled.forEach(s::selectByIndex);
+                    for(int i = enabled.size() - 1; i >= 0; i--)
+                        s.selectByIndex(enabled.get(i));
                 }
             });
     }
