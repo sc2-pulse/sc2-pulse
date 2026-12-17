@@ -446,6 +446,11 @@ export const VIEWS: readonly View[] = [
       },
     ],
   },
+  // A team vs a clan with a match type: the team table, the main team rows.
+  {
+    name: "versus-team",
+    url: "/?type=versus&team1=201-0-1-1.1200.4&clan2=2&matchType=_1V1&m=1",
+  },
   tab(
     "team-history-history",
     TEAM_HISTORY,

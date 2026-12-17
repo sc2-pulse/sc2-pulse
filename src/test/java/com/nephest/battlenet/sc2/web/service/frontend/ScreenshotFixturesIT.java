@@ -515,6 +515,9 @@ public class ScreenshotFixturesIT
             // the group links tab of the first character (ReplayStats)
             "/api/character-links?type=REPLAY_STATS&characterId=1",
             "/api/versus/common?clan1=1&clan2=2",
+            // a platinum team of the first clan vs the second clan, 1v1
+            "/api/versus/common?team1=" + FIRST_CLAN_VERSUS_TEAM
+                + "&clan2=2&type=_1V1",
             "/api/season/state/1578009600000/WEEK",
             "/api/maps?season=1&teamFormat=_1V1",
             "/api/clans?activeMembersMin=&activeMembersMax="
@@ -567,6 +570,8 @@ public class ScreenshotFixturesIT
         "no data".
      */
     private static final String FIRST_LADDER_TEAM = "201-0-5-1.2790.4";
+    // team 121, its versus matches vs the second clan are seeded
+    private static final String FIRST_CLAN_VERSUS_TEAM = "201-0-1-1.1200.4";
     private static final String CHARACTER_TEAMS = "teamLegacyUid=201-0-1-1.0.1"
         + "&teamLegacyUid=201-0-1-1.0.2&teamLegacyUid=201-0-1-1.0.3"
         + "&teamLegacyUid=201-0-1-1.0.4";
