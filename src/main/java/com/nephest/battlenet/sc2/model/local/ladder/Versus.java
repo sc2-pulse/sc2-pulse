@@ -6,18 +6,25 @@ package com.nephest.battlenet.sc2.model.local.ladder;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.inner.VersusSummary;
 import com.nephest.battlenet.sc2.model.validation.CursorNavigableResult;
+import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public class Versus
 {
 
+    @NotNull
     private List<LadderTeam> teamsGroup1;
+    @NotNull
     private List<Clan> clansGroup1;
 
+    @NotNull
     private List<LadderTeam> teamsGroup2;
+    @NotNull
     private List<Clan> clansGroup2;
 
+    @NotNull
     private VersusSummary summary;
+    @NotNull
     private CursorNavigableResult<List<LadderMatch>> matches;
 
     public Versus(){}

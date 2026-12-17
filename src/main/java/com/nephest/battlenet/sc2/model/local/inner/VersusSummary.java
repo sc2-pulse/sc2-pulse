@@ -3,13 +3,18 @@
 
 package com.nephest.battlenet.sc2.model.local.inner;
 
+import jakarta.validation.constraints.NotNull;
+
 public class VersusSummary
 {
 
+    @NotNull
     private Integer matches;
 
+    @NotNull
     private Integer wins;
 
+    @NotNull
     private Integer losses;
 
     public VersusSummary(){}

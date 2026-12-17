@@ -2265,63 +2265,52 @@
             "items" : {
               "$ref" : "#/components/schemas/Clan"
             },
-            "nullable" : true,
             "type" : "array"
           },
           "clansGroup2" : {
             "items" : {
               "$ref" : "#/components/schemas/Clan"
             },
-            "nullable" : true,
             "type" : "array"
           },
           "matches" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/CursorNavigableResultListLadderMatch"
-            } ],
-            "nullable" : true
+            "$ref" : "#/components/schemas/CursorNavigableResultListLadderMatch"
           },
           "summary" : {
-            "allOf" : [ {
-              "$ref" : "#/components/schemas/VersusSummary"
-            } ],
-            "nullable" : true
+            "$ref" : "#/components/schemas/VersusSummary"
           },
           "teamsGroup1" : {
             "items" : {
               "$ref" : "#/components/schemas/LadderTeam"
             },
-            "nullable" : true,
             "type" : "array"
           },
           "teamsGroup2" : {
             "items" : {
               "$ref" : "#/components/schemas/LadderTeam"
             },
-            "nullable" : true,
             "type" : "array"
           }
         },
+        "required" : [ "clansGroup1", "clansGroup2", "matches", "summary", "teamsGroup1", "teamsGroup2" ],
         "type" : "object"
       },
       "VersusSummary" : {
         "properties" : {
           "losses" : {
             "format" : "int32",
-            "nullable" : true,
             "type" : "integer"
           },
           "matches" : {
             "format" : "int32",
-            "nullable" : true,
             "type" : "integer"
           },
           "wins" : {
             "format" : "int32",
-            "nullable" : true,
             "type" : "integer"
           }
         },
+        "required" : [ "losses", "matches", "wins" ],
         "type" : "object"
       },
       "VideoStream" : {
