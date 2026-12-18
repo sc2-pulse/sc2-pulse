@@ -80,7 +80,6 @@ const VOTE: LadderEvidenceVote = {
 const server = setupServer();
 let legacyCalls: string[];
 let requests: string[];
-let legacyModel: Map<string, Map<string, unknown>>;
 let session: Record<string, unknown>;
 
 beforeAll(() => {
@@ -100,9 +99,6 @@ beforeEach(() => {
   document.body.innerHTML =
     '<ul id="player-stats-tabs"><li><a class="nav-link active" ' +
     'id="player-stats-matches-tab"></a></li></ul>';
-  legacyModel = new Map<string, Map<string, unknown>>([
-    ["character", new Map<string, unknown>()],
-  ]);
   session = {
     isHistorical: false,
     currentSearchParams: "",
@@ -118,11 +114,6 @@ beforeEach(() => {
     ERROR: "ERROR",
   });
   Reflect.set(globalThis, "Session", session);
-  Reflect.set(globalThis, "VIEW", {
-    CHARACTER: "character",
-  });
-  Reflect.set(globalThis, "VIEW_DATA", { VAR: "var", SEARCH: "search" });
-  Reflect.set(globalThis, "Model", { DATA: legacyModel });
   Reflect.set(globalThis, "HistoryUtil", {
     pushState: (_: object, __: string, url: string) =>
       legacyCalls.push(`push: ${url}`),
@@ -225,7 +216,6 @@ describe("createCharacterController", () => {
       openId: 1,
       loadedAt: 1000,
     });
-    expect(legacyModel.get("character")?.get("var")).toEqual(character(7));
     expect(controller.title()).toBe("Name7(#1)");
   });
 

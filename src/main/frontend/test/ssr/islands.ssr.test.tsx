@@ -7,7 +7,7 @@ import { createAppQueryClient } from "../../app/queryClient";
 import { createApiClient } from "../../core/api/client";
 import { createMyAccount } from "../../core/auth/myAccount";
 import { createEntityBuffer } from "../../core/buffer/entityBuffer";
-import { SOCIAL_MEDIA } from "../../core/domain/enums";
+import { LOADING_STATUS, SOCIAL_MEDIA } from "../../core/domain/enums";
 import {
   seasonStateQuery,
   type LadderSeasonState,
@@ -27,6 +27,7 @@ import type {
 import type { OnlineController } from "../../features/online";
 import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
+import type { RevealController } from "../../features/reveal";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
@@ -428,6 +429,46 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     updateEvidenceVotes: () => undefined,
     report: () => Promise.resolve(),
   };
+  // The revealed search result's character: its player picked, the blame.
+  const reveal: RevealController = {
+    getState: () => ({
+      openId: 1,
+      character: { characterId: 1, accountId: 1, proPlayerId: 1 },
+      players: [{ id: 1, nickname: "Serral", country: "FI" }],
+      player: { search: "Serral 🇫🇮", selected: 1, shown: false },
+      blame: { author: "staff#1", created: "2020-01-01T00:00:00Z" },
+      revealers: [{ id: 2, partition: "GLOBAL", battleTag: "staff#1" }],
+      logEntities: { accounts: new Map(), proPlayers: new Map() },
+      editor: {
+        open: true,
+        status: LOADING_STATUS.NONE,
+        draft: {
+          id: "1",
+          version: "1",
+          nickname: "Serral",
+          name: "",
+          birthday: "",
+          earnings: "",
+          country: { search: "Finland", selected: "FI", shown: false },
+          links: [{ key: 0, url: "https://www.twitch.tv/serral" }],
+          nextLinkKey: 1,
+        },
+      },
+    }),
+    subscribe: () => () => undefined,
+    open: () => undefined,
+    searchPlayer: () => undefined,
+    pickPlayer: () => undefined,
+    movePlayer: () => undefined,
+    submit: () => Promise.resolve(),
+    importProfile: () => Promise.resolve(),
+    editPlayer: () => Promise.resolve(),
+    newPlayer: () => undefined,
+    toggleEditor: () => undefined,
+    updateDraft: () => undefined,
+    savePlayer: () => Promise.resolve(),
+    loadLogPage: () => Promise.resolve({ items: [], after: null }),
+  };
   return {
     config: testRuntimeConfig({
       streamServices: [SOCIAL_MEDIA.TWITCH],
@@ -439,6 +480,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     account,
     personal: createPersonalController(api, account, { oauthError: false }),
     reports,
+    reveal,
     buffer: createEntityBuffer(() => 0),
     character,
     characterSearch,
@@ -548,6 +590,13 @@ describe("island SSR smoke", () => {
     expect(
       render(ISLANDS["report-character-form"] ?? (() => null), ctx),
     ).toContain("https://localhost/policy");
+  });
+
+  it("renders the reveal view on the server", () => {
+    const html = render(ISLANDS["reveal"] ?? (() => null), context(null));
+    expect(html).toContain("Revealed by staff#1");
+    expect(html).toContain("https://www.twitch.tv/serral");
+    expect(html).toContain("Unlink");
   });
 
   it("renders the streams on the server", () => {

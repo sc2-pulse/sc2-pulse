@@ -439,3 +439,16 @@ export const CHARACTER_REPORT_ONLY_UNREVIEWED = defineSetting(
   BOOLEAN_CODEC,
   false,
 );
+
+// The reveal view's log filter (legacy serializable selects): "ALL",
+// "EXCLUDE_SYSTEM" or a revealer's account id; "ALL" or an action.
+export const REVEAL_LOG_REVEALER = defineSetting(
+  "reveal-log-revealer",
+  STRING_CODEC,
+  "EXCLUDE_SYSTEM",
+);
+export const REVEAL_LOG_ACTION = defineSetting(
+  "reveal-log-action",
+  STRING_CODEC,
+  "ALL",
+);

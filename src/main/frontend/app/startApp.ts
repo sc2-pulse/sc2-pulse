@@ -25,6 +25,7 @@ import {
 import { createOnlineController } from "../features/online";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
+import { createRevealController } from "../features/reveal";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
@@ -34,6 +35,7 @@ import { notifyLegacyBufferChange } from "../legacy-bridge/legacyBuffer";
 import { setLegacyLadderState } from "../legacy-bridge/legacyLadder";
 import { setLegacyAccount } from "../legacy-bridge/legacyPersonal";
 import { reportLegacyError } from "../legacy-bridge/legacyRequests";
+import { onLegacyRevealModalShow } from "../legacy-bridge/legacyReveal";
 import { exposeReactApi } from "../legacy-bridge/reactApi";
 import { mountIslands } from "./islands";
 import { createAppQueryClient } from "./queryClient";
@@ -121,6 +123,14 @@ export function startApp(): void {
       character.updateEvidenceVotes(votes);
     },
   });
+  const reveal = createRevealController({
+    client,
+    shownCharacter: () => character.getState().shown?.character.members ?? null,
+    openCharacter: (characterId) =>
+      character.open(characterId, { fullReload: false }),
+    reportError: reportLegacyError,
+  });
+  onLegacyRevealModalShow(reveal.open);
   const group = createGroupController({
     queryClient,
     client,
@@ -181,6 +191,7 @@ export function startApp(): void {
     online,
     personal,
     reports,
+    reveal,
     stats,
     teamSearch,
     teamMmr,

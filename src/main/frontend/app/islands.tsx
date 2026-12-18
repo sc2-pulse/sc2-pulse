@@ -40,6 +40,7 @@ import {
   PersonalTabName,
 } from "../features/personal";
 import { AllReports, ReportForm, ReportsTabAlert } from "../features/reports";
+import { RevealView } from "../features/reveal";
 import { SettingsTab } from "../features/settings";
 import {
   ActivityTab,
@@ -146,6 +147,8 @@ export const ISLANDS: Readonly<
   "group-matches": (context) => <GroupMatchesTab controller={context.group} />,
   "group-clan": (context) => <GroupClanHistoryTab controller={context.group} />,
   "group-links": (context) => <GroupLinksTab controller={context.group} />,
+  // The reveal view inside the legacy modal `#modal-reveal-player` (REVEALER).
+  reveal: (context) => <RevealView controller={context.reveal} />,
   // The versus view inside the legacy modal `#versus-modal`.
   versus: (context) => <VersusView controller={context.versus} />,
 };

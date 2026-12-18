@@ -1,7 +1,5 @@
 // The legacy page around the character view (`features/character`): its BS4
-// modal and history, the legacy reveal modal that reads the shown character.
-// REMOVE WHEN: Phase 6 (router takeover for the modal and history; `reveal`
-// for the shown character).
+// modal and history. REMOVE WHEN: Phase 6 (router takeover).
 
 import "./legacyGlobals";
 import { documentTitle } from "../core/browser/environment";
@@ -32,14 +30,4 @@ export function pushLegacyCharacterHistory(
       `?${search}&m=1${tabHash}`,
     );
   Session.currentSearchParams = search;
-}
-
-/**
- * The shown character for the legacy reveal modal, which reads `Model.DATA`
- * (legacy `CharacterUtil.updateCharacterModel`).
- */
-export function setLegacyCharacter(character: unknown): void {
-  const data = Model.DATA.get(VIEW.CHARACTER);
-  data?.set(VIEW_DATA.VAR, character);
-  data?.set(VIEW_DATA.SEARCH, {});
 }

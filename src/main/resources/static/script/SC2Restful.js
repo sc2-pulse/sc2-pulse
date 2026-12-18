@@ -80,7 +80,6 @@ class SC2Restful
                 ChartUtil.enhanceHeightControls();
                 ChartUtil.enhanceBeginAtZeroControls();
             case START_MODE.MINIMAL:
-                RevealUtil.enhanceCtl();
                 BufferUtil.enhance();
             case START_MODE.ESSENTIAL:
                 BootstrapUtil.enhanceTabs();
@@ -89,7 +88,6 @@ class SC2Restful
                 BootstrapUtil.enhanceModals();
                 BootstrapUtil.enhanceCollapsibles();
                 BootstrapUtil.collapseOnCondition();
-                FormUtil.enhanceFormInputGroupFilters();
                 FormUtil.enhanceFormGroups();
                 FormUtil.initInputStateLinks();
                 FormUtil.linkInputStateBindings();
@@ -98,8 +96,6 @@ class SC2Restful
                 EnhancementUtil.enhance();
                 ElementUtil.enhanceFullscreenToggles();
                 ElementUtil.enhanceCopyToClipboard();
-                ElementUtil.enhanceCloneCtl();
-                ElementUtil.enhanceRemoveCtl(document);
                 Session.enhanceSerializable();
                 ChartUtil.enhanceZoomToggles();
                 ChartUtil.enhanceTimeAxisToggles();

@@ -66,7 +66,7 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
         Group
       </a>
       {hasRole(roles, "REVEALER") && (
-        // The legacy reveal modal (`RevealUtil`) reads the shown character.
+        // The reveal view (`features/reveal`) in the legacy modal reads the shown character.
         <button
           className="btn btn-info"
           type="button"

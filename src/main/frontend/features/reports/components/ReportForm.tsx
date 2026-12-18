@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { isReportType, type ReportType } from "../../../core/queries/reports";
+import { markLegacyAutofocus } from "../../../ui/legacyAutofocus";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { ReportsController } from "../controller";
 
@@ -10,13 +11,6 @@ const REPORT_TYPES = SERVER_CONSTANTS.publicReportTypes.flatMap((type) =>
 );
 // Legacy `#report-character-evidence` minimum, a client-side rule only.
 const EVIDENCE_MIN_LENGTH = 10;
-
-// The legacy modal focuses its `[autofocus]` element when it is shown
-// (`ElementUtil.autofocus`); React's `autoFocus` would focus it once, hidden.
-// REMOVE WHEN: Phase 6 (router takeover: React modals).
-function markLegacyAutofocus(element: HTMLElement | null): void {
-  element?.setAttribute("autofocus", "");
-}
 
 export interface ReportFormProps {
   controller: ReportsController;

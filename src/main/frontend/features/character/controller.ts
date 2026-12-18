@@ -28,7 +28,6 @@ import type { SettingsStore } from "../../core/settings/settingsStore";
 import {
   hideLegacyModal,
   pushLegacyCharacterHistory,
-  setLegacyCharacter,
   showLegacyModal,
 } from "../../legacy-bridge/legacyCharacter";
 import {
@@ -218,7 +217,6 @@ export function createCharacterController({
       ]);
       if (character === null) throw new Error("Character not found");
       if (openId !== opens) return;
-      setLegacyCharacter(character);
       const shown = { character, openId, loadedAt: now() };
       update({
         shown,

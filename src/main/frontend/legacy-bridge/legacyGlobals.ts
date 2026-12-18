@@ -15,16 +15,6 @@ declare global {
   const TEAM_FORMAT: LegacyEnum;
   const TEAM_TYPE: LegacyEnum;
 
-  /** Legacy enum.js view keys of `Model.DATA`. */
-  const VIEW: {
-    readonly CHARACTER: unknown;
-  };
-  const VIEW_DATA: { readonly VAR: unknown; readonly SEARCH: unknown };
-
-  const Model: {
-    readonly DATA: ReadonlyMap<unknown, Map<unknown, unknown>>;
-  };
-
   const EnumUtil: {
     enumOfFullName(fullName: string, enumObj: LegacyEnum): unknown;
     enumOfName(name: string, enumObj: LegacyEnum): unknown;
@@ -55,6 +45,7 @@ declare global {
     hideActiveModal(skipIds?: string[]): Promise<unknown>;
     showModal(id: string): Promise<unknown>;
     showGenericModal(header: string, body?: string): Promise<unknown>;
+    showTab(id: string): Promise<unknown>;
   };
 
   const ElementUtil: {
@@ -63,7 +54,10 @@ declare global {
   };
 
   /** jQuery with Bootstrap's modal plugin (webjars). */
-  const $: (selector: string) => { modal(action: "hide"): void };
+  const $: (selector: string) => {
+    modal(action: "hide"): void;
+    on(event: string, handler: () => void): void;
+  };
 }
 
 export {};

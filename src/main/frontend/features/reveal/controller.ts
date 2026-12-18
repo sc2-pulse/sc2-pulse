@@ -1,0 +1,441 @@
+import type { ApiClient } from "../../core/api/client";
+import { LOADING_STATUS, type LoadingStatus } from "../../core/domain/enums";
+import {
+  groupIds,
+  groupQuery,
+  isEmptyGroup,
+  type GroupIds,
+} from "../../core/domain/group";
+import type {
+  LadderProPlayer,
+  LadderTeamMember,
+} from "../../core/queries/characters";
+import {
+  editProPlayer,
+  fetchProPlayers,
+  fetchRevealers,
+  fetchRevealLog,
+  importProPlayer,
+  setAccountProPlayer,
+  type Account,
+  type AuditLogEntry,
+  type ProPlayer,
+  type ProPlayerForm,
+  type RevealLogCursor,
+  type RevealLogFilter,
+} from "../../core/queries/reveal";
+import { unwrap } from "../../core/api/client";
+import {
+  hideLegacyRevealModal,
+  showLegacyCharacterTab,
+} from "../../legacy-bridge/legacyReveal";
+import {
+  runLegacyRequest,
+  showLegacyError,
+} from "../../legacy-bridge/legacyRequests";
+import type { CursorPage } from "../../ui/useCursorPages";
+import { draftOf, EMPTY_DRAFT, type ProPlayerDraft } from "./editor";
+import {
+  logEntityIds,
+  NO_LOG_ENTITIES,
+  parseLogEntry,
+  proPlayerLabel,
+  revealEntry,
+  withLogEntities,
+  withProPlayer,
+  type LogEntities,
+  type RevealLogEntry,
+} from "./model";
+import {
+  emptySelection,
+  moveSelection,
+  pickSelection,
+  searchSelection,
+  type FilteredOption,
+  type FilteredSelection,
+} from "./selection";
+
+/** The shown character's account, revealed as a pro player or not. */
+export interface RevealCharacter {
+  readonly characterId: number;
+  readonly accountId: number;
+  /** The account's pro player; null if it isn't revealed. */
+  readonly proPlayerId: number | null;
+}
+
+/** Legacy `RevealUtil.blame`: who revealed the account, when. */
+export interface RevealBlame {
+  readonly author: string;
+  readonly created: string;
+}
+
+export interface RevealEditorState {
+  readonly open: boolean;
+  /** The edit section's loading indicator. */
+  readonly status: LoadingStatus;
+  readonly draft: ProPlayerDraft;
+}
+
+export interface RevealState {
+  /** Increments with every open; the view starts over, like legacy. */
+  readonly openId: number;
+  readonly character: RevealCharacter | null;
+  /** Every pro player, empty until loaded. */
+  readonly players: readonly ProPlayer[];
+  readonly player: FilteredSelection<number>;
+  readonly blame: RevealBlame | null;
+  /** The log's revealer filter options, loaded once. */
+  readonly revealers: readonly Account[];
+  readonly logEntities: LogEntities;
+  readonly editor: RevealEditorState;
+}
+
+/**
+ * The reveal view (legacy `RevealUtil`) in the legacy modal
+ * `#modal-reveal-player`: reveals the shown character's account as a pro
+ * player or unlinks it, imports and edits pro players, and shows the
+ * revealer log.
+ */
+export interface RevealController {
+  readonly getState: () => RevealState;
+  readonly subscribe: (listener: () => void) => () => void;
+  /** The modal opens (legacy `show.bs.modal`): starts over. */
+  readonly open: () => void;
+  readonly searchPlayer: (search: string) => void;
+  readonly pickPlayer: (proPlayerId: number) => void;
+  readonly movePlayer: (down: boolean) => void;
+  /** Reveals or unlinks the account (legacy `onReveal`). */
+  readonly submit: () => Promise<void>;
+  /** Imports an Aligulac profile and picks the player. */
+  readonly importProfile: (url: string) => Promise<void>;
+  /** Legacy "Edit": the picked player's form, a new one if none is picked. */
+  readonly editPlayer: () => Promise<void>;
+  /** Legacy "New": an empty form. */
+  readonly newPlayer: () => void;
+  readonly toggleEditor: () => void;
+  readonly updateDraft: (
+    update: (draft: ProPlayerDraft) => ProPlayerDraft,
+  ) => void;
+  /** Saves the form's player and picks it. */
+  readonly savePlayer: (form: ProPlayerForm) => Promise<void>;
+  /** A page of the revealer log after the cursor, its entities loaded. */
+  readonly loadLogPage: (
+    filter: RevealLogFilter,
+    after: string | null,
+  ) => Promise<CursorPage<RevealLogEntry>>;
+}
+
+export interface RevealControllerOptions {
+  readonly client: ApiClient;
+  /** The shown character, null if none is shown. */
+  readonly shownCharacter: () => LadderTeamMember | null;
+  /** Opens the character again after a reveal, keeping the other modals. */
+  readonly openCharacter: (characterId: number) => Promise<void>;
+  /**
+   * Background failures (the blame, the revealers, Edit, log pages): legacy
+   * marked the page (`Session.onError`).
+   */
+  readonly reportError: (error: unknown) => void;
+}
+
+const CLOSED_EDITOR: RevealEditorState = Object.freeze({
+  open: false,
+  status: LOADING_STATUS.NONE,
+  draft: EMPTY_DRAFT,
+});
+
+export function playerOptions(
+  players: readonly ProPlayer[],
+): readonly FilteredOption<number>[] {
+  return players.flatMap((player) =>
+    player.id == null
+      ? []
+      : [{ value: player.id, label: proPlayerLabel(player) }],
+  );
+}
+
+// Null for a character without id (none in the character view).
+function revealCharacterOf(member: LadderTeamMember): RevealCharacter | null {
+  const { id, accountId } = member.character;
+  return id == null
+    ? null
+    : { characterId: id, accountId, proPlayerId: member.proId ?? null };
+}
+
+// The log's cursor as the pages' opaque `after` string.
+function encodeCursor(entry: AuditLogEntry): string {
+  return JSON.stringify({ created: entry.created, id: entry.id });
+}
+
+function decodeCursor(after: string): RevealLogCursor {
+  const value: unknown = JSON.parse(after);
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "created" in value &&
+    "id" in value &&
+    typeof value.created === "string" &&
+    typeof value.id === "number"
+  )
+    return { created: value.created, id: value.id };
+  throw new Error(`Invalid log cursor: ${after}`);
+}
+
+export function createRevealController({
+  client,
+  shownCharacter,
+  openCharacter,
+  reportError,
+}: RevealControllerOptions): RevealController {
+  let state: RevealState = {
+    openId: 0,
+    character: null,
+    players: [],
+    player: emptySelection(),
+    blame: null,
+    revealers: [],
+    logEntities: NO_LOG_ENTITIES,
+    editor: CLOSED_EDITOR,
+  };
+  let playersLoad: Promise<void> | null = null;
+  let revealersLoad: Promise<void> | null = null;
+  const listeners = new Set<() => void>();
+
+  function update(changes: Partial<RevealState>): void {
+    state = { ...state, ...changes };
+    for (const listener of listeners) listener();
+  }
+
+  function updateEditor(changes: Partial<RevealEditorState>): void {
+    update({ editor: { ...state.editor, ...changes } });
+  }
+
+  const isUnlink = () => state.character?.proPlayerId != null;
+
+  // Legacy `renderAndSelectProPlayer`: an imported or saved player.
+  function addPlayer(player: ProPlayer): void {
+    const players = withProPlayer(state.players, player);
+    update({
+      players,
+      player:
+        isUnlink() || player.id == null
+          ? state.player
+          : pickSelection(playerOptions(players), player.id),
+    });
+  }
+
+  // Legacy: the page rendered every pro player; loaded once here.
+  function loadPlayers(): Promise<void> {
+    playersLoad ??= fetchProPlayers(client).then(
+      (players) => {
+        update({ players: [...players, ...state.players] });
+      },
+      (error: unknown) => {
+        playersLoad = null;
+        throw error;
+      },
+    );
+    return playersLoad;
+  }
+
+  // Legacy entity cache (`GroupUtil.getGroup(…, true)`): only unknown ids.
+  async function loadEntities(ids: GroupIds): Promise<void> {
+    const { accounts, proPlayers } = state.logEntities;
+    const missing = {
+      ...ids,
+      accountId: ids.accountId.filter((id) => !accounts.has(id)),
+      proPlayerId: ids.proPlayerId.filter((id) => !proPlayers.has(id)),
+    };
+    if (isEmptyGroup(missing)) return;
+    const group = await unwrap(
+      client.GET("/api/entities", { params: { query: groupQuery(missing) } }),
+    );
+    if (group !== null)
+      update({ logEntities: withLogEntities(state.logEntities, group) });
+  }
+
+  function loadLogEntities(entries: readonly RevealLogEntry[]): Promise<void> {
+    return loadEntities(logEntityIds(entries));
+  }
+
+  async function loadBlame(character: RevealCharacter, openId: number) {
+    const entry = revealEntry(
+      await fetchRevealLog(
+        client,
+        { accountId: character.accountId, action: "INSERT" },
+        null,
+      ),
+    );
+    if (entry === undefined) return;
+    const authorId = entry.authorAccountId;
+    if (authorId != null)
+      await loadEntities(groupIds({ accountId: [authorId] }));
+    const author =
+      authorId == null
+        ? undefined
+        : state.logEntities.accounts.get(authorId)?.battleTag;
+    if (state.openId === openId)
+      update({ blame: { author: author ?? "System", created: entry.created } });
+  }
+
+  function open(): void {
+    const member = shownCharacter();
+    const character = member === null ? null : revealCharacterOf(member);
+    const openId = state.openId + 1;
+    update({
+      openId,
+      character,
+      player: emptySelection(),
+      blame: null,
+    });
+    void loadPlayers()
+      .then(() => {
+        const proPlayerId = state.character?.proPlayerId;
+        if (state.openId === openId && proPlayerId != null)
+          update({
+            player: pickSelection(playerOptions(state.players), proPlayerId),
+          });
+      })
+      .catch((error: unknown) => {
+        showLegacyError(
+          error instanceof Error ? error : new Error(String(error)),
+        );
+      });
+    if (character?.proPlayerId != null)
+      loadBlame(character, openId).catch(reportError);
+    revealersLoad ??= fetchRevealers(client).then((revealers) => {
+      update({
+        revealers: [...revealers].sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
+      });
+    });
+    revealersLoad.catch(reportError);
+  }
+
+  return {
+    getState: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    open,
+    searchPlayer: (search) => {
+      if (isUnlink()) return;
+      update({
+        player: searchSelection(
+          state.player,
+          playerOptions(state.players),
+          search,
+        ),
+      });
+    },
+    pickPlayer: (proPlayerId) => {
+      update({
+        player: pickSelection(playerOptions(state.players), proPlayerId),
+      });
+    },
+    movePlayer: (down) => {
+      update({
+        player: moveSelection(state.player, playerOptions(state.players), down),
+      });
+    },
+    submit: async () => {
+      const { character, player } = state;
+      if (character === null || player.selected === null) return;
+      const proPlayerId = player.selected;
+      // Set by the request; runLegacyRequest shows failures, never rejects.
+      const result = { revealed: false };
+      await runLegacyRequest(async () => {
+        await setAccountProPlayer(
+          client,
+          character.accountId,
+          proPlayerId,
+          character.proPlayerId == null,
+        );
+        result.revealed = true;
+      });
+      if (!result.revealed) return;
+      await openCharacter(character.characterId);
+      await hideLegacyRevealModal();
+      await showLegacyCharacterTab("player-stats-player-tab");
+    },
+    importProfile: (url) =>
+      runLegacyRequest(async () => {
+        addPlayer(await importProPlayer(client, url));
+      }),
+    editPlayer: async () => {
+      const proPlayerId = state.player.selected;
+      if (proPlayerId === null) {
+        update({ editor: { ...CLOSED_EDITOR, open: true } });
+        return;
+      }
+      updateEditor({ status: LOADING_STATUS.IN_PROGRESS });
+      try {
+        const group = await unwrap(
+          client.GET("/api/entities", {
+            params: { query: { proPlayerId: [proPlayerId] } },
+          }),
+        );
+        const player: LadderProPlayer | undefined = group?.proPlayers?.[0];
+        if (player === undefined) throw new Error("Pro player not found");
+        updateEditor({
+          status: LOADING_STATUS.COMPLETE,
+          draft: draftOf(player),
+          open: true,
+        });
+      } catch (error) {
+        // Legacy `Session.load` without errors: the indicator only.
+        updateEditor({ status: LOADING_STATUS.ERROR });
+        reportError(error);
+      }
+    },
+    newPlayer: () => {
+      update({ editor: { ...CLOSED_EDITOR, open: true } });
+    },
+    toggleEditor: () => {
+      updateEditor({ open: !state.editor.open });
+    },
+    updateDraft: (change) => {
+      updateEditor({ draft: change(state.editor.draft) });
+    },
+    // Legacy `Session.load(…, true)`: the section's indicator, the error dialog.
+    savePlayer: async (form) => {
+      updateEditor({ status: LOADING_STATUS.IN_PROGRESS });
+      let player: LadderProPlayer;
+      try {
+        player = await editProPlayer(client, form);
+      } catch (error) {
+        updateEditor({ status: LOADING_STATUS.ERROR });
+        showLegacyError(
+          error instanceof Error ? error : new Error(String(error)),
+        );
+        return;
+      }
+      if (player.proPlayer != null) addPlayer(player.proPlayer);
+      updateEditor({ status: LOADING_STATUS.COMPLETE, draft: draftOf(player) });
+    },
+    loadLogPage: async (filter, after) => {
+      try {
+        const entries = (
+          await fetchRevealLog(
+            client,
+            filter,
+            after === null ? null : decodeCursor(after),
+          )
+        ).map(parseLogEntry);
+        await loadLogEntities(entries);
+        const last = entries.at(-1);
+        // Legacy: pages until an empty one.
+        return {
+          items: entries,
+          after: last === undefined ? null : encodeCursor(last.entry),
+        };
+      } catch (error) {
+        // Legacy `Session.load`: the indicator shows it, the page is marked.
+        reportError(error);
+        throw error;
+      }
+    },
+  };
+}

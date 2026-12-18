@@ -701,6 +701,129 @@ public class GeneralSeleniumIT
         }
     }
 
+    /*
+        The staff user reveals the account of a character as the pro player
+        it created (TestDbInitializer#createRevealLog), unlinks it again and
+        edits the player.
+     */
+    @Test
+    public void testReveal()
+    {
+        signIn(TestDbInitializer.STAFF_ACCOUNT_ID);
+        try
+        {
+            getAndWait
+            (
+                driver,
+                wait,
+                root + "/?type=character&id="
+                    + TestDbInitializer.REVEAL_LOG_ACCOUNT_ID + "&m=1",
+                "#player-info.modal.show"
+            );
+            showReveal();
+            assertEquals("Reveal", revealSubmitButton().getText());
+            toggleInputs(driver, "#form-reveal-log");
+            driver.findElement(By.id("modal-reveal-player-input"))
+                .sendKeys("quill");
+            wait.until(presenceOfElementLocated(By.cssSelector
+            (
+                "#modal-reveal-player-players input[type=\"radio\"]:checked"
+            )));
+            submitReveal();
+
+            // the character view shows the revealed account: unlink it
+            showReveal();
+            WebElement unlink = revealSubmitButton();
+            assertEquals("Unlink", unlink.getText());
+            assertTrue
+            (
+                driver.findElement(By.id("modal-reveal-player-input"))
+                    .getDomProperty("value")
+                    .startsWith("Quill")
+            );
+            wait.until(presenceOfElementLocated(By.cssSelector
+            (
+                "#modal-reveal-player .blame .c-divider-hr"
+            )));
+            submitReveal();
+
+            showReveal();
+            assertEquals("Reveal", revealSubmitButton().getText());
+            driver.findElement(By.id("modal-reveal-player-input"))
+                .sendKeys("quill");
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#pro-player-edit",
+                "#reveal-player-edit.show"
+            );
+            assertEquals
+            (
+                "Quill",
+                driver.findElement(By.id("pro-player-edit-nickname"))
+                    .getDomProperty("value")
+            );
+            WebElement version =
+                driver.findElement(By.name("pro-player-version"));
+            String loadedVersion = version.getDomProperty("value");
+            WebElement earnings =
+                driver.findElement(By.id("pro-player-edit-earnings"));
+            earnings.clear();
+            earnings.sendKeys("7000");
+            driver.findElement(By.cssSelector
+            (
+                "#reveal-player-edit-form button[type=\"submit\"]"
+            )).click();
+            // the form shows the saved player, a new version
+            wait.until(d->!loadedVersion.equals(version.getDomProperty("value")));
+            assertEquals("7000", earnings.getDomProperty("value"));
+            checkJsErrors();
+        }
+        finally
+        {
+            signOut();
+        }
+    }
+
+    private void showReveal()
+    {
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#player-info .modal-footer"
+                + " [data-target=\"#modal-reveal-player\"]",
+            "#modal-reveal-player.show #reveal-log-entries .entry"
+        );
+    }
+
+    private WebElement revealSubmitButton()
+    {
+        return driver.findElement(By.cssSelector
+        (
+            "#modal-reveal-player-form button[type=\"submit\"]"
+        ));
+    }
+
+    // Reveals or unlinks: the character view opens again with its Links tab.
+    private void submitReveal()
+    {
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#modal-reveal-player-form"
+                + " button[type=\"submit\"]:not([disabled])",
+            "#player-stats-player.active.show"
+        );
+        wait.until(presenceOfElementLocated
+        (
+            By.cssSelector("#modal-reveal-player:not(.show)")
+        ));
+        wait.until(numberOfElementsToBe(By.cssSelector(".modal-backdrop"), 0));
+    }
+
     // The report form of the shown character.
     private void testReportForm()
     {
