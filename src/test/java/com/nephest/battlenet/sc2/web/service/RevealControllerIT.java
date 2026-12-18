@@ -247,7 +247,7 @@ public class RevealControllerIT
         (
             post("/api/reveal/import")
                 .param("url", "http://aligulac.com/players/10-Serral/")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
         )
             .andExpect(status().isOk())
@@ -489,7 +489,7 @@ public class RevealControllerIT
         (
             post("/api/reveal/import")
                 .param("url", "http://aligulac.com/players/485-Serral/")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
         )
             .andExpect(status().isForbidden());

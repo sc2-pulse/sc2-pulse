@@ -22,6 +22,7 @@ import jakarta.validation.constraints.Min;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -71,10 +72,22 @@ public class RevealController
         proPlayerService.unlink(accountId, proPlayerId);
     }
 
-    @PostMapping("/import")
-    public ResponseEntity<ProPlayer> importProfile(@RequestParam("url") String url)
+    // A form body, like the frontend's other forms.
+    @PostMapping
+    (
+        value = "/import",
+        consumes =
+        {
+            MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE
+        }
+    )
+    public ResponseEntity<ProPlayer> importProfile
+    (
+        @Valid ProPlayerImportForm form
+    )
     {
-        return proPlayerService.importProfile(url.trim())
+        return proPlayerService.importProfile(form.url().trim())
             .map(ResponseEntity::ok)
             .orElseGet(()->ResponseEntity.notFound().build());
     }
