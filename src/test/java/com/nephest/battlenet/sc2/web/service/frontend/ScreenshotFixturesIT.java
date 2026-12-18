@@ -47,6 +47,9 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -147,6 +150,17 @@ public class ScreenshotFixturesIT
      */
     public static final long FOLLOWED_CHARACTER_ID =
         TestDbInitializer.STREAMERS.get(1).accountId();
+    /*
+        A character that isn't revealed, the reveal view offers to reveal it
+        (a revealed one offers to unlink). The staff user revealed and
+        unlinked its account, 1v1 character ids match account ids.
+     */
+    public static final long REVEAL_CHARACTER_ID =
+        TestDbInitializer.REVEAL_LOG_ACCOUNT_ID;
+    // the legacy reveal view's log page size
+    public static final int REVEAL_LOG_PAGE_SIZE = 30;
+    public static final Set<String> REVEAL_LOG_ENTITY_PARAMETERS =
+        Set.of("characterId", "accountId", "proPlayerId", "clanId");
     public static final List<Shell> SIGNED_IN_SHELLS =
         List.of(new Shell("/", "home"));
     public static final List<Shell> SHELLS = List.of
@@ -515,6 +529,8 @@ public class ScreenshotFixturesIT
             // the group links tab of the first character (ReplayStats)
             "/api/character-links?type=REPLAY_STATS&characterId=1",
             "/api/versus/common?clan1=1&clan2=2",
+            // the reveal view's revealer list
+            "/api/user/role/REVEALER",
             // a platinum team of the first clan vs the second clan, 1v1
             "/api/versus/common?team1=" + FIRST_CLAN_VERSUS_TEAM
                 + "&clan2=2&type=_1V1",
@@ -662,9 +678,14 @@ public class ScreenshotFixturesIT
         for(String url : VOD_SEARCH_URLS) api.addAll(recordCursorPages(url));
         for(String url : NOT_FOUND_API_URLS) api.add(recordApi(url, 404));
         api.addAll(recordCharacter(FOLLOWED_CHARACTER_ID));
+        api.addAll(recordCharacter(REVEAL_CHARACTER_ID));
         for(SignedInUser user : users)
             for(String url : SIGNED_IN_API_URLS)
                 api.add(recordApi(url, 200, user));
+        api.addAll(recordRevealLog(users.stream()
+            .filter(user->user.name().equals(STAFF_USER))
+            .findAny()
+            .orElseThrow()));
 
         switch(RecordMode.fromProperty(System.getProperty(RECORD_PROPERTY)))
         {
@@ -760,9 +781,11 @@ public class ScreenshotFixturesIT
             ((JsonNode) characterFixture.body()).path(0).path("members");
         JsonNode character = members.path("character");
         assertEquals(characterId, character.path("id").asLong());
-        // the screenshot views use a pro player's character
+        // linked characters: the pro player's or the account's
         long proPlayerId = members.path("proId").asLong();
-        assertTrue(proPlayerId > 0, "Pro player not found");
+        String linkedCharacters = proPlayerId > 0
+            ? "proPlayerId=" + proPlayerId
+            : "accountId=" + character.path("accountId").asLong();
         String legacyUids = Arrays.stream(Race.values())
             .map(race->"teamLegacyUid=" + new TeamLegacyUid
             (
@@ -779,7 +802,7 @@ public class ScreenshotFixturesIT
         fixtures.add(characterFixture);
         fixtures.add
         (
-            recordApi("/api/characters?proPlayerId=" + proPlayerId, 200)
+            recordApi("/api/characters?" + linkedCharacters, 200)
         );
         fixtures.add
         (
@@ -788,6 +811,88 @@ public class ScreenshotFixturesIT
         for(String url : teamHistoryUrls(legacyUids))
             fixtures.add(recordApi(url, 200));
         return fixtures;
+    }
+
+    /*
+        The reveal view's revealer log (REVEALER only, recorded as the staff
+        user): the revealed first character's blame entry, the first page of
+        the staff user's entries (the default filter), the entities the page
+        names (anyone may request them) and the empty page after it.
+     */
+    private List<ApiFixture> recordRevealLog(SignedInUser staff)
+    throws Exception
+    {
+        String log = "/api/reveal/log?limit=" + REVEAL_LOG_PAGE_SIZE;
+        List<ApiFixture> fixtures = new ArrayList<>();
+        fixtures.add(recordApi
+        (
+            log + "&accountId=" + TestDbInitializer.SIGNED_IN_ACCOUNT_ID
+                + "&action=INSERT",
+            200,
+            staff
+        ));
+        String firstPageUrl = log + "&excludeSystemAuthor=true";
+        ApiFixture firstPage = recordApi(firstPageUrl, 200, staff);
+        fixtures.add(firstPage);
+        JsonNode entries = ((JsonNode) firstPage.body()).path("result");
+        assertTrue(entries.size() > 0, "Revealer log entries not found");
+        fixtures.add
+        (
+            recordApi("/api/entities?" + revealLogEntities(entries), 200)
+        );
+        JsonNode last = entries.get(entries.size() - 1);
+        fixtures.add(recordApi
+        (
+            firstPageUrl
+                + "&idCursor=" + last.path("id").asLong()
+                + "&createdCursor=" + URLEncoder.encode
+                (
+                    last.path("created").asText(),
+                    StandardCharsets.UTF_8
+                ),
+            404,
+            staff
+        ));
+        return fixtures;
+    }
+
+    // Legacy RevealUtil.fillLogModel: the ids in the entries' data, authors.
+    private static String revealLogEntities(JsonNode entries)
+    throws IOException
+    {
+        Map<String, Set<Long>> ids = new LinkedHashMap<>();
+        for(JsonNode entry : entries)
+        {
+            JsonNode data =
+                FIXTURE_MAPPER.readTree(entry.path("data").asText());
+            for(Iterator<String> it = data.fieldNames(); it.hasNext();)
+            {
+                String key = it.next();
+                if(!key.endsWith("_id")) continue;
+
+                String parameter = snakeCaseToCamelCase(key);
+                if(REVEAL_LOG_ENTITY_PARAMETERS.contains(parameter))
+                    ids.computeIfAbsent(parameter, k->new LinkedHashSet<>())
+                        .add(data.path(key).asLong());
+            }
+            if(entry.hasNonNull("authorAccountId"))
+                ids.computeIfAbsent("accountId", k->new LinkedHashSet<>())
+                    .add(entry.path("authorAccountId").asLong());
+        }
+        return ids.entrySet().stream()
+            .flatMap(param->param.getValue().stream()
+                .map(id->param.getKey() + "=" + id))
+            .collect(Collectors.joining("&"));
+    }
+
+    private static String snakeCaseToCamelCase(String snakeCase)
+    {
+        String[] words = snakeCase.split("_");
+        StringBuilder camelCase = new StringBuilder(words[0]);
+        for(int i = 1; i < words.length; i++)
+            camelCase.append(Character.toUpperCase(words[i].charAt(0)))
+                .append(words[i].substring(1));
+        return camelCase.toString();
     }
 
     private ApiFixture recordApi(String url, int expectedStatus)

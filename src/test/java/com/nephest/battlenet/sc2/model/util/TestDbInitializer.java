@@ -78,6 +78,8 @@ import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Sets up a small but realistic looking dataset: the local dev run, Selenium
@@ -131,6 +133,13 @@ public class TestDbInitializer
         tab alert counts it), not linked to the other reported characters.
      */
     public static final long UNREVIEWED_REPORT_CHARACTER_ID = 4;
+    /*
+        The account the staff user revealed and unlinked again, its entries
+        in the revealer log name it.
+     */
+    public static final long REVEAL_LOG_ACCOUNT_ID = 5;
+    // the pro player the staff user created and edited, linked to no account
+    public static final long REVEAL_LOG_ALIGULAC_ID = 2000;
     public static final List<Streamer> STREAMERS = List.of
     (
         // the first character: a pro coaching on a bronze account
@@ -216,6 +225,8 @@ public class TestDbInitializer
     private final PlayerCharacterReportDAO playerCharacterReportDAO;
     private final EvidenceDAO evidenceDAO;
     private final EvidenceVoteDAO evidenceVoteDAO;
+    private final PostgreSQLUtils postgreSQLUtils;
+    private final TransactionTemplate transactionTemplate;
     private final JdbcTemplate template;
 
     @Autowired
@@ -247,6 +258,8 @@ public class TestDbInitializer
         PlayerCharacterReportDAO playerCharacterReportDAO,
         EvidenceDAO evidenceDAO,
         EvidenceVoteDAO evidenceVoteDAO,
+        PostgreSQLUtils postgreSQLUtils,
+        PlatformTransactionManager transactionManager,
         JdbcTemplate template
     )
     {
@@ -276,6 +289,8 @@ public class TestDbInitializer
         this.playerCharacterReportDAO = playerCharacterReportDAO;
         this.evidenceDAO = evidenceDAO;
         this.evidenceVoteDAO = evidenceVoteDAO;
+        this.postgreSQLUtils = postgreSQLUtils;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.template = template;
     }
 
@@ -404,6 +419,63 @@ public class TestDbInitializer
         );
         createFollowings();
         createReports(startDateTime);
+        createRevealLog();
+    }
+
+    /*
+        Revealer log entries of the staff user (the log hides the system's
+        entries by default): it created a pro player, added a link, edited the
+        player, revealed an account as the player and unlinked it again. The
+        player is linked to no account, nothing but the reveal view shows it.
+     */
+    private void createRevealLog()
+    {
+        ProPlayer player = new ProPlayer
+        (
+            null,
+            REVEAL_LOG_ALIGULAC_ID,
+            "Quill",
+            "Ada Quill",
+            "GB",
+            LocalDate.of(2001, 2, 3),
+            1_000,
+            SC2Pulse.offsetDateTime(),
+            1
+        );
+        asStaff(()->proPlayerDAO.merge(player));
+        asStaff(()->socialMediaLinkDAO.merge(Set.of(new SocialMediaLink
+        (
+            player.getId(),
+            SocialMedia.TWITCH,
+            SocialMedia.TWITCH.getBaseUserUrl() + "/quill"
+        ))));
+        player.setName("Ada Quillon");
+        player.setEarnings(5_000);
+        player.setUpdated(SC2Pulse.offsetDateTime());
+        asStaff(()->proPlayerDAO.merge(player));
+        asStaff(()->proPlayerAccountDAO.merge(Set.of(new ProPlayerAccount
+        (
+            player.getId(),
+            REVEAL_LOG_ACCOUNT_ID,
+            STAFF_ACCOUNT_ID,
+            SC2Pulse.offsetDateTime(),
+            false
+        ))));
+        asStaff(()->proPlayerAccountDAO.unlink
+        (
+            player.getId(),
+            REVEAL_LOG_ACCOUNT_ID
+        ));
+    }
+
+    // The audit log names the transaction's user as the author.
+    private void asStaff(Runnable change)
+    {
+        transactionTemplate.executeWithoutResult(status->
+        {
+            postgreSQLUtils.setTransactionUserId(String.valueOf(STAFF_ACCOUNT_ID));
+            change.run();
+        });
     }
 
     private void createFollowings()

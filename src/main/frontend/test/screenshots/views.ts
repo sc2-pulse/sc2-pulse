@@ -21,6 +21,8 @@ const SIGNED_IN = "user";
 const STAFF = "staff";
 // ScreenshotFixturesIT.FOLLOWED_CHARACTER_ID: a streamer the signed-in user follows.
 const FOLLOWED_CHARACTER = "/?type=character&id=250&m=1";
+// ScreenshotFixturesIT.REVEAL_CHARACTER_ID: not revealed, the reveal view offers to reveal it.
+const REVEAL_CHARACTER = "/?type=character&id=5&m=1";
 // TestDbInitializer#createReports: the first character's reports, only staff sees them.
 const CHARACTER_REPORTS = {
   pathname: "/api/character/report/list/1",
@@ -105,6 +107,14 @@ async function expandReports(page: Page): Promise<void> {
 async function showAllReports(page: Page): Promise<void> {
   await click(page, "#personal-tab");
   await click(page, "#all-character-reports-tab");
+}
+
+// The reveal view of the shown character (REVEALER).
+async function showReveal(page: Page): Promise<void> {
+  await click(
+    page,
+    '#player-info .modal-footer [data-target="#modal-reveal-player"]',
+  );
 }
 
 async function submit(page: Page, formSelector: string): Promise<void> {
@@ -323,6 +333,36 @@ export const VIEWS: readonly View[] = [
     name: "character-report-form",
     url: CHARACTER,
     steps: (page) => click(page, "#report-character-toggle"),
+  },
+  // The reveal view: TestDbInitializer#createRevealLog's entries of the staff user.
+  {
+    // Reveal: the player search finds the pro player the staff user created.
+    name: "reveal",
+    url: REVEAL_CHARACTER,
+    user: STAFF,
+    data: [{ pathname: "/api/reveal/log", empty: EMPTY_PAGE }],
+    steps: async (page) => {
+      await showReveal(page);
+      await page.locator("#modal-reveal-player-input").fill("quill");
+      await settle(page);
+    },
+  },
+  // Unlink: the first character is revealed, by the system.
+  {
+    name: "reveal-unlink",
+    url: CHARACTER,
+    user: STAFF,
+    steps: showReveal,
+  },
+  // The pro player's edit form.
+  {
+    name: "reveal-edit",
+    url: CHARACTER,
+    user: STAFF,
+    steps: async (page) => {
+      await showReveal(page);
+      await click(page, "#pro-player-edit");
+    },
   },
   // Every report with its votes, the unreviewed ones in the tab alerts.
   {
