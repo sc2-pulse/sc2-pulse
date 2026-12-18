@@ -5,9 +5,7 @@ package com.nephest.battlenet.sc2.web.controller;
 
 import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.config.security.AccountUser;
-import com.nephest.battlenet.sc2.model.local.Evidence;
 import com.nephest.battlenet.sc2.model.local.EvidenceVote;
-import com.nephest.battlenet.sc2.model.local.PlayerCharacterReport;
 import com.nephest.battlenet.sc2.model.local.dao.EvidenceDAO;
 import com.nephest.battlenet.sc2.model.local.dao.EvidenceVoteDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.LadderEvidenceVote;
@@ -17,8 +15,6 @@ import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.web.service.PlayerCharacterReportService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.OffsetDateTime;
@@ -26,13 +22,13 @@ import java.util.List;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @InternalApi
@@ -65,21 +61,36 @@ public class PlayerCharacterReportController
         return reportService.findReportsByCharacterIds(ids);
     }
 
-    @PostMapping("/new")
+    /*
+        A form body: the evidence is too long for the request line and
+        doesn't belong in access logs. The form object documents it as one.
+     */
+    @PostMapping
+    (
+        value = "/new",
+        consumes =
+        {
+            MediaType.APPLICATION_FORM_URLENCODED_VALUE,
+            MediaType.MULTIPART_FORM_DATA_VALUE
+        }
+    )
     public ResponseEntity<String> reportPlayerCharacter
     (
         @AuthenticationPrincipal AccountUser user,
-        @RequestParam(name = "playerCharacterId") Long characterId,
-        @RequestParam(name = "additionalPlayerCharacterId", required = false) Long additionalCharacterId,
-        @RequestParam(name = "type") PlayerCharacterReport.PlayerCharacterReportType type,
-        @RequestParam(name = "evidence") @Valid @NotBlank @Size(max=Evidence.MAX_LENGTH) String evidence,
+        @Valid PlayerCharacterReportForm form,
         @Autowired HttpServletRequest request
     )
     throws UnknownHostException
     {
-        int result = reportService.reportCharacter(characterId, additionalCharacterId, type, evidence,
+        int result = reportService.reportCharacter
+        (
+            form.playerCharacterId(),
+            form.additionalPlayerCharacterId(),
+            form.type(),
+            form.evidence(),
             InetAddress.getByName(request.getRemoteAddr()).getAddress(),
-            user == null ? null : user.getAccount().getId());
+            user == null ? null : user.getAccount().getId()
+        );
         switch (result)
         {
             case -2:

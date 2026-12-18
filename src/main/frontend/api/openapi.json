@@ -1710,6 +1710,30 @@
         "required" : [ "archived", "playerCharacterId", "restrictions", "statusChangeDateTime", "type" ],
         "type" : "object"
       },
+      "PlayerCharacterReportForm" : {
+        "properties" : {
+          "additionalPlayerCharacterId" : {
+            "format" : "int64",
+            "nullable" : true,
+            "type" : "integer"
+          },
+          "evidence" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "playerCharacterId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "type" : {
+            "enum" : [ "CHEATER", "LINK", "GRIEFER", "ACQUITTAL" ],
+            "type" : "string"
+          }
+        },
+        "required" : [ "evidence", "playerCharacterId", "type" ],
+        "type" : "object"
+      },
       "ProPlayer" : {
         "properties" : {
           "aligulacId" : {
@@ -2803,40 +2827,20 @@
     "/api/character/report/new" : {
       "post" : {
         "operationId" : "reportPlayerCharacter",
-        "parameters" : [ {
-          "in" : "query",
-          "name" : "playerCharacterId",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
+        "requestBody" : {
+          "content" : {
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlayerCharacterReportForm"
+              }
+            },
+            "multipart/form-data" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlayerCharacterReportForm"
+              }
+            }
           }
-        }, {
-          "in" : "query",
-          "name" : "additionalPlayerCharacterId",
-          "required" : false,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        }, {
-          "in" : "query",
-          "name" : "type",
-          "required" : true,
-          "schema" : {
-            "enum" : [ "CHEATER", "LINK", "GRIEFER", "ACQUITTAL" ],
-            "type" : "string"
-          }
-        }, {
-          "in" : "query",
-          "name" : "evidence",
-          "required" : true,
-          "schema" : {
-            "maxLength" : 2000,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        } ],
+        },
         "responses" : {
           "200" : {
             "content" : {

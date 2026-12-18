@@ -215,7 +215,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -239,7 +239,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("additionalPlayerCharacterId", "2")
@@ -266,7 +266,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "2")
                 .param("additionalPlayerCharacterId", "3")
@@ -279,7 +279,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -574,7 +574,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -612,7 +612,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "5")
                 .param("type", "CHEATER")
@@ -628,7 +628,7 @@ public class PlayerCharacterReportIT
             mvc.perform
             (
                 post("/api/character/report/new")
-                    .contentType(MediaType.APPLICATION_JSON)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .with(csrf())
                     .param("playerCharacterId", "1")
                     .param("type", "CHEATER")
@@ -641,7 +641,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -969,7 +969,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "5")
                 .param("type", "CHEATER")
@@ -1023,7 +1023,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1051,7 +1051,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1063,7 +1063,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "2")
                 .param("type", "CHEATER")
@@ -1112,7 +1112,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1123,7 +1123,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "2")
                 .param("type", "CHEATER")
@@ -1198,7 +1198,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1222,7 +1222,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1249,7 +1249,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1276,7 +1276,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
@@ -1304,7 +1304,7 @@ public class PlayerCharacterReportIT
         mvc.perform
         (
             post("/api/character/report/new")
-                .contentType(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .with(csrf())
                 .param("playerCharacterId", "1")
                 .param("type", "CHEATER")
