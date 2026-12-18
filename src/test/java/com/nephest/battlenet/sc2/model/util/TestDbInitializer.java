@@ -126,6 +126,11 @@ public class TestDbInitializer
     public static final long STAFF_ACCOUNT_ID = 2;
     // another moderator, a reporter and voter of the first character's reports
     public static final long MODERATOR_ACCOUNT_ID = 3;
+    /*
+        A character with a report the staff user hasn't reviewed (the reports
+        tab alert counts it), not linked to the other reported characters.
+     */
+    public static final long UNREVIEWED_REPORT_CHARACTER_ID = 4;
     public static final List<Streamer> STREAMERS = List.of
     (
         // the first character: a pro coaching on a bronze account
@@ -494,6 +499,31 @@ public class TestDbInitializer
             now.minusDays(6)
         ));
         vote(linkEvidence, STAFF_ACCOUNT_ID, false, now.minusDays(5));
+
+        // the staff user hasn't reviewed it: the reports tab alert counts it
+        PlayerCharacterReport griefer = playerCharacterReportDAO.merge
+        (
+            new PlayerCharacterReport
+            (
+                UNREVIEWED_REPORT_CHARACTER_ID,
+                null,
+                PlayerCharacterReport.PlayerCharacterReportType.GRIEFER,
+                null,
+                false,
+                now.minusDays(1)
+            )
+        );
+        Evidence unreviewed = evidenceDAO.create(new Evidence
+        (
+            griefer.getId(),
+            null,
+            reporterIp,
+            "Sniped my stream and joined my games three times today.",
+            null,
+            now.minusDays(1),
+            now.minusDays(1)
+        ));
+        vote(unreviewed, MODERATOR_ACCOUNT_ID, true, now.minusHours(6));
     }
 
     private void vote

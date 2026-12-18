@@ -101,6 +101,12 @@ async function expandReports(page: Page): Promise<void> {
     await click(page, "#player-info-title .player-flag-class-cheater");
 }
 
+// The moderators' reports tab of the personal section.
+async function showAllReports(page: Page): Promise<void> {
+  await click(page, "#personal-tab");
+  await click(page, "#all-character-reports-tab");
+}
+
 async function submit(page: Page, formSelector: string): Promise<void> {
   await click(page, `${formSelector} button[type="submit"]`);
 }
@@ -310,6 +316,43 @@ export const VIEWS: readonly View[] = [
       await page.locator("#character-reports .vote").first().hover();
       await page.locator(".popover").waitFor();
       await settle(page);
+    },
+  },
+  // The report form of the character view.
+  {
+    name: "character-report-form",
+    url: CHARACTER,
+    steps: (page) => click(page, "#report-character-toggle"),
+  },
+  // Every report with its votes, the unreviewed ones in the tab alerts.
+  {
+    name: "reports",
+    url: "/",
+    user: STAFF,
+    data: [{ pathname: "/api/character/report/list", empty: [] }],
+    steps: showAllReports,
+  },
+  {
+    // The voters of a vote count.
+    name: "reports-voters",
+    url: "/",
+    user: STAFF,
+    steps: async (page) => {
+      await showAllReports(page);
+      await page.locator("#all-character-reports .vote").first().hover();
+      await page.locator(".popover").waitFor();
+      await settle(page);
+    },
+  },
+  {
+    // The reports the staff user hasn't voted on.
+    name: "reports-only-unreviewed",
+    url: "/",
+    user: STAFF,
+    steps: async (page) => {
+      await showAllReports(page);
+      await page.locator("#character-report-only-unreviewed").check();
+      await submit(page, "#load-all-character-reports");
     },
   },
   ...Object.keys(STATS_DATA).map((stats) =>
