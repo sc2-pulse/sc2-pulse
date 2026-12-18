@@ -14,6 +14,7 @@ const CONFIG = {
   patchLastBuild: 91115,
   streamServices: ["TWITCH", "UNKNOWN"],
   battleNetGlobalLoginEnabled: false,
+  playerComplaintPolicyLink: "https://localhost/policy",
 };
 
 describe("parseRuntimeConfig", () => {
@@ -23,6 +24,7 @@ describe("parseRuntimeConfig", () => {
       alternativeUpdateRegions: [REGION.EU, REGION.KR],
       streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
       battleNetGlobalLoginEnabled: false,
+      playerComplaintPolicyLink: "https://localhost/policy",
     });
   });
 

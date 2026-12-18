@@ -40,6 +40,8 @@ export const runtimeConfigSchema = z.object({
   streamServices: z.array(enumOfJavaName(SOCIAL_MEDIA)),
   /** The global BattleNet login (US, EU, KR) is offered. */
   battleNetGlobalLoginEnabled: z.boolean(),
+  /** The player complaint policy the report form links to, null if not configured. */
+  playerComplaintPolicyLink: z.string().nullable(),
 });
 
 export type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;

@@ -16,6 +16,7 @@ const DEFAULT_TEST_RUNTIME_CONFIG: RuntimeConfig = Object.freeze({
   patchLastBuild: 0,
   streamServices: [],
   battleNetGlobalLoginEnabled: false,
+  playerComplaintPolicyLink: null,
 });
 
 /** A complete runtime config: the defaults with the test's own values. */

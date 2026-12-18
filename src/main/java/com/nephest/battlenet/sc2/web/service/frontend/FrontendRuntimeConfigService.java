@@ -39,6 +39,8 @@ public class FrontendRuntimeConfigService
 
     public static final String DEBUG_PROFILE = "dev";
     public static final String BLIZZARD_PROFILE = "blizzard";
+    public static final String PLAYER_COMPLAINT_POLICY_LINK_PROPERTY =
+        "com.nephest.battlenet.sc2.player.complaint.policy.link";
     public static final String LADDER_REGIONS_PROPERTY =
         "com.nephest.battlenet.sc2.ladder.regions";
     private static final Set<String> GLOBAL_LOGIN_REGIONS =
@@ -96,7 +98,8 @@ public class FrontendRuntimeConfigService
                 ? 0
                 : sc2MetaService.getPatches().get(0).getPatch().getBuild(),
             communityService.getStreamServices().stream().sorted().toList(),
-            isBattleNetGlobalLoginEnabled()
+            isBattleNetGlobalLoginEnabled(),
+            environment.getProperty(PLAYER_COMPLAINT_POLICY_LINK_PROPERTY)
         );
     }
 

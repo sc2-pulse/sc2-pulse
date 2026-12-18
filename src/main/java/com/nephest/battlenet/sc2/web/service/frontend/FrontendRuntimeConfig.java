@@ -22,6 +22,8 @@ import org.springframework.lang.Nullable;
  * @param streamServices services the stream search uses
  * @param battleNetGlobalLoginEnabled whether the global BattleNet login (US,
  * EU, KR) is offered
+ * @param playerComplaintPolicyLink the player complaint policy the report
+ * form links to, null if not configured
  */
 public record FrontendRuntimeConfig
 (
@@ -35,6 +37,7 @@ public record FrontendRuntimeConfig
     int matchBatchSize,
     long patchLastBuild,
     List<SocialMedia> streamServices,
-    boolean battleNetGlobalLoginEnabled
+    boolean battleNetGlobalLoginEnabled,
+    @Nullable String playerComplaintPolicyLink
 )
 {}
