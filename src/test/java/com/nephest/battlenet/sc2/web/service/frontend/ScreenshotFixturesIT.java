@@ -529,8 +529,9 @@ public class ScreenshotFixturesIT
             // the group links tab of the first character (ReplayStats)
             "/api/character-links?type=REPLAY_STATS&characterId=1",
             "/api/versus/common?clan1=1&clan2=2",
-            // the reveal view's revealer list
+            // the reveal view's revealer and pro player lists
             "/api/user/role/REVEALER",
+            "/api/revealed/players",
             // a platinum team of the first clan vs the second clan, 1v1
             "/api/versus/common?team1=" + FIRST_CLAN_VERSUS_TEAM
                 + "&clan2=2&type=_1V1",

@@ -5,6 +5,7 @@ package com.nephest.battlenet.sc2.web.controller;
 
 import static com.nephest.battlenet.sc2.model.BaseTeam.MAX_RATING;
 
+import com.nephest.battlenet.sc2.config.openapi.InternalApi;
 import com.nephest.battlenet.sc2.model.Race;
 import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.TeamFormat;
@@ -47,9 +48,9 @@ public class RevealedController
 
     /*TODO
         This should be public once the underlying syntax is improved. The endpoint itself is not
-        deprecated.
+        deprecated. The reveal view's player list uses it.
      */
-    @Hidden
+    @InternalApi
     @GetMapping("/players")
     public List<ProPlayer> getPlayers()
     {

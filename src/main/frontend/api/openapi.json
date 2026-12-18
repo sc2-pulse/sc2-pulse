@@ -4247,6 +4247,27 @@
         "tags" : [ "reveal-controller" ]
       }
     },
+    "/api/revealed/players" : {
+      "get" : {
+        "operationId" : "getPlayers",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProPlayer"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "revealed-controller" ]
+      }
+    },
     "/api/season/state/{to}/{period}" : {
       "get" : {
         "operationId" : "getState",
