@@ -27,8 +27,9 @@ export interface SC2PulseReactApi {
   /** `TeamUtil.generateTeamMmrDescription`. */
   readonly teamMmrDescription: () => string;
   /**
-   * Legacy player links (`TeamUtil`, `MatchUtil`) and the reveal modal
-   * (`fullReload: false`) open the character view.
+   * Legacy player links (`CharacterUtil.onCharacterLinkClick`, used by
+   * `TeamUtil`) open the character view. No legacy caller passes options
+   * since `reveal`; the router takeover replaces this bridge.
    */
   readonly openCharacter: (
     characterId: number,
