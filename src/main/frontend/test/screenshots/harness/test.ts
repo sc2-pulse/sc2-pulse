@@ -82,6 +82,8 @@ interface Network {
 }
 
 const PAGE_NETWORK = new WeakMap<Page, Network>();
+// The pinned browser time of a page (epoch millis).
+const PAGE_TIME = new WeakMap<Page, { now: number }>();
 // Legacy catch handlers console.log caught errors, e.g. "TypeError: Cannot read properties of null".
 // ApiError is an expected API failure (error states) that legacy DEBUG mode logs.
 const LOGGED_ERROR = /^(?!ApiError\b)[A-Z]\w*Error\b/;
@@ -135,6 +137,7 @@ export const test = base.extend<{
         : [{ name: USER_COOKIE, value: user, url: baseURL }]),
     ]);
     await page.clock.setFixedTime(recordedAt);
+    PAGE_TIME.set(page, { now: recordedAt.getTime() });
     await page.route(
       (url) => url.origin !== origin,
       (route) => route.abort("blockedbyclient"),
@@ -225,20 +228,58 @@ export { expect };
 const QUIET_MILLIS = 500;
 const POLL_MILLIS = 50;
 
+/*
+  The client rate limiter (legacy RequestRateLimiter, core/api) refills its
+  tokens by elapsed time, which the pinned clock stops: a page that used them
+  up (12) waits for tokens forever, showing its loading indicators. Such a page
+  gets the pinned time stepped forward until it loads. Deterministic: only
+  starved pages step, by the same amounts every run.
+*/
+const RATE_LIMIT_STEP_MILLIS = 1000;
+const RATE_LIMIT_MAX_STEPS = 30;
+
+async function waitForQuietNetwork(network: Network): Promise<void> {
+  for (let quietSince = Date.now(); Date.now() - quietSince < QUIET_MILLIS;) {
+    if ([...network.inFlight].some((request) => !network.held.has(request))) {
+      quietSince = Date.now();
+    }
+    await sleep(POLL_MILLIS);
+  }
+}
+
+// Loading shown without requests: requests wait for rate limiter tokens.
+function isLoadingWithoutRequests(page: Page): Promise<boolean> {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        ".indicator-loading.loading-in-progress, #status-generating-fullscreen",
+      ),
+    ].some((element) => element.checkVisibility({ visibilityProperty: true })),
+  );
+}
+
 /**
  * Waits until requests (except held "pending" ones), fonts and images are done; screenshots must
  * not depend on timing. Like the "networkidle" load state, which never comes with held requests.
  */
 export async function settle(page: Page): Promise<void> {
   const network = PAGE_NETWORK.get(page);
-  if (network === undefined)
+  const time = PAGE_TIME.get(page);
+  if (network === undefined || time === undefined)
     throw new Error("use the page of the harness test");
   await page.waitForLoadState("load");
-  for (let quietSince = Date.now(); Date.now() - quietSince < QUIET_MILLIS;) {
-    if ([...network.inFlight].some((request) => !network.held.has(request))) {
-      quietSince = Date.now();
-    }
-    await sleep(POLL_MILLIS);
+  await waitForQuietNetwork(network);
+  // Held requests show loading states on purpose.
+  for (
+    let step = 0;
+    step < RATE_LIMIT_MAX_STEPS &&
+    network.held.size === 0 &&
+    (await isLoadingWithoutRequests(page));
+    step++
+  ) {
+    time.now += RATE_LIMIT_STEP_MILLIS;
+    await page.clock.setFixedTime(time.now);
+    await waitForQuietNetwork(network);
   }
   await page.evaluate(async () => {
     await document.fonts.ready;
