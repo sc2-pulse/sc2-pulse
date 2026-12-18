@@ -30,6 +30,9 @@ implements java.io.Serializable
     public static final int NAME_LENGTH_MAX = 100;
     public static final long EARNINGS_MIN = 0;
     public static final long EARNINGS_MAX = 1_000_000_000;
+    // the age range of birthdays the edit form offers
+    public static final int BIRTHDAY_AGE_YEARS_MIN = 6;
+    public static final int BIRTHDAY_AGE_YEARS_MAX = 110;
 
     private Long id;
 
@@ -97,12 +100,12 @@ implements java.io.Serializable
 
     public static LocalDate minBirthday()
     {
-        return LocalDate.now().minusYears(110);
+        return LocalDate.now().minusYears(BIRTHDAY_AGE_YEARS_MAX);
     }
 
     public static LocalDate maxBirthday()
     {
-        return LocalDate.now().minusYears(6);
+        return LocalDate.now().minusYears(BIRTHDAY_AGE_YEARS_MIN);
     }
 
     @Override

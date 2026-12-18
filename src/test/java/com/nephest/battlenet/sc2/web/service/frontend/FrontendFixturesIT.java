@@ -16,12 +16,16 @@ import com.nephest.battlenet.sc2.config.openapi.SpringDocConfig;
 import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
 import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
 import com.nephest.battlenet.sc2.model.Region;
+import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardBaseTeam;
 import com.nephest.battlenet.sc2.model.local.Evidence;
 import com.nephest.battlenet.sc2.model.local.PlayerCharacterReport;
+import com.nephest.battlenet.sc2.model.local.ProPlayer;
+import com.nephest.battlenet.sc2.model.local.SocialMediaLink;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
+import com.nephest.battlenet.sc2.model.util.ModelUtil;
 import com.nephest.battlenet.sc2.web.controller.ClanController;
 import com.nephest.battlenet.sc2.web.controller.TeamController;
 import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
@@ -34,6 +38,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
@@ -233,7 +238,48 @@ public class FrontendFixturesIT
                     ))
                     .toList()
             ),
-            Map.entry("evidenceMaxLength", Evidence.MAX_LENGTH)
+            Map.entry("evidenceMaxLength", Evidence.MAX_LENGTH),
+            Map.entry("proPlayerNameLengthMax", ProPlayer.NAME_LENGTH_MAX),
+            Map.entry("proPlayerEarningsMin", ProPlayer.EARNINGS_MIN),
+            Map.entry("proPlayerEarningsMax", ProPlayer.EARNINGS_MAX),
+            Map.entry
+            (
+                "proPlayerBirthdayAgeYearsMin",
+                ProPlayer.BIRTHDAY_AGE_YEARS_MIN
+            ),
+            Map.entry
+            (
+                "proPlayerBirthdayAgeYearsMax",
+                ProPlayer.BIRTHDAY_AGE_YEARS_MAX
+            ),
+            Map.entry("notBlankRegexp", ModelUtil.VALIDATION_REGEXP_NOT_BLANK),
+            Map.entry
+            (
+                "socialMediaLinkUrlMaxLength",
+                SocialMediaLink.URL_MAX_LENGTH
+            ),
+            Map.entry
+            (
+                "proPlayerEditLinkRegexp",
+                ProPlayerService.PLAYER_EDIT_ALLOWED_SOCIAL_MEDIA_REGEXP
+            ),
+            // the names the edit form's link title lists, in enum order
+            Map.entry
+            (
+                "proPlayerEditAllowedLinkNames",
+                ProPlayerService.PLAYER_EDIT_ALLOWED_SOCIAL_MEDIA.stream()
+                    .map(SocialMedia::getName)
+                    .toList()
+            ),
+            // the codes ProPlayer#country accepts (CountryAlpha2Validator)
+            Map.entry
+            (
+                "countryCodes",
+                Locale.getISOCountries(Locale.IsoCountryCode.PART1_ALPHA2)
+                    .stream()
+                    .sorted()
+                    .toList()
+            )
         );
 
         verifySnapshot(CONSTANTS_SNAPSHOT, constants);
