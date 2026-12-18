@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import { createMyAccount } from "../../../core/auth/myAccount";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
@@ -17,20 +16,9 @@ import type {
   CharacterSearchResult,
 } from "../controller";
 import { CharacterSearchTab } from "./CharacterSearchTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "/sc2",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig({ contextPath: "/sc2" });
 
 function character(
   id: number,

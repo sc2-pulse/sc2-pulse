@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderFilter } from "../../../core/queries/stats";
 import type { LadderTeam } from "../../../core/queries/teams";
 import { SettingsStore } from "../../../core/settings/settingsStore";
@@ -25,20 +24,9 @@ import {
   FollowingLadderTable,
 } from "./FollowingLadder";
 import { LadderFilters, LadderTab } from "./LadderTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig();
 
 function season(region: string, id: number) {
   return {

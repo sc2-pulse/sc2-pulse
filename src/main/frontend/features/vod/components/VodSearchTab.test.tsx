@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type {
   LadderMatch,
   LadderTeamState,
@@ -19,20 +18,9 @@ import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type { VodSearchController, VodSearchResult } from "../controller";
 import { VodSearchTab } from "./VodSearchTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "/sc2",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig({ contextPath: "/sc2" });
 
 const SEASONS = [
   { region: "EU", pulseSeasonId: 1, battlenetId: 1, year: 2020, number: 1 },

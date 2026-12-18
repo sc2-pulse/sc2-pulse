@@ -15,7 +15,6 @@ import {
   vi,
 } from "vitest";
 import { createApiClient } from "../../../core/api/client";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import { SOCIAL_MEDIA } from "../../../core/domain/enums";
 import type {
   CommunityStreamResult,
@@ -28,6 +27,7 @@ import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import { FeaturedStreams } from "./FeaturedStreams";
 import { StreamSearchTab } from "./StreamSearchTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 const API = createApiClient({
   contextPath: "",
@@ -35,19 +35,10 @@ const API = createApiClient({
   getCsrfToken: () => undefined,
   fetch: (request) => fetch(request),
 });
-const CONFIG: RuntimeConfig = {
+const CONFIG = testRuntimeConfig({
   contextPath: "/sc2",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
   streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.BILIBILI],
-  battleNetGlobalLoginEnabled: false,
-};
+});
 
 function proStream(
   id: string,

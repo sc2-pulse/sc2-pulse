@@ -16,6 +16,7 @@ import { SettingsProvider } from "../../../ui/settings";
 import type { StatsController } from "../controller";
 import { MatchUpTab } from "./MatchUpTab";
 import { RaceTab } from "./RaceTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 const API = createApiClient({
   contextPath: "",
@@ -23,19 +24,7 @@ const API = createApiClient({
   getCsrfToken: () => undefined,
   fetch: (request) => fetch(request),
 });
-const CONFIG = {
-  contextPath: "",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig();
 const FILTER: LadderFilter = {
   season: 1,
   queue: "LOTV_1V1",

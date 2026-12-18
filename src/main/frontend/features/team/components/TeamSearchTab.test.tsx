@@ -3,7 +3,6 @@ import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import type { LadderTeam } from "../../../core/queries/teams";
 import { SettingsStore } from "../../../core/settings/settingsStore";
@@ -13,20 +12,9 @@ import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type { TeamSearchController, TeamSearchResult } from "../controller";
 import { TeamSearchTab } from "./TeamSearchTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "/sc2",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig({ contextPath: "/sc2" });
 
 const LOADED_AT = Date.parse("2020-01-15T00:00:00Z");
 

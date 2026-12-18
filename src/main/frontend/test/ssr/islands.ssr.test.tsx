@@ -49,6 +49,7 @@ import {
   type LadderFilter,
 } from "../../core/queries/stats";
 import { renderOnServer } from "./renderOnServer";
+import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
 
 const SHOWN_PERIOD = { to: 1578009600000, period: "WEEK" } as const;
 const SEASON_STATES: LadderSeasonState[] = [
@@ -388,19 +389,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     title: () => "[AURA] VS 1V1",
   };
   return {
-    config: {
-      contextPath: "",
-      applicationVersion: "1",
-      debug: false,
-      authenticatedName: null,
-      roles: [],
-      sessionTimeoutSeconds: 1800,
-      alternativeUpdateRegions: [],
-      matchBatchSize: 10,
-      patchLastBuild: 0,
-      streamServices: [SOCIAL_MEDIA.TWITCH],
-      battleNetGlobalLoginEnabled: false,
-    },
+    config: testRuntimeConfig({ streamServices: [SOCIAL_MEDIA.TWITCH] }),
     settings,
     queryClient,
     api,

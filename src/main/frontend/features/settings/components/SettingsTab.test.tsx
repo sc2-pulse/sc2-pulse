@@ -2,27 +2,17 @@ import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import { SOCIAL_MEDIA } from "../../../core/domain/enums";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import { SettingsTab } from "./SettingsTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
+const CONFIG = testRuntimeConfig({
   streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
-  battleNetGlobalLoginEnabled: false,
-};
+});
 
 let storage: MemoryStorage;
 let settings: SettingsStore;

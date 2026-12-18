@@ -3,7 +3,6 @@ import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { Clan } from "../../../core/queries/clans";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
@@ -15,20 +14,9 @@ import { SettingsProvider } from "../../../ui/settings";
 import type { ClanSearchController, ClanSearchResult } from "../controller";
 import { DEFAULT_CLAN_SORT } from "../model";
 import { ClanSearchTab } from "./ClanSearchTab";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "/sc2",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig({ contextPath: "/sc2" });
 
 const CLAN: Clan = {
   id: 7,

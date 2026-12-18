@@ -35,6 +35,7 @@ import {
 } from "./CharacterPanes";
 import { CharacterReports } from "./CharacterReports";
 import { CharacterTitle } from "./CharacterTitle";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 class FakeIntersectionObserver {
   static instances: FakeIntersectionObserver[] = [];
@@ -235,19 +236,7 @@ function respond(request: Request): Response {
 }
 
 function config(roles: AccountRole[] = []): RuntimeConfig {
-  return {
-    contextPath: "",
-    applicationVersion: "1",
-    debug: false,
-    authenticatedName: null,
-    roles,
-    sessionTimeoutSeconds: 1800,
-    alternativeUpdateRegions: [],
-    matchBatchSize: 10,
-    patchLastBuild: 0,
-    streamServices: [],
-    battleNetGlobalLoginEnabled: false,
-  };
+  return testRuntimeConfig({ roles });
 }
 
 const SHOWN_STATE: CharacterState = {

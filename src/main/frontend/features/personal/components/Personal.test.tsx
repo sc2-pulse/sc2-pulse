@@ -21,6 +21,7 @@ import { PersonalAccount } from "./PersonalAccount";
 import { PersonalCharacters } from "./PersonalCharacters";
 import { PersonalLogin } from "./PersonalLogin";
 import { PersonalTabName } from "./PersonalTabName";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 function character(id: number, name: string): LadderDistinctCharacter {
   return {
@@ -62,19 +63,10 @@ const DISCORD_USER: LadderDiscordUser = {
 };
 
 function config(battleNetGlobalLoginEnabled = false): RuntimeConfig {
-  return {
+  return testRuntimeConfig({
     contextPath: "/ctx",
-    applicationVersion: "1",
-    debug: false,
-    authenticatedName: null,
-    roles: [],
-    sessionTimeoutSeconds: 1800,
-    alternativeUpdateRegions: [],
-    matchBatchSize: 10,
-    patchLastBuild: 0,
-    streamServices: [],
     battleNetGlobalLoginEnabled,
-  };
+  });
 }
 
 let controller: PersonalController & {

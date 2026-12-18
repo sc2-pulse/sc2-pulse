@@ -3,7 +3,6 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import {
   versusSearchParams,
   type VersusParams,
@@ -23,6 +22,7 @@ import { SettingsProvider } from "../../../ui/settings";
 import { VersusOpenerProvider } from "../../../ui/versusOpener";
 import type { VersusController, VersusShown } from "../controller";
 import { VersusView } from "./VersusView";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 const CLAN_1: Clan = { id: 1, tag: "AURA", region: "EU", name: "Aurora" };
 const CLAN_2: Clan = { id: 2, tag: "NRTH", region: "EU", name: "North" };
@@ -106,19 +106,7 @@ const PARAMS: VersusParams = {
   matchType: ["_1V1"],
 };
 
-const CONFIG: RuntimeConfig = {
-  contextPath: "",
-  applicationVersion: "1",
-  debug: false,
-  authenticatedName: null,
-  roles: [],
-  sessionTimeoutSeconds: 1800,
-  alternativeUpdateRegions: [],
-  matchBatchSize: 10,
-  patchLastBuild: 0,
-  streamServices: [],
-  battleNetGlobalLoginEnabled: false,
-};
+const CONFIG = testRuntimeConfig();
 
 function shown(changes: Partial<VersusShown> = {}): VersusShown {
   return {
