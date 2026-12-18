@@ -46,8 +46,8 @@ class SC2Restful
                 // The restoration may show React views (window.SC2PulseReact): wait for
                 // the deferred module, MINIMAL pages start while the document parses.
                 // REMOVE WHEN: Phase 6 (router takeover).
-                .then(e=>Promise.all([Session.getMyInfo(), SeasonUtil.getSeasons(), SC2Restful.whenParsed()]))
-                .then(o=>{if(o[0] != "reauth") Session.currentStateRestoration = HistoryUtil.restoreState(null);});
+                .then(e=>Promise.all([SeasonUtil.getSeasons(), SC2Restful.whenParsed()]))
+                .then(o=>{Session.currentStateRestoration = HistoryUtil.restoreState(null);});
         }
     }
 
@@ -71,7 +71,6 @@ class SC2Restful
         switch(mode)
         {
             case START_MODE.FULL:
-                CharacterUtil.enhanceAllCharacterReportsControls();
                 BootstrapUtil.setFormCollapsibleScroll("form-ladder");
                 BootstrapUtil.setFormCollapsibleScroll("form-following-ladder");
                 BootstrapUtil.enhanceEmbedBackdropCloseControls();
@@ -81,8 +80,6 @@ class SC2Restful
                 ChartUtil.enhanceHeightControls();
                 ChartUtil.enhanceBeginAtZeroControls();
             case START_MODE.MINIMAL:
-                CharacterUtil.enhanceReportForm();
-                CharacterUtil.updateReportForm();
                 RevealUtil.enhanceCtl();
                 BufferUtil.enhance();
             case START_MODE.ESSENTIAL:

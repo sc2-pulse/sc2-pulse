@@ -39,6 +39,7 @@ import {
   PersonalLogin,
   PersonalTabName,
 } from "../features/personal";
+import { AllReports, ReportForm, ReportsTabAlert } from "../features/reports";
 import { SettingsTab } from "../features/settings";
 import {
   ActivityTab,
@@ -78,6 +79,18 @@ export const ISLANDS: Readonly<
   "following-characters": () => <FollowingCharacters />,
   "personal-account": (context) => (
     <PersonalAccount controller={context.personal} />
+  ),
+  // Moderators: the reports tab and its alert, next to the personal and
+  // reports tab names.
+  "all-character-reports": (context) => (
+    <AllReports controller={context.reports} />
+  ),
+  "reports-tab-alert": (context) => (
+    <ReportsTabAlert controller={context.reports} />
+  ),
+  // The report form inside the legacy modal `#report-character-modal`.
+  "report-character-form": (context) => (
+    <ReportForm controller={context.reports} />
   ),
   "stats-global": (context) => <ActivityTab controller={context.stats} />,
   "stats-race": (context) => <RaceTab controller={context.stats} />,

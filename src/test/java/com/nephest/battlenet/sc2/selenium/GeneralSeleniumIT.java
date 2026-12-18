@@ -116,6 +116,11 @@ public class GeneralSeleniumIT
             + ", url: " + location.href;
         """;
 
+    // the moderators' count of the evidence they haven't voted on
+    private static final String PERSONAL_TAB_ALERT = "#personal-tab .tab-alert";
+    private static final String REPORT_FORM_EVIDENCE =
+        "Reported through the report form of the character view.";
+
     // the server-rendered runtime config: the session's principal
     private static final String AUTHENTICATED_NAME_SCRIPT = """
         const config = document.getElementById("sc2pulse-config");
@@ -600,6 +605,167 @@ public class GeneralSeleniumIT
             "#player-info:not(.show)"
         );
         checkJsErrors();
+    }
+
+    /*
+        A moderator's reports tab: the unreviewed evidence in the tab alerts,
+        a vote there, a vote in the character view that the tab follows, and
+        the report form.
+     */
+    @Test
+    public void testReports()
+    {
+        signIn(TestDbInitializer.STAFF_ACCOUNT_ID);
+        try
+        {
+            loadMainPage(driver, wait);
+            showAllReports();
+            // TestDbInitializer: the staff user hasn't voted on it
+            wait.until(textToBe(By.cssSelector(PERSONAL_TAB_ALERT), "1"));
+            toggleInputs(driver, "#all-character-reports");
+
+            String unreviewed = evidenceSelector("Sniped my stream");
+            clickAndWait
+            (
+                driver,
+                wait,
+                unreviewed + " [data-vote=\"true\"]",
+                unreviewed + " [data-vote=\"true\"].bg-success"
+            );
+            wait.until(presenceOfElementLocated
+            (
+                By.cssSelector(PERSONAL_TAB_ALERT + ".d-none")
+            ));
+
+            // the staff user voted for it, the character view changes it
+            String voted = evidenceSelector("Suspiciously perfect macro");
+            String characterVoted = voted.replace
+            (
+                "#all-character-reports",
+                "#character-reports"
+            );
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#all-character-reports a.player-link[data-character-id=\""
+                    + TestDbInitializer.FIRST_TEAM_ID + "\"]",
+                "#player-info.modal.show"
+            );
+            // the flag follows the reports, they load after the modal shows
+            String reportFlag = "#player-info-title .player-flag-class-cheater";
+            wait.until(presenceOfElementLocated(By.cssSelector(reportFlag)));
+            clickAndWait(driver, wait, reportFlag, "#character-reports.show");
+            clickAndWait
+            (
+                driver,
+                wait,
+                characterVoted + " [data-vote=\"false\"]",
+                characterVoted + " [data-vote=\"false\"].bg-danger"
+            );
+            testReportForm();
+            clickAndWait
+            (
+                driver,
+                wait,
+                "#player-info button.close:not(.close-left)",
+                "#player-info:not(.show)"
+            );
+            wait.until(presenceOfElementLocated
+            (
+                By.cssSelector(voted + " [data-vote=\"false\"].bg-danger")
+            ));
+            assertEquals
+            (
+                0,
+                driver.findElements(By.cssSelector
+                (
+                    voted + " [data-vote=\"true\"].bg-success"
+                )).size()
+            );
+            checkJsErrors();
+
+            // the reported evidence is new and unreviewed
+            loadMainPage(driver, wait);
+            showAllReports();
+            wait.until(textToBe(By.cssSelector(PERSONAL_TAB_ALERT), "1"));
+            driver.findElement(By.cssSelector
+            (
+                evidenceSelector(REPORT_FORM_EVIDENCE)
+            ));
+            checkJsErrors();
+        }
+        finally
+        {
+            signOut();
+        }
+    }
+
+    // The report form of the shown character.
+    private void testReportForm()
+    {
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#report-character-toggle",
+            "#report-character-modal.show"
+        );
+        new Select(driver.findElement(By.id("report-character-type")))
+            .selectByValue("GRIEFER");
+        driver.findElement(By.id("report-character-evidence"))
+            .sendKeys(REPORT_FORM_EVIDENCE);
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#report-character-form button[type=\"submit\"]",
+            "#modal-generic.show"
+        );
+        assertEquals
+        (
+            "Report submitted",
+            driver.findElement(By.cssSelector("#modal-generic .title-text"))
+                .getText()
+        );
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#modal-generic button.close",
+            "#modal-generic:not(.show)"
+        );
+        /*
+            Its backdrop fades out after it. None is left: the embedded
+            character view has none, the report modal's was removed before
+            this modal was shown.
+         */
+        wait.until(numberOfElementsToBe(By.cssSelector(".modal-backdrop"), 0));
+    }
+
+    private void showAllReports()
+    {
+        clickAndWait(driver, wait, "#personal-tab", "#personal.show.active");
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#all-character-reports-tab",
+            "#all-character-reports.show.active .evidence"
+        );
+    }
+
+    // The evidence of the reports tab whose text starts with the prefix.
+    private String evidenceSelector(String descriptionPrefix)
+    {
+        WebElement evidence = driver.findElement(By.xpath
+        (
+            "//*[@id='all-character-reports']//article[@data-evidence-id]"
+                + "[p[starts-with(normalize-space(), '"
+                + descriptionPrefix + "')]]"
+        ));
+        return "#all-character-reports [data-evidence-id=\""
+            + evidence.getAttribute("data-evidence-id") + "\"]";
     }
 
     @Test

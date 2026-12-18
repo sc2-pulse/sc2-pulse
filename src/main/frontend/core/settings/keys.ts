@@ -433,3 +433,9 @@ export const VOD_MATCHES_HISTORICAL_MMR = defineSetting(
   BOOLEAN_CODEC,
   true,
 );
+/** The moderators' reports tab shows only unreviewed evidence (legacy `#character-report-only-unreviewed`). */
+export const CHARACTER_REPORT_ONLY_UNREVIEWED = defineSetting(
+  "character-report-only-unreviewed",
+  BOOLEAN_CODEC,
+  false,
+);

@@ -69,7 +69,7 @@
                             aria-selected="false"
                         >
                             <span class="tab-name" data-react-root="personal-tab-name"></span>
-                            <span class="tab-alert parenthesis d-none text-danger ml-1"></span>
+                            <span data-react-root="reports-tab-alert"></span>
                         </a>
                     </li>
                     <li class="nav-item">
@@ -303,7 +303,7 @@
                                     aria-selected="false"
                             >
                                 <span class="tab-name">Reports</span>
-                                <span class="tab-alert parenthesis d-none text-danger ml-1"></span>
+                                <span data-react-root="reports-tab-alert"></span>
                             </a>
                         </li>
                         <li class="nav-item">
@@ -368,16 +368,7 @@
                             <li>Next update: <span class="datetime-iso" th:text="${T(com.nephest.battlenet.sc2.config.Cron).getNextCharacterReportUpdateTime().toString()}"></span></li>
                             <li th:text="|Mods: ${#strings.listJoin(@userController.getModTags(), ', ')}|"></li>
                         </ul>
-                        <form id="load-all-character-reports">
-                            <div>
-                                <div class="form-check form-check-inline mb-3">
-                                    <input id="character-report-only-unreviewed" class="form-check-input serializable" type="checkbox" name="only-unreviewed"/>
-                                    <label th:for="character-report-only-unreviewed" class="form-check-label">Only unreviewed</label>
-                                </div>
-                            </div>
-                            <button type="submit" class="btn btn-primary mb-3">Refresh</button>
-                        </form>
-                        <div class="character-reports"></div>
+                        <div data-react-root="all-character-reports"></div>
                     </section>
                 </div>
             </div>

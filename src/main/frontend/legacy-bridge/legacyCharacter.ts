@@ -1,11 +1,10 @@
 // The legacy page around the character view (`features/character`): its BS4
-// modal and history, the legacy modals that read the shown character (report
-// form, reveal). REMOVE WHEN: Phase 6 (router takeover for the modal and
-// history; `reports`/`reveal` for the shown character).
+// modal and history, the legacy reveal modal that reads the shown character.
+// REMOVE WHEN: Phase 6 (router takeover for the modal and history; `reveal`
+// for the shown character).
 
 import "./legacyGlobals";
 import { documentTitle } from "../core/browser/environment";
-import type { LadderEvidenceVote } from "../core/queries/reports";
 
 /** Legacy `BootstrapUtil.hideActiveModal`: hides the shown modal unless skipped. */
 export function hideLegacyModal(skipIds: readonly string[]): Promise<void> {
@@ -36,21 +35,11 @@ export function pushLegacyCharacterHistory(
 }
 
 /**
- * The shown character for the legacy report form and reveal modal, which read
- * `Model.DATA` (legacy `CharacterUtil.updateCharacterModel`).
+ * The shown character for the legacy reveal modal, which reads `Model.DATA`
+ * (legacy `CharacterUtil.updateCharacterModel`).
  */
 export function setLegacyCharacter(character: unknown): void {
   const data = Model.DATA.get(VIEW.CHARACTER);
   data?.set(VIEW_DATA.VAR, character);
   data?.set(VIEW_DATA.SEARCH, {});
-}
-
-/**
- * Votes of an evidence after a vote in the character view: the legacy
- * all-reports view shows the same evidence (legacy `onEvidenceVote`).
- */
-export function updateLegacyEvidenceVotes(
-  votes: readonly LadderEvidenceVote[],
-): void {
-  CharacterUtil.updateEvidenceVotes(votes);
 }

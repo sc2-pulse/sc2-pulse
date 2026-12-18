@@ -17,6 +17,8 @@ import com.nephest.battlenet.sc2.model.BasePlayerCharacter;
 import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardBaseTeam;
+import com.nephest.battlenet.sc2.model.local.Evidence;
+import com.nephest.battlenet.sc2.model.local.PlayerCharacterReport;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.MatchDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
@@ -211,7 +213,27 @@ public class FrontendFixturesIT
                 "clanMemberInactiveAfterWords",
                 new FormatUtil()
                     .formatWords(ClanService.CLAN_MEMBER_INACTIVE_AFTER)
-            )
+            ),
+            Map.entry
+            (
+                "publicReportTypes",
+                Arrays.stream
+                (
+                    PlayerCharacterReport.PlayerCharacterReportType.values()
+                )
+                    .filter
+                    (
+                        PlayerCharacterReport.PlayerCharacterReportType
+                            ::isPublic
+                    )
+                    .map(type->Map.of
+                    (
+                        "name", type.name(),
+                        "description", type.getDescription()
+                    ))
+                    .toList()
+            ),
+            Map.entry("evidenceMaxLength", Evidence.MAX_LENGTH)
         );
 
         verifySnapshot(CONSTANTS_SNAPSHOT, constants);

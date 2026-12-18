@@ -79,6 +79,11 @@ export function activeTabLinkId(navId: string): string | null {
   return link === null || link.id === "" ? null : link.id;
 }
 
+/** Whether the Bootstrap modal is shown (`.show`); false without it. */
+export function isModalShown(id: string): boolean {
+  return document.getElementById(id)?.classList.contains("show") ?? false;
+}
+
 /** Whether the page was requested with the search parameter. */
 export function hasLocationSearchParam(name: string): boolean {
   return new URLSearchParams(location.search).has(name);

@@ -29,11 +29,7 @@ import type {
   LadderProPlayer,
   LadderTeamMember,
 } from "../../core/queries/characters";
-import type {
-  LadderEvidence,
-  LadderEvidenceVote,
-  LadderPlayerCharacterReport,
-} from "../../core/queries/reports";
+import type { LadderPlayerCharacterReport } from "../../core/queries/reports";
 
 const CHARACTER_SCHEMA = z.object({
   id: integerParam.refine((id) => id > 0),
@@ -159,35 +155,6 @@ export function reportsCheaterFlag(
   if (confirmed.some((report) => !report.report.restrictions))
     return CHEATER_FLAG.SUSPICIOUS;
   return CHEATER_FLAG.REPORTED;
-}
-
-/** Votes of an evidence for or against it. */
-export function evidenceVotes(
-  evidence: LadderEvidence,
-  vote: boolean,
-): readonly LadderEvidenceVote[] {
-  return evidence.votes.filter((entry) => entry.vote.vote === vote);
-}
-
-/** The reports with an evidence's new votes (legacy `onEvidenceVote`). */
-export function withEvidenceVotes(
-  reports: readonly LadderPlayerCharacterReport[],
-  votes: readonly LadderEvidenceVote[],
-): readonly LadderPlayerCharacterReport[] {
-  const evidenceId = votes[0]?.vote.evidenceId;
-  if (evidenceId === undefined) return reports;
-  return reports.map((report) =>
-    report.evidence.some((evidence) => evidence.evidence.id === evidenceId)
-      ? {
-          ...report,
-          evidence: report.evidence.map((evidence) =>
-            evidence.evidence.id === evidenceId
-              ? { ...evidence, votes: [...votes] }
-              : evidence,
-          ),
-        }
-      : report,
-  );
 }
 
 /** Profile path of the character on community sites (`/region/realm/id`). */

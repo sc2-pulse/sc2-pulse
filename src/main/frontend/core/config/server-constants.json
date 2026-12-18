@@ -21,6 +21,7 @@
   "clanStatsUpdateFrameDays" : 2,
   "currentFeaturedTeamMaxDurationOffsetMillis" : 2400000,
   "defaultHashSuffix" : "#1",
+  "evidenceMaxLength" : 2000,
   "fakeName" : "f",
   "featuredStreamSkilledSlotCount" : 5,
   "lastTeamLegacyUidCountMax" : 100,
@@ -29,6 +30,13 @@
   "matchTtlDays" : 90,
   "matchUpdatedTtlDays" : 30,
   "proPlayerEditAllowedLinkTypes" : [ "BILIBILI", "DISCORD", "INSTAGRAM", "LIQUIPEDIA", "TWITCH", "TWITTER", "YOUTUBE" ],
+  "publicReportTypes" : [ {
+    "description" : "Cheater",
+    "name" : "CHEATER"
+  }, {
+    "description" : "Stream sniper/team killer",
+    "name" : "GRIEFER"
+  } ],
   "regionNames" : {
     "CN" : "CN",
     "EU" : "EU",

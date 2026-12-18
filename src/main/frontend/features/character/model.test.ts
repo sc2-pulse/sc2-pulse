@@ -10,7 +10,6 @@ import {
   legacyUidRace,
   parseCharacterParams,
   reportsCheaterFlag,
-  withEvidenceVotes,
 } from "./model";
 
 function member(overrides: Partial<LadderTeamMember> = {}): LadderTeamMember {
@@ -127,38 +126,6 @@ describe("reportsCheaterFlag", () => {
     [[report(true, false), report(true, true)], CHEATER_FLAG.CHEATER],
   ])("flags %j as %j", (reports, flag) => {
     expect(reportsCheaterFlag(reports)).toBe(flag);
-  });
-});
-
-describe("withEvidenceVotes", () => {
-  it("replaces the votes of the voted evidence only", () => {
-    const evidence = (id: number) => ({
-      evidence: {
-        id,
-        playerCharacterReportId: 1,
-        description: "",
-        archived: false,
-        created: "2020-01-01T00:00:00Z",
-        statusChangeDateTime: "2020-01-01T00:00:00Z",
-      },
-      votes: [],
-    });
-    const vote = {
-      vote: {
-        evidenceId: 2,
-        evidenceCreated: "2020-01-01T00:00:00Z",
-        voterAccountId: 9,
-        vote: true,
-        updated: "2020-01-02T00:00:00Z",
-      },
-    };
-    const reports = [
-      { ...report(null, true), evidence: [evidence(1), evidence(2)] },
-    ];
-
-    const updated = withEvidenceVotes(reports, [vote]);
-
-    expect(updated[0]?.evidence.map((e) => e.votes)).toEqual([[], [vote]]);
   });
 });
 

@@ -4,19 +4,6 @@
 class Session
 {
 
-    // React owns the signed-in account (features/personal) and sets
-    // currentAccount, currentFollowing and currentRoles before the document is
-    // parsed. REMOVE WHEN: Phase 6 (reports).
-    static getMyInfo()
-    {
-        if(!Session.isAuthenticated()) return Promise.resolve(1);
-        return SC2Restful.whenParsed()
-            .then(e=>{
-                Session.updateMyInfoThen();
-                return 1;
-            });
-    }
-
     static onPersonalException(error, invalidatePage = false)
     {
         if(error.message.startsWith(Session.INVALID_API_VERSION_CODE)) {
@@ -84,38 +71,6 @@ class Session
             "Fetching your BattleNet identity and permissions. It usually takes ~5 seconds for BattleNet to respond, please standby.",
             true)
             .then(e=>{window.location.href=ROOT_CONTEXT_PATH + "oauth2/authorization/" + Util.getCookie("oauth-reg"); return "reauth"});
-    }
-
-    static updateMyInfoThen()
-    {
-        if (Session.currentAccount != null)
-            CharacterUtil.updateAllCharacterReports(localStorage.getItem("character-report-only-unreviewed") === "true");
-    }
-
-    static updateReportsNotifications()
-    {
-        if(!Session.currentRoles || !Session.currentRoles.find(r=>r == "MODERATOR")) return;
-
-        const reports = Model.DATA.get(VIEW.CHARACTER_REPORTS).get("reports");
-        if(!reports || reports.length == 0) return;
-
-        let unreviewedReports = 0;
-        reports.flatMap(r=>r.evidence).forEach(e=>{
-            if(!e.votes || !e.votes.find(v=>v.vote.voterAccountId == Session.currentAccount.id)) unreviewedReports++;
-        })
-        const alerts = [
-            document.querySelector("#all-character-reports-tab .tab-alert"),
-            document.querySelector("#personal-tab .tab-alert")
-        ];
-        for(const alert of alerts) {
-        alert.textContent = unreviewedReports;
-            if(unreviewedReports > 0) {
-                alert.classList.remove("d-none");
-            } else {
-                alert.classList.add("d-none");
-            }
-        }
-
     }
 
     static locationSearch()
@@ -471,7 +426,6 @@ Session.currentTeamFormat = null;
 Session.currentTeamType = null;
 Session.currentAccount = null;
 Session.currentFollowing = null;
-Session.currentRoles = null;
 Session.currentSearchParams = null;
 Session.isHistorical = false;
 Session.currentStateRestoration = Promise.resolve();

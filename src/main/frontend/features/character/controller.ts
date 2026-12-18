@@ -30,7 +30,6 @@ import {
   pushLegacyCharacterHistory,
   setLegacyCharacter,
   showLegacyModal,
-  updateLegacyEvidenceVotes,
 } from "../../legacy-bridge/legacyCharacter";
 import {
   reportLegacyError,
@@ -41,6 +40,7 @@ import {
   createMmrHistoryController,
   type MmrHistoryController,
 } from "../mmr-history";
+import { withEvidenceVotes } from "../reports";
 import {
   CHARACTER_TABS_ID,
   characterDescription,
@@ -48,7 +48,6 @@ import {
   characterPageTitle,
   characterTitle,
   parseCharacterParams,
-  withEvidenceVotes,
 } from "./model";
 
 /** The legacy modal of the view (`fragments/app.html`). */
@@ -108,7 +107,7 @@ export interface CharacterController {
   readonly unfollow: () => Promise<void>;
   /** A moderator's vote on an evidence. */
   readonly vote: (evidenceId: number, vote: boolean) => Promise<void>;
-  /** Votes of an evidence changed elsewhere (the legacy all-reports view). */
+  /** Votes of an evidence changed elsewhere (the reports tab). */
   readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   readonly changeMmrQueue: (queue: TeamFormat) => void;
   readonly mmrHistory: MmrHistoryController;
@@ -128,6 +127,8 @@ export interface CharacterControllerOptions {
   readonly now: () => number;
   /** Game patches (a `PatchCache`) for the MMR chart marks. */
   readonly loadPatches: () => Promise<readonly LadderPatch[]>;
+  /** A vote here changed the evidence's votes (other views show it too). */
+  readonly onEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
 }
 
 export function createCharacterController({
@@ -138,6 +139,7 @@ export function createCharacterController({
   applicationVersion,
   now,
   loadPatches,
+  onEvidenceVotes,
 }: CharacterControllerOptions): CharacterController {
   let state: CharacterState = {
     shown: null,
@@ -289,7 +291,7 @@ export function createCharacterController({
             reports: withEvidenceVotes(state.reports.reports, votes),
           },
         });
-        updateLegacyEvidenceVotes(votes);
+        onEvidenceVotes(votes);
       }),
     updateEvidenceVotes: (votes) => {
       update({

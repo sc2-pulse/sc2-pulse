@@ -43,3 +43,50 @@ export async function voteOnEvidence(
     )) ?? []
   );
 }
+
+/**
+ * Every report with its evidence and votes, for moderators (legacy
+ * `CharacterUtil.updateAllCharacterReportsModel`).
+ */
+export async function fetchAllReports(
+  client: ApiClient,
+): Promise<readonly LadderPlayerCharacterReport[]> {
+  return (await unwrap(client.GET("/api/character/report/list"))) ?? [];
+}
+
+/** The report form (`/api/character/report/new`, a form body). */
+export type NewReport = Omit<
+  components["schemas"]["PlayerCharacterReportForm"],
+  "additionalPlayerCharacterId"
+>;
+export type ReportType = NewReport["type"];
+
+/**
+ * A new report or evidence (legacy `CharacterUtil.reportCharacter`), a form
+ * body. 429: the reporter's daily cap; 409: the report's confirmed evidence
+ * cap.
+ */
+export async function reportCharacter(
+  client: ApiClient,
+  report: NewReport,
+): Promise<void> {
+  await unwrap(
+    client.POST("/api/character/report/new", {
+      body: report,
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      parseAs: "text",
+    }),
+  );
+}
+
+// Every report type, checked against the API's by the compiler.
+const REPORT_TYPES: Readonly<Record<ReportType, true>> = Object.freeze({
+  CHEATER: true,
+  LINK: true,
+  GRIEFER: true,
+  ACQUITTAL: true,
+});
+
+export function isReportType(name: string): name is ReportType {
+  return Object.hasOwn(REPORT_TYPES, name);
+}

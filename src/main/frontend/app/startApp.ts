@@ -24,6 +24,7 @@ import {
 } from "../features/ladder";
 import { createOnlineController } from "../features/online";
 import { createPersonalController } from "../features/personal";
+import { createReportsController } from "../features/reports";
 import { createStatsController } from "../features/stats";
 import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
@@ -106,6 +107,19 @@ export function startApp(): void {
     now: Date.now,
     loadPatches: () =>
       queryClient.query({ ...patchesQuery(patches), staleTime: Infinity }),
+    onEvidenceVotes: (votes) => {
+      reports.updateEvidenceVotes(votes);
+    },
+  });
+  const reports = createReportsController({
+    client,
+    account,
+    settings,
+    shownCharacterId: () =>
+      character.getState().shown?.character.members.character.id ?? null,
+    onEvidenceVotes: (votes) => {
+      character.updateEvidenceVotes(votes);
+    },
   });
   const group = createGroupController({
     queryClient,
@@ -142,9 +156,6 @@ export function startApp(): void {
     groupTitle: () => group.title(),
     showVersus: (search) => versus.showUrl(search),
     versusTitle: () => versus.title(),
-    updateEvidenceVotes: (votes) => {
-      character.updateEvidenceVotes(votes);
-    },
     toggleTeamBuffer: (team) => {
       buffer.toggleTeam(team);
     },
@@ -153,8 +164,6 @@ export function startApp(): void {
     },
     isTeamBuffered: (teamId) => buffer.getState().teams.has(teamId),
     isClanBuffered: (clanId) => buffer.getState().clans.has(clanId),
-    bufferedTeams: () =>
-      Array.from(buffer.getState().teams.values(), (entry) => entry.item),
   });
   mountIslands(roots, {
     config,
@@ -171,6 +180,7 @@ export function startApp(): void {
     ladder,
     online,
     personal,
+    reports,
     stats,
     teamSearch,
     teamMmr,

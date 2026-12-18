@@ -26,6 +26,7 @@ import type {
 } from "../../features/ladder";
 import type { OnlineController } from "../../features/online";
 import { createPersonalController } from "../../features/personal";
+import type { ReportsController } from "../../features/reports";
 import type { StatsController } from "../../features/stats";
 import type { TeamSearchController } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
@@ -331,6 +332,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     applicationVersion: "1",
     now: () => 0,
     loadPatches: () => Promise.resolve([]),
+    onEvidenceVotes: () => undefined,
   });
   const characterState: CharacterState = {
     ...characterController.getState(),
@@ -388,13 +390,55 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     subscribe: () => () => undefined,
     title: () => "[AURA] VS 1V1",
   };
+  // A report of the search result's character.
+  const reports: ReportsController = {
+    getState: () => ({
+      reports: [
+        {
+          member: SEARCH_CHARACTER.members,
+          report: {
+            id: 1,
+            playerCharacterId: 1,
+            type: "CHEATER",
+            status: null,
+            restrictions: false,
+            archived: false,
+            statusChangeDateTime: "2020-01-01T00:00:00Z",
+          },
+          evidence: [
+            {
+              evidence: {
+                id: 1,
+                playerCharacterReportId: 1,
+                description: "Map hack",
+                archived: false,
+                created: "2020-01-01T00:00:00Z",
+                statusChangeDateTime: "2020-01-01T00:00:00Z",
+              },
+              votes: [],
+            },
+          ],
+        },
+      ],
+    }),
+    subscribe: () => () => undefined,
+    start: () => Promise.resolve(),
+    load: () => Promise.resolve(),
+    vote: () => Promise.resolve(),
+    updateEvidenceVotes: () => undefined,
+    report: () => Promise.resolve(),
+  };
   return {
-    config: testRuntimeConfig({ streamServices: [SOCIAL_MEDIA.TWITCH] }),
+    config: testRuntimeConfig({
+      streamServices: [SOCIAL_MEDIA.TWITCH],
+      playerComplaintPolicyLink: "https://localhost/policy",
+    }),
     settings,
     queryClient,
     api,
     account,
     personal: createPersonalController(api, account, { oauthError: false }),
+    reports,
     buffer: createEntityBuffer(() => 0),
     character,
     characterSearch,
@@ -494,6 +538,16 @@ describe("island SSR smoke", () => {
       expect(render(ISLANDS[name] ?? (() => null), context(null))).toContain(
         "Serral",
       );
+  });
+
+  it("renders the reports and the report form on the server", () => {
+    const ctx = context(null);
+    expect(
+      render(ISLANDS["all-character-reports"] ?? (() => null), ctx),
+    ).toContain("Map hack");
+    expect(
+      render(ISLANDS["report-character-form"] ?? (() => null), ctx),
+    ).toContain("https://localhost/policy");
   });
 
   it("renders the streams on the server", () => {

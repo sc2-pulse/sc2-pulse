@@ -138,10 +138,6 @@ beforeEach(() => {
       return Promise.resolve();
     },
   });
-  Reflect.set(globalThis, "CharacterUtil", {
-    updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) =>
-      legacyCalls.push(`votes: ${String(votes.length)}`),
-  });
   server.use(
     http.get("*/api/characters", ({ request }) => {
       const search = new URL(request.url).searchParams;
@@ -194,6 +190,9 @@ function characterController() {
     applicationVersion: "1",
     now: () => 1000,
     loadPatches: () => Promise.resolve([]),
+    onEvidenceVotes: (votes) => {
+      requests.push(`evidence votes: ${String(votes.length)}`);
+    },
   });
 }
 
@@ -298,7 +297,7 @@ describe("createCharacterController", () => {
     ]);
   });
 
-  it("updates the voted evidence and the legacy all-reports view", async () => {
+  it("updates the voted evidence and tells the other views", async () => {
     const controller = characterController();
     await controller.open(7);
     await reportsLoaded(controller);
@@ -309,7 +308,7 @@ describe("createCharacterController", () => {
     expect(
       controller.getState().reports.reports[0]?.evidence[0]?.votes,
     ).toEqual([VOTE]);
-    expect(legacyCalls).toContain("votes: 1");
+    expect(requests).toContain("evidence votes: 1");
   });
 
   it("reloads the MMR history with the random team of another format", async () => {

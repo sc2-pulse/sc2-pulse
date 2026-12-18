@@ -15,6 +15,7 @@ import type {
 } from "../features/ladder";
 import type { OnlineController } from "../features/online";
 import type { PersonalController } from "../features/personal";
+import type { ReportsController } from "../features/reports";
 import type { StatsController } from "../features/stats";
 import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
@@ -45,6 +46,7 @@ export interface AppContext {
   readonly ladder: LadderController;
   readonly online: OnlineController;
   readonly personal: PersonalController;
+  readonly reports: ReportsController;
   readonly stats: StatsController;
   readonly teamSearch: TeamSearchController;
   readonly teamMmr: TeamMmrController;

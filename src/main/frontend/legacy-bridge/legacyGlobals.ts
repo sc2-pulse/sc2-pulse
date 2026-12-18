@@ -40,7 +40,6 @@ declare global {
     /** The signed-in account (`legacyPersonal`); null if signed out. */
     currentAccount: { readonly id?: number | null } | null;
     currentFollowing: readonly { readonly followingAccountId: number }[] | null;
-    currentRoles: readonly string[] | null;
     setGeneratingStatus(status: unknown): void;
     onPersonalException(error: Error): void;
     onError(error: Error): void;
@@ -55,11 +54,16 @@ declare global {
   const BootstrapUtil: {
     hideActiveModal(skipIds?: string[]): Promise<unknown>;
     showModal(id: string): Promise<unknown>;
+    showGenericModal(header: string, body?: string): Promise<unknown>;
   };
 
-  const CharacterUtil: {
-    updateEvidenceVotes(votes: readonly unknown[]): void;
+  const ElementUtil: {
+    /** Resolved by element id, e.g. on `hidden.bs.modal`. */
+    readonly ELEMENT_RESOLVERS: Map<string, (id: string) => void>;
   };
+
+  /** jQuery with Bootstrap's modal plugin (webjars). */
+  const $: (selector: string) => { modal(action: "hide"): void };
 }
 
 export {};

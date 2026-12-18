@@ -3,7 +3,6 @@
 
 import { setWindowProperty } from "../core/browser/environment";
 import type { Clan } from "../core/queries/clans";
-import type { LadderEvidenceVote } from "../core/queries/reports";
 import type { LadderTeam } from "../core/queries/teams";
 
 export interface SC2PulseReactApi {
@@ -52,8 +51,6 @@ export interface SC2PulseReactApi {
   readonly showVersus: (search: URLSearchParams) => Promise<void>;
   /** `VersusUtil.generateVersusTitle`. */
   readonly versusTitle: () => string;
-  /** Votes of the legacy all-reports view (`CharacterUtil.onEvidenceVote`). */
-  readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   /**
    * Entity buffer toggles of legacy team and clan rows (`BufferUtil`). Legacy
    * passes its API objects; items without an id are ignored.
@@ -62,8 +59,6 @@ export interface SC2PulseReactApi {
   readonly toggleClanBuffer: (clan: Clan) => void;
   readonly isTeamBuffered: (teamId: number) => boolean;
   readonly isClanBuffered: (clanId: number) => boolean;
-  /** `CharacterUtil.updateReportAlternativeCharacterList`. */
-  readonly bufferedTeams: () => readonly LadderTeam[];
 }
 
 /** Call before legacy startup (jQuery ready) restores the URL's state. */
