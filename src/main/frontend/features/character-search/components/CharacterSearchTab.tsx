@@ -35,7 +35,7 @@ export function CharacterSearchTab({ controller }: CharacterSearchTabProps) {
           className="form-inline justify-content-center"
           onSubmit={(event) => {
             event.preventDefault();
-            void controller.showParams(
+            void controller.showForm(
               formDataParams(new FormData(event.currentTarget)),
             );
           }}

@@ -15,12 +15,9 @@ export function normalizeSearchName(name: string): string {
     : trimmed;
 }
 
-/** `?type=search&name=…`, the legacy URL of a search. */
+/** The route's parameters of a search. */
 export function characterSearchParams(name: string): URLSearchParams {
-  return new URLSearchParams([
-    ["type", "search"],
-    ["name", name],
-  ]);
+  return new URLSearchParams([["name", name]]);
 }
 
 const SEARCH_URL_SCHEMA = z.object({

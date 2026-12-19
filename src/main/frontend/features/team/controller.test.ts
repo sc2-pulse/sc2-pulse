@@ -12,6 +12,10 @@ import {
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import type { LadderTeam } from "../../core/queries/teams";
+import {
+  recordingNavigation,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import { createTeamSearchController } from "./controller";
 
 const TEAMS_URL = "*/api/teams";
@@ -31,7 +35,8 @@ const TEAM: LadderTeam = {
 };
 
 const server = setupServer();
-let legacyCalls: string[];
+let calls: string[];
+let urls: string[];
 let requests: string[];
 
 beforeAll(() => {
@@ -44,28 +49,8 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => undefined,
-  });
   server.use(
     http.get(TEAMS_URL, ({ request }) => {
       requests.push(new URL(request.url).search);
@@ -81,15 +66,23 @@ function controller() {
     getCsrfToken: () => undefined,
     fetch: (request) => fetch(request),
   });
-  return createTeamSearchController(
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  const recorded = recordingRequests();
+  const navigation = recordingNavigation("/search/teams");
+  calls = recorded.calls;
+  urls = navigation.calls;
+  return createTeamSearchController({
+    queryClient: new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    }),
     client,
-    () => LOADED_AT,
-  );
+    now: () => LOADED_AT,
+    runRequest: recorded.run,
+    navigation,
+  });
 }
 
 describe("team search controller", () => {
-  it("searches recent teams by the form's fuzzy filters and records the search in legacy history", async () => {
+  it("searches recent teams by the form's fuzzy filters, then records its URL", async () => {
     const search = controller();
     let notified = 0;
     search.subscribe(() => {
@@ -121,31 +114,26 @@ describe("team search controller", () => {
       loadedAt: LOADED_AT,
     });
     expect(notified).toBe(1);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      "push: ?queue=LOTV_1V1&league=BRONZE&race=ZERG&ratingMin=1200" +
-        "&ratingMax=1300&type=team-search#search-team",
+    expect(calls).toEqual(["begin", "success"]);
+    expect(urls).toEqual([
+      "push: /search/teams?queue=LOTV_1V1&league=BRONZE&race=ZERG" +
+        "&ratingMin=1200&ratingMax=1300",
     ]);
   });
 
-  it("searches a link's filters", async () => {
+  it("searches the URL's filters unless they're shown; the bare route shows the form only", async () => {
     const search = controller();
+    const url =
+      "queue=LOTV_2V2&league=GOLD&region=US&winsMin=1&winsMax=3&recent=true";
 
-    await search.showUrl(
-      new URLSearchParams(
-        "queue=LOTV_2V2&league=GOLD&region=US&winsMin=1&winsMax=3" +
-          "&recent=true&type=team-search",
-      ),
-    );
+    await search.showUrl(new URLSearchParams());
+    await search.showUrl(new URLSearchParams(url));
+    await search.showUrl(new URLSearchParams(url));
 
     expect(requests).toEqual([
       "?queue=LOTV_2V2&league=GOLD&region=US&winsMin=1&winsMax=3&recent=true",
     ]);
-    expect(legacyCalls).toContain(
-      "push: ?queue=LOTV_2V2&league=GOLD&region=US&winsMin=1&winsMax=3" +
-        "&type=team-search#search-team",
-    );
+    expect(urls).toEqual([]);
   });
 
   it.each([
@@ -172,13 +160,13 @@ describe("team search controller", () => {
       );
       const shown = search.getShown();
       requests = [];
-      legacyCalls = [];
+      calls.length = 0;
 
       await show(search);
 
       expect(requests).toEqual([]);
       expect(search.getShown()).toBe(shown);
-      expect(legacyCalls).toEqual(["BEGIN", error]);
+      expect(calls).toEqual(["begin", error]);
     },
   );
 
@@ -191,8 +179,7 @@ describe("team search controller", () => {
     await search.showForm(new URLSearchParams("queue=LOTV_1V1&league=BRONZE"));
 
     expect(search.getShown()).toBeNull();
-    expect(legacyCalls[0]).toBe("BEGIN");
-    expect(legacyCalls[1]).toMatch(/^error: /);
-    expect(legacyCalls).toHaveLength(2);
+    expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
+    expect(urls).toEqual([]);
   });
 });

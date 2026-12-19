@@ -1,13 +1,13 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
 import type { MyAccount } from "../../core/auth/myAccount";
-import { activeTabLinkId } from "../../core/browser/environment";
 import {
   LOADING_STATUS,
   TEAM_FORMAT,
   type LoadingStatus,
   type TeamFormat,
 } from "../../core/domain/enums";
+import { characterPath } from "../../core/domain/character";
 import type { LadderPatch } from "../../core/domain/patches";
 import { indexSeasons } from "../../core/domain/seasons";
 import {
@@ -24,24 +24,15 @@ import {
 } from "../../core/queries/reports";
 import { seasonsQuery } from "../../core/queries/seasons";
 import { mmrHistorySettings } from "../../core/settings/keys";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import type { SettingsStore } from "../../core/settings/settingsStore";
-import {
-  hideLegacyModal,
-  pushLegacyCharacterHistory,
-  showLegacyModal,
-} from "../../legacy-bridge/legacyCharacter";
-import {
-  reportLegacyError,
-  runLegacyRequest,
-  showLegacyError,
-} from "../../legacy-bridge/legacyRequests";
 import {
   createMmrHistoryController,
   type MmrHistoryController,
 } from "../mmr-history";
 import { withEvidenceVotes } from "../reports";
 import {
-  CHARACTER_TABS_ID,
   characterDescription,
   characterMmrQueueData,
   characterPageTitle,
@@ -49,10 +40,11 @@ import {
   parseCharacterParams,
 } from "./model";
 
-/** The legacy modal of the view (`fragments/app.html`). */
+/** The view's overlay id (legacy modal `#player-info`). */
 export const CHARACTER_MODAL_ID = "player-info";
-// Legacy `showCharacterInfo` kept these open: they open characters themselves.
-const KEPT_MODAL_IDS = ["versus-modal", CHARACTER_MODAL_ID, "error-generation"];
+
+// The tab segment of a character route, e.g. "matches" of "/character/1/matches".
+const CHARACTER_TAB_PATH = /^\/character\/[^/]+\/([^/]+)$/;
 
 /** The character's MMR history settings (legacy `mmr-*` inputs). */
 export const CHARACTER_MMR_HISTORY = mmrHistorySettings("mmr");
@@ -86,17 +78,21 @@ const NO_REPORTS: CharacterReports = Object.freeze({
 });
 
 /**
- * The character view (legacy `CharacterUtil`) in the legacy modal
- * `#player-info`: opened by player links (`SC2PulseReact.openCharacter`) and
- * `?type=character&id=` links (`showUrl`). Failed opens show the legacy error
- * dialog and keep the shown character.
+ * The character view (legacy `CharacterUtil`), the overlay route
+ * `/character/{id}[/{tab}]`: opened by player links (`open`) and its route
+ * (`showUrl`). Failed opens show the error dialog and keep the shown
+ * character and URL.
  */
 export interface CharacterController {
-  /** Never rejects. `fullReload: false` keeps other modals and the URL. */
-  readonly open: (
-    characterId: number,
-    options?: { readonly fullReload?: boolean },
-  ) => Promise<void>;
+  /**
+   * Loads the character, then shows its route: the given tab segment, else
+   * the shown character tab (legacy kept the active tab). Never rejects.
+   */
+  readonly open: (characterId: number, tab?: string) => Promise<void>;
+  /**
+   * The route's id (`id` parameter): loads it unless it's the shown
+   * character. An invalid id is shown as an error.
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   readonly getState: () => CharacterState;
   readonly subscribe: (listener: () => void) => () => void;
@@ -128,6 +124,12 @@ export interface CharacterControllerOptions {
   readonly loadPatches: () => Promise<readonly LadderPatch[]>;
   /** A vote here changed the evidence's votes (other views show it too). */
   readonly onEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+  /** Failures with a place on the page (a section's ×); marks the page. */
+  readonly reportError: (error: unknown) => void;
+  /** Failures outside a request, shown in the error dialog. */
+  readonly showError: (error: unknown) => void;
 }
 
 export function createCharacterController({
@@ -139,6 +141,10 @@ export function createCharacterController({
   now,
   loadPatches,
   onEvidenceVotes,
+  runRequest,
+  navigation,
+  reportError,
+  showError,
 }: CharacterControllerOptions): CharacterController {
   let state: CharacterState = {
     shown: null,
@@ -168,12 +174,12 @@ export function createCharacterController({
       const season = indexSeasons(seasons).seasons[0]?.pulseSeasonId;
       if (season != null) return season;
       const error = new Error("No current season");
-      reportLegacyError(error);
+      reportError(error);
       throw error;
     },
-    reportError: reportLegacyError,
+    reportError,
     loadPatches,
-    showError: showLegacyError,
+    showError,
   });
 
   // Legacy `updateCharacterReports`: reports of the linked characters. Failures
@@ -202,19 +208,14 @@ export function createCharacterController({
     }
   }
 
-  async function open(
-    characterId: number,
-    { fullReload = true }: { readonly fullReload?: boolean } = {},
-  ): Promise<void> {
+  // Loads and shows the character; false if it failed or was superseded.
+  async function load(characterId: number): Promise<boolean> {
     const openId = ++opens;
-    await runLegacyRequest(async () => {
-      const [, character] = await Promise.all([
-        fullReload ? hideLegacyModal(KEPT_MODAL_IDS) : Promise.resolve(),
-        queryClient.query({
-          ...characterQuery(client, characterId),
-          staleTime: 0,
-        }),
-      ]);
+    await runRequest(async () => {
+      const character = await queryClient.query({
+        ...characterQuery(client, characterId),
+        staleTime: 0,
+      });
       if (character === null) throw new Error("Character not found");
       if (openId !== opens) return;
       const shown = { character, openId, loadedAt: now() };
@@ -225,36 +226,40 @@ export function createCharacterController({
       });
       void loadReports(shown);
     });
-    // Failed or superseded.
-    if (state.shown?.openId !== openId) return;
-    const tabLinkId = activeTabLinkId(CHARACTER_TABS_ID);
-    if (fullReload)
-      pushLegacyCharacterHistory(
-        characterId,
-        tabLinkId === null ? "" : `#${tabLinkId}`,
-      );
-    await showLegacyModal(CHARACTER_MODAL_ID);
+    return state.shown?.openId === openId;
   }
 
   function shownAccountId(): number | null {
     return state.shown?.character.members.account.id ?? null;
   }
 
+  function shownCharacterId(): number | null {
+    return state.shown?.character.members.character.id ?? null;
+  }
+
   return {
-    open,
+    open: async (characterId, tab) => {
+      if (!(await load(characterId))) return;
+      const shownTab =
+        CHARACTER_TAB_PATH.exec(navigation.currentPath())?.[1] ?? undefined;
+      navigation.show(
+        characterPath(characterId, tab ?? shownTab),
+        new URLSearchParams(),
+      );
+    },
     showUrl: async (search) => {
       let characterId: number;
       try {
         characterId = parseCharacterParams(search);
       } catch (error) {
-        await runLegacyRequest(() =>
+        await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
           ),
         );
         return;
       }
-      await open(characterId);
+      if (characterId !== shownCharacterId()) await load(characterId);
     },
     getState: () => state,
     subscribe: (listener) => {
@@ -266,22 +271,24 @@ export function createCharacterController({
     toggleReports: () => {
       update({ reportsExpanded: !state.reportsExpanded });
     },
-    follow: () =>
-      runLegacyRequest(async () => {
+    follow: async () => {
+      await runRequest(async () => {
         const accountId = shownAccountId();
         if (accountId === null) return;
         await followAccount(client, accountId);
         await account.reload();
-      }),
-    unfollow: () =>
-      runLegacyRequest(async () => {
+      });
+    },
+    unfollow: async () => {
+      await runRequest(async () => {
         const accountId = shownAccountId();
         if (accountId === null) return;
         await unfollowAccount(client, accountId);
         await account.reload();
-      }),
-    vote: (evidenceId, vote) =>
-      runLegacyRequest(async () => {
+      });
+    },
+    vote: async (evidenceId, vote) => {
+      await runRequest(async () => {
         const votes = await voteOnEvidence(client, evidenceId, vote);
         update({
           reports: {
@@ -290,7 +297,8 @@ export function createCharacterController({
           },
         });
         onEvidenceVotes(votes);
-      }),
+      });
+    },
     updateEvidenceVotes: (votes) => {
       update({
         reports: {

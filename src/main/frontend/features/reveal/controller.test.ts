@@ -11,9 +11,11 @@ import {
   vi,
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
+import { errorMessage } from "../../core/api/errorMessages";
 import { LOADING_STATUS } from "../../core/domain/enums";
 import type { LadderTeamMember } from "../../core/queries/characters";
 import type { AuditLogEntry, ProPlayer } from "../../core/queries/reveal";
+import { recordingRequests } from "../../core/services/testing/fakes";
 import { createRevealController } from "./controller";
 import { EMPTY_DRAFT } from "./editor";
 
@@ -53,7 +55,7 @@ function logEntry(id: number, changes: Partial<AuditLogEntry> = {}) {
 
 const server = setupServer();
 let requests: string[];
-let legacyCalls: string[];
+let calls: string[];
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -72,35 +74,7 @@ function path(request: Request): string {
 
 beforeEach(() => {
   requests = [];
-  legacyCalls = [];
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  document.body.innerHTML =
-    '<div id="modal-reveal-player" class="modal show"></div>';
-  const resolvers = new Map<string, (id: string) => void>();
-  Reflect.set(globalThis, "ElementUtil", { ELEMENT_RESOLVERS: resolvers });
-  Reflect.set(globalThis, "$", (selector: string) => ({
-    modal: (action: string) => {
-      legacyCalls.push(`${action}: ${selector}`);
-      resolvers.get(selector.slice(1))?.(selector.slice(1));
-    },
-    on: () => undefined,
-  }));
-  Reflect.set(globalThis, "BootstrapUtil", {
-    showTab: (id: string) => {
-      legacyCalls.push(`tab: ${id}`);
-      return Promise.resolve();
-    },
-  });
+  calls = [];
   server.use(
     http.get("*/api/revealed/players", ({ request }) => {
       requests.push(path(request));
@@ -150,18 +124,28 @@ function revealController(proId: number | null = null) {
     getCsrfToken: () => "token",
     fetch: (request) => fetch(request),
   });
-  const openCharacter = vi.fn((characterId: number) => {
-    legacyCalls.push(`open: ${String(characterId)}`);
+  const requests = recordingRequests();
+  calls = requests.calls;
+  const showRevealed = vi.fn((characterId: number) => {
+    calls.push(`show revealed: ${String(characterId)}`);
     return Promise.resolve();
   });
   const reportError = vi.fn();
   const controller = createRevealController({
     client,
     shownCharacter: () => member(proId),
-    openCharacter,
+    showRevealed,
+    closeRevealForm: () => {
+      calls.push("close");
+      return Promise.resolve();
+    },
+    runRequest: requests.run,
+    showError: (error) => {
+      calls.push(`error: ${errorMessage(error)}`);
+    },
     reportError,
   });
-  return { controller, openCharacter, reportError };
+  return { controller, showRevealed, reportError };
 }
 
 describe("createRevealController", () => {
@@ -222,13 +206,7 @@ describe("createRevealController", () => {
     await controller.submit();
 
     expect(requests).toContain("POST /api/reveal/50/8");
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      "open: 5",
-      "hide: #modal-reveal-player",
-      "tab: player-stats-player-tab",
-    ]);
+    expect(calls).toEqual(["begin", "success", "close", "show revealed: 5"]);
   });
 
   it("keeps the view if the reveal fails", async () => {
@@ -238,7 +216,7 @@ describe("createRevealController", () => {
         () => new HttpResponse(null, { status: 500 }),
       ),
     );
-    const { controller, openCharacter } = revealController(8);
+    const { controller, showRevealed } = revealController(8);
     controller.open();
     await vi.waitFor(() => {
       expect(controller.getState().player.selected).toBe(8);
@@ -246,8 +224,8 @@ describe("createRevealController", () => {
 
     await controller.submit();
 
-    expect(openCharacter).not.toHaveBeenCalled();
-    expect(legacyCalls).toEqual(["BEGIN", expect.stringMatching(/^error: /)]);
+    expect(showRevealed).not.toHaveBeenCalled();
+    expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
   });
 
   it("imports a profile as a form body and picks it", async () => {
@@ -339,7 +317,7 @@ describe("createRevealController", () => {
     await controller.savePlayer({ proPlayer: { nickname: "x" }, links: [] });
 
     expect(controller.getState().editor.status).toBe(LOADING_STATUS.ERROR);
-    expect(legacyCalls).toEqual(["BEGIN", expect.stringMatching(/^error: /)]);
+    expect(calls).toEqual([expect.stringMatching(/^error: /)]);
   });
 
   it("pages the log, loads only unknown entities", async () => {

@@ -25,14 +25,7 @@ import {
   type RevealLogFilter,
 } from "../../core/queries/reveal";
 import { unwrap } from "../../core/api/client";
-import {
-  hideLegacyRevealModal,
-  showLegacyCharacterTab,
-} from "../../legacy-bridge/legacyReveal";
-import {
-  runLegacyRequest,
-  showLegacyError,
-} from "../../legacy-bridge/legacyRequests";
+import type { RunRequest } from "../../core/services/requests";
 import type { CursorPage } from "../../ui/useCursorPages";
 import { draftOf, EMPTY_DRAFT, type ProPlayerDraft } from "./editor";
 import {
@@ -91,7 +84,7 @@ export interface RevealState {
 }
 
 /**
- * The reveal view (legacy `RevealUtil`) in the legacy modal
+ * The reveal view (legacy `RevealUtil`) in the reveal dialog
  * `#modal-reveal-player`: reveals the shown character's account as a pro
  * player or unlinks it, imports and edits pro players, and shows the
  * revealer log.
@@ -129,8 +122,13 @@ export interface RevealControllerOptions {
   readonly client: ApiClient;
   /** The shown character, null if none is shown. */
   readonly shownCharacter: () => LadderTeamMember | null;
-  /** Opens the character again after a reveal, keeping the other modals. */
-  readonly openCharacter: (characterId: number) => Promise<void>;
+  /** After a reveal: the character again, on its Links tab (legacy). */
+  readonly showRevealed: (characterId: number) => Promise<void>;
+  /** Closes the reveal dialog; resolves once it's closed. */
+  readonly closeRevealForm: () => Promise<void>;
+  readonly runRequest: RunRequest;
+  /** Failures outside a request, shown in the error dialog. */
+  readonly showError: (error: unknown) => void;
   /**
    * Background failures (the blame, the revealers, Edit, log pages): legacy
    * marked the page (`Session.onError`).
@@ -184,7 +182,10 @@ function decodeCursor(after: string): RevealLogCursor {
 export function createRevealController({
   client,
   shownCharacter,
-  openCharacter,
+  showRevealed,
+  closeRevealForm,
+  runRequest,
+  showError,
   reportError,
 }: RevealControllerOptions): RevealController {
   let state: RevealState = {
@@ -297,9 +298,7 @@ export function createRevealController({
           });
       })
       .catch((error: unknown) => {
-        showLegacyError(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+        showError(error);
       });
     if (character?.proPlayerId != null)
       loadBlame(character, openId).catch(reportError);
@@ -344,26 +343,23 @@ export function createRevealController({
       const { character, player } = state;
       if (character === null || player.selected === null) return;
       const proPlayerId = player.selected;
-      // Set by the request; runLegacyRequest shows failures, never rejects.
-      const result = { revealed: false };
-      await runLegacyRequest(async () => {
+      const revealed = await runRequest(async () => {
         await setAccountProPlayer(
           client,
           character.accountId,
           proPlayerId,
           character.proPlayerId == null,
         );
-        result.revealed = true;
       });
-      if (!result.revealed) return;
-      await openCharacter(character.characterId);
-      await hideLegacyRevealModal();
-      await showLegacyCharacterTab("player-stats-player-tab");
+      if (!revealed) return;
+      await closeRevealForm();
+      await showRevealed(character.characterId);
     },
-    importProfile: (url) =>
-      runLegacyRequest(async () => {
+    importProfile: async (url) => {
+      await runRequest(async () => {
         addPlayer(await importProPlayer(client, url));
-      }),
+      });
+    },
     editPlayer: async () => {
       const proPlayerId = state.player.selected;
       if (proPlayerId === null) {
@@ -407,9 +403,7 @@ export function createRevealController({
         player = await editProPlayer(client, form);
       } catch (error) {
         updateEditor({ status: LOADING_STATUS.ERROR });
-        showLegacyError(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+        showError(error);
         return;
       }
       if (player.proPlayer != null) addPlayer(player.proPlayer);

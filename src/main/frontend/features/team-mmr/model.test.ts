@@ -8,7 +8,7 @@ describe("parseTeamMmrParams", () => {
     expect(
       parseTeamMmrParams(
         new URLSearchParams(
-          "type=team-mmr&teamLegacyUid=201-0-2-1.1.1&teamLegacyUid=202-0-1-1.1.1~1.2.1",
+          "teamLegacyUid=201-0-2-1.1.1&teamLegacyUid=202-0-1-1.1.1~1.2.1",
         ),
       ),
     ).toEqual(["201-0-2-1.1.1", "202-0-1-1.1.1~1.2.1"]);

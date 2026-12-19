@@ -25,6 +25,9 @@ export const LADDER_FILTER_SHAPE = {
 
 export const LADDER_FILTER_ARRAYS = ["region", "league"] as const;
 
+/** Every filter parameter name. */
+export const LADDER_FILTER_PARAMS = Object.keys(LADDER_FILTER_SHAPE);
+
 // In enum order: the league stats path lists them in this order.
 const ALL_REGIONS = Object.values(REGION).map((region) => region.fullName);
 const ALL_LEAGUES = Object.values(LEAGUE).map((league) => league.fullName);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { isReportType, type ReportType } from "../../../core/queries/reports";
-import { markLegacyAutofocus } from "../../../ui/legacyAutofocus";
+import { markAutofocus } from "../../../ui/autofocus";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { ReportsController } from "../controller";
 
@@ -92,7 +92,7 @@ export function ReportForm({ controller }: ReportFormProps) {
           maxLength={SERVER_CONSTANTS.evidenceMaxLength}
           minLength={EVIDENCE_MIN_LENGTH}
           required
-          ref={markLegacyAutofocus}
+          ref={markAutofocus}
           value={evidence}
           onChange={(event) => {
             setEvidence(event.target.value);

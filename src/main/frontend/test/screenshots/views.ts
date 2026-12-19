@@ -2,17 +2,13 @@ import type { Page } from "@playwright/test";
 import { settle, type ApiRequestMatcher } from "./harness/test";
 
 // Data of TestDbInitializer#setupData: season 1, characters 1-280, clans 1-2.
-const LADDER =
-  "/?type=ladder&season=1&queue=LOTV_1V1&teamType=ARRANGED" +
-  "&region=US&region=EU&region=KR&region=CN" +
-  "&league=BRONZE&league=SILVER&league=GOLD&league=PLATINUM&league=DIAMOND" +
-  "&league=MASTER&league=GRANDMASTER&sort=-rating";
-const CHARACTER = "/?type=character&id=1&m=1";
-const CLAN_GROUP = "/?type=group&clanId=1&m=1";
-const CHARACTER_GROUP = "/?type=group&characterId=1&m=1";
+// The canonical form: all regions and leagues, the default sort.
+const LADDER = "/ladder?season=1&queue=LOTV_1V1&teamType=ARRANGED";
+const CHARACTER = "/character/1";
+const CLAN_GROUP = "/group?clanId=1";
+const CHARACTER_GROUP = "/group?characterId=1";
 // The first ladder team, ScreenshotFixturesIT#FIRST_LADDER_TEAM.
-const TEAM_HISTORY =
-  "/team/history?type=team-mmr&teamLegacyUid=201-0-5-1.2790.4";
+const TEAM_HISTORY = "/team/history?teamLegacyUid=201-0-5-1.2790.4";
 
 // ScreenshotFixturesIT.SIGNED_IN_USER: TestDbInitializer's signed-in account
 // (the first character's), which follows the streamers with ladder teams.
@@ -20,9 +16,9 @@ const SIGNED_IN = "user";
 // ScreenshotFixturesIT.STAFF_USER: a MODERATOR and REVEALER, for role-gated views.
 const STAFF = "staff";
 // ScreenshotFixturesIT.FOLLOWED_CHARACTER_ID: a streamer the signed-in user follows.
-const FOLLOWED_CHARACTER = "/?type=character&id=250&m=1";
+const FOLLOWED_CHARACTER = "/character/250";
 // ScreenshotFixturesIT.REVEAL_CHARACTER_ID: not revealed, the reveal view offers to reveal it.
-const REVEAL_CHARACTER = "/?type=character&id=5&m=1";
+const REVEAL_CHARACTER = "/character/5";
 // TestDbInitializer#createReports: the first character's reports, only staff sees them.
 const CHARACTER_REPORTS = {
   pathname: "/api/character/report/list/1",
@@ -111,17 +107,14 @@ async function showAllReports(page: Page): Promise<void> {
 
 // The reveal view of the shown character (REVEALER).
 async function showReveal(page: Page): Promise<void> {
-  await click(
-    page,
-    '#player-info .modal-footer [data-target="#modal-reveal-player"]',
-  );
+  await click(page, "#player-info .modal-footer button.btn-info");
 }
 
 async function submit(page: Page, formSelector: string): Promise<void> {
   await click(page, `${formSelector} button[type="submit"]`);
 }
 
-/** Reloads the page: legacy history restores the URL the view wrote. */
+/** Reloads the page: the route shows the URL the view wrote. */
 async function reload(page: Page): Promise<void> {
   await page.reload();
   await settle(page);
@@ -273,7 +266,7 @@ export const VIEWS: readonly View[] = [
     steps: searchFollowingLadder,
   },
   {
-    // A `?type=following-ladder` link.
+    // A following ladder link (`/personal/ladder?…`).
     name: "personal-following-link",
     url: "/",
     user: SIGNED_IN,
@@ -415,7 +408,7 @@ export const VIEWS: readonly View[] = [
   },
   {
     name: "search-character",
-    url: "/?type=search&name=character",
+    url: "/search/players?name=NovaStrike",
     data: [{ pathname: "/api/characters", empty: [] }],
   },
   {
@@ -527,17 +520,17 @@ export const VIEWS: readonly View[] = [
   ),
   {
     name: "group-account",
-    url: "/?type=group&accountId=1&m=1",
+    url: "/group?accountId=1",
     data: [ENTITIES],
   },
   {
     name: "group-pro-player",
-    url: "/?type=group&proPlayerId=1&m=1",
+    url: "/group?proPlayerId=1",
     data: [ENTITIES],
   },
   {
     name: "versus",
-    url: "/?type=versus&clan1=1&clan2=2&m=1",
+    url: "/versus?clan1=1&clan2=2",
     data: [
       {
         pathname: "/api/versus/common",
@@ -555,7 +548,7 @@ export const VIEWS: readonly View[] = [
   // A team vs a clan with a match type: the team table, the main team rows.
   {
     name: "versus-team",
-    url: "/?type=versus&team1=201-0-1-1.1200.4&clan2=2&matchType=_1V1&m=1",
+    url: "/versus?team1=201-0-1-1.1200.4&clan2=2&matchType=_1V1",
   },
   tab(
     "team-history-history",

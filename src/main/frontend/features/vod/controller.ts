@@ -1,14 +1,19 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
 import { vodMatchesQuery, type LadderMatch } from "../../core/queries/matches";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import { checkTeamStates } from "../matches";
 import {
+  isBareVodSearch,
   parseVodSearchParams,
   vodMatchesRequest,
   vodSearchUrlParams,
   type VodSearchParams,
 } from "./model";
+
+/** The VOD search's route (plan §11.1). */
+export const VOD_SEARCH_PATH = "/search/vods";
 
 export interface VodSearchResult {
   readonly params: VodSearchParams;
@@ -19,24 +24,40 @@ export interface VodSearchResult {
 }
 
 /**
- * The shown VOD search. Shared by the form and legacy history restoration
- * (`SC2PulseReact.showVodSearch`); the URL is written through legacy history
- * until the router takeover (plan §7.3). Invalid parameters are reported like
- * failed requests, without a request.
+ * The shown VOD search, from the route's URL or the form. Invalid parameters
+ * are shown as an error, without a request.
  */
 export interface VodSearchController {
-  /** The form's fields or a `?type=vod-search` link. */
-  readonly show: (search: URLSearchParams) => Promise<void>;
+  /** The form's fields (the URL's parameters), then their URL. */
+  readonly show: (fields: URLSearchParams) => Promise<void>;
+  /**
+   * The route's URL: searches it, unless it's the shown search or the URL
+   * has no filter (the bare route shows the form only, also for a search
+   * without filters).
+   */
+  readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** Appends the next page ("More matches"); no history entry. */
   readonly showMore: () => Promise<void>;
   readonly getShown: () => VodSearchResult | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export function createVodSearchController(
-  queryClient: QueryClient,
-  client: ApiClient,
-): VodSearchController {
+export interface VodSearchControllerOptions {
+  readonly queryClient: QueryClient;
+  readonly client: ApiClient;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+}
+
+const searchUrl = (params: VodSearchParams) =>
+  vodSearchUrlParams(params).toString();
+
+export function createVodSearchController({
+  queryClient,
+  client,
+  runRequest,
+  navigation,
+}: VodSearchControllerOptions): VodSearchController {
   let shown: VodSearchResult | null = null;
   // Searches started; a page of an older search is dropped.
   let searches = 0;
@@ -47,7 +68,7 @@ export function createVodSearchController(
     previous: readonly LadderMatch[],
     after: string | null,
     search: number,
-  ): Promise<VodSearchResult> {
+  ): Promise<void> {
     // staleTime 0: every search refetches, like legacy.
     const page = await queryClient.query(
       vodMatchesQuery(client, vodMatchesRequest(params, after)),
@@ -57,30 +78,35 @@ export function createVodSearchController(
     checkTeamStates(matches);
     // The server sends a next cursor for full pages only (legacy hid "More
     // matches" after a page shorter than a batch).
-    const result = {
+    if (search !== searches) return;
+    shown = {
       params,
       matches: [...previous, ...matches],
       next: page.navigation.after ?? null,
     };
-    if (search !== searches) return result;
-    shown = result;
     for (const listener of listeners) listener();
-    return result;
   }
 
   return {
-    show: (search) =>
-      runLegacyRequest(
-        () => load(parseVodSearchParams(search), [], null, ++searches),
-        (result) => ({
-          search: vodSearchUrlParams(result.params),
-          hash: "#search-vod",
-        }),
-      ),
-    showMore: () => {
+    show: async (fields) => {
+      await runRequest(async () => {
+        const params = parseVodSearchParams(fields);
+        await load(params, [], null, ++searches);
+        navigation.show(VOD_SEARCH_PATH, vodSearchUrlParams(params));
+      });
+    },
+    showUrl: async (search) => {
+      if (isBareVodSearch(search)) return;
+      await runRequest(async () => {
+        const params = parseVodSearchParams(search);
+        if (shown === null || searchUrl(params) !== searchUrl(shown.params))
+          await load(params, [], null, ++searches);
+      });
+    },
+    showMore: async () => {
       const current = shown;
-      if (current?.next == null) return Promise.resolve();
-      return runLegacyRequest(() =>
+      if (current?.next == null) return;
+      await runRequest(() =>
         load(current.params, current.matches, current.next, searches),
       );
     },

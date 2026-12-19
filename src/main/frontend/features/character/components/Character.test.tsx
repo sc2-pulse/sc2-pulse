@@ -347,7 +347,7 @@ describe("CharacterTitle", () => {
     expect(screen.getByRole("img", { name: "eu" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "AURA" })).toHaveAttribute(
       "href",
-      "/?type=group&clanId=5#group-group",
+      "/group?clanId=5",
     );
     expect(document.getElementById("player-info-title-name")).toHaveTextContent(
       "Name7",
@@ -440,8 +440,31 @@ describe("CharacterReports", () => {
 });
 
 describe("CharacterFooter", () => {
+  const footerActions = {
+    onReport: vi.fn(),
+    onReveal: vi.fn(),
+    onClose: vi.fn(),
+  };
+
+  it("opens the report and reveal dialogs and closes the view", async () => {
+    const user = userEvent.setup();
+    renderView(
+      (c) => <CharacterFooter controller={c} {...footerActions} />,
+      {},
+      ["REVEALER"],
+    );
+
+    await user.click(screen.getByRole("button", { name: "Report" }));
+    await user.click(screen.getByRole("button", { name: "Reveal" }));
+    await user.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(footerActions.onReport).toHaveBeenCalledOnce();
+    expect(footerActions.onReveal).toHaveBeenCalledOnce();
+    expect(footerActions.onClose).toHaveBeenCalledOnce();
+  });
+
   it("hides follow controls when signed out", () => {
-    renderView((c) => <CharacterFooter controller={c} />);
+    renderView((c) => <CharacterFooter controller={c} {...footerActions} />);
 
     expect(
       screen.getByRole("button", { name: "Follow", hidden: true }),
@@ -455,7 +478,7 @@ describe("CharacterFooter", () => {
     const user = userEvent.setup();
     accountData = signedIn(1, [4]);
     const { controller } = renderView((c) => (
-      <CharacterFooter controller={c} />
+      <CharacterFooter controller={c} {...footerActions} />
     ));
 
     await user.click(screen.getByRole("button", { name: "Follow" }));
@@ -467,11 +490,11 @@ describe("CharacterFooter", () => {
   });
 
   it("links the pro player's group", () => {
-    renderView((c) => <CharacterFooter controller={c} />);
+    renderView((c) => <CharacterFooter controller={c} {...footerActions} />);
 
     expect(screen.getByRole("button", { name: "Group" })).toHaveAttribute(
       "href",
-      "/?type=group&m=1&proPlayerId=1#group-group",
+      "/group?proPlayerId=1",
     );
   });
 
@@ -479,7 +502,11 @@ describe("CharacterFooter", () => {
     [[], false],
     [["REVEALER"], true],
   ] as const)("shows the reveal button for roles %j: %s", (roles, shown) => {
-    renderView((c) => <CharacterFooter controller={c} />, {}, [...roles]);
+    renderView(
+      (c) => <CharacterFooter controller={c} {...footerActions} />,
+      {},
+      [...roles],
+    );
 
     expect(screen.queryByRole("button", { name: "Reveal" }) !== null).toBe(
       shown,

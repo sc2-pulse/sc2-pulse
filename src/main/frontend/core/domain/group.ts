@@ -100,10 +100,13 @@ export function groupQuery(ids: GroupIds): GroupQuery {
   return query;
 }
 
+/** The group view's route (plan §11.1). */
+export const GROUP_PATH = "/group";
+
 /**
- * The group view's link (legacy `GroupUtil.createGroupLink`):
- * `?type=group&m=1&<ids>#group-group`.
+ * The group view's link (legacy `GroupUtil.createGroupLink`): its route with
+ * the ids, the Group tab.
  */
 export function groupHref(contextPath: string, ids: GroupIds): string {
-  return `${contextPath}/?type=group&m=1&${groupSearchParams(ids).toString()}#group-group`;
+  return `${contextPath}${GROUP_PATH}?${groupSearchParams(ids).toString()}`;
 }

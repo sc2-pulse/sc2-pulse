@@ -12,6 +12,10 @@ export function browserLocalStorage(): KeyValueStorage {
   return localStorage;
 }
 
+export function browserSessionStorage(): KeyValueStorage {
+  return sessionStorage;
+}
+
 export class MemoryStorage implements KeyValueStorage {
   readonly #items: Map<string, string>;
 

@@ -1,3 +1,4 @@
+import { characterHref } from "../../../core/domain/character";
 import { useMemo, type ReactNode } from "react";
 import { versusHref, type VersusParams } from "../../../core/domain/versus";
 import type { LadderMatch } from "../../../core/queries/matches";
@@ -264,7 +265,7 @@ function UnknownParticipantRow({
         <span className="row no-gutters">
           <a
             data-character-id={characterId}
-            href={`${contextPath}/?type=character&id=${String(characterId)}&m=1`}
+            href={characterHref(contextPath, characterId)}
             className="player-link col-md-12 col-lg-12"
             onClick={(event) => {
               event.preventDefault();

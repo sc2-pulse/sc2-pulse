@@ -18,7 +18,7 @@ describe("teamHistoryHref", () => {
         region: "EU",
         legacyId: "2.10.1",
       }),
-    ).toBe("/sc2/team/history?type=team-mmr&teamLegacyUid=201-0-2-2.10.1");
+    ).toBe("/sc2/team/history?teamLegacyUid=201-0-2-2.10.1");
   });
 });
 

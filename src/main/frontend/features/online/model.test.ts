@@ -46,7 +46,7 @@ describe("online model", () => {
   it("reads and writes the legacy URL", () => {
     const params = { to: 1578009600000, period: "WEEK" } as const;
     const search = onlineSearchParams(params);
-    expect(search.toString()).toBe("to=1578009600000&period=WEEK&type=online");
+    expect(search.toString()).toBe("to=1578009600000&period=WEEK");
     expect(parseOnlineParams(search)).toEqual(params);
   });
 

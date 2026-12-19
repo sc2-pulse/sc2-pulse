@@ -14,6 +14,10 @@ import { createApiClient } from "../../core/api/client";
 import { Cursor } from "../../core/domain/cursor";
 import { NAVIGATION_DIRECTION } from "../../core/domain/enums";
 import type { Clan } from "../../core/queries/clans";
+import {
+  recordingNavigation,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import { createClanSearchController } from "./controller";
 import { DEFAULT_CLAN_SORT, type ClanSearchParams } from "./model";
 
@@ -25,7 +29,8 @@ const EMPTY_FORM =
 const CLAN: Clan = { id: 1, tag: "AURA", region: "EU", activeMembers: 10 };
 
 const server = setupServer();
-let legacyCalls: string[];
+let calls: string[];
+let urls: string[];
 let requests: string[];
 
 beforeAll(() => {
@@ -38,28 +43,8 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => undefined,
-  });
 });
 
 /** Answers with the pages by `after` token; the first page has no token. */
@@ -81,10 +66,18 @@ function controller() {
     getCsrfToken: () => undefined,
     fetch: (request) => fetch(request),
   });
-  return createClanSearchController(
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  const recorded = recordingRequests();
+  const navigation = recordingNavigation("/search/clans");
+  calls = recorded.calls;
+  urls = navigation.calls;
+  return createClanSearchController({
+    queryClient: new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    }),
     client,
-  );
+    runRequest: recorded.run,
+    navigation,
+  });
 }
 
 function params(
@@ -95,7 +88,7 @@ function params(
 }
 
 describe("clan search controller", () => {
-  it("searches by the filled filters, shows the page and records the search in legacy history", async () => {
+  it("searches by the filled filters, shows the page, then records its URL", async () => {
     servePages({ "": { navigation: { after: "next" }, result: [CLAN] } });
     const search = controller();
     let notified = 0;
@@ -115,10 +108,9 @@ describe("clan search controller", () => {
       },
     });
     expect(notified).toBe(1);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      `push: ?${EMPTY_FORM}&type=clan-search&sort=-activeMembers#search-clan`,
+    expect(calls).toEqual(["begin", "success"]);
+    expect(urls).toEqual([
+      `push: /search/clans?${EMPTY_FORM}&sort=-activeMembers`,
     ]);
   });
 
@@ -140,7 +132,6 @@ describe("clan search controller", () => {
     });
     const search = controller();
     await search.show(params(EMPTY_FORM));
-    legacyCalls = [];
 
     await search.show(
       params(EMPTY_FORM, new Cursor("next", NAVIGATION_DIRECTION.FORWARD)),
@@ -154,10 +145,11 @@ describe("clan search controller", () => {
         meta: { page: 3, pageDiff: 1, isLastPage: true },
       },
     });
-    // The shown search's URL; legacy history skips the repeated entry.
-    expect(legacyCalls).toContain(
-      `push: ?${EMPTY_FORM}&type=clan-search&sort=-activeMembers#search-clan`,
-    );
+    // The shown search's URL, replaced like legacy history skipped it.
+    expect(urls).toEqual([
+      `push: /search/clans?${EMPTY_FORM}&sort=-activeMembers`,
+      `replace: /search/clans?${EMPTY_FORM}&sort=-activeMembers`,
+    ]);
   });
 
   it("replaces the shown clans with an empty result of a new search", async () => {
@@ -179,26 +171,35 @@ describe("clan search controller", () => {
     expect(search.getShown()?.clans).toEqual([]);
   });
 
-  it("reports invalid link parameters like failed requests, without a request", async () => {
+  it("searches the URL unless it's shown; the bare route shows the form only", async () => {
+    servePages({ "": { navigation: { after: "next" }, result: [CLAN] } });
+    const search = controller();
+
+    await search.showUrl(new URLSearchParams());
+    await search.showUrl(new URLSearchParams("sort=-activeMembers"));
+    await search.showUrl(new URLSearchParams("sort=-activeMembers&other=1"));
+
+    expect(requests).toEqual(["?sort=-activeMembers"]);
+    expect(urls).toEqual([]);
+  });
+
+  it("reports invalid URL parameters without a request, keeping the result", async () => {
     servePages({ "": { navigation: { after: "next" }, result: [CLAN] } });
     const search = controller();
     await search.show(params(EMPTY_FORM));
-    legacyCalls = [];
     requests = [];
 
-    await search.showUrl(
-      new URLSearchParams("type=clan-search&region=XX&sort=-activeMembers"),
-    );
+    await search.showUrl(new URLSearchParams("region=XX&sort=-activeMembers"));
 
     expect(requests).toEqual([]);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(calls.slice(2)).toEqual([
+      "begin",
       "error: Invalid parameters: region=XX",
     ]);
     expect(search.getShown()?.params.formParams).toBe(EMPTY_FORM);
   });
 
-  it("shows errors in the legacy error dialog and shows nothing", async () => {
+  it("reports a failed search and shows nothing", async () => {
     server.use(
       http.get(
         CLANS_URL,
@@ -211,6 +212,7 @@ describe("clan search controller", () => {
     await search.show(params(EMPTY_FORM));
 
     expect(search.getShown()).toBeNull();
-    expect(legacyCalls).toEqual(["BEGIN", expect.stringMatching(/^error: /)]);
+    expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
+    expect(urls).toEqual([]);
   });
 });

@@ -163,9 +163,12 @@ export function vodMatchesRequest(
   return query;
 }
 
-/** The URL params of a search: its applied filters and `type=vod-search`. */
+/** The URL params of a search: its applied filters. */
 export function vodSearchUrlParams(params: VodSearchParams): URLSearchParams {
-  const search = new URLSearchParams(appliedFilters(params));
-  search.append("type", "vod-search");
-  return search;
+  return new URLSearchParams(appliedFilters(params));
+}
+
+/** Whether a URL has no filter: the bare route shows the form only. */
+export function isBareVodSearch(search: URLSearchParams): boolean {
+  return Object.keys(SCHEMA.shape).every((name) => !search.has(name));
 }

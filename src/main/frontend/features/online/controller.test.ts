@@ -1,28 +1,20 @@
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { createApiClient } from "../../core/api/client";
+import {
+  recordingNavigation,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import { createOnlineController } from "./controller";
 import { exclusiveEnd } from "./model";
 
 const SEASON_STATE_URL = "*/api/season/state/:to/:period";
 const PARAMS = { to: 1578009600000, period: "WEEK" } as const;
-const URL_PARAMS = new URLSearchParams(
-  "to=1578009600000&period=WEEK&type=online",
-);
+const URL_PARAMS = new URLSearchParams("to=1578009600000&period=WEEK");
 
 const server = setupServer();
-let legacyCalls: string[];
-let legacySession: { isHistorical: boolean; currentSearchParams: string };
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -34,32 +26,6 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
-beforeEach(() => {
-  legacyCalls = [];
-  legacySession = { isHistorical: false, currentSearchParams: "" };
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(
-    globalThis,
-    "Session",
-    Object.assign(legacySession, {
-      setGeneratingStatus: (status: string) => legacyCalls.push(status),
-      onPersonalException: (error: Error) =>
-        legacyCalls.push(`error: ${error.message}`),
-      updateApplicationVersion: () => legacyCalls.push("version"),
-    }),
-  );
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => legacyCalls.push("tabs"),
-  });
-});
-
 function controller() {
   const client = createApiClient({
     contextPath: "",
@@ -67,22 +33,34 @@ function controller() {
     getCsrfToken: () => undefined,
     fetch: (request) => fetch(request),
   });
-  return createOnlineController(
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  const requests = recordingRequests();
+  const navigation = recordingNavigation("/stats/online");
+  const online = createOnlineController({
+    queryClient: new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    }),
     client,
+    runRequest: requests.run,
+    navigation,
+  });
+  return { online, requests: requests.calls, urls: navigation.calls };
+}
+
+function countRequests() {
+  const requested: string[] = [];
+  server.use(
+    http.get(SEASON_STATE_URL, ({ params }) => {
+      requested.push(`${String(params["to"])}/${String(params["period"])}`);
+      return HttpResponse.json([]);
+    }),
   );
+  return requested;
 }
 
 describe("online controller", () => {
-  it("loads the period, shows it and records it in legacy history", async () => {
-    const requested: string[] = [];
-    server.use(
-      http.get(SEASON_STATE_URL, ({ params }) => {
-        requested.push(`${String(params["to"])}/${String(params["period"])}`);
-        return HttpResponse.json([]);
-      }),
-    );
-    const online = controller();
+  it("loads and shows the URL's period, without a history entry", async () => {
+    const requested = countRequests();
+    const { online, requests, urls } = controller();
     let notified = 0;
     online.subscribe(() => {
       notified++;
@@ -93,92 +71,81 @@ describe("online controller", () => {
     expect(requested).toEqual(["1578009600000/WEEK"]);
     expect(online.getShown()).toEqual(PARAMS);
     expect(notified).toBe(1);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      "push: ?to=1578009600000&period=WEEK&type=online#online",
-      "tabs",
-    ]);
-    expect(legacySession.currentSearchParams).toBe(
-      "to=1578009600000&period=WEEK&type=online",
-    );
+    expect(requests).toEqual(["begin", "success"]);
+    expect(urls).toEqual([]);
   });
 
-  it("refetches the same period, like legacy", async () => {
-    let requests = 0;
-    server.use(
-      http.get(SEASON_STATE_URL, () => {
-        requests++;
-        return HttpResponse.json([]);
-      }),
-    );
-    const online = controller();
+  it("doesn't reload the shown period's URL, like legacy history", async () => {
+    const requested = countRequests();
+    const { online } = controller();
 
     await online.showUrl(URL_PARAMS);
-    await online.showUrl(URL_PARAMS);
+    await online.showUrl(new URLSearchParams("period=WEEK&to=1578009600000"));
 
-    expect(requests).toBe(2);
+    expect(requested).toHaveLength(1);
   });
 
-  it("doesn't add history entries while legacy restores history", async () => {
-    server.use(http.get(SEASON_STATE_URL, () => HttpResponse.json([])));
-    legacySession.isHistorical = true;
+  it("shows the form only for the bare route", async () => {
+    const requested = countRequests();
+    const { online, requests } = controller();
 
-    await controller().showUrl(URL_PARAMS);
+    await online.showUrl(new URLSearchParams());
+    await online.showUrl(new URLSearchParams("other=1"));
 
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS"]);
+    expect(requested).toEqual([]);
+    expect(requests).toEqual([]);
+    expect(online.getShown()).toBeNull();
   });
 
-  it("reports invalid link parameters like failed requests, without a request", async () => {
-    let requests = 0;
-    server.use(
-      http.get(SEASON_STATE_URL, () => {
-        requests++;
-        return HttpResponse.json([]);
-      }),
-    );
-    const online = controller();
+  it("reports invalid URL parameters without a request, keeping the shown period", async () => {
+    const requested = countRequests();
+    const { online, requests } = controller();
     await online.showUrl(URL_PARAMS);
-    legacyCalls = [];
 
-    await online.showUrl(
-      new URLSearchParams("to=1578009600000&period=YEAR&type=online"),
-    );
+    await online.showUrl(new URLSearchParams("to=1578009600000&period=YEAR"));
+    await online.showUrl(new URLSearchParams("to=1578009600000"));
 
-    expect(requests).toBe(1);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(requested).toHaveLength(1);
+    expect(requests.slice(2)).toEqual([
+      "begin",
       "error: Invalid parameters: period=YEAR",
+      "begin",
+      "error: Invalid parameters: period (missing)",
     ]);
     expect(online.getShown()).toEqual(PARAMS);
   });
 
-  it("loads the period of the submitted form, or reports its invalid fields", async () => {
-    const requested: string[] = [];
-    server.use(
-      http.get(SEASON_STATE_URL, ({ params }) => {
-        requested.push(`${String(params["to"])}/${String(params["period"])}`);
-        return HttpResponse.json([]);
-      }),
-    );
-    const online = controller();
+  it("loads the submitted form, then records its URL; a resubmission refetches and replaces it", async () => {
+    const requested = countRequests();
+    const { online, urls } = controller();
+    const to = exclusiveEnd("2020-01-02");
 
     await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
-    legacyCalls = [];
+    await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
+
+    expect(requested).toEqual([`${String(to)}/DAY`, `${String(to)}/DAY`]);
+    expect(online.getShown()).toEqual({ to, period: "DAY" });
+    expect(urls).toEqual([
+      `push: /stats/online?to=${String(to)}&period=DAY`,
+      `replace: /stats/online?to=${String(to)}&period=DAY`,
+    ]);
+  });
+
+  it("reports invalid form fields without a request or URL", async () => {
+    const requested = countRequests();
+    const { online, requests, urls } = controller();
+
     await online.showForm(new URLSearchParams("to=2020-13-01&period=DAY"));
 
-    expect(requested).toEqual([`${String(exclusiveEnd("2020-01-02"))}/DAY`]);
-    expect(online.getShown()).toEqual({
-      to: exclusiveEnd("2020-01-02"),
-      period: "DAY",
-    });
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(requested).toEqual([]);
+    expect(urls).toEqual([]);
+    expect(requests).toEqual([
+      "begin",
       "error: Invalid parameters: to=2020-13-01",
     ]);
   });
 
-  it("shows errors in the legacy error dialog and keeps the shown period", async () => {
+  it("reports a failed request, keeping the shown period and URL", async () => {
     server.use(
       http.get(
         SEASON_STATE_URL,
@@ -186,11 +153,12 @@ describe("online controller", () => {
           new HttpResponse(null, { status: 500, statusText: "Server Error" }),
       ),
     );
-    const online = controller();
+    const { online, requests, urls } = controller();
 
-    await online.showUrl(URL_PARAMS);
+    await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
 
     expect(online.getShown()).toBeNull();
-    expect(legacyCalls).toEqual(["BEGIN", "error: 500 Server Error"]);
+    expect(requests).toEqual(["begin", "error: 500 Server Error"]);
+    expect(urls).toEqual([]);
   });
 });

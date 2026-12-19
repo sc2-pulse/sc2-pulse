@@ -1,5 +1,5 @@
 import { classNames } from "../../../ui/classNames";
-import { markLegacyAutofocus } from "../../../ui/legacyAutofocus";
+import { markAutofocus } from "../../../ui/autofocus";
 import { playerOptions, type RevealController } from "../controller";
 import { matchingOptions } from "../selection";
 import { FilteredOptions, filteredInputKeyDown } from "./FilteredOptions";
@@ -34,7 +34,7 @@ export function RevealPlayerForm({ controller }: RevealPlayerFormProps) {
           )}
           type="search"
           autoComplete="off"
-          ref={markLegacyAutofocus}
+          ref={markAutofocus}
           placeholder="Player search"
           aria-label="Player search"
           disabled={unlink}

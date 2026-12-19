@@ -4,11 +4,10 @@ import type {
   EntityBufferState,
 } from "../../../core/buffer/entityBuffer";
 import { copyTextToClipboard } from "../../../core/browser/clipboard";
-import { groupSearchParams } from "../../../core/domain/group";
+import { groupHref } from "../../../core/domain/group";
 import { teamsHistoryHref } from "../../../core/domain/teams";
 import { versusHref } from "../../../core/domain/versus";
 import { VERSUS_MATCH_TYPE } from "../../../core/settings/keys";
-import { showLegacyError } from "../../../legacy-bridge/legacyRequests";
 import { classNames } from "../../../ui/classNames";
 import { Collapse } from "../../../ui/Collapse";
 import {
@@ -40,9 +39,14 @@ const COLLAPSE_ID = "team-buffer-top-container";
 /**
  * Legacy `#team-buffer` (`BufferUtil`): the sticky bar of the entity buffer
  * with its links and actions, and the buffered teams and clans. Renders
- * nothing while the buffer is empty; the island root hides then (`:empty`).
+ * nothing while the buffer is empty; its container hides then (`:empty`).
  */
-export function EntityBufferPanel() {
+export function EntityBufferPanel({
+  showError,
+}: {
+  /** A failed copy (legacy error dialog). */
+  showError: (error: unknown) => void;
+}) {
   const state = useEntityBufferState();
   // Kept while the buffer is empty, like legacy's hidden bar.
   const [open, setOpen] = useState(false);
@@ -71,7 +75,7 @@ export function EntityBufferPanel() {
         </a>
         <span className="d-flex gap-1">
           <ToolsDropdown state={state} />
-          <CopyDropdown state={state} />
+          <CopyDropdown state={state} showError={showError} />
           <GroupLink state={state} />
           <VersusLink state={state} />
           <TeamMmrLink state={state} />
@@ -135,13 +139,14 @@ function ToolsDropdown({ state }: StateProps) {
   );
 }
 
-function copy(text: string): void {
-  copyTextToClipboard(text).catch((error: unknown) => {
-    showLegacyError(error instanceof Error ? error : new Error(String(error)));
-  });
+function copy(text: string, showError: (error: unknown) => void): void {
+  copyTextToClipboard(text).catch(showError);
 }
 
-function CopyDropdown({ state }: StateProps) {
+function CopyDropdown({
+  state,
+  showError,
+}: StateProps & { showError: (error: unknown) => void }) {
   const noTeams = state.teams.size === 0;
   return (
     <Dropdown
@@ -165,7 +170,7 @@ function CopyDropdown({ state }: StateProps) {
         className="action-team"
         disabled={noTeams}
         onSelect={() => {
-          copy(characterIdsText(state));
+          copy(characterIdsText(state), showError);
         }}
       >
         characterId
@@ -175,7 +180,7 @@ function CopyDropdown({ state }: StateProps) {
         className="action-team"
         disabled={noTeams}
         onSelect={() => {
-          copy(teamLegacyUidsText(state));
+          copy(teamLegacyUidsText(state), showError);
         }}
       >
         teamLegacyUid
@@ -183,7 +188,7 @@ function CopyDropdown({ state }: StateProps) {
       <DropdownItem
         id="team-buffer-copy-clan-id"
         onSelect={() => {
-          copy(clanIdsText(state));
+          copy(clanIdsText(state), showError);
         }}
       >
         clanId
@@ -200,7 +205,7 @@ function GroupLink({ state }: StateProps) {
   return (
     <a
       id="team-buffer-group"
-      href={`${contextPath}/?type=group&m=1&${groupSearchParams(ids).toString()}`}
+      href={groupHref(contextPath, ids)}
       rel="noopener"
       target="_blank"
       title="Group"

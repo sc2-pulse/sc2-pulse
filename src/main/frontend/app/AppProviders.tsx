@@ -30,10 +30,19 @@ import { MyAccountProvider } from "../ui/myAccount";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
 import { VersusOpenerProvider } from "../ui/versusOpener";
+import type { Dialogs } from "./services/dialogs";
+import type { RouterNavigation } from "./services/navigation";
+import type { RequestStatus } from "./services/requestStatus";
 
 /** Page-wide services; all island roots share them. */
 export interface AppContext {
   readonly config: RuntimeConfig;
+  /** User requests: loading status and error dialog. */
+  readonly requestStatus: RequestStatus;
+  /** Modal dialogs features open: the report form, messages. */
+  readonly dialogs: Dialogs;
+  /** URL changes of controllers; bound to the router when it's created. */
+  readonly navigation: RouterNavigation;
   readonly settings: SettingsStore;
   readonly queryClient: QueryClient;
   readonly api: ApiClient;

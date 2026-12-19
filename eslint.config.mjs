@@ -122,11 +122,6 @@ export default defineConfig(
         { type: "core", pattern: `${FE}/core/*`, partialMatch: false },
         { type: "ui", pattern: `${FE}/ui`, partialMatch: false },
         { type: "feature", pattern: `${FE}/features/*`, partialMatch: false },
-        {
-          type: "legacy-bridge",
-          pattern: `${FE}/legacy-bridge`,
-          partialMatch: false,
-        },
         { type: "app", pattern: `${FE}/app`, partialMatch: false },
         { type: "test", pattern: `${FE}/test`, partialMatch: false },
       ],
@@ -142,7 +137,7 @@ export default defineConfig(
             { from: element("ui"), allow: { to: element(["core", "ui"]) } },
             {
               from: element("feature"),
-              allow: { to: element(["core", "ui", "legacy-bridge"]) },
+              allow: { to: element(["core", "ui"]) },
             },
             // Inside a feature anything goes; other features only through their index.ts.
             {
@@ -156,15 +151,14 @@ export default defineConfig(
               from: element(["feature", "app", "test"]),
               allow: { to: featureApi },
             },
-            { from: element("legacy-bridge"), allow: { to: element("core") } },
             {
               from: element("app"),
-              allow: { to: element(["core", "ui", "legacy-bridge", "app"]) },
+              allow: { to: element(["core", "ui", "app"]) },
             },
             {
               from: element("test"),
               allow: {
-                to: element(["core", "ui", "legacy-bridge", "app", "test"]),
+                to: element(["core", "ui", "app", "test"]),
               },
             },
           ],

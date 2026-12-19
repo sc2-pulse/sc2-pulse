@@ -111,8 +111,8 @@ export function ladderRequest({
 }
 
 /**
- * The page's URL (legacy order: the form's parameters, the type, the cursor,
- * the sort).
+ * The page's URL in its canonical form (decision log 2026-12-15): the form's
+ * parameters, the cursor, then the sort unless it's the default.
  */
 export function ladderUrlParams({
   filter,
@@ -120,21 +120,19 @@ export function ladderUrlParams({
   sort,
 }: LadderParams): URLSearchParams {
   const search = ladderFilterUrlParams(filter);
-  search.append("type", "ladder");
   for (const name of CURSORS) {
     const token = cursor[name];
     if (token !== undefined) search.append(name, token);
   }
-  search.append("sort", sort);
+  if (sort !== DEFAULT_LADDER_SORT) search.append("sort", sort);
   return search;
 }
 
+/** The following ladder's URL: the form's parameters. */
 export function followingLadderUrlParams(
   filter: LadderFilter,
 ): URLSearchParams {
-  const search = ladderFilterUrlParams(filter);
-  search.append("type", "following-ladder");
-  return search;
+  return ladderFilterUrlParams(filter);
 }
 
 /** A shown ladder page (legacy `VIEW.LADDER` model). */

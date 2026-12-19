@@ -50,7 +50,7 @@ describe("parseVersusParams", () => {
 describe("versus links and requests", () => {
   it("links the view in parameter order", () => {
     expect(versusHref("/sc2", PARAMS)).toBe(
-      "/sc2/?type=versus&m=1&clan1=1&clan1=2&team1=201-0-2-1.1.1" +
+      "/sc2/versus?clan1=1&clan1=2&team1=201-0-2-1.1.1" +
         "&team2=202-1-1-1.2.1&matchType=_1V1&matchType=_2V2",
     );
   });

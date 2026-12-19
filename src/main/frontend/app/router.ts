@@ -1,0 +1,44 @@
+import { createRouter, type RouterHistory } from "@tanstack/react-router";
+import { parseUrlSearch, stringifyUrlSearch } from "../core/domain/urlSearch";
+import type { AppContext } from "./AppProviders";
+import { routeTree } from "./routes";
+
+/**
+ * The app router. Search params are plain form encoding (decision log
+ * 2026-12-19), the context path is the router's base path.
+ */
+export function createAppRouter(context: AppContext, history?: RouterHistory) {
+  const router = createRouter({
+    routeTree,
+    context,
+    ...(history === undefined ? {} : { history }),
+    basepath:
+      context.config.contextPath === "" ? "/" : context.config.contextPath,
+    parseSearch: parseUrlSearch,
+    stringifySearch: stringifyUrlSearch,
+    // Sections keep their scroll position like legacy tab panes.
+    scrollRestoration: false,
+  });
+  // No scroll to the top after navigations: like legacy tabs, views scroll
+  // themselves (results, overlays) and the browser restores positions on
+  // back/forward. The router resets the scroll after every render unless the
+  // navigation passed `resetScroll: false`, which history pushes and
+  // back/forward can't; its flag is read right after `onResolved`.
+  router.subscribe("onResolved", () => {
+    router._scroll.n = false;
+  });
+  context.navigation.bind({
+    history: router.history,
+    currentPath: () =>
+      (router.state.resolvedLocation ?? router.state.location).pathname,
+  });
+  return router;
+}
+
+export type AppRouter = ReturnType<typeof createAppRouter>;
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: AppRouter;
+  }
+}

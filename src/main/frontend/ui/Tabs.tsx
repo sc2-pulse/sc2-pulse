@@ -6,24 +6,58 @@ import {
   type ReactNode,
 } from "react";
 import { classNames } from "./classNames";
+import { isPlainLeftClick } from "./links";
 
-export interface TabItem {
-  /** Pane id; also the URL hash of the tab, so keep legacy ids. */
+export interface TabNavItem {
+  /** Pane id; the tab link's id is `<id>-tab`. Keep legacy ids. */
   id: string;
   label: ReactNode;
-  content: ReactNode;
+  /**
+   * The tab's URL, for route tabs: a real link (new tab, crawlers). Without
+   * it the link is the legacy `#<id>` hash.
+   */
+  href?: string;
 }
 
-export interface TabsProps {
+export interface TabPane {
+  id: string;
+  content: ReactNode;
+  /** Extra pane classes, e.g. a legacy pane's loading container. */
+  className?: string | undefined;
+  /**
+   * Renders before the pane is first shown, like the legacy panes rendered
+   * with the page: hidden height-linked panes (`c-height-linked`) are
+   * measured by their siblings.
+   */
+  eager?: boolean | undefined;
+}
+
+export interface TabItem extends TabNavItem, TabPane {}
+
+export interface TabNavProps {
+  items: readonly TabNavItem[];
+  activeId: string | null;
+  onSelect: (id: string) => void;
+  navId?: string | undefined;
+  /** Extra nav classes, e.g. "nav-fill mb-3 justify-content-center". */
+  navClassName?: string | undefined;
+  /** Accessible name of the tab list when no visible heading names it. */
+  label?: string | undefined;
+}
+
+export interface TabPanesProps {
+  panes: readonly TabPane[];
+  /** null: no pane is shown, e.g. under an overlay route. */
+  activeId: string | null;
+  contentId?: string | undefined;
+  /** Extra content classes, e.g. "tab-content-main". */
+  className?: string | undefined;
+}
+
+export interface TabsProps
+  extends Omit<TabNavProps, "items">, Omit<TabPanesProps, "panes"> {
   items: readonly TabItem[];
   activeId: string;
-  onSelect: (id: string) => void;
-  navId?: string;
-  /** Extra nav classes, e.g. "nav-fill mb-3 justify-content-center". */
-  navClassName?: string;
-  contentId?: string;
-  /** Accessible name of the tab list when no visible heading names it. */
-  label?: string;
 }
 
 const NEXT_TAB_KEYS: Readonly<
@@ -39,24 +73,22 @@ const NEXT_TAB_KEYS: Readonly<
 
 export const tabLinkId = (paneId: string) => `${paneId}-tab`;
 
-// Bootstrap 4 pill tabs. Panes mount on first activation and stay mounted, like the legacy
-// panes whose content was rendered once; arrow keys follow the WAI-ARIA tabs pattern.
-export function Tabs({
+/**
+ * Bootstrap 4 pill tab links; arrow keys follow the WAI-ARIA tabs pattern.
+ * A modified click (new tab or window) follows the link instead.
+ */
+export function TabNav({
   items,
   activeId,
   onSelect,
   navId,
   navClassName,
-  contentId,
   label,
-}: TabsProps) {
-  const [visited, setVisited] = useState<ReadonlySet<string>>(
-    () => new Set([activeId]),
-  );
-  if (!visited.has(activeId)) setVisited(new Set([...visited, activeId]));
+}: TabNavProps) {
   const navRef = useRef<HTMLUListElement>(null);
 
   const select = (event: MouseEvent, id: string) => {
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     if (id !== activeId) onSelect(id);
   };
@@ -70,59 +102,115 @@ export function Tabs({
       ?.focus();
     if (item.id !== activeId) onSelect(item.id);
   };
+  // Without an active tab the first one is reachable by keyboard.
+  const focusableId = activeId ?? items[0]?.id;
 
+  return (
+    <ul
+      ref={navRef}
+      id={navId}
+      className={classNames("nav nav-pills", navClassName)}
+      role="tablist"
+      aria-label={label}
+    >
+      {items.map((item, index) => {
+        const active = item.id === activeId;
+        return (
+          <li key={item.id} className="nav-item">
+            <a
+              id={tabLinkId(item.id)}
+              className={classNames("nav-link", active && "active")}
+              href={item.href ?? `#${item.id}`}
+              role="tab"
+              aria-controls={item.id}
+              aria-selected={active}
+              tabIndex={item.id === focusableId ? 0 : -1}
+              onClick={(event) => {
+                select(event, item.id);
+              }}
+              onKeyDown={(event) => {
+                onKeyDown(event, index);
+              }}
+            >
+              {item.label}
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * Bootstrap 4 tab panes. Panes mount on first activation (or at once, `eager`)
+ * and stay mounted, like the legacy panes whose content was rendered once:
+ * form drafts, results and charts survive tab switches.
+ */
+export function TabPanes({
+  panes,
+  activeId,
+  contentId,
+  className,
+}: TabPanesProps) {
+  const [visited, setVisited] = useState<ReadonlySet<string>>(
+    () => new Set(activeId === null ? [] : [activeId]),
+  );
+  if (activeId !== null && !visited.has(activeId))
+    setVisited(new Set([...visited, activeId]));
+
+  return (
+    <div id={contentId} className={classNames("tab-content", className)}>
+      {panes.map((pane) => {
+        const active = pane.id === activeId;
+        return (
+          <section
+            key={pane.id}
+            id={pane.id}
+            className={classNames(
+              pane.className,
+              "tab-pane fade",
+              active && "show active",
+            )}
+            role="tabpanel"
+            aria-labelledby={tabLinkId(pane.id)}
+          >
+            {(pane.eager === true || visited.has(pane.id)) && pane.content}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** {@link TabNav} followed by its {@link TabPanes}. */
+export function Tabs({
+  items,
+  activeId,
+  onSelect,
+  navId,
+  navClassName,
+  label,
+  contentId,
+  className,
+}: TabsProps) {
   return (
     <>
       <nav>
-        <ul
-          ref={navRef}
-          id={navId}
-          className={classNames("nav nav-pills", navClassName)}
-          role="tablist"
-          aria-label={label}
-        >
-          {items.map((item, index) => {
-            const active = item.id === activeId;
-            return (
-              <li key={item.id} className="nav-item">
-                <a
-                  id={tabLinkId(item.id)}
-                  className={classNames("nav-link", active && "active")}
-                  href={`#${item.id}`}
-                  role="tab"
-                  aria-controls={item.id}
-                  aria-selected={active}
-                  tabIndex={active ? 0 : -1}
-                  onClick={(event) => {
-                    select(event, item.id);
-                  }}
-                  onKeyDown={(event) => {
-                    onKeyDown(event, index);
-                  }}
-                >
-                  {item.label}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
+        <TabNav
+          items={items}
+          activeId={activeId}
+          onSelect={onSelect}
+          navId={navId}
+          navClassName={navClassName}
+          label={label}
+        />
       </nav>
-      <div id={contentId} className="tab-content">
-        {items.map((item) => {
-          const active = item.id === activeId;
-          return (
-            <section
-              key={item.id}
-              id={item.id}
-              className={classNames("tab-pane fade", active && "show active")}
-              role="tabpanel"
-              aria-labelledby={tabLinkId(item.id)}
-            >
-              {visited.has(item.id) && item.content}
-            </section>
-          );
-        })}
-      </div>
+      <TabPanes
+        panes={items}
+        activeId={activeId}
+        contentId={contentId}
+        className={className}
+      />
     </>
   );
 }

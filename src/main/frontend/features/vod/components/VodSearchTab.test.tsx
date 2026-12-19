@@ -128,6 +128,7 @@ function renderTab(storage = new MemoryStorage()) {
   const listeners = new Set<() => void>();
   const controller = {
     show: vi.fn<VodSearchController["show"]>(() => Promise.resolve()),
+    showUrl: vi.fn<VodSearchController["showUrl"]>(() => Promise.resolve()),
     showMore: vi.fn<VodSearchController["showMore"]>(() => Promise.resolve()),
     getShown: () => shown,
     subscribe: (listener: () => void) => {
@@ -290,7 +291,7 @@ describe("VodSearchTab", () => {
       within(rows[1] as HTMLElement).getByRole("button", { name: "VS" }),
     ).toHaveAttribute(
       "href",
-      "/sc2/?type=versus&m=1&team1=201-0-2-1.1.1&team2=201-0-2-1.2.1",
+      "/sc2/versus?team1=201-0-2-1.1.1&team2=201-0-2-1.2.1",
     );
     await user.click(screen.getByRole("button", { name: "More matches" }));
     expect(controller.showMore).toHaveBeenCalledOnce();

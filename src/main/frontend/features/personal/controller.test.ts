@@ -12,6 +12,8 @@ import {
 import { createApiClient } from "../../core/api/client";
 import { createMyAccount } from "../../core/auth/myAccount";
 import type { CommonPersonalData } from "../../core/queries/personal";
+import { errorMessage } from "../../core/api/errorMessages";
+import { recordingRequests } from "../../core/services/testing/fakes";
 import { createPersonalController } from "./controller";
 
 function personalData(isPublic: boolean | null): CommonPersonalData {
@@ -30,7 +32,7 @@ function personalData(isPublic: boolean | null): CommonPersonalData {
 
 const server = setupServer();
 let requests: string[];
-let legacyCalls: string[];
+let calls: string[];
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -44,18 +46,6 @@ afterAll(() => {
 
 beforeEach(() => {
   requests = [];
-  legacyCalls = [];
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
 });
 
 function controller(initial: CommonPersonalData) {
@@ -66,9 +56,19 @@ function controller(initial: CommonPersonalData) {
     fetch: (request) => fetch(request),
   });
   const account = createMyAccount(client, initial);
+  const recorded = recordingRequests();
+  calls = recorded.calls;
   return {
     account,
-    personal: createPersonalController(client, account, { oauthError: false }),
+    personal: createPersonalController({
+      client,
+      account,
+      oauthError: false,
+      runRequest: recorded.run,
+      showError: (error) => {
+        recorded.calls.push(`shown: ${errorMessage(error)}`);
+      },
+    }),
   };
 }
 
@@ -90,7 +90,7 @@ describe("createPersonalController", () => {
 
     expect(requests).toEqual(["unlink", "common"]);
     expect(account.getState().data?.discordUser).toBeNull();
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS"]);
+    expect(calls).toEqual(["begin", "success"]);
   });
 
   it("changes the Discord user's visibility", async () => {
@@ -120,8 +120,7 @@ describe("createPersonalController", () => {
 
     await personal.unlinkDiscord();
 
-    expect(legacyCalls[0]).toBe("BEGIN");
-    expect(legacyCalls[1]).toMatch(/^error: /);
+    expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(account.getState().data?.discordUser?.meta?.public).toBe(true);
   });
 
@@ -149,7 +148,6 @@ describe("createPersonalController", () => {
       ),
     );
     expect(await personal.csrfFormField()).toBeNull();
-    expect(legacyCalls[0]).toBe("BEGIN");
-    expect(legacyCalls[1]).toMatch(/^error: /);
+    expect(calls).toEqual([expect.stringMatching(/^shown: /)]);
   });
 });

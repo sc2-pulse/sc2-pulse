@@ -144,6 +144,9 @@ function ladderController() {
   };
   const controller = {
     showUrl: vi.fn<LadderController["showUrl"]>(() => Promise.resolve()),
+    showFilterUrl: vi.fn<LadderController["showFilterUrl"]>(() =>
+      Promise.resolve(),
+    ),
     showForm: vi.fn<LadderController["showForm"]>(() => Promise.resolve()),
     showPage: vi.fn<LadderController["showPage"]>(() => Promise.resolve()),
     getShown: shown.get,
@@ -253,15 +256,12 @@ describe("LadderFilters", () => {
 });
 
 describe("LadderTab", () => {
-  it("shows the page without top%, then the stats section", () => {
+  it("shows the page without top%", () => {
     const { controller, shown } = ladderController();
     render(<LadderTab controller={controller} />, { wrapper });
-    const section = document.getElementById("generated-info-all");
 
-    expect(section).toHaveClass("d-none");
     shown.set(ladderShown([team(1), team(2)]));
 
-    expect(section).not.toHaveClass("d-none");
     const rows = within(
       document.getElementById("ladder") ?? document.body,
     ).getAllByRole("row");

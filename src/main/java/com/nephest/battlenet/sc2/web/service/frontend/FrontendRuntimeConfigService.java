@@ -6,8 +6,13 @@ package com.nephest.battlenet.sc2.web.service.frontend;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nephest.battlenet.sc2.Application;
+import com.nephest.battlenet.sc2.config.Cron;
 import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
+import com.nephest.battlenet.sc2.model.local.Account;
+import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
+import com.nephest.battlenet.sc2.model.local.dao.EvidenceDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
+import com.nephest.battlenet.sc2.service.AccountFollowingService;
 import com.nephest.battlenet.sc2.web.service.SC2MetaService;
 import com.nephest.battlenet.sc2.web.service.StatsService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
@@ -53,6 +58,9 @@ public class FrontendRuntimeConfigService
     private final SC2MetaService sc2MetaService;
     private final CommunityService communityService;
     private final ObjectMapper objectMapper;
+    private final AccountFollowingService accountFollowingService;
+    private final EvidenceDAO evidenceDAO;
+    private final AccountDAO accountDAO;
     private final Duration sessionTimeout;
 
     @Autowired
@@ -65,6 +73,9 @@ public class FrontendRuntimeConfigService
         SC2MetaService sc2MetaService,
         CommunityService communityService,
         ObjectMapper objectMapper,
+        AccountFollowingService accountFollowingService,
+        EvidenceDAO evidenceDAO,
+        AccountDAO accountDAO,
         @Value("${server.servlet.session.timeout:30m}") Duration sessionTimeout
     )
     {
@@ -75,11 +86,15 @@ public class FrontendRuntimeConfigService
         this.sc2MetaService = sc2MetaService;
         this.communityService = communityService;
         this.objectMapper = objectMapper;
+        this.accountFollowingService = accountFollowingService;
+        this.evidenceDAO = evidenceDAO;
+        this.accountDAO = accountDAO;
         this.sessionTimeout = sessionTimeout;
     }
 
     public FrontendRuntimeConfig getConfig()
     {
+        List<SC2PulseAuthority> roles = getRoles();
         return new FrontendRuntimeConfig
         (
             servletContext.getContextPath(),
@@ -87,7 +102,7 @@ public class FrontendRuntimeConfigService
             Arrays.asList(environment.getActiveProfiles())
                 .contains(DEBUG_PROFILE),
             getAuthenticatedName(),
-            getRoles(),
+            roles,
             sessionTimeout.toSeconds(),
             statsService.stream()
                 .flatMap(service->service.getAlternativeRegions().stream())
@@ -99,7 +114,28 @@ public class FrontendRuntimeConfigService
                 : sc2MetaService.getPatches().get(0).getPatch().getBuild(),
             communityService.getStreamServices().stream().sorted().toList(),
             isBattleNetGlobalLoginEnabled(),
-            environment.getProperty(PLAYER_COMPLAINT_POLICY_LINK_PROPERTY)
+            environment.getProperty(PLAYER_COMPLAINT_POLICY_LINK_PROPERTY),
+            accountFollowingService.getFollowingMax(),
+            roles.contains(SC2PulseAuthority.MODERATOR)
+                || roles.contains(SC2PulseAuthority.ADMIN)
+                    ? getCharacterReportInfo()
+                    : null
+        );
+    }
+
+    /*
+        The moderators' reports tab, formerly rendered by home.html. Only for
+        the roles that see the tab: the mod tags are a query.
+     */
+    private FrontendCharacterReportInfo getCharacterReportInfo()
+    {
+        return new FrontendCharacterReportInfo
+        (
+            evidenceDAO.getRequiredVotes(),
+            Cron.getNextCharacterReportUpdateTime(),
+            accountDAO.findByRole(SC2PulseAuthority.MODERATOR).stream()
+                .map(Account::getBattleTag)
+                .toList()
         );
     }
 

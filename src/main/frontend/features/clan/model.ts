@@ -101,6 +101,12 @@ function checkRanges(
 }
 
 const FORM_SCHEMA = z.object(FORM_SHAPE).superRefine(checkRanges);
+const URL_PARAM_NAMES = new Set([
+  ...FORM_PARAM_NAMES,
+  "sort",
+  "before",
+  "after",
+]);
 
 /** `?type=clan-search` links: the form's fields, the sort and the page. */
 const URL_SCHEMA = z
@@ -168,14 +174,18 @@ export function parseClanSearchParams(
   };
 }
 
-/** The URL params of a search: legacy's `?<form>&type=clan-search&…&sort=`. */
+/** Whether a URL has no search parameter: the bare route shows the form. */
+export function isBareClanSearch(search: URLSearchParams): boolean {
+  return [...URL_PARAM_NAMES].every((name) => !search.has(name));
+}
+
+/** The URL params of a search: the form's fields, the cursor, the sort. */
 export function clanSearchUrlParams({
   formParams,
   sort,
   cursor,
 }: ClanSearchParams): URLSearchParams {
   const search = new URLSearchParams(formParams);
-  search.append("type", "clan-search");
   if (cursor !== null)
     search.append(cursor.direction.relativePosition, cursor.token);
   search.append("sort", sort.toPrefixedString());

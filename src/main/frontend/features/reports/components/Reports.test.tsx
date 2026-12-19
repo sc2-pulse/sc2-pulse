@@ -198,6 +198,17 @@ describe("ReportsTabAlert", () => {
     expect(document.querySelector(".tab-alert")).toHaveClass("d-none");
   });
 
+  it.each([
+    [["USER", "MODERATOR"], 1],
+    [["USER", "ADMIN"], 1],
+    [["USER"], 0],
+  ] as const)("loads the reports for %j: %d", (roles, starts) => {
+    const controller = reportsController();
+    renderWith(<ReportsTabAlert controller={controller} />, { roles });
+
+    expect(controller.start).toHaveBeenCalledTimes(starts);
+  });
+
   it("is hidden without the moderator role", () => {
     renderWith(<ReportsTabAlert controller={reportsController()} />, {
       roles: ["USER", "ADMIN"],

@@ -3,7 +3,9 @@ import type { ApiClient } from "../../core/api/client";
 import {
   matchTypesOfValue,
   parseVersusParams,
+  VERSUS_PATH,
   versusMatchTypeValue,
+  versusSearchParams,
   type VersusParams,
 } from "../../core/domain/versus";
 import type { LadderMatch } from "../../core/queries/matches";
@@ -13,12 +15,11 @@ import {
   type Versus,
 } from "../../core/queries/versus";
 import { VERSUS_MATCH_TYPE } from "../../core/settings/keys";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import type { SettingsStore } from "../../core/settings/settingsStore";
-import { showLegacyModal } from "../../legacy-bridge/legacyCharacter";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
-import { pushLegacyVersusHistory } from "../../legacy-bridge/legacyVersus";
 import { checkTeamStates } from "../matches";
-import { VERSUS_MODAL_ID, versusTitle } from "./model";
+import { versusTitle } from "./model";
 
 export interface VersusShown {
   readonly params: VersusParams;
@@ -36,14 +37,18 @@ export interface VersusState {
 }
 
 /**
- * The versus view (legacy `VersusUtil`) in the legacy modal `#versus-modal`:
- * opened by versus links (match tables, the entity buffer) and
- * `?type=versus&…` links (`showUrl`). Failed loads show the legacy error
- * dialog and keep the shown versus.
+ * The versus view (legacy `VersusUtil`), the overlay route `/versus`: opened
+ * by versus links (match tables, the entity buffer; `open`) and its route
+ * (`showUrl`). Failed loads show the error dialog and keep the shown versus
+ * and URL.
  */
 export interface VersusController {
-  /** Never rejects. */
+  /** Loads the versus, then shows its route. Never rejects. */
   readonly open: (params: VersusParams) => Promise<void>;
+  /**
+   * The route's versus: loads it unless it's the shown one. Invalid
+   * parameters are shown as an error.
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The match type select's new value: the shown versus of that type. */
   readonly changeMatchType: (value: string) => Promise<void>;
@@ -61,6 +66,8 @@ export interface VersusControllerOptions {
   readonly settings: SettingsStore;
   readonly matchBatchSize: number;
   readonly now: () => number;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
 }
 
 export function createVersusController({
@@ -69,6 +76,8 @@ export function createVersusController({
   settings,
   matchBatchSize,
   now,
+  runRequest,
+  navigation,
 }: VersusControllerOptions): VersusController {
   let state: VersusState = { shown: null };
   // Loads started; a result of an older one is dropped.
@@ -80,11 +89,11 @@ export function createVersusController({
     for (const listener of listeners) listener();
   }
 
-  // Legacy `VersusUtil.updateVersus`: the versus, then history and the modal.
-  async function open(params: VersusParams): Promise<void> {
-    const load = ++loads;
+  // Legacy `VersusUtil.updateVersus`; false if it failed or was superseded.
+  async function load(params: VersusParams): Promise<boolean> {
+    const loadId = ++loads;
     const loaded: { shown: VersusShown | null } = { shown: null };
-    await runLegacyRequest(async () => {
+    await runRequest(async () => {
       const versus = await queryClient.query({
         ...versusQuery(client, params),
         staleTime: 0,
@@ -100,14 +109,20 @@ export function createVersusController({
         loadedAt: now(),
       };
     });
-    // Failed or superseded.
-    if (loaded.shown === null || load !== loads) return;
+    if (loaded.shown === null || loadId !== loads) return false;
     update(loaded.shown);
     // Legacy: the select shows the shown type and stores it (`serializable`).
     settings.set(VERSUS_MATCH_TYPE, versusMatchTypeValue(params));
-    pushLegacyVersusHistory(params);
-    await showLegacyModal(VERSUS_MODAL_ID);
+    return true;
   }
+
+  async function open(params: VersusParams): Promise<void> {
+    if (await load(params))
+      navigation.show(VERSUS_PATH, versusSearchParams(params));
+  }
+
+  const paramsUrl = (params: VersusParams) =>
+    versusSearchParams(params).toString();
 
   return {
     open,
@@ -116,14 +131,16 @@ export function createVersusController({
       try {
         params = parseVersusParams(search);
       } catch (error) {
-        await runLegacyRequest(() =>
+        await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
           ),
         );
         return;
       }
-      await open(params);
+      const shown = state.shown;
+      if (shown === null || paramsUrl(params) !== paramsUrl(shown.params))
+        await load(params);
     },
     changeMatchType: async (value) => {
       const shown = state.shown;
@@ -134,15 +151,15 @@ export function createVersusController({
       const shown = state.shown;
       const last = shown?.matches.at(-1);
       if (shown === null || last === undefined) return;
-      const load = loads;
-      await runLegacyRequest(async () => {
+      const loadId = loads;
+      await runRequest(async () => {
         const page = await queryClient.query({
           ...versusMatchesQuery(client, shown.params, last),
           staleTime: 0,
         });
         const matches = page.result ?? [];
         checkTeamStates(matches);
-        if (load !== loads || state.shown !== shown) return;
+        if (loadId !== loads || state.shown !== shown) return;
         update({
           ...shown,
           matches: [...shown.matches, ...matches],

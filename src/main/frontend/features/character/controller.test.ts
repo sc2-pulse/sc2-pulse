@@ -18,6 +18,12 @@ import type {
   LadderEvidenceVote,
   LadderPlayerCharacterReport,
 } from "../../core/queries/reports";
+import {
+  recordingNavigation,
+  recordingRequests,
+  type RecordedNavigation,
+  type RecordedRequests,
+} from "../../core/services/testing/fakes";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import { createCharacterController } from "./controller";
@@ -78,9 +84,10 @@ const VOTE: LadderEvidenceVote = {
 };
 
 const server = setupServer();
-let legacyCalls: string[];
 let requests: string[];
-let session: Record<string, unknown>;
+let calls: RecordedRequests;
+let navigation: RecordedNavigation;
+let errors: string[];
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -92,43 +99,11 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives; the modal's tab nav.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
-  document.body.innerHTML =
-    '<ul id="player-stats-tabs"><li><a class="nav-link active" ' +
-    'id="player-stats-matches-tab"></a></li></ul>';
-  session = {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    onError: () => undefined,
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  };
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", session);
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => undefined,
-  });
-  Reflect.set(globalThis, "BootstrapUtil", {
-    hideActiveModal: (skipIds: string[]) => {
-      legacyCalls.push(`hide except: ${skipIds.join(",")}`);
-      return Promise.resolve();
-    },
-    showModal: (id: string) => {
-      legacyCalls.push(`show: ${id}`);
-      return Promise.resolve();
-    },
-  });
+  errors = [];
+  calls = recordingRequests();
+  navigation = recordingNavigation();
   server.use(
     http.get("*/api/characters", ({ request }) => {
       const search = new URL(request.url).searchParams;
@@ -184,6 +159,14 @@ function characterController() {
     onEvidenceVotes: (votes) => {
       requests.push(`evidence votes: ${String(votes.length)}`);
     },
+    runRequest: calls.run,
+    navigation,
+    reportError: (error) => {
+      errors.push(String(error));
+    },
+    showError: (error) => {
+      errors.push(String(error));
+    },
   });
 }
 
@@ -197,26 +180,34 @@ async function reportsLoaded(
 }
 
 describe("createCharacterController", () => {
-  it("opens a character: shares it with legacy, writes history with the active tab, shows the modal", async () => {
+  it("opens a character, then shows its route", async () => {
     const controller = characterController();
 
     await controller.open(7);
     await reportsLoaded(controller);
 
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "hide except: versus-modal,player-info,error-generation",
-      "SUCCESS",
-      "push: ?type=character&id=7&m=1#player-stats-matches-tab",
-      "show: player-info",
-    ]);
-    expect(session["currentSearchParams"]).toBe("type=character&id=7");
+    expect(calls.calls).toEqual(["begin", "success"]);
+    expect(navigation.calls).toEqual(["push: /character/7"]);
     expect(controller.getState().shown).toEqual({
       character: character(7),
       openId: 1,
       loadedAt: 1000,
     });
     expect(controller.title()).toBe("Name7(#1)");
+  });
+
+  it("keeps the shown character tab or opens the given one", async () => {
+    navigation = recordingNavigation("/character/7/matches");
+    const controller = characterController();
+
+    await controller.open(8);
+    await controller.open(8, "links");
+    await reportsLoaded(controller);
+
+    expect(navigation.calls).toEqual([
+      "push: /character/8/matches",
+      "push: /character/8/links",
+    ]);
   });
 
   it("loads the reports of the linked characters", async () => {
@@ -236,43 +227,49 @@ describe("createCharacterController", () => {
     });
   });
 
-  it("shows the error dialog for a missing character and keeps the shown one", async () => {
+  it("shows the error dialog for a missing character and keeps the shown one and its URL", async () => {
     const controller = characterController();
     await controller.open(7);
     await reportsLoaded(controller);
-    legacyCalls = [];
 
     await controller.open(404);
 
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "hide except: versus-modal,player-info,error-generation",
+    expect(calls.calls.slice(2)).toEqual([
+      "begin",
       "error: Character not found",
     ]);
+    expect(navigation.calls).toEqual(["push: /character/7"]);
     expect(controller.getState().shown?.character).toEqual(character(7));
   });
 
-  it("keeps other modals and the URL without a full reload", async () => {
+  it("loads the route's character unless it's the shown one", async () => {
     const controller = characterController();
 
-    await controller.open(7, { fullReload: false });
+    await controller.showUrl(new URLSearchParams("id=7"));
     await reportsLoaded(controller);
+    await controller.showUrl(new URLSearchParams("id=7"));
 
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS", "show: player-info"]);
+    expect(
+      requests.filter((request) =>
+        request.startsWith("characters?characterId"),
+      ),
+    ).toEqual(["characters?characterId=7"]);
+    expect(navigation.calls).toEqual([]);
+    expect(controller.getState().shown?.character).toEqual(character(7));
   });
 
-  it("shows invalid links in the error dialog without requests", async () => {
+  it("shows invalid routes in the error dialog without requests", async () => {
     const controller = characterController();
 
-    await controller.showUrl(new URLSearchParams("type=character&id=x"));
+    await controller.showUrl(new URLSearchParams("id=x"));
 
-    expect(legacyCalls).toEqual(["BEGIN", "error: Invalid parameters: id=x"]);
+    expect(calls.calls).toEqual(["begin", "error: Invalid parameters: id=x"]);
     expect(requests).toEqual([]);
   });
 
   it("follows and unfollows the account, reloading the signed-in account", async () => {
     const controller = characterController();
-    await controller.open(8, { fullReload: false });
+    await controller.open(8);
     await reportsLoaded(controller);
     requests = [];
 

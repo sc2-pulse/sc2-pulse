@@ -12,7 +12,12 @@ import {
   vi,
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
+import type { LadderFilter } from "../../core/queries/stats";
 import type { LadderTeam } from "../../core/queries/teams";
+import {
+  recordingNavigation,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import {
   createFollowingLadderController,
   createLadderController,
@@ -49,7 +54,6 @@ const FILTER =
   "&league=MASTER";
 
 const server = setupServer();
-let legacyCalls: string[];
 let requests: string[];
 /** Ladder pages by cursor ("" for the first one, "after:x", "before:x"). */
 let pages: Map<string, Page>;
@@ -64,33 +68,13 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
   pages = new Map([
     ["", { teams: [1, 2], before: null, after: "p2" }],
     ["after:p2", { teams: [3, 4], before: "p1", after: "p3" }],
     ["before:p1", { teams: [1, 2], before: null, after: "p2" }],
   ]);
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => undefined,
-  });
   server.use(
     http.get("*/api/teams", ({ request }) => {
       const url = new URL(request.url);
@@ -130,20 +114,27 @@ function queryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
 }
 
-function ladderController() {
-  const showStats = vi.fn((params: URLSearchParams) => {
-    legacyCalls.push(`stats: ${params.toString()}`);
+function ladderController(path = "/") {
+  const recorded = recordingRequests();
+  const navigation = recordingNavigation(path);
+  const showStats = vi.fn((filter: LadderFilter) => {
+    recorded.calls.push(`stats: ${String(filter.season)}`);
     return Promise.resolve();
   });
-  const onShown = vi.fn();
   const controller = createLadderController({
     queryClient: queryClient(),
     client: client(),
     now: () => 1000,
+    runRequest: recorded.run,
+    navigation,
     showStats,
-    onShown,
   });
-  return { controller, showStats, onShown };
+  return {
+    controller,
+    showStats,
+    calls: recorded.calls,
+    urls: navigation.calls,
+  };
 }
 
 function teamIds(ladder: ReturnType<typeof ladderController>["controller"]) {
@@ -151,13 +142,13 @@ function teamIds(ladder: ReturnType<typeof ladderController>["controller"]) {
 }
 
 describe("createLadderController", () => {
-  it("shows a link's page and the stats of its filter, then writes the URL", async () => {
-    const { controller, onShown } = ladderController();
+  it("shows a URL's page and the stats of its filter, without a history entry", async () => {
+    const { controller, calls, urls } = ladderController("/ladder");
 
     await controller.showUrl(
       new URLSearchParams(
         "season=1&queue=lotv_1v1&teamType=arranged&region=EU&region=US" +
-          "&league=MASTER&type=ladder&after=p2&sort=-rating",
+          "&league=MASTER&after=p2&sort=-rating",
       ),
     );
 
@@ -178,30 +169,53 @@ describe("createLadderController", () => {
       regions: ["EU", "US"],
       leagues: ["MASTER"],
     });
-    expect(onShown).toHaveBeenCalledWith(controller.getFormFilter());
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      `stats: ${FILTER}`,
-      "SUCCESS",
-      `push: ?${FILTER}&type=ladder&after=p2&sort=-rating#ladder-top`,
+    expect(calls).toEqual(["begin", "stats: 1", "success"]);
+    expect(urls).toEqual([]);
+  });
+
+  it("doesn't reload the shown page's URL, in any spelling", async () => {
+    const { controller, showStats } = ladderController("/ladder");
+
+    await controller.showUrl(new URLSearchParams(`${FILTER}&after=p2`));
+    await controller.showUrl(
+      new URLSearchParams(
+        `queue=lotv_1v1&${FILTER.replace("queue=LOTV_1V1&", "")}` +
+          "&after=p2&sort=-rating",
+      ),
+    );
+
+    expect(requests).toHaveLength(1);
+    expect(showStats).toHaveBeenCalledOnce();
+  });
+
+  it("shows the form's first page, then the ladder URL without the default sort", async () => {
+    const { controller, urls } = ladderController("/");
+
+    await controller.showForm(new URLSearchParams(FILTER));
+    await controller.showForm(new URLSearchParams(FILTER));
+
+    expect(requests).toEqual([
+      `?${FILTER}&sort=-rating`,
+      `?${FILTER}&sort=-rating`,
+    ]);
+    expect(teamIds(controller)).toEqual([1, 2]);
+    expect(controller.getShown()?.meta.page).toBe(1);
+    expect(urls).toEqual([
+      `push: /ladder?${FILTER}`,
+      `replace: /ladder?${FILTER}`,
     ]);
   });
 
-  it("shows the form's first page with the default sort", async () => {
-    const { controller } = ladderController();
+  it("keeps a stats tab when the form is submitted there, with the filter only", async () => {
+    const { controller, urls } = ladderController("/ladder/race");
 
     await controller.showForm(new URLSearchParams(FILTER));
 
-    expect(requests).toEqual([`?${FILTER}&sort=-rating`]);
-    expect(teamIds(controller)).toEqual([1, 2]);
-    expect(controller.getShown()?.meta.page).toBe(1);
-    expect(legacyCalls).toContain(
-      `push: ?${FILTER}&type=ladder&sort=-rating#ladder-top`,
-    );
+    expect(urls).toEqual([`push: /ladder/race?${FILTER}`]);
   });
 
-  it("requests all selected regions and leagues, the URL and the stats leave them out", async () => {
-    const { controller } = ladderController();
+  it("requests all selected regions and leagues, the URL leaves them out", async () => {
+    const { controller, calls, urls } = ladderController();
     const all =
       "region=US&region=EU&region=KR&region=CN&league=BRONZE&league=SILVER" +
       "&league=GOLD&league=PLATINUM&league=DIAMOND&league=MASTER" +
@@ -211,19 +225,29 @@ describe("createLadderController", () => {
     await controller.showForm(new URLSearchParams(`${filter}&${all}`));
 
     expect(requests).toEqual([`?${filter}&${all}&sort=-rating`]);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      `stats: ${filter}`,
-      "SUCCESS",
-      `push: ?${filter}&type=ladder&sort=-rating#ladder-top`,
-    ]);
+    expect(calls).toEqual(["begin", "stats: 1", "success"]);
+    expect(urls).toEqual([`push: /ladder?${filter}`]);
   });
 
-  it("moves between pages of the shown filter without the stats", async () => {
-    const { controller, showStats } = ladderController();
+  it("shows a stats tab's filter, keeping the shown page of the same filter", async () => {
+    const { controller, showStats } = ladderController("/ladder/race");
+
+    await controller.showFilterUrl(new URLSearchParams(FILTER));
+    expect(teamIds(controller)).toEqual([1, 2]);
+    await controller.showPage({ after: "p2" });
+    showStats.mockClear();
+    await controller.showFilterUrl(new URLSearchParams(FILTER));
+    await controller.showFilterUrl(new URLSearchParams());
+
+    expect(teamIds(controller)).toEqual([3, 4]);
+    expect(showStats).not.toHaveBeenCalled();
+    expect(requests).toHaveLength(2);
+  });
+
+  it("moves between pages of the shown filter without the stats, recording each page", async () => {
+    const { controller, showStats, urls } = ladderController();
     await controller.showForm(new URLSearchParams(FILTER));
     showStats.mockClear();
-    legacyCalls = [];
 
     await controller.showPage({ after: "p2" });
     expect(teamIds(controller)).toEqual([3, 4]);
@@ -236,21 +260,17 @@ describe("createLadderController", () => {
       isLastPage: false,
     });
     expect(showStats).not.toHaveBeenCalled();
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      `push: ?${FILTER}&type=ladder&after=p2&sort=-rating#ladder-top`,
-      "BEGIN",
-      "SUCCESS",
-      `push: ?${FILTER}&type=ladder&before=p1&sort=-rating#ladder-top`,
+    expect(urls).toEqual([
+      `push: /ladder?${FILTER}`,
+      `push: /ladder?${FILTER}&after=p2`,
+      `push: /ladder?${FILTER}&before=p1`,
     ]);
   });
 
   it("keeps the shown page after an empty next page, the next button is disabled", async () => {
-    const { controller } = ladderController();
+    const { controller, urls } = ladderController();
     await controller.showForm(new URLSearchParams(FILTER));
     await controller.showPage({ after: "p2" });
-    legacyCalls = [];
 
     await controller.showPage({ after: "p3" });
 
@@ -261,11 +281,7 @@ describe("createLadderController", () => {
       isLastPage: true,
     });
     // The shown page's URL.
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      `push: ?${FILTER}&type=ladder&after=p2&sort=-rating#ladder-top`,
-    ]);
+    expect(urls.at(-1)).toBe(`replace: /ladder?${FILTER}&after=p2`);
   });
 
   it("shows an empty ladder for a filter without teams", async () => {
@@ -282,30 +298,41 @@ describe("createLadderController", () => {
     ]);
   });
 
-  it("reports invalid parameters without requests", async () => {
-    const { controller, showStats } = ladderController();
+  it.each([
+    [`${FILTER}&sort=wins`, "Invalid parameters: sort=wins"],
+    [
+      "",
+      "Invalid parameters: season (missing), queue (missing), " +
+        "teamType (missing)",
+    ],
+  ])("reports invalid URL %s without requests", async (search, message) => {
+    const { controller, showStats, calls } = ladderController("/ladder");
 
-    await controller.showUrl(
-      new URLSearchParams(`${FILTER}&type=ladder&sort=wins`),
-    );
+    await controller.showUrl(new URLSearchParams(search));
 
     expect(requests).toEqual([]);
     expect(showStats).not.toHaveBeenCalled();
     expect(controller.getFormFilter()).toBeNull();
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "error: Invalid parameters: sort=wins",
-    ]);
+    expect(calls).toEqual(["begin", `error: ${message}`]);
   });
 });
 
 describe("createFollowingLadderController", () => {
-  it("shows the followed players' teams of the form's filter and writes the URL", async () => {
-    const controller = createFollowingLadderController(
-      queryClient(),
-      client(),
-      () => 1000,
-    );
+  function followingController() {
+    const recorded = recordingRequests();
+    const navigation = recordingNavigation("/personal/ladder");
+    const controller = createFollowingLadderController({
+      queryClient: queryClient(),
+      client: client(),
+      now: () => 1000,
+      runRequest: recorded.run,
+      navigation,
+    });
+    return { controller, calls: recorded.calls, urls: navigation.calls };
+  }
+
+  it("shows the followed players' teams of the form's filter, then its URL", async () => {
+    const { controller, calls, urls } = followingController();
 
     await controller.showForm(new URLSearchParams(FILTER));
 
@@ -313,27 +340,31 @@ describe("createFollowingLadderController", () => {
     expect(controller.getShown()?.teams.map((shown) => shown.id)).toEqual([
       5, 6,
     ]);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      `push: ?${FILTER}&type=following-ladder#personal-following`,
-    ]);
+    expect(calls).toEqual(["begin", "success"]);
+    expect(urls).toEqual([`push: /personal/ladder?${FILTER}`]);
   });
 
-  it("reports invalid link parameters without a request", async () => {
-    const controller = createFollowingLadderController(
-      queryClient(),
-      client(),
-      () => 1000,
-    );
+  it("shows the URL's filter unless it's shown; the bare route shows the form only", async () => {
+    const { controller, urls } = followingController();
+
+    await controller.showUrl(new URLSearchParams());
+    await controller.showUrl(new URLSearchParams(FILTER));
+    await controller.showUrl(new URLSearchParams(FILTER));
+
+    expect(requests).toHaveLength(1);
+    expect(urls).toEqual([]);
+  });
+
+  it("reports invalid URL parameters without a request", async () => {
+    const { controller, calls } = followingController();
 
     await controller.showUrl(
       new URLSearchParams("queue=LOTV_1V1&teamType=ARRANGED"),
     );
 
     expect(requests).toEqual([]);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(calls).toEqual([
+      "begin",
       "error: Invalid parameters: season (missing)",
     ]);
   });

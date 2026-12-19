@@ -11,11 +11,7 @@ import {
 } from "../../core/queries/reports";
 import { CHARACTER_REPORT_ONLY_UNREVIEWED } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
-import {
-  hideLegacyReportModal,
-  showLegacyGenericModal,
-} from "../../legacy-bridge/legacyReports";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
+import type { RunRequest } from "../../core/services/requests";
 import { unreviewedReports, withEvidenceVotes } from "./model";
 
 export interface ReportsState {
@@ -31,7 +27,7 @@ export interface ReportForm {
 /**
  * Character reports (legacy `CharacterUtil` reports): the moderators' reports
  * tab, moderation votes and the report form of the shown character. Requests
- * run like legacy ones: the loading overlay, the error dialog on failures.
+ * run as user requests: the loading status, the error dialog on failures.
  */
 export interface ReportsController {
   readonly getState: () => ReportsState;
@@ -57,6 +53,11 @@ export interface ReportsControllerOptions {
   readonly shownCharacterId: () => number | null;
   /** A vote here changed the evidence's votes (other views show it too). */
   readonly onEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
+  readonly runRequest: RunRequest;
+  /** Closes the report form's dialog; resolves once it's closed. */
+  readonly closeReportForm: () => Promise<void>;
+  /** The app's message dialog (legacy `BootstrapUtil.showGenericModal`). */
+  readonly showMessage: (header: string, body: string) => Promise<void>;
 }
 
 // Legacy `CharacterUtil.reportCharacter` texts of the report caps.
@@ -71,6 +72,9 @@ export function createReportsController({
   settings,
   shownCharacterId,
   onEvidenceVotes,
+  runRequest,
+  closeReportForm,
+  showMessage,
 }: ReportsControllerOptions): ReportsController {
   let state: ReportsState = { reports: [] };
   let started: Promise<void> | null = null;
@@ -82,8 +86,8 @@ export function createReportsController({
   }
 
   // Legacy `CharacterUtil.updateAllCharacterReports`.
-  function load(onlyUnreviewed: boolean): Promise<void> {
-    return runLegacyRequest(async () => {
+  async function load(onlyUnreviewed: boolean): Promise<void> {
+    await runRequest(async () => {
       const reports = await fetchAllReports(client);
       const accountId = account.getState().data?.account.id;
       update({
@@ -108,17 +112,18 @@ export function createReportsController({
       return started;
     },
     load,
-    vote: (evidenceId, vote) =>
-      runLegacyRequest(async () => {
+    vote: async (evidenceId, vote) => {
+      await runRequest(async () => {
         const votes = await voteOnEvidence(client, evidenceId, vote);
         update({ reports: withEvidenceVotes(state.reports, votes) });
         onEvidenceVotes(votes);
-      }),
+      });
+    },
     updateEvidenceVotes: (votes) => {
       update({ reports: withEvidenceVotes(state.reports, votes) });
     },
-    report: ({ type, evidence }) =>
-      runLegacyRequest(async () => {
+    report: async ({ type, evidence }) => {
+      await runRequest(async () => {
         const playerCharacterId = shownCharacterId();
         if (playerCharacterId === null) throw new Error("No character shown");
         try {
@@ -132,11 +137,12 @@ export function createReportsController({
             throw error;
           throw new Error(`${error.message} ${capMessage}`, { cause: error });
         }
-        await hideLegacyReportModal();
-        await showLegacyGenericModal(
+        await closeReportForm();
+        await showMessage(
           "Report submitted",
           "Report has been submitted. It will be reviewed by moderators.",
         );
-      }),
+      });
+    },
   };
 }

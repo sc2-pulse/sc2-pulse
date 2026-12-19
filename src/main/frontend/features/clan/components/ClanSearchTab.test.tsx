@@ -206,10 +206,7 @@ describe("ClanSearchTab", () => {
     expect(screen.queryByRole("navigation")).toBeNull();
 
     const link = within(row).getByRole("link", { name: "AURA" });
-    expect(link).toHaveAttribute(
-      "href",
-      "/sc2/?type=group&clanId=7#group-group",
-    );
+    expect(link).toHaveAttribute("href", "/sc2/group?clanId=7");
     await user.click(link);
     expect(openedGroups).toEqual(["clanId=7"]);
 

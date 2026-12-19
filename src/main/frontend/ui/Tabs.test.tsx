@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Tabs, type TabItem } from "./Tabs";
+import { TabNav, TabPanes, Tabs, type TabItem } from "./Tabs";
 
 const ITEMS: readonly TabItem[] = [
   { id: "player-stats-mmr", label: "MMR", content: <input aria-label="mmr" /> },
@@ -122,5 +122,90 @@ describe("Tabs", () => {
       "tabindex",
       "-1",
     );
+  });
+});
+
+describe("TabNav", () => {
+  const ROUTE_ITEMS = [
+    { id: "stats", label: "Stats", href: "/" },
+    { id: "online", label: "Online", href: "/stats/online" },
+  ];
+
+  it("renders route tabs as real links", () => {
+    render(<TabNav items={ROUTE_ITEMS} activeId="stats" onSelect={vi.fn()} />);
+
+    expect(screen.getByRole("tab", { name: "Online" })).toHaveAttribute(
+      "href",
+      "/stats/online",
+    );
+  });
+
+  it("selects on a plain click, leaves a modified one to the browser", async () => {
+    const onSelect = vi.fn();
+    const user = userEvent.setup();
+    render(<TabNav items={ROUTE_ITEMS} activeId="stats" onSelect={onSelect} />);
+    const online = screen.getByRole("tab", { name: "Online" });
+    // The browser would open a tab; happy-dom navigates nowhere.
+    online.addEventListener("click", (event) => {
+      event.preventDefault();
+    });
+
+    await user.keyboard("{Control>}");
+    await user.click(online);
+    await user.keyboard("{/Control}");
+    expect(onSelect).not.toHaveBeenCalled();
+
+    await user.click(online);
+    expect(onSelect).toHaveBeenCalledWith("online");
+  });
+
+  it("has no selected tab without an active one, the first is focusable", () => {
+    render(<TabNav items={ROUTE_ITEMS} activeId={null} onSelect={vi.fn()} />);
+
+    expect(screen.getByRole("tab", { name: "Stats" })).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
+    expect(screen.getByRole("tab", { name: "Stats" })).toHaveAttribute(
+      "tabindex",
+      "0",
+    );
+    expect(screen.getByRole("tab", { name: "Online" })).toHaveAttribute(
+      "tabindex",
+      "-1",
+    );
+  });
+});
+
+describe("TabPanes", () => {
+  it("mounts nothing without an active pane", () => {
+    render(
+      <TabPanes
+        panes={[{ id: "stats", content: "stats content" }]}
+        activeId={null}
+        className="tab-content-main"
+      />,
+    );
+
+    expect(document.querySelector(".tab-content")).toHaveClass(
+      "tab-content-main",
+    );
+    expect(screen.queryByText("stats content")).toBeNull();
+    expect(document.getElementById("stats")).not.toHaveClass("active");
+  });
+
+  it("mounts eager panes before their first activation", () => {
+    render(
+      <TabPanes
+        panes={[
+          { id: "ladder", content: "ladder content" },
+          { id: "race", content: "race content", eager: true },
+        ]}
+        activeId="ladder"
+      />,
+    );
+
+    expect(document.getElementById("race")).toHaveTextContent("race content");
+    expect(document.getElementById("race")).not.toHaveClass("active");
   });
 });

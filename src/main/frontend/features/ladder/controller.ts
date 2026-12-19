@@ -7,8 +7,13 @@ import {
   ladderQuery,
   type LadderTeam,
 } from "../../core/queries/teams";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
-import { ladderFilterUrlParams, parseLadderFilter } from "./filter";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
+import {
+  LADDER_FILTER_PARAMS,
+  ladderFilterUrlParams,
+  parseLadderFilter,
+} from "./filter";
 import {
   DEFAULT_LADDER_SORT,
   followingLadderUrlParams,
@@ -19,6 +24,11 @@ import {
   type LadderParams,
   type LadderShown,
 } from "./model";
+
+/** The ladder's route; its tabs share the filter (plan §11.1). */
+export const LADDER_PATH = "/ladder";
+/** The following ladder's route. */
+export const FOLLOWING_LADDER_PATH = "/personal/ladder";
 
 interface Store {
   readonly subscribe: (listener: () => void) => () => void;
@@ -40,27 +50,36 @@ function createStore(): Store {
   };
 }
 
-/** Reports invalid parameters like a failed request, without a request. */
-function showInvalid(error: unknown): Promise<void> {
-  return runLegacyRequest(() => Promise.reject(toError(error)));
-}
+const sameFilter = (a: LadderFilter, b: LadderFilter | undefined) =>
+  b !== undefined &&
+  ladderFilterUrlParams(a).toString() === ladderFilterUrlParams(b).toString();
 
-function toError(error: unknown): Error {
-  return error instanceof Error ? error : new Error(String(error));
-}
+/** Whether the URL has any filter parameter (a bare route has none). */
+const hasFilter = (search: URLSearchParams) =>
+  LADDER_FILTER_PARAMS.some((name) => search.has(name));
 
 /**
- * The shown ladder page. Shared by the ladder form, its pagination and legacy
- * history restoration (`SC2PulseReact.showLadder`); the URL is written
- * through legacy history until the router takeover (plan §7.3). Invalid
- * parameters are reported like failed requests, without a request.
+ * The shown ladder page and the stats of its filter (`features/stats`),
+ * from the routes' URLs, the form and the pagination.
  */
 export interface LadderController {
-  /** A `?type=ladder` link: its page and the stats. */
+  /**
+   * The ladder route's URL (filter, cursor, sort): loads and shows its page
+   * and the stats, unless it's the shown page. Invalid parameters are shown
+   * as an error, the shown page stays.
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  /** The form's fields: the first page and the stats. */
+  /**
+   * A stats tab's URL (the filter only): the filter's first page and stats,
+   * unless the filter is shown (its page stays).
+   */
+  readonly showFilterUrl: (search: URLSearchParams) => Promise<void>;
+  /**
+   * The form's fields: the first page and the stats, then the URL of the
+   * current tab (the ladder's on the bare stats route).
+   */
   readonly showForm: (fields: URLSearchParams) => Promise<void>;
-  /** A page of the shown ladder (pagination); not the stats. */
+  /** A page of the shown ladder (pagination), then its URL; not the stats. */
   readonly showPage: (cursor: PageParams) => Promise<void>;
   readonly getShown: () => LadderShown | null;
   /** The last valid requested filter; the form follows it. */
@@ -72,18 +91,19 @@ export interface LadderControllerOptions {
   readonly queryClient: QueryClient;
   readonly client: ApiClient;
   readonly now: () => number;
-  /** Loads and shows the stats of the form's parameters (`features/stats`). */
-  readonly showStats: (formParams: URLSearchParams) => Promise<void>;
-  /** The filter of every shown page (legacy titles read it). */
-  readonly onShown?: (filter: LadderFilter) => void;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+  /** Loads and shows the stats of a filter (`features/stats`). */
+  readonly showStats: (filter: LadderFilter) => Promise<void>;
 }
 
 export function createLadderController({
   queryClient,
   client,
   now,
+  runRequest,
+  navigation,
   showStats,
-  onShown,
 }: LadderControllerOptions): LadderController {
   let shown: LadderShown | null = null;
   let formFilter: LadderFilter | null = null;
@@ -91,59 +111,75 @@ export function createLadderController({
   let loads = 0;
   const store = createStore();
 
-  // The shown page's parameters: its URL.
-  async function load(
+  async function loadPage(
     params: LadderParams,
     navigating: boolean,
-  ): Promise<LadderParams> {
+  ): Promise<void> {
     const current = ++loads;
     // staleTime 0: every page refetches, like legacy.
     const page = await queryClient.query(
       ladderQuery(client, ladderRequest(params)),
     );
-    if (current !== loads) return shown?.params ?? params;
+    if (current !== loads) return;
     shown = showLadderPage(shown, params, page, now(), navigating);
-    onShown?.(shown.params.filter);
     store.notify();
-    return shown.params;
   }
 
-  function loadPage(params: LadderParams, navigating: boolean) {
-    return runLegacyRequest(
-      () => load(params, navigating),
-      (shownParams) => ({
-        search: ladderUrlParams(shownParams),
-        hash: "#ladder-top",
-      }),
-    );
-  }
-
-  async function show(getParams: () => LadderParams): Promise<void> {
-    let params: LadderParams;
-    try {
-      params = getParams();
-    } catch (error) {
-      return showInvalid(error);
-    }
+  async function load(params: LadderParams): Promise<void> {
     formFilter = params.filter;
     store.notify();
-    await Promise.all([
-      loadPage(params, false),
-      showStats(ladderFilterUrlParams(params.filter)),
-    ]);
+    await Promise.all([loadPage(params, false), showStats(params.filter)]);
+  }
+
+  const firstPage = (filter: LadderFilter): LadderParams => ({
+    filter,
+    cursor: {},
+    sort: DEFAULT_LADDER_SORT,
+  });
+
+  // The form keeps the shown tab: the stats tabs' URLs have the filter only.
+  function formPath(): string {
+    const path = navigation.currentPath();
+    return path === "/" ? LADDER_PATH : path;
   }
 
   return {
-    showUrl: (search) => show(() => parseLadderParams(search)),
-    showForm: (fields) =>
-      show(() => ({
-        filter: parseLadderFilter(fields),
-        cursor: {},
-        sort: DEFAULT_LADDER_SORT,
-      })),
-    showPage: (cursor) => {
-      if (shown === null) return Promise.resolve();
-      return loadPage({ ...shown.params, cursor }, true);
+    showUrl: async (search) => {
+      await runRequest(async () => {
+        const params = parseLadderParams(search);
+        const shownUrl = shown && ladderUrlParams(shown.params).toString();
+        if (ladderUrlParams(params).toString() !== shownUrl) await load(params);
+      });
+    },
+    showFilterUrl: async (search) => {
+      if (!hasFilter(search)) return;
+      await runRequest(async () => {
+        const filter = parseLadderFilter(search);
+        if (!sameFilter(filter, shown?.params.filter))
+          await load(firstPage(filter));
+      });
+    },
+    showForm: async (fields) => {
+      await runRequest(async () => {
+        const params = firstPage(parseLadderFilter(fields));
+        await load(params);
+        const path = formPath();
+        navigation.show(
+          path,
+          path === LADDER_PATH
+            ? ladderUrlParams(params)
+            : ladderFilterUrlParams(params.filter),
+        );
+      });
+    },
+    showPage: async (cursor) => {
+      const current = shown;
+      if (current === null) return;
+      await runRequest(async () => {
+        await loadPage({ ...current.params, cursor }, true);
+        if (shown !== null)
+          navigation.show(LADDER_PATH, ladderUrlParams(shown.params));
+      });
     },
     getShown: () => shown,
     getFormFilter: () => formFilter,
@@ -159,14 +195,14 @@ export interface FollowingLadderShown {
   readonly loadedAt: number;
 }
 
-/**
- * The shown following ladder (the personal tab). Shared by its form and
- * legacy history restoration (`SC2PulseReact.showFollowingLadder`).
- */
+/** The shown following ladder (the personal tab), from its URL or form. */
 export interface FollowingLadderController {
-  /** A `?type=following-ladder` link. */
+  /**
+   * The route's URL: loads and shows its filter, unless it's shown or the
+   * URL has none (the bare route shows the form only).
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  /** The form's fields. */
+  /** The form's fields, then their URL. */
   readonly showForm: (fields: URLSearchParams) => Promise<void>;
   readonly getShown: () => FollowingLadderShown | null;
   /** The last valid requested filter; the form follows it. */
@@ -174,17 +210,29 @@ export interface FollowingLadderController {
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export function createFollowingLadderController(
-  queryClient: QueryClient,
-  client: ApiClient,
-  now: () => number,
-): FollowingLadderController {
+export interface FollowingLadderControllerOptions {
+  readonly queryClient: QueryClient;
+  readonly client: ApiClient;
+  readonly now: () => number;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+}
+
+export function createFollowingLadderController({
+  queryClient,
+  client,
+  now,
+  runRequest,
+  navigation,
+}: FollowingLadderControllerOptions): FollowingLadderController {
   let shown: FollowingLadderShown | null = null;
   let formFilter: LadderFilter | null = null;
   let loads = 0;
   const store = createStore();
 
-  async function load(filter: LadderFilter): Promise<LadderFilter> {
+  async function load(filter: LadderFilter): Promise<void> {
+    formFilter = filter;
+    store.notify();
     const current = ++loads;
     const { regions, leagues, ...rest } = filter;
     // staleTime 0: every search refetches, like legacy.
@@ -195,33 +243,29 @@ export function createFollowingLadderController(
         league: [...leagues],
       }),
     );
-    if (current !== loads) return shown?.filter ?? filter;
+    if (current !== loads) return;
     shown = { filter, teams, loadedAt: now() };
     store.notify();
-    return filter;
-  }
-
-  function show(getFilter: () => LadderFilter): Promise<void> {
-    let filter: LadderFilter;
-    try {
-      filter = getFilter();
-    } catch (error) {
-      return showInvalid(error);
-    }
-    formFilter = filter;
-    store.notify();
-    return runLegacyRequest(
-      () => load(filter),
-      (shownFilter) => ({
-        search: followingLadderUrlParams(shownFilter),
-        hash: "#personal-following",
-      }),
-    );
   }
 
   return {
-    showUrl: (search) => show(() => parseLadderFilter(search)),
-    showForm: (fields) => show(() => parseLadderFilter(fields)),
+    showUrl: async (search) => {
+      if (!hasFilter(search)) return;
+      await runRequest(async () => {
+        const filter = parseLadderFilter(search);
+        if (!sameFilter(filter, shown?.filter)) await load(filter);
+      });
+    },
+    showForm: async (fields) => {
+      await runRequest(async () => {
+        const filter = parseLadderFilter(fields);
+        await load(filter);
+        navigation.show(
+          FOLLOWING_LADDER_PATH,
+          followingLadderUrlParams(filter),
+        );
+      });
+    },
     getShown: () => shown,
     getFormFilter: () => formFilter,
     subscribe: store.subscribe,

@@ -1,5 +1,5 @@
-// App entry. Loaded after the legacy scripts as a module, so it runs before
-// legacy startup (jQuery ready); React islands are mounted here (plan §7.1).
+// App entry: the app shell's router, or the content pages' React islands
+// (plan §11.3).
 import { startApp } from "./app/startApp";
 
 startApp();

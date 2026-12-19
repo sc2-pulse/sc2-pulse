@@ -200,7 +200,7 @@ describe("VersusView", () => {
     });
     expect(link).toHaveAttribute(
       "href",
-      "/?type=versus&m=1&clan1=1&team2=201-0-2-1.12.1&matchType=_1V1",
+      "/versus?clan1=1&team2=201-0-2-1.12.1&matchType=_1V1",
     );
     await user.click(link);
     expect(opened).toEqual(["clan1=1&team2=201-0-2-1.12.1&matchType=_1V1"]);

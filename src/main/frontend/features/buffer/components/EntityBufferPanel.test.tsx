@@ -99,7 +99,10 @@ function renderPanel(storage = new MemoryStorage()) {
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
-  const { container } = render(<EntityBufferPanel />, { wrapper });
+  const { container } = render(
+    <EntityBufferPanel showError={() => undefined} />,
+    { wrapper },
+  );
   return { buffer, container };
 }
 
@@ -129,7 +132,7 @@ describe("EntityBufferPanel", () => {
     });
     expect(screen.getByRole("button", { name: "MMR" })).toHaveAttribute(
       "href",
-      "/sc2/team/history?type=team-mmr&teamLegacyUid=201-0-2-1.10.1",
+      "/sc2/team/history?teamLegacyUid=201-0-2-1.10.1",
     );
     expect(screen.queryByTitle("Group")).toBeNull();
 
@@ -137,7 +140,7 @@ describe("EntityBufferPanel", () => {
       buffer.toggleClan(CLAN);
     });
     const group = screen.getByTitle("Group");
-    expect(group).toHaveAttribute("href", "/sc2/?type=group&m=1&clanId=7");
+    expect(group).toHaveAttribute("href", "/sc2/group?clanId=7");
     await user.click(group);
     expect(openedGroups).toEqual(["clanId=7"]);
   });
@@ -162,7 +165,7 @@ describe("EntityBufferPanel", () => {
 
     const versus = screen.getByRole("button", { name: "VS" });
     const expected = "team1=201-0-2-1.10.1&clan2=7&matchType=_1V1";
-    expect(versus).toHaveAttribute("href", `/sc2/?type=versus&m=1&${expected}`);
+    expect(versus).toHaveAttribute("href", `/sc2/versus?${expected}`);
     await user.click(versus);
     expect(openedVersus).toEqual([expected]);
   });

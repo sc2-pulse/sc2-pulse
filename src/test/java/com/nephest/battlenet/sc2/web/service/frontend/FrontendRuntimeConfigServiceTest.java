@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
+import com.nephest.battlenet.sc2.model.local.dao.EvidenceDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
+import com.nephest.battlenet.sc2.service.AccountFollowingService;
 import com.nephest.battlenet.sc2.web.service.SC2MetaService;
 import com.nephest.battlenet.sc2.web.service.StatsService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
@@ -42,6 +45,15 @@ public class FrontendRuntimeConfigServiceTest
 
     @Mock
     private CommunityService communityService;
+
+    @Mock
+    private AccountFollowingService accountFollowingService;
+
+    @Mock
+    private EvidenceDAO evidenceDAO;
+
+    @Mock
+    private AccountDAO accountDAO;
 
     @CsvSource
     ({
@@ -78,6 +90,9 @@ public class FrontendRuntimeConfigServiceTest
             sc2MetaService,
             communityService,
             new ObjectMapper(),
+            accountFollowingService,
+            evidenceDAO,
+            accountDAO,
             Duration.ofMinutes(30)
         );
 

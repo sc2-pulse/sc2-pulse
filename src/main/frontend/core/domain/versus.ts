@@ -79,12 +79,15 @@ export function versusSearchParams(params: VersusParams): URLSearchParams {
   return search;
 }
 
+/** The versus view's route (plan §11.1). */
+export const VERSUS_PATH = "/versus";
+
 /**
- * The versus view's link: `?type=versus&m=1&<params>` (legacy
+ * The versus view's link: its route with the parameters (legacy
  * `VersusUtil.apiParamsToUrlParams`).
  */
 export function versusHref(contextPath: string, params: VersusParams): string {
-  return `${contextPath}/?type=versus&m=1&${versusSearchParams(params).toString()}`;
+  return `${contextPath}${VERSUS_PATH}?${versusSearchParams(params).toString()}`;
 }
 
 export interface VersusQuery {

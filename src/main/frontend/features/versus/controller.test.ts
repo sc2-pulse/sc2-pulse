@@ -12,6 +12,12 @@ import {
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import type { LadderMatch } from "../../core/queries/matches";
+import {
+  recordingNavigation,
+  recordingRequests,
+  type RecordedNavigation,
+  type RecordedRequests,
+} from "../../core/services/testing/fakes";
 import { VERSUS_MATCH_TYPE } from "../../core/settings/keys";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
@@ -46,9 +52,9 @@ const FIRST_PAGE = [
 const NEXT_PAGE = [match("2020-01-01T00:00:00Z")];
 
 const server = setupServer();
-let legacyCalls: string[];
 let requests: string[];
-let session: Record<string, unknown>;
+let calls: RecordedRequests;
+let navigation: RecordedNavigation;
 let settings: SettingsStore;
 
 beforeAll(() => {
@@ -61,36 +67,11 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
+  calls = recordingRequests();
+  navigation = recordingNavigation();
   settings = new SettingsStore(new MemoryStorage());
-  session = {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    onError: () => undefined,
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  };
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", session);
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-  });
-  Reflect.set(globalThis, "BootstrapUtil", {
-    showModal: (id: string) => {
-      legacyCalls.push(`show: ${id}`);
-      return Promise.resolve();
-    },
-  });
   server.use(
     http.get("*/api/versus/common", ({ request }) => {
       const search = new URL(request.url).searchParams;
@@ -128,28 +109,31 @@ function versusController() {
     settings,
     matchBatchSize: 2,
     now: () => 1000,
+    runRequest: calls.run,
+    navigation,
   });
 }
 
 describe("createVersusController", () => {
-  it("opens a link: the versus, its type stored, history, the modal", async () => {
+  const PARAMS = {
+    clan1: [1],
+    team1: [],
+    clan2: [2],
+    team2: [],
+    matchType: [],
+  };
+
+  it("loads the route: the versus, its type stored, no new URL", async () => {
     const controller = versusController();
     expect(controller.title()).toBe("Versus");
 
     await controller.showUrl(
-      new URLSearchParams("type=versus&clan1=1&clan2=2&matchType=_1V1&m=1"),
+      new URLSearchParams("clan1=1&clan2=2&matchType=_1V1"),
     );
 
     expect(requests).toEqual(["common?clan1=1&clan2=2&type=_1V1"]);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      "push: ?type=versus&m=1&clan1=1&clan2=2&matchType=_1V1#versus",
-      "show: versus-modal",
-    ]);
-    expect(session["currentSearchParams"]).toBe(
-      "type=versus&clan1=1&clan2=2&matchType=_1V1",
-    );
+    expect(calls.calls).toEqual(["begin", "success"]);
+    expect(navigation.calls).toEqual([]);
     expect(settings.get(VERSUS_MATCH_TYPE)).toBe("_1V1");
     expect(controller.getState().shown).toMatchObject({
       matches: FIRST_PAGE,
@@ -159,80 +143,71 @@ describe("createVersusController", () => {
     expect(controller.title()).toBe("[AURA] VS [NRTH]");
   });
 
-  it("opens without a history entry while legacy restores history", async () => {
-    session["isHistorical"] = true;
+  it("skips the route of the shown versus", async () => {
+    const controller = versusController();
+    await controller.open(PARAMS);
+
+    await controller.showUrl(new URLSearchParams("clan1=1&clan2=2"));
+
+    expect(requests).toEqual(["common?clan1=1&clan2=2"]);
+  });
+
+  it("opens a versus, then shows its route", async () => {
     const controller = versusController();
 
-    await controller.open({
-      clan1: [1],
-      team1: [],
-      clan2: [2],
-      team2: [],
-      matchType: [],
-    });
+    await controller.open(PARAMS);
 
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS", "show: versus-modal"]);
-    expect(session["currentSearchParams"]).toBe("type=versus&clan1=1&clan2=2");
+    expect(navigation.calls).toEqual(["push: /versus?clan1=1&clan2=2"]);
     expect(settings.get(VERSUS_MATCH_TYPE)).toBe("all");
   });
 
-  it("shows invalid links in the error dialog without requests", async () => {
+  it("shows invalid routes in the error dialog without requests", async () => {
     const controller = versusController();
 
     await controller.showUrl(
-      new URLSearchParams("type=versus&clan1=x&team1=1&matchType=1v1"),
+      new URLSearchParams("clan1=x&team1=1&matchType=1v1"),
     );
 
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(calls.calls).toEqual([
+      "begin",
       "error: Invalid parameters: clan1=x, team1=1, matchType=1v1",
     ]);
-    await controller.showUrl(new URLSearchParams("type=versus&clan1=1"));
-    expect(legacyCalls.at(-1)).toBe(
+    await controller.showUrl(new URLSearchParams("clan1=1"));
+    expect(calls.calls.at(-1)).toBe(
       "error: Invalid parameters: clan2 or team2 (missing)",
     );
     expect(requests).toEqual([]);
   });
 
-  it("shows failures in the error dialog and keeps the shown versus", async () => {
+  it("shows failures in the error dialog and keeps the shown versus and URL", async () => {
     const controller = versusController();
-    const params = {
-      clan1: [1],
-      team1: [],
-      clan2: [2],
-      team2: [],
-      matchType: [],
-    };
-    await controller.open(params);
-    legacyCalls = [];
+    await controller.open(PARAMS);
 
-    await controller.open({ ...params, clan2: [500] });
+    await controller.open({ ...PARAMS, clan2: [500] });
 
-    expect(legacyCalls).toHaveLength(2);
-    expect(legacyCalls[0]).toBe("BEGIN");
-    expect(legacyCalls[1]).toMatch(/^error: /);
-    expect(controller.getState().shown?.params).toEqual(params);
+    expect(calls.calls).toHaveLength(4);
+    expect(calls.calls[3]).toMatch(/^error: /);
+    expect(navigation.calls).toEqual(["push: /versus?clan1=1&clan2=2"]);
+    expect(controller.getState().shown?.params).toEqual(PARAMS);
   });
 
-  it("reloads the shown versus with a new match type", async () => {
+  it("opens the shown versus with a new match type", async () => {
     const controller = versusController();
     await controller.showUrl(
-      new URLSearchParams("type=versus&clan1=1&clan2=2&matchType=_1V1"),
+      new URLSearchParams("clan1=1&clan2=2&matchType=_1V1"),
     );
 
     await controller.changeMatchType("all");
 
     expect(requests.at(-1)).toBe("common?clan1=1&clan2=2");
+    expect(navigation.calls).toEqual(["push: /versus?clan1=1&clan2=2"]);
     expect(controller.getState().shown?.params.matchType).toEqual([]);
     expect(settings.get(VERSUS_MATCH_TYPE)).toBe("all");
   });
 
   it("appends the matches after the last one until a batch isn't full", async () => {
     const controller = versusController();
-    await controller.showUrl(
-      new URLSearchParams("type=versus&clan1=1&clan2=2"),
-    );
-    legacyCalls = [];
+    await controller.showUrl(new URLSearchParams("clan1=1&clan2=2"));
 
     await controller.loadMoreMatches();
 
@@ -240,7 +215,8 @@ describe("createVersusController", () => {
       "matches?clan1=1&clan2=2&dateCursor=2020-01-02T00%3A00%3A00Z" +
         "&typeCursor=_1V1&mapCursor=1&regionCursor=EU&discriminatorCursor=d",
     );
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS"]);
+    expect(calls.calls).toEqual(["begin", "success", "begin", "success"]);
+    expect(navigation.calls).toEqual([]);
     expect(controller.getState().shown).toMatchObject({
       matches: [...FIRST_PAGE, ...NEXT_PAGE],
       more: false,

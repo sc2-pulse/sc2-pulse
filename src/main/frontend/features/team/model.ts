@@ -151,12 +151,11 @@ export function recentTeamsRequest(params: TeamSearchParams): RecentTeamsQuery {
   return query;
 }
 
-/** The URL params of a search: its applied filters and `type=team-search`. */
+/** The URL params of a search: its applied filters. */
 export function teamSearchUrlParams(params: TeamSearchParams): URLSearchParams {
   const search = new URLSearchParams();
   for (const [name, value] of Object.entries(recentTeamsRequest(params)))
     search.append(name, String(value));
-  search.append("type", "team-search");
   return search;
 }
 

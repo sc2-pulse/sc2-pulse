@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -21,10 +22,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nephest.battlenet.sc2.Application;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
+import com.nephest.battlenet.sc2.config.Cron;
 import com.nephest.battlenet.sc2.config.security.SC2PulseAuthority;
 import com.nephest.battlenet.sc2.config.filter.NoCacheFilter;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
+import com.nephest.battlenet.sc2.model.local.dao.EvidenceDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderMatchDAO;
+import com.nephest.battlenet.sc2.service.AccountFollowingService;
+import com.nephest.battlenet.sc2.web.service.frontend.FrontendCharacterReportInfo;
 import com.nephest.battlenet.sc2.web.service.frontend.FrontendRuntimeConfig;
 import com.nephest.battlenet.sc2.web.service.frontend.ViteManifest;
 import java.io.InputStream;
@@ -71,6 +76,12 @@ public class MvcIT
 
     @Autowired
     private LadderMatchDAO ladderMatchDAO;
+
+    @Autowired
+    private AccountFollowingService accountFollowingService;
+
+    @Autowired
+    private EvidenceDAO evidenceDAO;
 
     @Value("classpath:/static/script/shared/sc2pulse-util.min.js")
     private Resource sc2PulseUtilResource;
@@ -232,6 +243,7 @@ public class MvcIT
         assertTrue(config.find(), "Runtime config block not found");
         // like the browser; the app mapper reads empty strings as null
         return new ObjectMapper()
+            .findAndRegisterModules()
             .readValue(config.group(1), FrontendRuntimeConfig.class);
     }
 
@@ -255,6 +267,33 @@ public class MvcIT
             ladderMatchDAO.getResultsPerPage(),
             config.matchBatchSize()
         );
+        assertEquals
+        (
+            accountFollowingService.getFollowingMax(),
+            config.followingMax()
+        );
+        assertNull(config.characterReportInfo());
+    }
+
+    @Test
+    public void whenModeratorHtmlPage_thenRenderCharacterReportInfo()
+    throws Exception
+    {
+        FrontendRuntimeConfig config = getRuntimeConfig
+        (
+            get("/about").with(user("user")
+                .authorities(SC2PulseAuthority.MODERATOR))
+        );
+
+        FrontendCharacterReportInfo info = config.characterReportInfo();
+        assertNotNull(info);
+        assertEquals(evidenceDAO.getRequiredVotes(), info.requiredVotes());
+        assertEquals
+        (
+            Cron.getNextCharacterReportUpdateTime().toInstant(),
+            info.nextUpdate().toInstant()
+        );
+        assertEquals(List.of(), info.modTags());
     }
 
     @Test

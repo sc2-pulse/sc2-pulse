@@ -1,0 +1,394 @@
+import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { AppProviders, type AppContext } from "./AppProviders";
+import { createAppRouter } from "./router";
+import { testAccountData, testAppContext } from "./testing/appContext";
+
+async function renderApp(path: string, context: AppContext = testAppContext()) {
+  const history = createMemoryHistory({ initialEntries: [path] });
+  const router = createAppRouter(context, history);
+  await router.load();
+  render(
+    <AppProviders context={context}>
+      <RouterProvider router={router} />
+    </AppProviders>,
+  );
+  await waitFor(() => {
+    expect(document.getElementById("main-tabs")).not.toBeNull();
+  });
+  return history;
+}
+
+function mainTabs() {
+  const tabs = document.getElementById("main-tabs");
+  if (tabs === null) throw new Error("No main tabs");
+  return tabs;
+}
+
+function mainTab(name: string | RegExp) {
+  return within(mainTabs()).getByRole("tab", { name });
+}
+
+function selectedMainTabs() {
+  return within(mainTabs())
+    .getAllByRole("tab")
+    .filter((tab) => tab.getAttribute("aria-selected") === "true")
+    .map((tab) => tab.id);
+}
+
+function pane(id: string) {
+  const element = document.getElementById(id);
+  if (element === null) throw new Error(`No pane ${id}`);
+  return element;
+}
+
+describe("AppLayout", () => {
+  it("renders the legacy main tabs", async () => {
+    await renderApp("/");
+
+    expect(mainTabs()).toHaveAttribute("role", "tablist");
+    expect(mainTabs()).toHaveClass(
+      "nav",
+      "nav-pills",
+      "nav-fill",
+      "nav-pills-main",
+    );
+    expect(mainTab("Stats")).toHaveAttribute("href", "/");
+    expect(mainTab("Online")).toHaveAttribute("href", "/stats/online");
+    expect(mainTab("Search")).toHaveAttribute("href", "/search/players");
+    expect(mainTab("My")).toHaveAttribute("href", "/personal");
+    expect(mainTab("Settings")).toHaveAttribute("href", "/settings");
+  });
+
+  it.each([
+    ["/", "stats-tab", "stats"],
+    ["/ladder/race?season=1", "stats-tab", "stats"],
+    ["/stats/match-up?season=1", "stats-tab", "stats"],
+    ["/stats/online", "online-tab", "online"],
+    ["/search/clans", "search-all-tab", "search-all"],
+    ["/settings", "settings-tab", "settings"],
+  ])("shows the section of %s", async (path, tabId, paneId) => {
+    await renderApp(path);
+
+    expect(selectedMainTabs()).toEqual([tabId]);
+    expect(pane(paneId)).toHaveClass("tab-pane", "active", "show");
+    expect(
+      document.querySelectorAll(".tab-content-main > .active"),
+    ).toHaveLength(1);
+  });
+
+  it("shows no main tab on the team history page", async () => {
+    await renderApp("/team/history?teamLegacyUid=201-0-2-1.1.1");
+
+    expect(selectedMainTabs()).toEqual([]);
+    expect(pane("team-mmr")).toHaveClass("active");
+  });
+
+  it("keeps the teams in the team history tab links", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp(
+      "/team/history?teamLegacyUid=201-0-2-1.1.1",
+    );
+    const tabs = within(pane("team-mmr-tabs"));
+
+    expect(tabs.getByRole("tab", { name: "History" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(tabs.getByRole("tab", { name: "Teams" })).toHaveAttribute(
+      "href",
+      "/team/history/teams?teamLegacyUid=201-0-2-1.1.1",
+    );
+
+    await user.click(tabs.getByRole("tab", { name: "Teams" }));
+
+    expect(history.location.href).toBe(
+      "/team/history/teams?teamLegacyUid=201-0-2-1.1.1",
+    );
+    expect(pane("team-mmr-teams")).toHaveClass("active");
+    expect(tabs.getByRole("tab", { name: "History" })).toHaveAttribute(
+      "href",
+      "/team/history?teamLegacyUid=201-0-2-1.1.1",
+    );
+  });
+
+  it.each([
+    ["/search?name=Serral", "/search/players?name=Serral"],
+    ["/stats", "/stats/online"],
+  ])("replaces %s with its first tool", async (path, replaced) => {
+    const history = await renderApp(path);
+
+    expect(history.location.href).toBe(replaced);
+    expect(history.length).toBe(1);
+  });
+
+  it.each([
+    ["/#online", "/stats/online"],
+    ["/?utm=1#search-clan", "/search/clans?utm=1"],
+    [
+      "/ladder?season=1&queue=LOTV_1V1&teamType=ARRANGED#stats-race",
+      "/ladder/race?season=1&queue=LOTV_1V1&teamType=ARRANGED",
+    ],
+    ["/character/1#player-stats-matches", "/character/1/matches"],
+  ])(
+    "replaces the legacy tab hash of %s with its route",
+    async (path, target) => {
+      const history = await renderApp(path);
+
+      expect(history.location.href).toBe(target);
+      expect(history.length).toBe(1);
+    },
+  );
+
+  it("keeps other fragments", async () => {
+    const history = await renderApp("/settings#top");
+
+    expect(history.location.href).toBe("/settings#top");
+  });
+
+  it("keeps the anonymous personal page, the login", async () => {
+    const history = await renderApp("/personal");
+
+    expect(history.location.href).toBe("/personal");
+    expect(selectedMainTabs()).toEqual(["personal-tab"]);
+  });
+
+  it("replaces the signed-in personal page with the characters", async () => {
+    const history = await renderApp(
+      "/personal",
+      testAppContext({ accountData: testAccountData("Kestrel#123") }),
+    );
+
+    expect(history.location.href).toBe("/personal/characters");
+    expect(mainTab(/Kestrel#123/)).toBeInTheDocument();
+  });
+
+  it("hides the section under an overlay, keeping it active", async () => {
+    await renderApp("/character/1/matches");
+
+    expect(selectedMainTabs()).toEqual([]);
+    expect(document.querySelector(".tab-content-main")).toHaveClass("d-none");
+    expect(pane("stats")).toHaveClass("active");
+    expect(screen.getByRole("heading", { level: 1, hidden: true })).toHaveClass(
+      "d-none",
+    );
+  });
+
+  it("leads a main tab back to its section's last URL", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp("/ladder?season=1&queue=LOTV_1V1");
+
+    await user.click(mainTab("Online"));
+
+    expect(history.location.href).toBe("/stats/online");
+    expect(selectedMainTabs()).toEqual(["online-tab"]);
+    expect(mainTab("Stats")).toHaveAttribute(
+      "href",
+      "/ladder?season=1&queue=LOTV_1V1",
+    );
+
+    await user.click(mainTab("Stats"));
+
+    expect(history.location.href).toBe("/ladder?season=1&queue=LOTV_1V1");
+    expect(history.length).toBe(3);
+  });
+
+  it("keeps the scroll position on navigation", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp("/settings");
+    window.scrollTo(0, 500);
+
+    await user.click(mainTab("Online"));
+    await waitFor(() => {
+      expect(pane("online")).toHaveClass("active");
+    });
+    history.back();
+    await waitFor(() => {
+      expect(pane("settings")).toHaveClass("active");
+    });
+
+    expect(window.scrollY).toBe(500);
+  });
+
+  it("leaves a modified click to the browser", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp("/");
+
+    await user.keyboard("{Control>}");
+    await user.click(mainTab("Online"));
+    await user.keyboard("{/Control}");
+
+    expect(history.location.href).toBe("/");
+  });
+
+  it("prefixes links with the context path", async () => {
+    const context = testAppContext({
+      config: { ...testAppContext().config, contextPath: "/sc2" },
+    });
+    const history = createMemoryHistory({ initialEntries: ["/sc2/settings"] });
+    const router = createAppRouter(context, history);
+    await router.load();
+    render(
+      <AppProviders context={context}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+
+    expect(await screen.findByRole("tab", { name: "Online" })).toHaveAttribute(
+      "href",
+      "/sc2/stats/online",
+    );
+    expect(selectedMainTabs()).toEqual(["settings-tab"]);
+    expect(screen.getByRole("link", { name: /SC2 Pulse/ })).toHaveAttribute(
+      "href",
+      "/sc2/",
+    );
+  });
+});
+
+const CHARACTER = {
+  currentStats: {},
+  previousStats: {},
+  members: {
+    character: {
+      id: 1,
+      accountId: 3,
+      battlenetId: 1,
+      realm: 1,
+      region: "EU",
+      name: "Kestrel#123",
+    },
+    account: { id: 3, partition: "GLOBAL", battleTag: "Kestrel#123" },
+  },
+};
+
+// The overlay header's close button (the footer has one too).
+function headerClose(overlayId: string): HTMLElement {
+  const [button] = within(pane(overlayId)).getAllByRole("button", {
+    name: "Close",
+  });
+  if (button === undefined) throw new Error("No close button");
+  return button;
+}
+
+// Answers the character view's requests; others fail.
+function overlayContext(): AppContext {
+  return testAppContext({
+    fetch: (input) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        "http://localhost",
+      );
+      const json = (body: unknown) =>
+        Promise.resolve(Response.json(body, { status: 200 }));
+      if (url.pathname === "/api/characters") return json([CHARACTER]);
+      if (url.pathname.startsWith("/api/character/report/list"))
+        return json([]);
+      if (url.pathname === "/api/user/mods/tags") return json(["Mod#1"]);
+      if (url.pathname === "/api/entities")
+        return json({
+          characters: [],
+          clans: [],
+          proPlayers: [],
+          accounts: [],
+        });
+      return Promise.resolve(new Response(null, { status: 404 }));
+    },
+  });
+}
+
+describe("AppLayout overlays", () => {
+  it("shows a character over the last section, closing returns to it", async () => {
+    const user = userEvent.setup();
+    const context = overlayContext();
+    const history = await renderApp("/settings", context);
+
+    await context.character.open(1);
+
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+    expect(history.location.href).toBe("/character/1");
+    expect(document.getElementById("player-info")).toHaveClass(
+      "modal",
+      "no-popup",
+    );
+    expect(document.querySelector(".tab-content-main")).toHaveClass("d-none");
+    expect(selectedMainTabs()).toEqual([]);
+
+    await user.click(headerClose("player-info"));
+
+    await waitFor(() => {
+      expect(history.location.href).toBe("/settings");
+    });
+    await waitFor(() => {
+      expect(document.getElementById("player-info")).toBeNull();
+    });
+    expect(selectedMainTabs()).toEqual(["settings-tab"]);
+  });
+
+  it("closes a directly loaded overlay to the home route", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp("/character/1", overlayContext());
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+
+    await user.click(headerClose("player-info"));
+
+    await waitFor(() => {
+      expect(history.location.href).toBe("/");
+    });
+    expect(pane("stats")).toHaveClass("active");
+  });
+
+  it("links the character tabs to their routes", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp("/character/1/matches", overlayContext());
+    const tabs = within(pane("player-stats-tabs"));
+
+    expect(tabs.getByRole("tab", { name: "Matches" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(tabs.getByRole("tab", { name: "MMR" })).toHaveAttribute(
+      "href",
+      "/character/1",
+    );
+    expect(tabs.getByRole("tab", { name: "Links" })).toHaveAttribute(
+      "href",
+      "/character/1/links",
+    );
+
+    await user.click(tabs.getByRole("tab", { name: "Teams" }));
+
+    expect(history.location.href).toBe("/character/1/teams");
+  });
+
+  it("keeps the group's ids in its tab links", async () => {
+    await renderApp("/group/teams?clanId=1", overlayContext());
+    const tabs = within(pane("group-tabs"));
+
+    expect(tabs.getByRole("tab", { name: "Teams" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(tabs.getByRole("tab", { name: "Group" })).toHaveAttribute(
+      "href",
+      "/group?clanId=1",
+    );
+    expect(tabs.getByRole("tab", { name: "Clan" })).toHaveAttribute(
+      "href",
+      "/group/clan-history?clanId=1",
+    );
+  });
+
+  it("opens the report dialog from the character's footer", async () => {
+    const user = userEvent.setup();
+    await renderApp("/character/1", overlayContext());
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Report" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Report player" });
+    expect(await within(dialog).findByText("Mod#1")).toBeInTheDocument();
+  });
+});

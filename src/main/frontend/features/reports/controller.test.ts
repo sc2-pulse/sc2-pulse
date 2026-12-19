@@ -19,6 +19,7 @@ import type {
 import { CHARACTER_REPORT_ONLY_UNREVIEWED } from "../../core/settings/keys";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
+import { recordingRequests } from "../../core/services/testing/fakes";
 import { createReportsController } from "./controller";
 
 const MODERATOR_ID = 2;
@@ -81,7 +82,7 @@ const REPORT: LadderPlayerCharacterReport = {
 
 const server = setupServer();
 let requests: string[];
-let legacyCalls: string[];
+let calls: string[];
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -95,35 +96,6 @@ afterAll(() => {
 
 beforeEach(() => {
   requests = [];
-  legacyCalls = [];
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  // The shown report modal; hiding it resolves its element promise.
-  document.body.innerHTML =
-    '<div id="report-character-modal" class="modal show"></div>';
-  const resolvers = new Map<string, (id: string) => void>();
-  Reflect.set(globalThis, "ElementUtil", { ELEMENT_RESOLVERS: resolvers });
-  Reflect.set(globalThis, "$", (selector: string) => ({
-    modal: (action: string) => {
-      legacyCalls.push(`${action}: ${selector}`);
-      resolvers.get(selector.slice(1))?.(selector.slice(1));
-    },
-  }));
-  Reflect.set(globalThis, "BootstrapUtil", {
-    showGenericModal: (header: string) => {
-      legacyCalls.push(`message: ${header}`);
-      return Promise.resolve();
-    },
-  });
   server.use(
     http.get("*/api/character/report/list", () => {
       requests.push("list");
@@ -151,12 +123,23 @@ function reportsController({
   const settings = new SettingsStore(new MemoryStorage());
   settings.set(CHARACTER_REPORT_ONLY_UNREVIEWED, onlyUnreviewed);
   const otherViewVotes: (readonly LadderEvidenceVote[])[] = [];
+  const recorded = recordingRequests();
+  calls = recorded.calls;
   const controller = createReportsController({
     client,
     account: createMyAccount(client, MODERATOR),
     settings,
     shownCharacterId: () => shownCharacterId,
     onEvidenceVotes: (votes) => otherViewVotes.push(votes),
+    runRequest: recorded.run,
+    closeReportForm: () => {
+      calls.push("close report form");
+      return Promise.resolve();
+    },
+    showMessage: (header) => {
+      calls.push(`message: ${header}`);
+      return Promise.resolve();
+    },
   });
   return { controller, otherViewVotes };
 }
@@ -173,7 +156,7 @@ describe("createReportsController", () => {
 
     expect(requests).toEqual(["list"]);
     expect(evidenceIds(controller.getState().reports)).toEqual([1, 2]);
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS"]);
+    expect(calls).toEqual(["begin", "success"]);
   });
 
   it("starts with the stored only-unreviewed filter", async () => {
@@ -205,7 +188,7 @@ describe("createReportsController", () => {
 
     await controller.start();
 
-    expect(legacyCalls).toEqual(["BEGIN", "error: 500 Internal Server Error"]);
+    expect(calls).toEqual(["begin", "error: 500 Internal Server Error"]);
     expect(controller.getState().reports).toEqual([]);
   });
 
@@ -253,11 +236,11 @@ describe("createReportsController", () => {
       contentType: "application/x-www-form-urlencoded",
       fields: "playerCharacterId=7&type=GRIEFER&evidence=Sniped+me+%26+more",
     });
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "hide: #report-character-modal",
+    expect(calls).toEqual([
+      "begin",
+      "close report form",
       "message: Report submitted",
-      "SUCCESS",
+      "success",
     ]);
   });
 
@@ -276,7 +259,7 @@ describe("createReportsController", () => {
 
     await controller.report({ type: "CHEATER", evidence: "Map hack" });
 
-    expect(legacyCalls).toEqual(["BEGIN", `error: ${text}`]);
+    expect(calls).toEqual(["begin", `error: ${text}`]);
   });
 
   it("reports nothing without a shown character", async () => {
@@ -284,6 +267,6 @@ describe("createReportsController", () => {
 
     await controller.report({ type: "CHEATER", evidence: "Map hack" });
 
-    expect(legacyCalls).toEqual(["BEGIN", "error: No character shown"]);
+    expect(calls).toEqual(["begin", "error: No character shown"]);
   });
 });

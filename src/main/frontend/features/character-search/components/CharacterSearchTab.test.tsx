@@ -84,7 +84,10 @@ function renderTab(
   storage = new MemoryStorage(),
 ) {
   const controller: CharacterSearchController = {
-    showParams: vi.fn<CharacterSearchController["showParams"]>(() =>
+    showUrl: vi.fn<CharacterSearchController["showUrl"]>(() =>
+      Promise.resolve(),
+    ),
+    showForm: vi.fn<CharacterSearchController["showForm"]>(() =>
       Promise.resolve(),
     ),
     getShown: () => shown,
@@ -124,7 +127,7 @@ describe("CharacterSearchTab", () => {
 
     expect(
       vi
-        .mocked(controller.showParams)
+        .mocked(controller.showForm)
         .mock.calls.map(([params]) => params.toString()),
     ).toEqual(["name=Serral"]);
     expect(document.getElementById("search-result-all")).toHaveClass("d-none");
@@ -183,10 +186,7 @@ describe("CharacterSearchTab", () => {
     const [notFollowed, followed] = screen.getAllByRole("link");
     if (notFollowed === undefined || followed === undefined)
       throw new Error("two links expected");
-    expect(notFollowed).toHaveAttribute(
-      "href",
-      "/sc2/?type=character&id=1&m=1",
-    );
+    expect(notFollowed).toHaveAttribute("href", "/sc2/character/1");
     expect(notFollowed).not.toHaveClass("text-success");
     expect(followed).toHaveClass("text-success");
 

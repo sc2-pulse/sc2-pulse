@@ -17,7 +17,7 @@ describe("parseVodSearchParams", () => {
     );
 
     expect(vodMatchesRequest(params, null)).toEqual({});
-    expect(vodSearchUrlParams(params).toString()).toBe("type=vod-search");
+    expect(vodSearchUrlParams(params).toString()).toBe("");
   });
 
   it("requests durations in seconds and keeps minutes in the URL", () => {
@@ -41,8 +41,7 @@ describe("parseVodSearchParams", () => {
     });
     expect(vodSearchUrlParams(params).toString()).toBe(
       "race=PROTOSS&raceVersus=ZERG&ratingMin=3000&ratingMax=4000" +
-        "&durationMin=5&durationMax=20&mapId=7&includeSubOnly=true" +
-        "&type=vod-search",
+        "&durationMin=5&durationMax=20&mapId=7&includeSubOnly=true",
     );
   });
 

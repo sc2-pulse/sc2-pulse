@@ -161,12 +161,12 @@ public class ScreenshotFixturesIT
     public static final int REVEAL_LOG_PAGE_SIZE = 30;
     public static final Set<String> REVEAL_LOG_ENTITY_PARAMETERS =
         Set.of("characterId", "accountId", "proPlayerId", "clanId");
+    // "/" is the app shell of every app route: the harness serves it for all
     public static final List<Shell> SIGNED_IN_SHELLS =
-        List.of(new Shell("/", "home"));
+        List.of(new Shell("/", "app"));
     public static final List<Shell> SHELLS = List.of
     (
-        new Shell("/", "home"),
-        new Shell("/team/history", "team-history"),
+        new Shell("/", "app"),
         new Shell("/about", "about"),
         new Shell("/contacts", "contacts"),
         new Shell("/privacy-policy", "privacy-policy"),
@@ -518,11 +518,14 @@ public class ScreenshotFixturesIT
             "/api/character-matches?characterId=1",
             "/api/character-matches?clanId=1",
             "/api/character-links?characterId=1",
+            // the moderators of the character report form
+            "/api/user/mods/tags",
             "/api/clan-histories?clanId=1",
             "/api/character/report/list/1",
             // team history link of the first ladder team
             "/api/teams?teamLegacyUid=" + FIRST_LADDER_TEAM + "&last=true",
-            "/api/characters?query=character",
+            // a streamer: a few characters, the result fits a screenshot
+            "/api/characters?query=NovaStrike",
             "/api/entities?characterId=1",
             "/api/entities?clanId=1",
             "/api/entities?accountId=1",

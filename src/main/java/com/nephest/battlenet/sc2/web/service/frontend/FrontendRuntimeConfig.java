@@ -24,6 +24,9 @@ import org.springframework.lang.Nullable;
  * EU, KR) is offered
  * @param playerComplaintPolicyLink the player complaint policy the report
  * form links to, null if not configured
+ * @param followingMax players an account can follow
+ * @param characterReportInfo the reports tab's values, null unless the user
+ * is a moderator or an admin
  */
 public record FrontendRuntimeConfig
 (
@@ -38,6 +41,8 @@ public record FrontendRuntimeConfig
     long patchLastBuild,
     List<SocialMedia> streamServices,
     boolean battleNetGlobalLoginEnabled,
-    @Nullable String playerComplaintPolicyLink
+    @Nullable String playerComplaintPolicyLink,
+    int followingMax,
+    @Nullable FrontendCharacterReportInfo characterReportInfo
 )
 {}

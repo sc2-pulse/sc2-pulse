@@ -5,7 +5,7 @@ import { teamLegacyUid, teamName } from "../../core/domain/teams";
 import type { Versus } from "../../core/queries/versus";
 import type { IsMainParticipant } from "../matches";
 
-/** The legacy modal of the view (`fragments/app.html`). */
+/** The view's overlay id (legacy modal `#versus-modal`). */
 export const VERSUS_MODAL_ID = "versus-modal";
 
 /** Legacy `ClanUtil.generateClanName(clan)`. */

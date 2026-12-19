@@ -18,7 +18,7 @@ const URL_SCHEMA = z.object({
 });
 
 /**
- * The teams of a `?type=team-mmr` link.
+ * The teams of a team history link (`/team/history?teamLegacyUid=…`).
  *
  * @throws InvalidUrlParamsError for malformed uids; Error for a uid count
  * outside 1-500, with the legacy message
@@ -41,10 +41,7 @@ export function parseTeamMmrParams(search: URLSearchParams): string[] {
 export function teamMmrUrlParams(
   legacyUids: readonly string[],
 ): URLSearchParams {
-  return new URLSearchParams([
-    ["type", "team-mmr"],
-    ...legacyUids.map((uid) => ["teamLegacyUid", uid]),
-  ]);
+  return new URLSearchParams(legacyUids.map((uid) => ["teamLegacyUid", uid]));
 }
 
 /** Legacy order: MMR descending. */

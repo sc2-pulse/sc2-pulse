@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsStore } from "../core/settings/settingsStore";
 import { MemoryStorage } from "../core/settings/storage";
+import { markAutofocus } from "./autofocus";
 import { Modal, type ModalProps } from "./Modal";
 import { SettingsProvider } from "./settings";
 
@@ -23,9 +24,11 @@ function wrapper({ children }: { children: ReactNode }) {
 
 type HarnessProps = Omit<ModalProps, "open" | "onClose" | "title"> & {
   onClose?: () => void;
+  /** Marks the dialog's input `[autofocus]`. */
+  autofocus?: boolean;
 };
 
-function Harness({ onClose, ...props }: HarnessProps) {
+function Harness({ onClose, autofocus, ...props }: HarnessProps) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -47,7 +50,10 @@ function Harness({ onClose, ...props }: HarnessProps) {
           setOpen(false);
         }}
       >
-        <input aria-label="inside" />
+        <input
+          aria-label="inside"
+          ref={autofocus === true ? markAutofocus : undefined}
+        />
       </Modal>
     </>
   );
@@ -176,6 +182,12 @@ describe("popup Modal", () => {
 
     await user.keyboard("{Escape}");
     expect(screen.getByRole("button", { name: "open" })).toHaveFocus();
+  });
+
+  it("focuses the dialog's autofocus element", async () => {
+    await openModal({ autofocus: true });
+
+    expect(screen.getByRole("textbox", { name: "inside" })).toHaveFocus();
   });
 
   it("lets other modals take focus", async () => {

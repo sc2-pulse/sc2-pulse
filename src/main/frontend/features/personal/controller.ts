@@ -5,10 +5,7 @@ import {
   setDiscordAccountPublic,
   unlinkDiscordAccount,
 } from "../../core/queries/personal";
-import {
-  runLegacyRequest,
-  showLegacyError,
-} from "../../legacy-bridge/legacyRequests";
+import type { RunRequest } from "../../core/services/requests";
 
 export interface CsrfFormField {
   readonly name: string;
@@ -29,31 +26,42 @@ export interface PersonalController {
   readonly csrfFormField: () => Promise<CsrfFormField | null>;
 }
 
-export function createPersonalController(
-  client: ApiClient,
-  account: MyAccount,
-  { oauthError }: { readonly oauthError: boolean },
-): PersonalController {
+export interface PersonalControllerOptions {
+  readonly client: ApiClient;
+  readonly account: MyAccount;
+  readonly oauthError: boolean;
+  readonly runRequest: RunRequest;
+  /** Shows a failure outside a request (the app's error dialog). */
+  readonly showError: (error: unknown) => void;
+}
+
+export function createPersonalController({
+  client,
+  account,
+  oauthError,
+  runRequest,
+  showError,
+}: PersonalControllerOptions): PersonalController {
   return {
     oauthError,
-    unlinkDiscord: () =>
-      runLegacyRequest(async () => {
+    unlinkDiscord: async () => {
+      await runRequest(async () => {
         await unlinkDiscordAccount(client);
         await account.reload();
-      }),
-    setDiscordPublic: (isPublic) =>
-      runLegacyRequest(async () => {
+      });
+    },
+    setDiscordPublic: async (isPublic) => {
+      await runRequest(async () => {
         await setDiscordAccountPublic(client, isPublic);
         await account.reload();
-      }),
+      });
+    },
     csrfFormField: async () => {
       try {
         const { parameterName, token } = await fetchCsrfFormToken(client);
         return { name: parameterName, value: token };
       } catch (error) {
-        showLegacyError(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+        showError(error);
         return null;
       }
     },

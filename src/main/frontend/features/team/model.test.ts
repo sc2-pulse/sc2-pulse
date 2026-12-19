@@ -137,8 +137,7 @@ describe("teamSearchUrlParams", () => {
         ratingMax: 1300,
       }).toString(),
     ).toBe(
-      "queue=LOTV_1V1&league=BRONZE&region=KR&ratingMin=1200&ratingMax=1300" +
-        "&type=team-search",
+      "queue=LOTV_1V1&league=BRONZE&region=KR&ratingMin=1200&ratingMax=1300",
     );
   });
 

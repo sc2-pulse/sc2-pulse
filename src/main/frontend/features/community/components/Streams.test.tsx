@@ -196,7 +196,7 @@ describe("StreamSearchTab", () => {
     const teamLink = card.querySelector(".team-link");
     expect(teamLink).toHaveAttribute(
       "href",
-      "/sc2/team/history?type=team-mmr&teamLegacyUid=201-0-2-1.2.3",
+      "/sc2/team/history?teamLegacyUid=201-0-2-1.2.3",
     );
     expect(card.querySelector(".team")).toHaveClass("text-secondary");
     // 90% zerg: no race bar with the default 75% threshold.

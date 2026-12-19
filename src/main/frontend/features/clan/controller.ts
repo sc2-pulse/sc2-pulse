@@ -12,15 +12,20 @@ import {
   clanTextSearchQuery,
   type Clan,
 } from "../../core/queries/clans";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import {
   clanCursorQuery,
   clanSearchText,
   clanSearchUrlParams,
   clanSort,
+  isBareClanSearch,
   parseClanSearchParams,
   type ClanSearchParams,
 } from "./model";
+
+/** The clan search's route (plan §11.1). */
+export const CLAN_SEARCH_PATH = "/search/clans";
 
 export interface ClanSearchPages {
   readonly navigation: CursorNavigation;
@@ -35,27 +40,36 @@ export interface ClanSearchResult {
   readonly pages: ClanSearchPages | null;
 }
 
-/**
- * The shown search. Shared by the form, the pagination and legacy history
- * restoration (`SC2PulseReact.showClanSearch`); the URL is written through
- * legacy history until the router takeover (plan §7.3).
- */
+/** The shown search, from the route's URL, the form and the pagination. */
 export interface ClanSearchController {
-  /** Searches, then shows the result; the overlay and errors are legacy's. */
+  /** Searches and shows the result, then records its URL. */
   readonly show: (params: ClanSearchParams) => Promise<void>;
   /**
-   * Like `show`, for a `?type=clan-search` link: invalid parameters are
-   * reported like failed requests.
+   * The route's URL: searches it, unless it's the shown search or the URL
+   * has no search (the bare route shows the form only). Invalid parameters
+   * are shown as an error, the shown result stays.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   readonly getShown: () => ClanSearchResult | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export function createClanSearchController(
-  queryClient: QueryClient,
-  client: ApiClient,
-): ClanSearchController {
+export interface ClanSearchControllerOptions {
+  readonly queryClient: QueryClient;
+  readonly client: ApiClient;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+}
+
+const searchUrl = (params: ClanSearchParams) =>
+  clanSearchUrlParams(params).toString();
+
+export function createClanSearchController({
+  queryClient,
+  client,
+  runRequest,
+  navigation,
+}: ClanSearchControllerOptions): ClanSearchController {
   let shown: ClanSearchResult | null = null;
   const listeners = new Set<() => void>();
 
@@ -96,26 +110,28 @@ export function createClanSearchController(
     };
   }
 
-  // Invalid params throw inside the request: legacy shows the error.
-  function run(getParams: () => ClanSearchParams): Promise<void> {
-    return runLegacyRequest(
-      async () => {
-        const result = await search(getParams());
-        shown = result;
-        for (const listener of listeners) listener();
-        return result;
-      },
-      // The shown search: an empty page keeps the current one.
-      (result) => ({
-        search: clanSearchUrlParams(result.params),
-        hash: "#search-clan",
-      }),
-    );
+  async function load(params: ClanSearchParams): Promise<void> {
+    shown = await search(params);
+    for (const listener of listeners) listener();
   }
 
   return {
-    show: (params) => run(() => params),
-    showUrl: (urlParams) => run(() => parseClanSearchParams(urlParams)),
+    show: async (params) => {
+      await runRequest(async () => {
+        await load(params);
+        // The shown search: an empty page keeps the current one.
+        if (shown !== null)
+          navigation.show(CLAN_SEARCH_PATH, clanSearchUrlParams(shown.params));
+      });
+    },
+    showUrl: async (urlParams) => {
+      if (isBareClanSearch(urlParams)) return;
+      await runRequest(async () => {
+        const params = parseClanSearchParams(urlParams);
+        if (shown === null || searchUrl(params) !== searchUrl(shown.params))
+          await load(params);
+      });
+    },
     getShown: () => shown,
     subscribe: (listener) => {
       listeners.add(listener);

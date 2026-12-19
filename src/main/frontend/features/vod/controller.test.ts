@@ -12,6 +12,10 @@ import {
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import type { LadderMatch } from "../../core/queries/matches";
+import {
+  recordingNavigation,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import { createVodSearchController } from "./controller";
 
 const MATCHES_URL = "*/api/matches";
@@ -33,7 +37,8 @@ function match(id: number): LadderMatch {
 }
 
 const server = setupServer();
-let legacyCalls: string[];
+let calls: string[];
+let urls: string[];
 let requests: URLSearchParams[];
 /** Pages by `after` cursor ("" for the first one). */
 let pages: Map<string, { result: LadderMatch[]; after: string | null }>;
@@ -48,32 +53,12 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
   pages = new Map([
     ["", { result: [match(1), match(2)], after: "page2" }],
     ["page2", { result: [match(3)], after: null }],
   ]);
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => undefined,
-  });
   server.use(
     http.get(MATCHES_URL, ({ request }) => {
       const search = new URL(request.url).searchParams;
@@ -94,10 +79,18 @@ function controller() {
     getCsrfToken: () => undefined,
     fetch: (request) => fetch(request),
   });
-  return createVodSearchController(
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  const recorded = recordingRequests();
+  const navigation = recordingNavigation("/search/vods");
+  calls = recorded.calls;
+  urls = navigation.calls;
+  return createVodSearchController({
+    queryClient: new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    }),
     client,
-  );
+    runRequest: recorded.run,
+    navigation,
+  });
 }
 
 function matchIds(vod: ReturnType<typeof controller>) {
@@ -125,18 +118,28 @@ describe("createVodSearchController", () => {
         ["includeSubOnly", "true"],
       ].sort(),
     );
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      "push: ?race=ZERG&ratingMax=4000&durationMin=5&mapId=3" +
-        "&includeSubOnly=true&type=vod-search#search-vod",
+    expect(calls).toEqual(["begin", "success"]);
+    expect(urls).toEqual([
+      "push: /search/vods?race=ZERG&ratingMax=4000&durationMin=5&mapId=3" +
+        "&includeSubOnly=true",
     ]);
   });
 
-  it("appends next pages without history entries until the server has no next one", async () => {
+  it("searches the URL unless it's shown; a URL without filters shows the form only", async () => {
+    const vod = controller();
+
+    await vod.showUrl(new URLSearchParams());
+    await vod.showUrl(new URLSearchParams("ratingMin=3000"));
+    await vod.showUrl(new URLSearchParams("ratingMin=3000&other=1"));
+
+    expect(requests).toHaveLength(1);
+    expect(urls).toEqual([]);
+  });
+
+  it("appends next pages without URLs until the server has no next one", async () => {
     const vod = controller();
     await vod.show(new URLSearchParams("ratingMin=3000"));
-    legacyCalls = [];
+    calls.length = 0;
 
     await vod.showMore();
 
@@ -144,7 +147,7 @@ describe("createVodSearchController", () => {
     expect(requests[1]?.get("ratingMin")).toBe("3000");
     expect(matchIds(vod)).toEqual([1, 2, 3]);
     expect(vod.getShown()?.next).toBeNull();
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS"]);
+    expect(calls).toEqual(["begin", "success"]);
   });
 
   it("drops a next page that arrives after a new search", async () => {
@@ -162,13 +165,13 @@ describe("createVodSearchController", () => {
   it("reports invalid parameters without a request and keeps the shown search", async () => {
     const vod = controller();
     await vod.show(new URLSearchParams());
-    legacyCalls = [];
+    calls.length = 0;
 
     await vod.show(new URLSearchParams("durationMin=10&durationMax=5"));
 
     expect(requests).toHaveLength(1);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(calls).toEqual([
+      "begin",
       "error: Invalid parameters: durationMax=5",
     ]);
     expect(matchIds(vod)).toEqual([1, 2]);
@@ -177,7 +180,7 @@ describe("createVodSearchController", () => {
   it("reports a team participant without its team state and keeps the shown search", async () => {
     const vod = controller();
     await vod.show(new URLSearchParams());
-    legacyCalls = [];
+    calls.length = 0;
     pages.set("", {
       result: [
         {
@@ -211,8 +214,8 @@ describe("createVodSearchController", () => {
 
     await vod.show(new URLSearchParams("race=ZERG"));
 
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(calls).toEqual([
+      "begin",
       "error: No team state of character 7 in match 4",
     ]);
     expect(matchIds(vod)).toEqual([1, 2]);

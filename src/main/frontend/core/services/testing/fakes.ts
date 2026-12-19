@@ -1,0 +1,53 @@
+// Recording fakes of the app services for controller tests. Test-only.
+
+import { errorMessage } from "../../api/errorMessages";
+import type { AppNavigation } from "../navigation";
+import type { RunRequest } from "../requests";
+
+export interface RecordedRequests {
+  readonly run: RunRequest;
+  /** "begin", "success" and "error: <message>", in order. */
+  readonly calls: string[];
+}
+
+/** Runs tasks like the app, recording their status instead of showing it. */
+export function recordingRequests(): RecordedRequests {
+  const calls: string[] = [];
+  return {
+    calls,
+    run: async (task) => {
+      calls.push("begin");
+      try {
+        await task();
+      } catch (error) {
+        calls.push(`error: ${errorMessage(error)}`);
+        return false;
+      }
+      calls.push("success");
+      return true;
+    },
+  };
+}
+
+export interface RecordedNavigation extends AppNavigation {
+  /** The recorded URLs, `push: /path?search` or `replace: …`. */
+  readonly calls: string[];
+}
+
+/** Records URLs; the current path follows them. */
+export function recordingNavigation(path = "/"): RecordedNavigation {
+  const calls: string[] = [];
+  let current = path;
+  let currentUrl: string | null = null;
+  return {
+    calls,
+    currentPath: () => current,
+    show: (target, search) => {
+      const query = search.toString();
+      const url = query === "" ? target : `${target}?${query}`;
+      calls.push(`${url === currentUrl ? "replace" : "push"}: ${url}`);
+      current = target;
+      currentUrl = url;
+    },
+  };
+}

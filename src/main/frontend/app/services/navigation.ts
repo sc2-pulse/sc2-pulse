@@ -1,0 +1,116 @@
+import type { RouterHistory } from "@tanstack/react-router";
+import type { AppNavigation } from "../../core/services/navigation";
+
+/** What the navigation needs of the router. */
+export interface NavigationRouter {
+  readonly history: RouterHistory;
+  /** The shown route's path without the context path. */
+  readonly currentPath: () => string;
+}
+
+/** {@link AppNavigation} of the router, bound once the router exists. */
+export interface RouterNavigation extends AppNavigation {
+  readonly bind: (router: NavigationRouter) => void;
+  /** Pushes or replaces a full href (context path included). */
+  readonly navigate: (href: string, replace?: boolean) => void;
+  /**
+   * Closes the shown overlay: back to the history entry it was opened from,
+   * or to the home route if it wasn't opened in the app (plan §11.3).
+   */
+  readonly closeOverlay: () => void;
+  /** The overlays' back button (legacy `close-left`). */
+  readonly back: () => void;
+}
+
+/**
+ * History state of overlay entries: the index of the entry the overlay was
+ * opened from. Overlays opened from overlays (another character, a tab)
+ * keep it, so closing leaves them all.
+ */
+const OVERLAY_FROM = "overlayFrom";
+
+/**
+ * History state of entries a view recorded with `show` after showing them
+ * (form results, pages): the view scrolled itself, the route doesn't.
+ */
+const SHOWN_BY_VIEW = "shownByView";
+
+/** Whether a view recorded the entry after showing it (`show`). */
+export function isShownByView(state: object): boolean {
+  return Reflect.get(state, SHOWN_BY_VIEW) === true;
+}
+
+function hrefOf(path: string, search: URLSearchParams): string {
+  const query = search.toString();
+  return query === "" ? path : `${path}?${query}`;
+}
+
+function overlayFrom(state: object): number | undefined {
+  const from: unknown = Reflect.get(state, OVERLAY_FROM);
+  return typeof from === "number" ? from : undefined;
+}
+
+/**
+ * @param isOverlayPath whether a path (without the context path) is an
+ * overlay route
+ */
+export function createRouterNavigation(
+  contextPath: string,
+  isOverlayPath: (path: string) => boolean = () => false,
+): RouterNavigation {
+  let bound: NavigationRouter | null = null;
+  const router = (): NavigationRouter => {
+    if (bound === null) throw new Error("Navigation before the router exists");
+    return bound;
+  };
+  const pathInContext = (href: string) => {
+    const { pathname } = new URL(href, "http://localhost");
+    return pathname.startsWith(contextPath)
+      ? pathname.substring(contextPath.length)
+      : pathname;
+  };
+  // The state of a new entry at `href`.
+  const stateOf = (href: string): object | undefined => {
+    if (!isOverlayPath(pathInContext(href))) return undefined;
+    const { location } = router().history;
+    const from = isOverlayPath(pathInContext(location.pathname))
+      ? overlayFrom(location.state)
+      : location.state.__TSR_index;
+    return from === undefined ? undefined : { [OVERLAY_FROM]: from };
+  };
+  const record = (href: string, replace: boolean, extra?: object) => {
+    const { history } = router();
+    const state =
+      extra === undefined ? stateOf(href) : { ...stateOf(href), ...extra };
+    if (replace) history.replace(href, state);
+    else history.push(href, state);
+  };
+  const navigate = (href: string, replace = false) => {
+    record(href, replace);
+  };
+  return {
+    bind: (next) => {
+      bound = next;
+    },
+    navigate,
+    currentPath: () => router().currentPath(),
+    show: (path, search) => {
+      const href = contextPath + hrefOf(path, search);
+      const { location } = router().history;
+      record(href, location.pathname + location.search === href, {
+        [SHOWN_BY_VIEW]: true,
+      });
+    },
+    closeOverlay: () => {
+      const { history } = router();
+      const { state } = history.location;
+      const from = overlayFrom(state);
+      if (from !== undefined && from < state.__TSR_index)
+        history.go(from - state.__TSR_index);
+      else navigate(`${contextPath}/`);
+    },
+    back: () => {
+      router().history.back();
+    },
+  };
+}

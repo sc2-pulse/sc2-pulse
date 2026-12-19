@@ -15,6 +15,12 @@ const CONFIG = {
   streamServices: ["TWITCH", "UNKNOWN"],
   battleNetGlobalLoginEnabled: false,
   playerComplaintPolicyLink: "https://localhost/policy",
+  followingMax: 100,
+  characterReportInfo: {
+    requiredVotes: 2,
+    nextUpdate: "2020-01-02T05:00:00Z",
+    modTags: ["Mod#1"],
+  },
 };
 
 describe("parseRuntimeConfig", () => {
@@ -25,6 +31,12 @@ describe("parseRuntimeConfig", () => {
       streamServices: [SOCIAL_MEDIA.TWITCH, SOCIAL_MEDIA.UNKNOWN],
       battleNetGlobalLoginEnabled: false,
       playerComplaintPolicyLink: "https://localhost/policy",
+      followingMax: 100,
+      characterReportInfo: {
+        requiredVotes: 2,
+        nextUpdate: "2020-01-02T05:00:00Z",
+        modTags: ["Mod#1"],
+      },
     });
   });
 

@@ -4,12 +4,16 @@ import {
   characterSearchQuery,
   type LadderDistinctCharacter,
 } from "../../core/queries/characters";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import {
   characterSearchParams,
   normalizeSearchName,
   parseCharacterSearchParams,
 } from "./model";
+
+/** The player search's route (plan §11.1). */
+export const CHARACTER_SEARCH_PATH = "/search/players";
 
 export interface CharacterSearchResult {
   /** The normalized name that was searched. */
@@ -17,48 +21,63 @@ export interface CharacterSearchResult {
   readonly characters: readonly LadderDistinctCharacter[];
 }
 
-/**
- * The shown search. Shared by the form and legacy history restoration
- * (`SC2PulseReact.showCharacterSearch`); the URL is written through legacy
- * history until the router takeover (plan §7.3).
- */
+/** The shown search, from the route's URL or the form. */
 export interface CharacterSearchController {
   /**
-   * Searches the name of the submitted form fields or a `?type=search` link
-   * (the same parameters), then shows the result; the overlay and errors,
-   * invalid parameters included, are legacy's.
+   * The route's URL: searches its name, unless it's the shown search or the
+   * URL has none (the bare route shows the form only). Invalid parameters
+   * are shown as an error, the shown result stays.
    */
-  readonly showParams: (params: URLSearchParams) => Promise<void>;
+  readonly showUrl: (search: URLSearchParams) => Promise<void>;
+  /** The submitted form fields: searches, then records the URL. */
+  readonly showForm: (fields: URLSearchParams) => Promise<void>;
   readonly getShown: () => CharacterSearchResult | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export function createCharacterSearchController(
-  queryClient: QueryClient,
-  client: ApiClient,
-): CharacterSearchController {
+export interface CharacterSearchControllerOptions {
+  readonly queryClient: QueryClient;
+  readonly client: ApiClient;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+}
+
+export function createCharacterSearchController({
+  queryClient,
+  client,
+  runRequest,
+  navigation,
+}: CharacterSearchControllerOptions): CharacterSearchController {
   let shown: CharacterSearchResult | null = null;
   const listeners = new Set<() => void>();
 
-  // Invalid params throw inside the request: legacy shows the error.
-  function showParams(params: URLSearchParams): Promise<void> {
-    return runLegacyRequest(
-      async () => {
-        const name = normalizeSearchName(parseCharacterSearchParams(params));
-        // staleTime 0: every search refetches, like legacy.
-        const characters = await queryClient.query(
-          characterSearchQuery(client, name),
-        );
-        shown = { name, characters };
-        for (const listener of listeners) listener();
-        return name;
-      },
-      (name) => ({ search: characterSearchParams(name), hash: "#search" }),
+  async function load(name: string): Promise<void> {
+    // staleTime 0: every search refetches, like legacy.
+    const characters = await queryClient.query(
+      characterSearchQuery(client, name),
     );
+    shown = { name, characters };
+    for (const listener of listeners) listener();
   }
 
+  const parseName = (params: URLSearchParams) =>
+    normalizeSearchName(parseCharacterSearchParams(params));
+
   return {
-    showParams,
+    showUrl: async (search) => {
+      if (!search.has("name")) return;
+      await runRequest(async () => {
+        const name = parseName(search);
+        if (name !== shown?.name) await load(name);
+      });
+    },
+    showForm: async (fields) => {
+      await runRequest(async () => {
+        const name = parseName(fields);
+        await load(name);
+        navigation.show(CHARACTER_SEARCH_PATH, characterSearchParams(name));
+      });
+    },
     getShown: () => shown,
     subscribe: (listener) => {
       listeners.add(listener);

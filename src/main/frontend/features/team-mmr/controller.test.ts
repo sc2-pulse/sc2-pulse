@@ -12,6 +12,7 @@ import {
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import type { LadderTeam } from "../../core/queries/teams";
+import { recordingRequests } from "../../core/services/testing/fakes";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import { createTeamMmrController } from "./controller";
@@ -38,7 +39,6 @@ function team(id: number, legacyUid: string, rating: number): LadderTeam {
 }
 
 const server = setupServer();
-let legacyCalls: string[];
 let requests: string[];
 let failTeams: boolean;
 
@@ -52,29 +52,9 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
 beforeEach(() => {
-  legacyCalls = [];
   requests = [];
   failTeams = false;
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(globalThis, "Session", {
-    isHistorical: false,
-    currentSearchParams: "",
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => undefined,
-  });
   server.use(
     http.get("*/api/teams", ({ request }) => {
       const url = new URL(request.url);
@@ -109,7 +89,7 @@ beforeEach(() => {
   );
 });
 
-function controller() {
+function controller(requests = recordingRequests()) {
   return createTeamMmrController({
     queryClient: new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -124,12 +104,16 @@ function controller() {
     applicationVersion: "1",
     now: () => 1000,
     loadPatches: () => Promise.resolve([]),
+    reportError: () => undefined,
+    showError: () => undefined,
+    runRequest: requests.run,
   });
 }
 
 describe("team MMR controller", () => {
   it("shows the teams by MMR, then their history", async () => {
-    const teamMmr = controller();
+    const status = recordingRequests();
+    const teamMmr = controller(status);
     await teamMmr.showUrl(
       new URLSearchParams(`teamLegacyUid=${UID_1}&teamLegacyUid=${UID_2}`),
     );
@@ -142,32 +126,42 @@ describe("team MMR controller", () => {
         "/api/team-history-summaries",
       ]),
     );
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      `push: ?type=team-mmr&teamLegacyUid=${UID_1}&teamLegacyUid=${UID_2}#team-mmr`,
-    ]);
+    expect(status.calls).toEqual(["begin", "success"]);
     expect(teamMmr.description()).toBe("Complete team MMR history");
   });
 
+  it("skips the shown teams", async () => {
+    const status = recordingRequests();
+    const teamMmr = controller(status);
+    await teamMmr.showUrl(new URLSearchParams(`teamLegacyUid=${UID_1}`));
+    requests.length = 0;
+    await teamMmr.showUrl(
+      new URLSearchParams(`type=team-mmr&teamLegacyUid=${UID_1}`),
+    );
+    expect(requests).toEqual([]);
+    expect(status.calls).toEqual(["begin", "success"]);
+  });
+
   it("reports invalid links without requests", async () => {
-    const teamMmr = controller();
+    const status = recordingRequests();
+    const teamMmr = controller(status);
     await teamMmr.showUrl(new URLSearchParams("type=team-mmr"));
     expect(requests).toEqual([]);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
+    expect(status.calls).toEqual([
+      "begin",
       "error: Invalid teamLegacyUid count: 0, expected: 1-500",
     ]);
   });
 
   it("reports failed team requests without loading the history", async () => {
     failTeams = true;
-    const teamMmr = controller();
+    const status = recordingRequests();
+    const teamMmr = controller(status);
     await teamMmr.showUrl(new URLSearchParams(`teamLegacyUid=${UID_1}`));
     expect(requests).toEqual([`/api/teams?last=true&teamLegacyUid=${UID_1}`]);
-    expect(legacyCalls).toHaveLength(2);
-    expect(legacyCalls[0]).toBe("BEGIN");
-    expect(legacyCalls[1]).toMatch(/^error: /);
+    expect(status.calls).toHaveLength(2);
+    expect(status.calls[0]).toBe("begin");
+    expect(status.calls[1]).toMatch(/^error: /);
     expect(teamMmr.getShown()).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { groupIds } from "../../../core/domain/group";
+import { groupHref, groupIds } from "../../../core/domain/group";
 import { useGroupOpener } from "../../../ui/groupOpener";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 
@@ -17,7 +17,7 @@ export function ClanTagLink({ clan }: ClanTagLinkProps) {
       href={
         id == null
           ? undefined
-          : `${contextPath}/?type=group&clanId=${String(id)}#group-group`
+          : groupHref(contextPath, groupIds({ clanId: [id] }))
       }
       onClick={(event) => {
         event.preventDefault();

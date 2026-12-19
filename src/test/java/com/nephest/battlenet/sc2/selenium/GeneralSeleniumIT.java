@@ -294,7 +294,7 @@ public class GeneralSeleniumIT
         clickAndWait(driver, wait, "#form-ladder button[type=\"submit\"]", "tr[data-team-id]");
 
         //popovers
-        togglePopovers(driver, wait, driver.findElement(By.cssSelector("#ladder-tab")), "#ladder tbody tr:nth-child(10n)");
+        togglePopovers(driver, wait, driver.findElement(By.cssSelector("#ladder-top-tab")), "#ladder tbody tr:nth-child(10n)");
 
         //pagination, the lowest US diamond team is on the second page
         clickAndWait(driver, wait,
@@ -382,7 +382,7 @@ public class GeneralSeleniumIT
         loadMainPage(driver, wait);
         clickAndWait(driver, wait, "#settings-tab", "#settings.show.active");
         toggleInputs(driver, "#settings");
-        //the React settings tab writes, legacy code applies the theme
+        //the settings tab writes, the app applies the theme
         clickAndWait(driver, wait, "#theme-dark", "body.theme-dark");
         clickAndWait(driver, wait, "#theme-light", "body.theme-light");
         checkJsErrors();
@@ -404,7 +404,9 @@ public class GeneralSeleniumIT
         String mmrHistoryUrl = driver.findElement(By.cssSelector("#team-buffer-mmr")).getAttribute("href");
         driver.findElement(By.cssSelector("#team-buffer-clear")).click();
         driver.get(mmrHistoryUrl);
-        wait.until(presenceOfElementLocated(By.cssSelector("tr[data-team-id]")));
+        //the History tab, the Teams tab renders when it's shown
+        wait.until(presenceOfElementLocated(By.cssSelector(
+            "#team-mmr-history-loading.loading-complete")));
         recordJsErrors(driver);
         switchTabsAndToggleInputs(driver, wait, "#team-mmr-tabs");
         checkJsErrors();
@@ -560,8 +562,8 @@ public class GeneralSeleniumIT
     }
 
     /*
-        Follows and unfollows a character in the character view, the personal
-        following table follows the changes.
+        Follows a character in the character view, the personal following
+        table shows it; unfollows it from there, the table drops it.
      */
     private void testFollow()
     {
@@ -573,13 +575,8 @@ public class GeneralSeleniumIT
         (
             driver,
             wait,
-            root + "/?type=character&m=1&id=" + characterId,
+            root + "/character/" + characterId,
             "#player-info.modal.show #follow-button:not(.d-none)"
-        );
-        assertEquals
-        (
-            0,
-            driver.findElements(By.cssSelector(followingRow)).size()
         );
         clickAndWait
         (
@@ -588,7 +585,22 @@ public class GeneralSeleniumIT
             "#follow-button",
             "#unfollow-button:not(.d-none)"
         );
-        wait.until(presenceOfElementLocated(By.cssSelector(followingRow)));
+        closeCharacter();
+        clickAndWait(driver, wait, "#personal-tab", "#personal.show.active");
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#personal-following-characters-tab",
+            followingRow
+        );
+        clickAndWait
+        (
+            driver,
+            wait,
+            followingRow,
+            "#player-info.modal.show #unfollow-button:not(.d-none)"
+        );
         clickAndWait
         (
             driver,
@@ -596,15 +608,26 @@ public class GeneralSeleniumIT
             "#unfollow-button",
             "#follow-button:not(.d-none)"
         );
+        closeCharacter();
+        wait.until(presenceOfElementLocated(By.cssSelector
+        (
+            "#personal-following-characters.show.active"
+        )));
         wait.until(numberOfElementsToBe(By.cssSelector(followingRow), 0));
+        checkJsErrors();
+    }
+
+    // The character view's header close: back to the section under it.
+    private void closeCharacter()
+    {
         clickAndWait
         (
             driver,
             wait,
             "#player-info button.close:not(.close-left)",
-            "#player-info:not(.show)"
+            ".tab-content-main:not(.d-none)"
         );
-        checkJsErrors();
+        wait.until(numberOfElementsToBe(By.id("player-info"), 0));
     }
 
     /*
@@ -664,13 +687,7 @@ public class GeneralSeleniumIT
                 characterVoted + " [data-vote=\"false\"].bg-danger"
             );
             testReportForm();
-            clickAndWait
-            (
-                driver,
-                wait,
-                "#player-info button.close:not(.close-left)",
-                "#player-info:not(.show)"
-            );
+            closeCharacter();
             wait.until(presenceOfElementLocated
             (
                 By.cssSelector(voted + " [data-vote=\"false\"].bg-danger")
@@ -716,8 +733,8 @@ public class GeneralSeleniumIT
             (
                 driver,
                 wait,
-                root + "/?type=character&id="
-                    + TestDbInitializer.REVEAL_LOG_ACCOUNT_ID + "&m=1",
+                root + "/character/"
+                    + TestDbInitializer.REVEAL_LOG_ACCOUNT_ID,
                 "#player-info.modal.show"
             );
             showReveal();
@@ -792,8 +809,7 @@ public class GeneralSeleniumIT
         (
             driver,
             wait,
-            "#player-info .modal-footer"
-                + " [data-target=\"#modal-reveal-player\"]",
+            "#player-info .modal-footer button.btn-info",
             "#modal-reveal-player.show #reveal-log-entries .entry"
         );
     }
@@ -817,10 +833,7 @@ public class GeneralSeleniumIT
                 + " button[type=\"submit\"]:not([disabled])",
             "#player-stats-player.active.show"
         );
-        wait.until(presenceOfElementLocated
-        (
-            By.cssSelector("#modal-reveal-player:not(.show)")
-        ));
+        wait.until(numberOfElementsToBe(By.id("modal-reveal-player"), 0));
         wait.until(numberOfElementsToBe(By.cssSelector(".modal-backdrop"), 0));
     }
 
@@ -851,17 +864,16 @@ public class GeneralSeleniumIT
             driver.findElement(By.cssSelector("#modal-generic .title-text"))
                 .getText()
         );
-        clickAndWait
+        waitToBeClickableAndClick
         (
-            driver,
             wait,
-            "#modal-generic button.close",
-            "#modal-generic:not(.show)"
+            driver.findElement(By.cssSelector("#modal-generic button.close"))
         );
+        wait.until(numberOfElementsToBe(By.id("modal-generic"), 0));
         /*
-            Its backdrop fades out after it. None is left: the embedded
-            character view has none, the report modal's was removed before
-            this modal was shown.
+            Its backdrop fades out with it. None is left: the embedded
+            character view has none, the report dialog closed before this
+            one was shown.
          */
         wait.until(numberOfElementsToBe(By.cssSelector(".modal-backdrop"), 0));
     }
@@ -987,7 +999,7 @@ public class GeneralSeleniumIT
         driver.findElement(By.cssSelector(tabContainerSelector))
             .findElements(By.cssSelector(".nav-link"))
             .forEach(l->{
-                String contentId = l.getAttribute("data-target");
+                String contentId = "#" + l.getAttribute("aria-controls");
                 clickAndWait(driver, wait, "#" + l.getAttribute("id") , contentId +  ".show.active");
                 waitForDynamicContent(driver, wait, contentId);
                 toggleInputs(driver, contentId);

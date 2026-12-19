@@ -1,7 +1,6 @@
-// Public API of the versus feature: the versus view in the legacy modal
-// `#versus-modal` (Phase 6; the modal stays legacy until the router takeover,
-// plan §7.1).
-export { VersusView } from "./components/VersusView";
+// Public API of the versus feature: the versus view, an overlay route (plan
+// §11.3).
+export { VersusOverlay } from "./components/VersusOverlay";
 export {
   createVersusController,
   type VersusController,

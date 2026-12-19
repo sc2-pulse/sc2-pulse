@@ -42,6 +42,17 @@ export const runtimeConfigSchema = z.object({
   battleNetGlobalLoginEnabled: z.boolean(),
   /** The player complaint policy the report form links to, null if not configured. */
   playerComplaintPolicyLink: z.string().nullable(),
+  /** Players an account can follow. */
+  followingMax: z.number().int(),
+  /** The moderators' reports tab's values; null unless a moderator or admin. */
+  characterReportInfo: z
+    .object({
+      requiredVotes: z.number().int(),
+      /** When reports are updated next. */
+      nextUpdate: z.iso.datetime({ offset: true }),
+      modTags: z.array(z.string()),
+    })
+    .nullable(),
 });
 
 export type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;

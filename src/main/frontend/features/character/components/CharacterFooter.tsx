@@ -10,14 +10,23 @@ import { useCharacterState } from "./useCharacterState";
 
 export interface CharacterFooterProps {
   controller: CharacterController;
+  onReport: () => void;
+  /** Revealers only. */
+  onReveal: () => void;
+  onClose: () => void;
 }
 
 /**
- * The modal footer: follow or unfollow (signed in), the character's group,
- * the legacy reveal (revealers) and report modals, close. Hidden buttons stay
+ * The view's footer: follow or unfollow (signed in), the character's group,
+ * the reveal (revealers) and report dialogs, close. Hidden buttons stay
  * rendered: the footer's button margins depend on the first and last child.
  */
-export function CharacterFooter({ controller }: CharacterFooterProps) {
+export function CharacterFooter({
+  controller,
+  onReport,
+  onReveal,
+  onClose,
+}: CharacterFooterProps) {
   const { contextPath, roles } = useRuntimeConfig();
   const state = useCharacterState(controller);
   const member = state.shown?.character.members;
@@ -66,13 +75,8 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
         Group
       </a>
       {hasRole(roles, "REVEALER") && (
-        // The reveal view (`features/reveal`) in the legacy modal reads the shown character.
-        <button
-          className="btn btn-info"
-          type="button"
-          data-toggle="modal"
-          data-target="#modal-reveal-player"
-        >
+        // The reveal view (`features/reveal`) reads the shown character.
+        <button className="btn btn-info" type="button" onClick={onReveal}>
           Reveal
         </button>
       )}
@@ -80,12 +84,11 @@ export function CharacterFooter({ controller }: CharacterFooterProps) {
         className="btn btn-danger"
         type="button"
         id="report-character-toggle"
-        data-toggle="modal"
-        data-target="#report-character-modal"
+        onClick={onReport}
       >
         Report
       </button>
-      <button type="button" className="btn btn-secondary" data-dismiss="modal">
+      <button type="button" className="btn btn-secondary" onClick={onClose}>
         Close
       </button>
     </>

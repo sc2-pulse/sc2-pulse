@@ -1,18 +1,22 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
-import { parseGroupParams, type GroupIds } from "../../core/domain/group";
+import {
+  GROUP_PATH,
+  groupSearchParams,
+  parseGroupParams,
+  type GroupIds,
+} from "../../core/domain/group";
 import {
   clanHistoryQuery,
   groupEntitiesQuery,
   type GroupEntities,
 } from "../../core/queries/group";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import type { CursorPage } from "../../ui/useCursorPages";
-import { showLegacyModal } from "../../legacy-bridge/legacyCharacter";
-import { pushLegacyGroupHistory } from "../../legacy-bridge/legacyGroup";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
 import { clanHistoryRows, groupHeaderText, type ClanHistoryRow } from "./model";
 
-/** The legacy modal of the view (`fragments/group.html`). */
+/** The view's overlay id (legacy modal `#group`). */
 export const GROUP_MODAL_ID = "group";
 
 export interface GroupShown {
@@ -28,14 +32,20 @@ export interface GroupState {
 }
 
 /**
- * The group view (legacy `GroupUtil`) in the legacy modal `#group`: opened by
- * group links (`SC2PulseReact.openGroup`) and `?type=group&…` links
- * (`showUrl`). Failed opens show the legacy error dialog and keep the shown
- * group.
+ * The group view (legacy `GroupUtil`), the overlay route `/group[/{tab}]`:
+ * opened by group links (`open`) and its route (`showUrl`). Failed opens show
+ * the error dialog and keep the shown group and URL.
  */
 export interface GroupController {
-  /** Never rejects. */
+  /**
+   * Loads the group, then shows its route, the Group tab like legacy. Never
+   * rejects.
+   */
   readonly open: (ids: GroupIds) => Promise<void>;
+  /**
+   * The route's ids: loads them unless they are the shown group. Invalid ids
+   * are shown as an error.
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   readonly getState: () => GroupState;
   readonly subscribe: (listener: () => void) => () => void;
@@ -59,12 +69,16 @@ export interface GroupControllerOptions {
    * requests, which the query client reports.
    */
   readonly reportError: (error: Error) => void;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
 }
 
 export function createGroupController({
   queryClient,
   client,
   reportError,
+  runRequest,
+  navigation,
 }: GroupControllerOptions): GroupController {
   let state: GroupState = { shown: null };
   let opens = 0;
@@ -75,39 +89,39 @@ export function createGroupController({
     for (const listener of listeners) listener();
   }
 
-  // Legacy `loadAndShowGroup`: entities, then the modal and history.
-  async function open(ids: GroupIds): Promise<void> {
+  // Legacy `loadAndShowGroup`; false if it failed or was superseded.
+  async function load(ids: GroupIds): Promise<boolean> {
     const openId = ++opens;
-    await runLegacyRequest(async () => {
+    await runRequest(async () => {
       const entities = await queryClient.query({
         ...groupEntitiesQuery(client, ids),
         staleTime: 0,
       });
       if (openId === opens) update({ shown: { ids, entities, openId } });
     });
-    // Failed or superseded.
-    if (state.shown?.openId !== openId) return;
-    // Not awaited, like legacy: history restoration shows the URL's tabs
-    // before the modal's "shown" event deactivates the main tabs.
-    void showLegacyModal(GROUP_MODAL_ID);
-    pushLegacyGroupHistory(ids);
+    return state.shown?.openId === openId;
   }
 
+  const idsUrl = (ids: GroupIds) => groupSearchParams(ids).toString();
+
   return {
-    open,
+    open: async (ids) => {
+      if (await load(ids)) navigation.show(GROUP_PATH, groupSearchParams(ids));
+    },
     showUrl: async (search) => {
       let ids: GroupIds;
       try {
         ids = parseGroupParams(search);
       } catch (error) {
-        await runLegacyRequest(() =>
+        await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
           ),
         );
         return;
       }
-      await open(ids);
+      const shown = state.shown;
+      if (shown === null || idsUrl(ids) !== idsUrl(shown.ids)) await load(ids);
     },
     getState: () => state,
     subscribe: (listener) => {

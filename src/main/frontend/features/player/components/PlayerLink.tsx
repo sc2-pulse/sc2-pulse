@@ -1,3 +1,4 @@
+import { characterHref } from "../../../core/domain/character";
 import type { ReactNode } from "react";
 import { CHEATER_FLAG, type CheaterFlag } from "../../../core/domain/enums";
 import { convertFakeName, unmaskName } from "../../../core/domain/player";
@@ -63,7 +64,7 @@ export function PlayerLink({
       href={
         characterId == null
           ? undefined
-          : `${contextPath}/?type=character&id=${String(characterId)}&m=1`
+          : characterHref(contextPath, characterId)
       }
       data-character-id={characterId ?? undefined}
       onClick={(event) => {

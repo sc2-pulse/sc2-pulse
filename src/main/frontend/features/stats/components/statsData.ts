@@ -12,7 +12,7 @@ import { useApiClient } from "../../../ui/api";
 import { useFormats } from "../../../ui/formats";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
-import { linkTabPaneHeights } from "../../../legacy-bridge/tabHeights";
+import { linkTabPaneHeights } from "../../../core/browser/tabPaneHeights";
 import type { StatsController, StatsShown } from "../controller";
 import { statsSeasons, type StatsSeasons } from "../model/seasons";
 

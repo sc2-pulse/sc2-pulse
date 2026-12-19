@@ -1,16 +1,12 @@
 import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiClient } from "../../core/api/client";
+import {
+  recordingNavigation,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import { createCharacterSearchController } from "./controller";
 
 const CHARACTERS_URL = "*/api/characters";
@@ -20,8 +16,6 @@ function nameParams(name: string): URLSearchParams {
 }
 
 const server = setupServer();
-let legacyCalls: string[];
-let legacySession: { isHistorical: boolean; currentSearchParams: string };
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -33,32 +27,6 @@ afterAll(() => {
   server.close();
 });
 
-// The legacy globals the bridge drives.
-beforeEach(() => {
-  legacyCalls = [];
-  legacySession = { isHistorical: false, currentSearchParams: "" };
-  Reflect.set(globalThis, "STATUS", {
-    BEGIN: "BEGIN",
-    SUCCESS: "SUCCESS",
-    ERROR: "ERROR",
-  });
-  Reflect.set(
-    globalThis,
-    "Session",
-    Object.assign(legacySession, {
-      setGeneratingStatus: (status: string) => legacyCalls.push(status),
-      onPersonalException: (error: Error) =>
-        legacyCalls.push(`error: ${error.message}`),
-      updateApplicationVersion: () => legacyCalls.push("version"),
-    }),
-  );
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: (_: object, __: string, url: string) =>
-      legacyCalls.push(`push: ${url}`),
-    updateActiveTabs: () => legacyCalls.push("tabs"),
-  });
-});
-
 function controller() {
   const client = createApiClient({
     contextPath: "",
@@ -66,63 +34,91 @@ function controller() {
     getCsrfToken: () => undefined,
     fetch: (request) => fetch(request),
   });
-  return createCharacterSearchController(
-    new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  const requests = recordingRequests();
+  const navigation = recordingNavigation("/search/players");
+  const search = createCharacterSearchController({
+    queryClient: new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    }),
     client,
+    runRequest: requests.run,
+    navigation,
+  });
+  return { search, requests: requests.calls, urls: navigation.calls };
+}
+
+function recordQueries() {
+  const queries: (string | null)[] = [];
+  server.use(
+    http.get(CHARACTERS_URL, ({ request }) => {
+      queries.push(new URL(request.url).searchParams.get("query"));
+      return HttpResponse.json([]);
+    }),
   );
+  return queries;
 }
 
 describe("character search controller", () => {
-  it("searches the normalized name, shows it and records it in legacy history", async () => {
-    const queries: (string | null)[] = [];
-    server.use(
-      http.get(CHARACTERS_URL, ({ request }) => {
-        queries.push(new URL(request.url).searchParams.get("query"));
-        return HttpResponse.json([]);
-      }),
-    );
-    const search = controller();
+  it("searches the submitted normalized name, then records its URL", async () => {
+    const queries = recordQueries();
+    const { search, requests, urls } = controller();
     let notified = 0;
     search.subscribe(() => {
       notified++;
     });
 
-    await search.showParams(nameParams(" [clan "));
+    await search.showForm(nameParams(" [clan "));
 
     expect(queries).toEqual(["[clan]"]);
     expect(search.getShown()).toEqual({ name: "[clan]", characters: [] });
     expect(notified).toBe(1);
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "SUCCESS",
-      "push: ?type=search&name=%5Bclan%5D#search",
-      "tabs",
-    ]);
-    expect(legacySession.currentSearchParams).toBe(
-      "type=search&name=%5Bclan%5D",
-    );
+    expect(requests).toEqual(["begin", "success"]);
+    expect(urls).toEqual(["push: /search/players?name=%5Bclan%5D"]);
   });
 
-  it("reports an invalid name like a failed request, without a request", async () => {
-    let requests = 0;
-    server.use(
-      http.get(CHARACTERS_URL, () => {
-        requests++;
-        return HttpResponse.json([]);
-      }),
-    );
-    const search = controller();
-    await search.showParams(nameParams("Serral"));
-    legacyCalls = [];
+  it("refetches a resubmitted search and replaces its URL", async () => {
+    const queries = recordQueries();
+    const { search, urls } = controller();
 
-    await search.showParams(new URLSearchParams("type=search&name=%20"));
+    await search.showForm(nameParams("Serral"));
+    await search.showForm(nameParams("Serral"));
 
-    expect(requests).toBe(1);
-    expect(legacyCalls).toEqual(["BEGIN", "error: Invalid parameters: name= "]);
+    expect(queries).toEqual(["Serral", "Serral"]);
+    expect(urls).toEqual([
+      "push: /search/players?name=Serral",
+      "replace: /search/players?name=Serral",
+    ]);
+  });
+
+  it("searches the URL's name without recording it, unless it's shown", async () => {
+    const queries = recordQueries();
+    const { search, urls } = controller();
+
+    await search.showUrl(nameParams("Serral"));
+    await search.showUrl(nameParams("Serral"));
+    await search.showUrl(new URLSearchParams());
+
+    expect(queries).toEqual(["Serral"]);
+    expect(urls).toEqual([]);
     expect(search.getShown()?.name).toBe("Serral");
   });
 
-  it("shows errors in the legacy error dialog and shows nothing", async () => {
+  it("reports an invalid name without a request, keeping the result", async () => {
+    const queries = recordQueries();
+    const { search, requests } = controller();
+    await search.showUrl(nameParams("Serral"));
+
+    await search.showUrl(new URLSearchParams("name=%20"));
+
+    expect(queries).toEqual(["Serral"]);
+    expect(requests.slice(2)).toEqual([
+      "begin",
+      "error: Invalid parameters: name= ",
+    ]);
+    expect(search.getShown()?.name).toBe("Serral");
+  });
+
+  it("reports a failed search and shows nothing", async () => {
     server.use(
       http.get(
         CHARACTERS_URL,
@@ -130,11 +126,12 @@ describe("character search controller", () => {
           new HttpResponse(null, { status: 500, statusText: "Server Error" }),
       ),
     );
-    const search = controller();
+    const { search, requests, urls } = controller();
 
-    await search.showParams(nameParams("Serral"));
+    await search.showForm(nameParams("Serral"));
 
     expect(search.getShown()).toBeNull();
-    expect(legacyCalls).toEqual(["BEGIN", expect.stringMatching(/^error: /)]);
+    expect(requests).toEqual(["begin", expect.stringMatching(/^error: /)]);
+    expect(urls).toEqual([]);
   });
 });

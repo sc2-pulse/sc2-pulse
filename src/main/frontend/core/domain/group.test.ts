@@ -51,7 +51,7 @@ describe("group URLs and requests", () => {
       "clanId=2&clanId=3&accountId=5",
     );
     expect(groupHref("/sc2", ids)).toBe(
-      "/sc2/?type=group&m=1&clanId=2&clanId=3&accountId=5#group-group",
+      "/sc2/group?clanId=2&clanId=3&accountId=5",
     );
   });
 

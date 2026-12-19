@@ -5,13 +5,9 @@ import { indexSeasons } from "../../core/domain/seasons";
 import { teamName } from "../../core/domain/teams";
 import { seasonsQuery } from "../../core/queries/seasons";
 import { lastTeamsQuery, type LadderTeam } from "../../core/queries/teams";
+import type { RunRequest } from "../../core/services/requests";
 import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
-import {
-  reportLegacyError,
-  runLegacyRequest,
-  showLegacyError,
-} from "../../legacy-bridge/legacyRequests";
 import {
   createMmrHistoryController,
   historyEntryCount,
@@ -34,13 +30,16 @@ export interface TeamMmrShown {
 }
 
 /**
- * The team MMR history page (legacy `TeamUtil.updateTeamMmr`): the teams,
- * then their MMR history. Shown from `?type=team-mmr` links through legacy
- * history restoration (`SC2PulseReact.showTeamMmr`). Invalid links and failed
- * team requests show the legacy error dialog; history failures only mark
+ * The team MMR history (legacy `TeamUtil.updateTeamMmr`), the route
+ * `/team/history[/{tab}]`: the teams, then their MMR history. Invalid links
+ * and failed team requests show the error dialog; history failures only mark
  * their sections, like legacy.
  */
 export interface TeamMmrController {
+  /**
+   * The route's teams: loads them unless they are the shown ones. Never
+   * rejects.
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   readonly getShown: () => TeamMmrShown | null;
   readonly subscribe: (listener: () => void) => () => void;
@@ -59,6 +58,11 @@ export interface TeamMmrControllerOptions {
   readonly now: () => number;
   /** Game patches (a `PatchCache`) for the chart marks. */
   readonly loadPatches: () => Promise<readonly LadderPatch[]>;
+  /** Failures with a place on the page (a section's ×). */
+  readonly reportError: (error: Error) => void;
+  /** The error dialog. */
+  readonly showError: (error: Error) => void;
+  readonly runRequest: RunRequest;
 }
 
 export function createTeamMmrController({
@@ -68,6 +72,9 @@ export function createTeamMmrController({
   applicationVersion,
   now,
   loadPatches,
+  reportError,
+  showError,
+  runRequest,
 }: TeamMmrControllerOptions): TeamMmrController {
   let shown: TeamMmrShown | null = null;
   const listeners = new Set<() => void>();
@@ -85,37 +92,46 @@ export function createTeamMmrController({
       const season = indexSeasons(seasons).seasons[0]?.pulseSeasonId;
       if (season != null) return season;
       const error = new Error("No current season");
-      reportLegacyError(error);
+      reportError(error);
       throw error;
     },
-    reportError: reportLegacyError,
+    reportError,
     loadPatches,
-    showError: showLegacyError,
+    showError,
   });
 
+  const uidsUrl = (legacyUids: readonly string[]) =>
+    teamMmrUrlParams(legacyUids).toString();
+
   return {
-    showUrl: (search) =>
-      runLegacyRequest(
-        async () => {
-          const legacyUids = parseTeamMmrParams(search);
-          const teams = await queryClient.query({
-            ...lastTeamsQuery(client, legacyUids),
-            staleTime: 0,
-          });
-          shown = {
-            legacyUids,
-            teams: sortTeamsByRating(teams),
-            loadedAt: now(),
-          };
-          for (const listener of listeners) listener();
-          await mmrHistory.load({ legacyUids, teamNames: teamNames(teams) });
-          return legacyUids;
-        },
-        (legacyUids) => ({
-          search: teamMmrUrlParams(legacyUids),
-          hash: "#team-mmr",
-        }),
-      ),
+    showUrl: async (search) => {
+      let legacyUids: string[];
+      try {
+        legacyUids = parseTeamMmrParams(search);
+      } catch (error) {
+        await runRequest(() =>
+          Promise.reject(
+            error instanceof Error ? error : new Error(String(error)),
+          ),
+        );
+        return;
+      }
+      if (shown !== null && uidsUrl(legacyUids) === uidsUrl(shown.legacyUids))
+        return;
+      await runRequest(async () => {
+        const teams = await queryClient.query({
+          ...lastTeamsQuery(client, legacyUids),
+          staleTime: 0,
+        });
+        shown = {
+          legacyUids,
+          teams: sortTeamsByRating(teams),
+          loadedAt: now(),
+        };
+        for (const listener of listeners) listener();
+        await mmrHistory.load({ legacyUids, teamNames: teamNames(teams) });
+      });
+    },
     getShown: () => shown,
     subscribe: (listener) => {
       listeners.add(listener);

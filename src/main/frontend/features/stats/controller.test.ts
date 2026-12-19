@@ -1,15 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { http, HttpResponse, type JsonBodyType } from "msw";
 import { setupServer } from "msw/node";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import { activityQuery } from "../../core/queries/stats";
 import { createStatsController } from "./controller";
@@ -21,7 +13,6 @@ const FORM_PARAMS =
 const SHOWN_AT = 1578009600000;
 
 const server = setupServer();
-let legacyCalls: string[];
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -31,23 +22,6 @@ afterEach(() => {
 });
 afterAll(() => {
   server.close();
-});
-
-// The legacy globals the bridge drives.
-beforeEach(() => {
-  legacyCalls = [];
-  Reflect.set(globalThis, "STATUS", { BEGIN: "BEGIN", SUCCESS: "SUCCESS" });
-  Reflect.set(globalThis, "Session", {
-    isHistorical: false,
-    setGeneratingStatus: (status: string) => legacyCalls.push(status),
-    onPersonalException: (error: Error) =>
-      legacyCalls.push(`error: ${error.message}`),
-    updateApplicationVersion: () => legacyCalls.push("version"),
-  });
-  Reflect.set(globalThis, "HistoryUtil", {
-    pushState: () => legacyCalls.push("push"),
-    updateActiveTabs: () => legacyCalls.push("tabs"),
-  });
 });
 
 function setup() {
@@ -94,7 +68,7 @@ describe("stats controller", () => {
       notified++;
     });
 
-    await stats.showParams(new URLSearchParams(FORM_PARAMS));
+    await stats.showFilter(filter());
 
     expect(requested.toSorted()).toEqual([
       "/api/ladder/stats/league/1/LOTV_1V1/ARRANGED/US,EU/GOLD,MASTER",
@@ -105,11 +79,9 @@ describe("stats controller", () => {
     ]);
     expect(stats.getShown()).toEqual({ filter: filter(), shownAt: SHOWN_AT });
     expect(notified).toBe(1);
-    // The ladder request writes the history entry.
-    expect(legacyCalls).toEqual(["BEGIN", "SUCCESS"]);
   });
 
-  it("shows the stats that loaded and reports the failure", async () => {
+  it("shows the stats that loaded, then rejects with the failure", async () => {
     server.use(
       http.get("*/api/seasons", () => HttpResponse.json([])),
       http.get("*/api/stats/player-base", () => HttpResponse.json([])),
@@ -123,28 +95,11 @@ describe("stats controller", () => {
     );
     const { stats, queryClient, client } = setup();
 
-    await stats.showParams(new URLSearchParams(FORM_PARAMS));
+    await expect(stats.showFilter(filter())).rejects.toThrow();
 
     expect(stats.getShown()?.filter).toEqual(filter());
     expect(
       queryClient.getQueryData(activityQuery(client, filter()).queryKey),
     ).toEqual({ "1": { regionTeamCount: { US: 1 } } });
-    expect(legacyCalls).toHaveLength(2);
-    expect(legacyCalls[0]).toBe("BEGIN");
-    expect(legacyCalls[1]).toMatch(/^error: /);
-  });
-
-  it("reports invalid form parameters like failed requests, without a request", async () => {
-    const { stats } = setup();
-
-    await stats.showParams(
-      new URLSearchParams("season=1&queue=LOTV_5V5&teamType=ARRANGED"),
-    );
-
-    expect(stats.getShown()).toBeNull();
-    expect(legacyCalls).toEqual([
-      "BEGIN",
-      "error: Invalid parameters: queue=LOTV_5V5",
-    ]);
   });
 });

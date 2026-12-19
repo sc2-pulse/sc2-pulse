@@ -52,12 +52,11 @@ export function parseOnlineForm(fields: URLSearchParams): OnlineParams {
   return { to: exclusiveEnd(to), period };
 }
 
-/** Legacy URL parameter order: the form fields, then the type. */
+/** The route's parameters, in the form's order. */
 export function onlineSearchParams(params: OnlineParams): URLSearchParams {
   return new URLSearchParams([
     ["to", String(params.to)],
     ["period", params.period],
-    ["type", "online"],
   ]);
 }
 

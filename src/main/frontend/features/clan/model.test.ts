@@ -64,7 +64,7 @@ describe("submittedClanSearch", () => {
 });
 
 describe("clan search URL params", () => {
-  it("writes the legacy URL and parses it back", () => {
+  it("writes the route URL and parses it back", () => {
     const params = search(
       EMPTY_FORM,
       new Cursor("token", NAVIGATION_DIRECTION.FORWARD),
@@ -74,9 +74,7 @@ describe("clan search URL params", () => {
     const url = clanSearchUrlParams(params);
     const parsed = parseClanSearchParams(url);
 
-    expect(url.toString()).toBe(
-      `${EMPTY_FORM}&type=clan-search&after=token&sort=-members`,
-    );
+    expect(url.toString()).toBe(`${EMPTY_FORM}&after=token&sort=-members`);
     expect(parsed.formParams).toBe(EMPTY_FORM);
     expect(parsed.sort.toPrefixedString()).toBe("-members");
     expect(parsed.cursor?.token).toBe("token");

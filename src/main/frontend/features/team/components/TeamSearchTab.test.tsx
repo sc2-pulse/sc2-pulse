@@ -213,10 +213,7 @@ describe("TeamSearchTab", () => {
     expect(row.querySelector(".last-played")).toHaveClass("text-success");
     expect(
       within(row).getByRole("button", { name: "Team MMR history" }),
-    ).toHaveAttribute(
-      "href",
-      "/sc2/team/history?type=team-mmr&teamLegacyUid=202-0-2-1.10.1",
-    );
+    ).toHaveAttribute("href", "/sc2/team/history?teamLegacyUid=202-0-2-1.10.1");
     // A cheater member: no rank; the team is old.
     expect(cheaterRow).toHaveClass("team-cheater");
     expect(cheaterRow.cells[0]?.textContent.trim()).toBe("-");

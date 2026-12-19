@@ -4,14 +4,20 @@ import { loadFixtures, readShell, VITE_ENTRY_MARKER } from "./fixtures";
 import { startFixtureServer, type PageRenderer } from "./fixtureServer";
 import { viteEntryTags } from "./viteEntry";
 
+// AppShellController's routes: the backend renders one shell for all of them
+// (plan §11.3), recorded at "/".
+const APP_PATH =
+  /^\/($|ladder|stats|search|personal|settings|character\/|group|versus|team\/history)/;
+
 // Like the backend: the theme cookie selects the shell, light by default; a
 // signed-in user (the user cookie) gets its own shells, never anonymous ones.
 async function shellRenderer(): Promise<PageRenderer> {
   const { shells } = await loadFixtures();
   const entryTags = await viteEntryTags("index.ts");
   return async (path, theme, user) => {
+    const shellPath = APP_PATH.test(path) ? "/" : path;
     const userShells = shells.filter(
-      (s) => s.path === path && s.user === (user ?? null),
+      (s) => s.path === shellPath && s.user === (user ?? null),
     );
     const shell =
       userShells.find((s) => s.theme === theme) ??

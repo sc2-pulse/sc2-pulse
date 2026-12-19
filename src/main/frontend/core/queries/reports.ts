@@ -90,3 +90,14 @@ const REPORT_TYPES: Readonly<Record<ReportType, true>> = Object.freeze({
 export function isReportType(name: string): name is ReportType {
   return Object.hasOwn(REPORT_TYPES, name);
 }
+
+/** The moderators' BattleTags (the report form names them). */
+export function modTagsQuery(
+  client: ApiClient,
+): QueryDefinition<readonly string[]> {
+  return {
+    queryKey: ["mod-tags"],
+    queryFn: async () =>
+      (await unwrap(client.GET("/api/user/mods/tags"))) ?? [],
+  };
+}

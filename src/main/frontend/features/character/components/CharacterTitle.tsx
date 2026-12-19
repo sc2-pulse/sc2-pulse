@@ -1,5 +1,5 @@
 import { CHEATER_FLAG, type CheaterFlag } from "../../../core/domain/enums";
-import { groupIds } from "../../../core/domain/group";
+import { groupHref, groupIds } from "../../../core/domain/group";
 import { classNames } from "../../../ui/classNames";
 import { useGroupOpener } from "../../../ui/groupOpener";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
@@ -40,7 +40,7 @@ function TitleClanLink({ id, clan }: TitleClanLinkProps) {
     <a
       id={id}
       className="clan-auto-search player-team"
-      href={`${contextPath}/?type=group&clanId=${String(clan.id)}#group-group`}
+      href={groupHref(contextPath, groupIds({ clanId: [clan.id] }))}
       onClick={(event) => {
         event.preventDefault();
         openGroup(groupIds({ clanId: [clan.id] }));

@@ -98,3 +98,39 @@ export function showLegacySignedInSections(signedIn: boolean): void {
   for (const element of document.querySelectorAll(".login-user"))
     element.classList.toggle("d-none", !signedIn);
 }
+
+/**
+ * Marks the page like legacy `Session.onError`: the body class
+ * `js-error-detected`, which Selenium checks, for failures nothing else shows.
+ */
+export function markPageError(): void {
+  document.body.classList.add("js-error-detected");
+}
+
+/** Reloads the page (legacy `Session.reload`, e.g. after a version change). */
+export function reloadPage(): void {
+  location.reload();
+}
+
+/** The page's vertical scroll position. */
+export function pageScrollY(): number {
+  return window.scrollY;
+}
+
+export function scrollPageTo(y: number): void {
+  window.scrollTo(0, y);
+}
+
+/**
+ * Back/forward and reloads leave the scroll position to the app, which
+ * restores it once the content is there (app/routeScroll).
+ */
+export function setManualScrollRestoration(): void {
+  history.scrollRestoration = "manual";
+}
+
+/** Scrolls the element into view if it's shown; nothing otherwise. */
+export function scrollShownIntoView(id: string): void {
+  const element = document.getElementById(id);
+  if (element?.checkVisibility() === true) element.scrollIntoView();
+}

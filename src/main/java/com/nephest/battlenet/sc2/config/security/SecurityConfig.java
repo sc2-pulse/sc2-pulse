@@ -104,7 +104,7 @@ public class SecurityConfig
                 .requestMatchers
                 (
                     "/data/battle-net",
-                    "/settings/**"
+                    "/settings/advanced/**"
                 ).access(new OAuthRegistrationAuthorizationManager<>(
                     AuthenticatedAuthorizationManager.fullyAuthenticated(),
                     BLIZZARD_OAUTH_REGISTRATION_IDS

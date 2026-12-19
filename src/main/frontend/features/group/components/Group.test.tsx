@@ -3,6 +3,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { recordingNavigation } from "../../../core/services/testing/fakes";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import { groupIds, type GroupIds } from "../../../core/domain/group";
@@ -215,6 +216,8 @@ function renderView(
       queryClient,
       client,
       reportError: (error) => reported.push(error.message),
+      runRequest: () => Promise.resolve(true),
+      navigation: recordingNavigation(),
     }).loadClanHistory,
   };
   const result = render(
@@ -280,10 +283,7 @@ describe("GroupTitle and GroupEntitiesTab", () => {
     ));
 
     const link = screen.getByRole("link", { name: "[ENCE]Serral" });
-    expect(link).toHaveAttribute(
-      "href",
-      "/?type=group&m=1&proPlayerId=3#group-group",
-    );
+    expect(link).toHaveAttribute("href", "/group?proPlayerId=3");
     await user.click(link);
 
     expect(openGroup).toHaveBeenCalledWith(groupIds({ proPlayerId: [3] }));
@@ -361,7 +361,7 @@ describe("group tab panes", () => {
     expect(within(table).getByText("Name7")).toBeInTheDocument();
     expect(within(table).getByRole("link", { name: "AURA" })).toHaveAttribute(
       "href",
-      "/?type=group&clanId=1#group-group",
+      "/group?clanId=1",
     );
     expect(requests).toEqual(["/api/clan-histories?clanId=1"]);
   });

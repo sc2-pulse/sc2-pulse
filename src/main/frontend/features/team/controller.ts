@@ -1,7 +1,8 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
 import { recentTeamsQuery, type LadderTeam } from "../../core/queries/teams";
-import { runLegacyRequest } from "../../legacy-bridge/legacyRequests";
+import type { AppNavigation } from "../../core/services/navigation";
+import type { RunRequest } from "../../core/services/requests";
 import {
   parseTeamSearchForm,
   parseTeamSearchParams,
@@ -9,6 +10,9 @@ import {
   teamSearchUrlParams,
   type TeamSearchParams,
 } from "./model";
+
+/** The team search's route (plan §11.1). */
+export const TEAM_SEARCH_PATH = "/search/teams";
 
 export interface TeamSearchResult {
   readonly params: TeamSearchParams;
@@ -19,50 +23,67 @@ export interface TeamSearchResult {
 }
 
 /**
- * The shown team search. Shared by the form and legacy history restoration
- * (`SC2PulseReact.showTeamSearch`); the URL is written through legacy history
- * until the router takeover (plan §7.3). Invalid parameters are reported like
- * failed requests, without a request.
+ * The shown team search, from the route's URL or the form. Invalid
+ * parameters are shown as an error, without a request.
  */
 export interface TeamSearchController {
-  /** A `?type=team-search` link. */
+  /**
+   * The route's URL: searches it, unless it's the shown search or the URL
+   * has no search (the bare route shows the form only).
+   */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  /** The form's fields. */
+  /** The form's fields, then their URL. */
   readonly showForm: (fields: URLSearchParams) => Promise<void>;
   readonly getShown: () => TeamSearchResult | null;
   readonly subscribe: (listener: () => void) => () => void;
 }
 
-export function createTeamSearchController(
-  queryClient: QueryClient,
-  client: ApiClient,
-  now: () => number,
-): TeamSearchController {
+export interface TeamSearchControllerOptions {
+  readonly queryClient: QueryClient;
+  readonly client: ApiClient;
+  readonly now: () => number;
+  readonly runRequest: RunRequest;
+  readonly navigation: AppNavigation;
+}
+
+const searchUrl = (params: TeamSearchParams) =>
+  teamSearchUrlParams(params).toString();
+
+export function createTeamSearchController({
+  queryClient,
+  client,
+  now,
+  runRequest,
+  navigation,
+}: TeamSearchControllerOptions): TeamSearchController {
   let shown: TeamSearchResult | null = null;
   const listeners = new Set<() => void>();
 
-  function run(getParams: () => TeamSearchParams): Promise<void> {
-    return runLegacyRequest(
-      async () => {
-        const params = getParams();
-        // staleTime 0: every search refetches, like legacy.
-        const teams = await queryClient.query(
-          recentTeamsQuery(client, recentTeamsRequest(params)),
-        );
-        shown = { params, teams, loadedAt: now() };
-        for (const listener of listeners) listener();
-        return params;
-      },
-      (params) => ({
-        search: teamSearchUrlParams(params),
-        hash: "#search-team",
-      }),
+  async function load(params: TeamSearchParams): Promise<void> {
+    // staleTime 0: every search refetches, like legacy.
+    const teams = await queryClient.query(
+      recentTeamsQuery(client, recentTeamsRequest(params)),
     );
+    shown = { params, teams, loadedAt: now() };
+    for (const listener of listeners) listener();
   }
 
   return {
-    showUrl: (search) => run(() => parseTeamSearchParams(search)),
-    showForm: (fields) => run(() => parseTeamSearchForm(fields)),
+    showUrl: async (search) => {
+      if (!search.has("queue") && !search.has("league")) return;
+      await runRequest(async () => {
+        const params = parseTeamSearchParams(search);
+        if (shown === null || searchUrl(params) !== searchUrl(shown.params))
+          await load(params);
+      });
+    },
+    showForm: async (fields) => {
+      await runRequest(async () => {
+        const params = parseTeamSearchForm(fields);
+        await load(params);
+        navigation.show(TEAM_SEARCH_PATH, teamSearchUrlParams(params));
+      });
+    },
     getShown: () => shown,
     subscribe: (listener) => {
       listeners.add(listener);
