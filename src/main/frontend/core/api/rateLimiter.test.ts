@@ -61,6 +61,17 @@ describe("RequestRateLimiter", () => {
     limiter.destroy();
   });
 
+  it("lets requests made before the election through at once", async () => {
+    const { env, requests } = environment(new FakeBus(), new FakeLocks(), "a");
+    const limiter = new RequestRateLimiter(env);
+
+    for (let i = 0; i < 3; i++) void limiter.fetch(request());
+    await flush();
+
+    expect(requests).toHaveLength(3);
+    limiter.destroy();
+  });
+
   it("shares the leader's bucket with other tabs", async () => {
     const bus = new FakeBus();
     const locks = new FakeLocks();

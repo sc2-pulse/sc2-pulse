@@ -164,8 +164,12 @@ export class RequestRateLimiter {
       async () => {
         this.#isLeader = true;
         this.#lastRefillTimestamp = this.#environment.now();
+        // Requests made before the election: the bucket's tokens let them
+        // through at once, the rest wait for refills.
         for (const [id, resolve] of this.#localQueue)
           this.#enqueue({ id, tabId: this.#tabId, resolve });
+        this.#localQueue.clear();
+        this.#drain();
         this.#post({ type: "LEADER_READY" });
         // Hold the lock until the tab is closed.
         await new Promise<never>(() => undefined);
