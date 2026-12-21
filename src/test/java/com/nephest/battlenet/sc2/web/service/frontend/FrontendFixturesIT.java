@@ -299,6 +299,7 @@ public class FrontendFixturesIT
                     ))
             ),
             Map.entry("siteName", AppHeadTexts.SITE_NAME),
+            Map.entry("pageShownEvent", AppPage.PAGE_SHOWN_EVENT),
             // the codes ProPlayer#country accepts (CountryAlpha2Validator)
             Map.entry
             (

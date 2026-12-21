@@ -1,7 +1,8 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
+import { SERVER_CONSTANTS } from "../core/config/serverConstants";
 import { AppProviders, type AppContext } from "./AppProviders";
 import { createAppRouter } from "./router";
 import { testAccountData, testAppContext } from "./testing/appContext";
@@ -417,6 +418,45 @@ describe("AppLayout heads (plan §11.4)", () => {
     });
   }
 
+  function recordPagesShown(): { readonly titles: string[] } {
+    const titles: string[] = [];
+    const listener = (event: Event) => {
+      titles.push((event as CustomEvent<{ title: string }>).detail.title);
+    };
+    document.addEventListener(SERVER_CONSTANTS.pageShownEvent, listener);
+    onTestFinished(() => {
+      document.removeEventListener(SERVER_CONSTANTS.pageShownEvent, listener);
+    });
+    return { titles };
+  }
+
+  it("keeps the title in sync and reports client navigations only", async () => {
+    const shown = recordPagesShown();
+    const history = await renderApp("/settings", headContext());
+    await waitFor(() => {
+      expect(document.title).toBe("Settings - SC2 Pulse");
+    });
+
+    history.push("/search/clans");
+
+    await waitFor(() => {
+      expect(document.title).toBe("Clan search - SC2 Pulse");
+    });
+    expect(shown.titles).toEqual(["Clan search - SC2 Pulse"]);
+  });
+
+  it("reports a page with data once its title is final", async () => {
+    const shown = recordPagesShown();
+    const history = await renderApp("/settings", headContext());
+
+    history.push("/character/1/teams");
+
+    await waitFor(() => {
+      expect(shown.titles).toEqual(["Kestrel(#123) Teams - SC2 Pulse"]);
+    });
+    expect(document.title).toBe("Kestrel(#123) Teams - SC2 Pulse");
+  });
+
   it.each(["/nope", "/ladder/nope", "/character/1/nope"])(
     "shows the unknown path %s as not found, loading nothing",
     async (path) => {
@@ -427,6 +467,9 @@ describe("AppLayout heads (plan §11.4)", () => {
         await screen.findByRole("heading", { name: "404 - NOT FOUND" }),
       ).toBeInTheDocument();
       expect(selectedMainTabs()).toEqual([]);
+      await waitFor(() => {
+        expect(document.title).toBe("404 - Not Found - SC2 Pulse");
+      });
       expect(context.requestStatus.getState()).toMatchObject({
         pending: 0,
         error: null,
@@ -441,5 +484,8 @@ describe("AppLayout heads (plan §11.4)", () => {
       await screen.findByRole("heading", { name: "404 - NOT FOUND" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).toBeNull();
+    await waitFor(() => {
+      expect(document.title).toBe("404 - Not Found - SC2 Pulse");
+    });
   });
 });

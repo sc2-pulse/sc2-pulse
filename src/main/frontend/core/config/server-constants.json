@@ -189,6 +189,7 @@
   "matchTtlDays" : 90,
   "matchUpdatedTtlDays" : 30,
   "notBlankRegexp" : "^(?!\\s*$).+",
+  "pageShownEvent" : "sc2pulse:page-shown",
   "proPlayerBirthdayAgeYearsMax" : 110,
   "proPlayerBirthdayAgeYearsMin" : 6,
   "proPlayerEarningsMax" : 1000000000,

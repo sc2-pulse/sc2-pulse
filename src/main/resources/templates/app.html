@@ -33,6 +33,18 @@
                     if(typeof(gtag) == "function") gtag('event', 'exception',
                         {'description': `${e.filename}(${e.lineno}:${e.colno}): ${e.message}`});
                 });
+                /*
+                    Client navigations (plan §11.4 D1): the app reports a page
+                    once its title is final. GA's history-based page views must
+                    be disabled in the property.
+                */
+                document.addEventListener(
+                    [[${T(com.nephest.battlenet.sc2.web.service.frontend.AppPage).PAGE_SHOWN_EVENT}]],
+                    e=>gtag('event', 'page_view', {
+                        'page_location': e.detail.location,
+                        'page_referrer': e.detail.referrer,
+                        'page_title': e.detail.title
+                    }));
             </script>
         </th:block>
         <script th:if="${adsEnabled}"

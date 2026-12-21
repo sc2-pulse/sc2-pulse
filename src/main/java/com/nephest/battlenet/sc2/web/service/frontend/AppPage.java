@@ -31,6 +31,11 @@ public record AppPage
     public static final String MODEL_ATTRIBUTE = "appPage";
     public static final String OG_TYPE_WEBSITE = "website";
     public static final String OG_TYPE_PROFILE = "profile";
+    /**
+     * The DOM event the frontend dispatches when a client navigation's page
+     * is shown; the shell's analytics send a page view (§11.4 D1).
+     */
+    public static final String PAGE_SHOWN_EVENT = "sc2pulse:page-shown";
 
     /**
      * @return the {@code <title>} text

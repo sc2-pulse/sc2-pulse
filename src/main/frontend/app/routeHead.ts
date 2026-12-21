@@ -1,0 +1,152 @@
+// The page's head on client navigation (plan §11.2, §11.4): the matched
+// route's title and description, the same texts the server rendered for a
+// direct load, and the page views analytics get (decision D1).
+
+import { useQuery } from "@tanstack/react-query";
+import { useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import {
+  currentLocation,
+  dispatchPageShown,
+  setDocumentHead,
+} from "../core/browser/documentHead";
+import { SERVER_CONSTANTS } from "../core/config/serverConstants";
+import {
+  documentTitle,
+  viewHead,
+  type AppViewId,
+  type PageHead,
+} from "../core/domain/pageHead";
+import { seasonsQuery } from "../core/queries/seasons";
+import { SYSTEM_CLOCK } from "../core/time/clock";
+import { ladderHead } from "../features/ladder";
+import { onlineHead } from "../features/online";
+import type { AppContext } from "./AppProviders";
+import type { AppRouteData } from "./routeData";
+import { useMatchedUrl, useRouteData } from "./routeHooks";
+
+const LADDER_VIEWS: ReadonlySet<string> = new Set([
+  "ladder-top",
+  "stats-global",
+  "stats-race",
+  "stats-match-up",
+  "stats-league",
+  "stats-region",
+  "stats-tier",
+]);
+
+function isAppViewId(id: string): id is AppViewId {
+  return id in SERVER_CONSTANTS.appViews;
+}
+
+/** The view a route shows (Java `AppView`): its pane id. */
+export function routeViewId({
+  section,
+  overlay,
+  tab,
+  notFound,
+}: AppRouteData): AppViewId {
+  let id: string;
+  if (notFound === true) id = "not-found";
+  else if (overlay === "character") id = tab ?? "player-stats-mmr";
+  else if (overlay === "group") id = tab ?? "group-group";
+  else if (overlay === "versus") id = "versus";
+  else if (section === "team-mmr") id = tab ?? "team-mmr-history";
+  else if (section === "search-all") id = tab ?? "search";
+  else id = tab ?? section ?? "stats";
+  return isAppViewId(id) ? id : "stats";
+}
+
+/** Re-renders when one of the stores changes. */
+function useStores(context: AppContext): void {
+  const [, setVersion] = useState(0);
+  useEffect(() => {
+    const changed = () => {
+      setVersion((version) => version + 1);
+    };
+    const unsubscribers = [
+      context.character.subscribe(changed),
+      context.group.subscribe(changed),
+      context.versus.subscribe(changed),
+      context.teamMmr.subscribe(changed),
+      context.requestStatus.subscribe(changed),
+    ];
+    return () => {
+      for (const unsubscribe of unsubscribers) unsubscribe();
+    };
+  }, [context]);
+}
+
+/**
+ * The matched route's head; null while its data loads (the previous title
+ * stays, like legacy, which updated it after loading).
+ */
+export function useRouteHead(context: AppContext): PageHead | null {
+  const routeData = useRouteData();
+  const { params, search: searchString } = useMatchedUrl();
+  useStores(context);
+  const view = routeViewId(routeData);
+  const ladder = LADDER_VIEWS.has(view);
+  // The month of an unfinished season: the page's, like the server's.
+  const [now] = useState(() => SYSTEM_CLOCK.now());
+  const seasons = useQuery({
+    ...seasonsQuery(context.api, context.config.applicationVersion),
+    staleTime: Infinity,
+    enabled: ladder,
+  });
+
+  const head = viewHead(view);
+  const search = new URLSearchParams(searchString);
+  let shown: PageHead | null;
+  if (ladder) {
+    if (seasons.isPending) return null;
+    return ladderHead(head, search, view === "ladder-top", seasons.data, now);
+  } else if (view === "online") return onlineHead(head, search);
+  else if (routeData.overlay === "character")
+    shown = context.character.head(Number(params["id"]), head.title);
+  else if (routeData.overlay === "group")
+    shown = context.group.head(search, head.title);
+  else if (routeData.overlay === "versus") shown = context.versus.head(search);
+  else if (routeData.section === "team-mmr")
+    shown = context.teamMmr.head(search);
+  else return head;
+  // A failed load keeps the previous data: the view's texts.
+  if (shown === null && context.requestStatus.getState().pending === 0)
+    return head;
+  return shown;
+}
+
+/**
+ * Keeps the document's title and description in sync with the route and
+ * reports every page a client navigation shows, once its title is final.
+ * The first page isn't reported: the analytics' own page view has the
+ * server's title.
+ */
+export function useDocumentHead(context: AppContext): void {
+  const head = useRouteHead(context);
+  const href = useRouterState({
+    select: (state) => state.resolvedLocation?.href,
+  });
+  const shown = useRef<{ href: string | undefined; location: string } | null>(
+    null,
+  );
+  const title = head?.title;
+  const description = head?.description;
+  useEffect(() => {
+    if (title === undefined || description === undefined) return;
+    if (href === undefined) return;
+    setDocumentHead({ title, description });
+    const last = shown.current;
+    if (last?.href === href) return;
+    const location = currentLocation();
+    shown.current = { href, location };
+    // Same-page rewrites (canonical URL, bare route, legacy hash) are
+    // redirects: they resolve once, with the final URL.
+    if (last === null) return;
+    dispatchPageShown({
+      location,
+      referrer: last.location,
+      title: documentTitle(title),
+    });
+  }, [title, description, href]);
+}

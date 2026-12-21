@@ -24,6 +24,7 @@ import { FeaturedStreamsPanel } from "./FeaturedStreamsPanel";
 import { useOverlayScroll } from "./overlayScroll";
 import { usePageStyle } from "./pageStyle";
 import { RequestStatusView } from "./RequestStatusView";
+import { useDocumentHead } from "./routeHead";
 import { useRouteData } from "./routeHooks";
 import { useCurrentHref, useRememberedHrefs } from "./sectionHrefs";
 import { PersonalSection } from "./sections/PersonalSection";
@@ -94,6 +95,7 @@ export function AppLayout() {
   const { section, overlay, tab, notFound = false } = useRouteData();
   const shownSection = useShownSection(section);
   usePageStyle();
+  useDocumentHead(context);
   useOverlayScroll(overlay);
   // A main tab leads back to its section's last URL.
   const rememberedHref = useRememberedHrefs(section, useCurrentHref());
