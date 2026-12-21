@@ -1,7 +1,9 @@
 // The versus view (legacy `VersusUtil`): two groups of clans and teams, their
 // summary and matches against each other.
 
+import type { PageHead } from "../../core/domain/pageHead";
 import { teamLegacyUid, teamName } from "../../core/domain/teams";
+import type { VersusParams } from "../../core/domain/versus";
 import type { Versus } from "../../core/queries/versus";
 import type { IsMainParticipant } from "../matches";
 
@@ -15,10 +17,9 @@ function clanTag(clan: { readonly tag: string }): string {
 
 /**
  * Legacy `VersusUtil.generateVersusTitle`: the first group's clans and teams,
- * "VS", the second group's; "Versus" before a versus.
+ * "VS", the second group's.
  */
-export function versusTitle(versus: Versus | null): string {
-  if (versus === null) return "Versus";
+export function versusTitle(versus: Versus): string {
   return [
     ...versus.clansGroup1.map(clanTag),
     ...versus.teamsGroup1.map((team) => teamName(team, false)),
@@ -26,6 +27,35 @@ export function versusTitle(versus: Versus | null): string {
     ...versus.clansGroup2.map(clanTag),
     ...versus.teamsGroup2.map((team) => teamName(team, false)),
   ].join(" ");
+}
+
+/** Items in the order of their keys in `order`; others last, stable. */
+function inUrlOrder<T, K>(
+  items: readonly T[],
+  key: (item: T) => K,
+  order: readonly K[],
+): T[] {
+  const index = (item: T) => {
+    const found = order.indexOf(key(item));
+    return found < 0 ? order.length : found;
+  };
+  return [...items].sort((a, b) => index(a) - index(b));
+}
+
+/**
+ * The versus page's head (plan §11.2), shared with the server (Java
+ * `AppHeadTexts`): the title lists the clans and teams in the URL's order,
+ * like the server, whose lookups don't keep the API's order.
+ */
+export function versusHead(versus: Versus, params: VersusParams): PageHead {
+  const title = versusTitle({
+    ...versus,
+    clansGroup1: inUrlOrder(versus.clansGroup1, (c) => c.id, params.clan1),
+    teamsGroup1: inUrlOrder(versus.teamsGroup1, teamLegacyUid, params.team1),
+    clansGroup2: inUrlOrder(versus.clansGroup2, (c) => c.id, params.clan2),
+    teamsGroup2: inUrlOrder(versus.teamsGroup2, teamLegacyUid, params.team2),
+  });
+  return { title, description: `Head-to-head matches of ${title}.` };
 }
 
 /**

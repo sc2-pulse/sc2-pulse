@@ -11,6 +11,152 @@
     "versus" : [ "clan1", "team1", "clan2", "team2", "matchType" ],
     "vods" : [ "race", "raceVersus", "ratingMin", "ratingMax", "durationMin", "durationMax", "mapId", "includeSubOnly" ]
   },
+  "appViews" : {
+    "all-character-reports" : {
+      "description" : "All player reports",
+      "title" : "All player reports"
+    },
+    "group-characters" : {
+      "description" : "Characters, teams, matches, clan history and links of a group.",
+      "title" : "Characters"
+    },
+    "group-clan" : {
+      "description" : "Characters, teams, matches, clan history and links of a group.",
+      "title" : "Clan history"
+    },
+    "group-group" : {
+      "description" : "Characters, teams, matches, clan history and links of a group.",
+      "title" : "Group"
+    },
+    "group-links" : {
+      "description" : "Characters, teams, matches, clan history and links of a group.",
+      "title" : "Links"
+    },
+    "group-matches" : {
+      "description" : "Characters, teams, matches, clan history and links of a group.",
+      "title" : "Matches"
+    },
+    "group-teams" : {
+      "description" : "Characters, teams, matches, clan history and links of a group.",
+      "title" : "Teams"
+    },
+    "ladder-top" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "MMR Ladder"
+    },
+    "not-found" : {
+      "description" : "Such page does not exist",
+      "title" : "404 - Not Found"
+    },
+    "online" : {
+      "description" : "Steam-like ranked ladder online statistics divided by region. Hourly player count and games played numbers. Day, Week, Month periods.",
+      "title" : "Online"
+    },
+    "personal" : {
+      "description" : "Log in with your BattleNet account and get an easy access to your personal data. See your statistics, follow favorite players, create a personal ladder.",
+      "title" : "Personal"
+    },
+    "personal-account" : {
+      "description" : "Personal account",
+      "title" : "Personal account"
+    },
+    "personal-characters" : {
+      "description" : "Personal characters",
+      "title" : "Personal characters"
+    },
+    "personal-following" : {
+      "description" : "Personal ladder",
+      "title" : "Personal ladder"
+    },
+    "personal-following-characters" : {
+      "description" : "Following",
+      "title" : "Following"
+    },
+    "player-stats-characters" : {
+      "description" : "Linked characters",
+      "title" : "Linked characters"
+    },
+    "player-stats-history" : {
+      "description" : "Teams",
+      "title" : "Teams"
+    },
+    "player-stats-matches" : {
+      "description" : "Matches",
+      "title" : "Matches"
+    },
+    "player-stats-mmr" : {
+      "description" : "MMR history",
+      "title" : "MMR history"
+    },
+    "player-stats-player" : {
+      "description" : "Player info",
+      "title" : "Player info"
+    },
+    "search" : {
+      "description" : "Find a StarCraft2 player by name, professional nickname, BattleTag, or profile link. Info includes: full profile, best race, best MMR, games played, BattleTag.",
+      "title" : "Player search"
+    },
+    "search-clan" : {
+      "description" : "Find StarCraft2 clan by tag, average MMR, games played, or member count. Info includes: member count, active member count, avg MMR, games played, avg league.",
+      "title" : "Clan search"
+    },
+    "search-stream" : {
+      "description" : "Find live streams enhanced with ranked ladder data.",
+      "title" : "Stream search"
+    },
+    "search-team" : {
+      "description" : "Find recent teams by league, race, MMR, and wins.",
+      "title" : "Team search"
+    },
+    "search-vod" : {
+      "description" : "Find twitch VODs by matchup, rating, and match duration",
+      "title" : "VOD search"
+    },
+    "settings" : {
+      "description" : "Tailor viewing experience to your liking",
+      "title" : "Settings"
+    },
+    "stats" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "Stats"
+    },
+    "stats-global" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "Global statistics"
+    },
+    "stats-league" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "League distribution"
+    },
+    "stats-match-up" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "Match-up statistics"
+    },
+    "stats-race" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "Race distribution"
+    },
+    "stats-region" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "Region distribution"
+    },
+    "stats-tier" : {
+      "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
+      "title" : "Tier MMR ranges"
+    },
+    "team-mmr-history" : {
+      "description" : "Complete MMR history for any team.",
+      "title" : "MMR history"
+    },
+    "team-mmr-teams" : {
+      "description" : "Complete MMR history for any team.",
+      "title" : "MMR history - teams"
+    },
+    "versus" : {
+      "description" : "Head-to-head matches of clans and teams.",
+      "title" : "Versus"
+    }
+  },
   "characterCurrentStatsTeamFormatName" : "1v1",
   "clanCursors" : [ {
     "field" : "members",
@@ -64,6 +210,7 @@
     "KR" : "KR",
     "US" : "NA"
   },
+  "siteName" : "SC2 Pulse",
   "socialMediaLinkUrlMaxLength" : 300,
   "streamSortings" : [ {
     "field" : "viewers",

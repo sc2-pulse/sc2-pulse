@@ -1,0 +1,347 @@
+{
+  "description": "Page titles and descriptions of the app's views with data (plan §11.2), run by both the frontend (test/headTexts.test.ts) and the server (AppHeadTextsTest). Inputs are API bodies in their JSON form; tab: the view's AppView id; title without the site name. versus: clans and teams in the URL's order. ladder: regions/leagues empty for all, now in epoch millis.",
+  "cases": [
+    {
+      "name": "character with a clan",
+      "kind": "character",
+      "tab": "player-stats-mmr",
+      "member": {
+        "character": { "id": 1, "name": "Serral#123", "region": "EU" },
+        "account": { "id": 10, "battleTag": "Serral#2000" },
+        "clan": { "id": 5, "tag": "ENCE", "name": "ENCE", "region": "EU" }
+      },
+      "title": "[ENCE]Serral(#123) MMR history",
+      "description": "Serral/Serral#2000 career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "pro player with a team, barcode name",
+      "kind": "character",
+      "tab": "player-stats-history",
+      "member": {
+        "character": { "id": 2, "name": "lIlIlI#456", "region": "KR" },
+        "account": { "id": 11, "battleTag": "Clem#1234" },
+        "clan": { "id": 6, "tag": "LIQ", "name": "Liquid", "region": "KR" },
+        "proNickname": "Clem",
+        "proTeam": "Liquid"
+      },
+      "title": "[Liquid]Clem([LIQ]lIlIlI#456) Teams",
+      "description": "Clem/Clem#1234 career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "pro player with an empty team: the clan",
+      "kind": "character",
+      "tab": "player-stats-characters",
+      "member": {
+        "character": { "id": 3, "name": "Reynor#1", "region": "EU" },
+        "account": { "id": 12, "battleTag": "Reynor#1" },
+        "clan": { "id": 7, "tag": "QLASH", "region": "EU" },
+        "proNickname": "Reynor",
+        "proTeam": ""
+      },
+      "title": "[QLASH]Reynor([QLASH]Reynor#1) Linked characters",
+      "description": "Reynor/Reynor#1 career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "barcode with a BattleTag",
+      "kind": "character",
+      "tab": "player-stats-matches",
+      "member": {
+        "character": { "id": 4, "name": "IIIIll#1", "region": "KR" },
+        "account": { "id": 13, "battleTag": "Maru#999" }
+      },
+      "title": "Maru(IIIIll#1) Matches",
+      "description": "Maru/Maru#999 career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "fake name and BattleTag: the character id",
+      "kind": "character",
+      "tab": "player-stats-player",
+      "member": {
+        "character": { "id": 42, "name": "f#7", "region": "US" },
+        "account": { "id": 14, "battleTag": "f#14" }
+      },
+      "title": "42(#7) Player info",
+      "description": "42/ career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "name without a discriminator (legacy substring semantics)",
+      "kind": "character",
+      "tab": "player-stats-mmr",
+      "member": {
+        "character": { "id": 5, "name": "NoHash", "region": "US" },
+        "account": { "id": 15, "battleTag": "Player#1" },
+        "clan": { "id": 8, "tag": "", "region": "US" }
+      },
+      "title": "(NoHash) MMR history",
+      "description": "/Player#1 career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "markup in names stays text",
+      "kind": "character",
+      "tab": "player-stats-mmr",
+      "member": {
+        "character": { "id": 6, "name": "</script><b>x#1", "region": "EU" },
+        "account": { "id": 16, "battleTag": "a\"b&c#1" },
+        "clan": { "id": 9, "tag": "<!--", "region": "EU" }
+      },
+      "title": "[<!--]</script><b>x(#1) MMR history",
+      "description": "</script><b>x/a\"b&c#1 career best MMR for all brackets/races, all seasons teams, mmr history, profile links. Social media links, match history, personal info for pro players"
+    },
+    {
+      "name": "group: the first clan and the others' count",
+      "kind": "group",
+      "tab": "group-clan",
+      "group": {
+        "characters": [],
+        "clans": [{ "id": 1, "tag": "AURA", "name": "Aurora", "region": "EU" }],
+        "proPlayers": [
+          {
+            "proPlayer": { "id": 1, "nickname": "Serral" },
+            "proTeam": { "id": 1, "shortName": "ENCE" },
+            "links": []
+          }
+        ],
+        "accounts": []
+      },
+      "title": "[AURA] Aurora(+1) - Clan history",
+      "description": "Characters, teams, matches, clan history and links of [AURA] Aurora(+1)."
+    },
+    {
+      "name": "group: a pro player with a team",
+      "kind": "group",
+      "tab": "group-group",
+      "group": {
+        "characters": [],
+        "clans": [],
+        "proPlayers": [
+          {
+            "proPlayer": { "id": 2, "nickname": "Clem" },
+            "proTeam": { "id": 2, "shortName": "Liquid" },
+            "links": []
+          }
+        ],
+        "accounts": []
+      },
+      "title": "[Liquid]Clem - Group",
+      "description": "Characters, teams, matches, clan history and links of [Liquid]Clem."
+    },
+    {
+      "name": "group: a pro player without a team",
+      "kind": "group",
+      "tab": "group-matches",
+      "group": {
+        "characters": [],
+        "clans": [],
+        "proPlayers": [{ "proPlayer": { "id": 3, "nickname": "Reynor" }, "links": [] }],
+        "accounts": []
+      },
+      "title": "Reynor - Matches",
+      "description": "Characters, teams, matches, clan history and links of Reynor."
+    },
+    {
+      "name": "group: an account with a fake BattleTag, the id",
+      "kind": "group",
+      "tab": "group-teams",
+      "group": {
+        "characters": [],
+        "clans": [],
+        "proPlayers": [],
+        "accounts": [{ "id": 77, "battleTag": "f#77", "partition": "GLOBAL" }]
+      },
+      "title": "77 - Teams",
+      "description": "Characters, teams, matches, clan history and links of 77."
+    },
+    {
+      "name": "group: unmasked characters",
+      "kind": "group",
+      "tab": "group-characters",
+      "group": {
+        "characters": [
+          {
+            "members": {
+              "character": { "id": 1, "name": "lIlI#1", "region": "EU" },
+              "account": { "id": 1, "battleTag": "Dark#5" }
+            }
+          },
+          {
+            "members": {
+              "character": { "id": 2, "name": "Other#2", "region": "EU" },
+              "account": { "id": 2, "battleTag": "Other#3" }
+            }
+          }
+        ],
+        "clans": [],
+        "proPlayers": [],
+        "accounts": []
+      },
+      "title": "Dark(+1) - Characters",
+      "description": "Characters, teams, matches, clan history and links of Dark(+1)."
+    },
+    {
+      "name": "versus: a clan against a team",
+      "kind": "versus",
+      "clans1": [{ "id": 1, "tag": "AURA", "region": "EU" }],
+      "teams1": [],
+      "clans2": [],
+      "teams2": [
+        {
+          "queueType": 201,
+          "teamType": 0,
+          "region": "EU",
+          "legacyId": "1",
+          "rating": 6000,
+          "members": [
+            {
+              "character": { "id": 1, "name": "Serral#1", "region": "EU" },
+              "account": { "id": 1, "battleTag": "Serral#2" },
+              "zergGamesPlayed": 10,
+              "terranGamesPlayed": 2
+            }
+          ]
+        }
+      ],
+      "title": "[AURA] VS 1V1, Serral(z)",
+      "description": "Head-to-head matches of [AURA] VS 1V1, Serral(z)."
+    },
+    {
+      "name": "versus: a team of masked names against clans",
+      "kind": "versus",
+      "clans1": [],
+      "teams1": [
+        {
+          "queueType": 202,
+          "teamType": 0,
+          "region": "KR",
+          "legacyId": "1.2",
+          "rating": 5000,
+          "members": [
+            {
+              "character": { "id": 1, "name": "lIlI#1", "region": "KR" },
+              "account": { "id": 1, "battleTag": "Clem#1" },
+              "proNickname": "Clem",
+              "protossGamesPlayed": 0
+            },
+            {
+              "character": { "id": 2, "name": "Maru#2", "region": "KR" },
+              "account": { "id": 2, "battleTag": "Maru#3" },
+              "randomGamesPlayed": 5
+            }
+          ]
+        }
+      ],
+      "clans2": [
+        { "id": 2, "tag": "B", "region": "KR" },
+        { "id": 3, "tag": "C", "region": "KR" }
+      ],
+      "teams2": [],
+      "title": "2V2, Clem(lIlI, t), Maru(r) VS [B] [C]",
+      "description": "Head-to-head matches of 2V2, Clem(lIlI, t), Maru(r) VS [B] [C]."
+    },
+    {
+      "name": "team history: three teams by MMR and the others' count",
+      "kind": "teamHistory",
+      "teams": [
+        { "queueType": 201, "rating": 3000, "members": [{ "character": { "name": "A#1" }, "account": { "battleTag": "A#1" } }] },
+        { "queueType": 201, "rating": 4000, "members": [{ "character": { "name": "B#1" }, "account": { "battleTag": "B#1" } }] },
+        { "queueType": 201, "rating": 2000, "members": [{ "character": { "name": "C#1" }, "account": { "battleTag": "C#1" } }] },
+        { "queueType": 206, "rating": 5000, "members": [{ "character": { "name": "D#1" }, "account": { "battleTag": "D#1" }, "protossGamesPlayed": 1 }] }
+      ],
+      "title": "Archon, D(p) | 1V1, B(t) | 1V1, A(t) | +1 team MMR history",
+      "description": "Complete team MMR history, 4 teams."
+    },
+    {
+      "name": "team history: one team",
+      "kind": "teamHistory",
+      "teams": [
+        { "queueType": 203, "rating": 3000, "members": [{ "character": { "name": "X#1" }, "account": { "battleTag": "X#1" }, "zergGamesPlayed": 3 }] }
+      ],
+      "title": "3V3, X(z) team MMR history",
+      "description": "Complete team MMR history, 1 teams."
+    },
+    {
+      "name": "ladder: all regions and leagues, a finished season (latest regional end)",
+      "kind": "ladder",
+      "tab": "ladder-top",
+      "queue": "LOTV_1V1",
+      "teamType": "ARRANGED",
+      "regions": [],
+      "leagues": [],
+      "season": 62,
+      "seasons": [
+        { "region": "US", "year": 2025, "number": 4, "pulseSeasonId": 62, "start": "2025-09-01T00:00:00Z", "end": "2025-11-30T00:00:00Z" },
+        { "region": "EU", "year": 2025, "number": 4, "pulseSeasonId": 62, "start": "2025-09-01T00:00:00Z", "end": "2025-12-21T00:00:00Z" },
+        { "region": "EU", "year": 2025, "number": 3, "pulseSeasonId": 61, "start": "2025-06-01T00:00:00Z", "end": "2025-09-01T00:00:00Z" }
+      ],
+      "now": 1768435200000,
+      "title": "1V1 MMR Ladder, 2025 season 4 (62) (12/2025)",
+      "description": "MMR Ladder. Regions: US, EU, KR, CN. Leagues: bronze, silver, gold, platinum, diamond, master, grandmaster. Team 1V1, 2025 season 4 (62) (12/2025)."
+    },
+    {
+      "name": "ladder: some regions and leagues in enum order, a current season (this month)",
+      "kind": "ladder",
+      "tab": "stats-race",
+      "queue": "LOTV_2V2",
+      "teamType": "RANDOM",
+      "regions": ["EU", "US"],
+      "leagues": ["GOLD", "BRONZE"],
+      "season": 63,
+      "seasons": [
+        { "region": "EU", "year": 2026, "number": 1, "pulseSeasonId": 63, "start": "2025-12-21T00:00:00Z", "end": "2026-03-01T00:00:00Z" }
+      ],
+      "now": 1768471200000,
+      "title": "2V2 Solo Race distribution, 2026 season 1 (63) (01/2026)",
+      "description": "Race distribution. Regions: US, EU. Leagues: bronze, gold. Solo 2V2, 2026 season 1 (63) (01/2026)."
+    },
+    {
+      "name": "ladder: an unknown season",
+      "kind": "ladder",
+      "tab": "stats-tier",
+      "queue": "LOTV_ARCHON",
+      "teamType": "ARRANGED",
+      "regions": ["KR"],
+      "leagues": ["GRANDMASTER"],
+      "season": 99,
+      "seasons": [],
+      "now": 1768435200000,
+      "title": "Archon Team Tier MMR ranges",
+      "description": "Tier MMR ranges. Regions: KR. Leagues: grandmaster. Team Archon."
+    },
+    {
+      "name": "match-up statistics",
+      "kind": "ladder",
+      "tab": "stats-match-up",
+      "queue": "LOTV_1V1",
+      "teamType": "ARRANGED",
+      "regions": [],
+      "leagues": ["MASTER", "GRANDMASTER"],
+      "season": 61,
+      "seasons": [
+        { "region": "KR", "year": 2025, "number": 3, "pulseSeasonId": 61, "start": "2025-06-01T00:00:00Z", "end": "2025-09-01T00:00:00Z" }
+      ],
+      "now": 1768435200000,
+      "title": "1V1 Match-up statistics, 2025 season 3 (61) (09/2025)",
+      "description": "Match-up statistics. Regions: US, EU, KR, CN. Leagues: master, grandmaster. Team 1V1, 2025 season 3 (61) (09/2025)."
+    },
+    {
+      "name": "online: a day",
+      "kind": "online",
+      "to": 1735776000000,
+      "period": "DAY",
+      "title": "Online 2025-01-01T00:00:00.000Z - 2025-01-02T00:00:00.000Z"
+    },
+    {
+      "name": "online: a week",
+      "kind": "online",
+      "to": 1735776000000,
+      "period": "WEEK",
+      "title": "Online 2024-12-26T00:00:00.000Z - 2025-01-02T00:00:00.000Z"
+    },
+    {
+      "name": "online: a month clamps the day",
+      "kind": "online",
+      "to": 1743422400000,
+      "period": "MONTH",
+      "title": "Online 2025-02-28T12:00:00.000Z - 2025-03-31T12:00:00.000Z"
+    }
+  ]
+}

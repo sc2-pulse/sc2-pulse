@@ -136,7 +136,7 @@ function renderView(state: VersusShown | null, storage = new MemoryStorage()) {
     loadMoreMatches: vi.fn(() => Promise.resolve()),
     getState: () => versusState,
     subscribe: () => () => undefined,
-    title: () => "",
+    head: () => null,
   };
   render(<VersusView controller={controller} />, {
     wrapper: ({ children }: { children: ReactNode }) => (

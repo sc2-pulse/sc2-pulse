@@ -8,6 +8,7 @@ import {
   type TeamFormat,
 } from "../../core/domain/enums";
 import { characterPath } from "../../core/domain/character";
+import type { PageHead } from "../../core/domain/pageHead";
 import type { LadderPatch } from "../../core/domain/patches";
 import { indexSeasons } from "../../core/domain/seasons";
 import {
@@ -33,10 +34,8 @@ import {
 } from "../mmr-history";
 import { withEvidenceVotes } from "../reports";
 import {
-  characterDescription,
+  characterHead,
   characterMmrQueueData,
-  characterPageTitle,
-  characterTitle,
   parseCharacterParams,
 } from "./model";
 
@@ -106,10 +105,13 @@ export interface CharacterController {
   readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   readonly changeMmrQueue: (queue: TeamFormat) => void;
   readonly mmrHistory: MmrHistoryController;
-  /** Legacy `generateCharacterTitle` without the tab title. */
-  readonly title: () => string;
-  /** Legacy `generateCharacterDescription`. */
-  readonly description: () => string;
+  /**
+   * The page's title (legacy `generateCharacterTitle`) and description of
+   * the character; null until it's loaded.
+   *
+   * @param tabTitle the shown tab's title
+   */
+  readonly head: (characterId: number, tabTitle: string) => PageHead | null;
 }
 
 export interface CharacterControllerOptions {
@@ -314,13 +316,9 @@ export function createCharacterController({
         void mmrHistory.changeQueue(characterMmrQueueData(member, queue));
     },
     mmrHistory,
-    title: () =>
-      state.shown === null
-        ? ""
-        : characterPageTitle(characterTitle(state.shown.character.members)),
-    description: () =>
-      state.shown === null
-        ? ""
-        : characterDescription(state.shown.character.members),
+    head: (characterId, tabTitle) =>
+      state.shown !== null && shownCharacterId() === characterId
+        ? characterHead(state.shown.character.members, tabTitle)
+        : null,
   };
 }

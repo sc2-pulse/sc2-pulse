@@ -23,6 +23,7 @@ import {
   TeamLegacyUid,
 } from "../../core/domain/teamLegacyId";
 import { groupIds, type GroupIds } from "../../core/domain/group";
+import type { PageHead } from "../../core/domain/pageHead";
 import { integerParam, parseUrlParams } from "../../core/domain/urlParams";
 import { parseIsoDate } from "../../core/time/isoDate";
 import type {
@@ -127,6 +128,20 @@ export function characterDescription(member: LadderTeamMember): string {
     "all brackets/races, all seasons teams, mmr history, profile links. " +
     "Social media links, match history, personal info for pro players"
   );
+}
+
+/**
+ * The character page's head (plan §11.2), shared with the server (Java
+ * `AppHeadTexts`): "[CLAN]Name(Name#123) <tab title>".
+ */
+export function characterHead(
+  member: LadderTeamMember,
+  tabTitle: string,
+): PageHead {
+  return {
+    title: `${characterPageTitle(characterTitle(member))} ${tabTitle}`,
+    description: characterDescription(member),
+  };
 }
 
 /**

@@ -6,3 +6,4 @@ export {
   type VersusController,
   type VersusState,
 } from "./controller";
+export { versusHead } from "./model";

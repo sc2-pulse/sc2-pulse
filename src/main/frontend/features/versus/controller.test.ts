@@ -125,7 +125,8 @@ describe("createVersusController", () => {
 
   it("loads the route: the versus, its type stored, no new URL", async () => {
     const controller = versusController();
-    expect(controller.title()).toBe("Versus");
+    const search = new URLSearchParams("clan1=1&clan2=2&matchType=_1V1");
+    expect(controller.head(search)).toBeNull();
 
     await controller.showUrl(
       new URLSearchParams("clan1=1&clan2=2&matchType=_1V1"),
@@ -140,7 +141,10 @@ describe("createVersusController", () => {
       more: true,
       loadedAt: 1000,
     });
-    expect(controller.title()).toBe("[AURA] VS [NRTH]");
+    expect(controller.head(search)).toEqual({
+      title: "[AURA] VS [NRTH]",
+      description: "Head-to-head matches of [AURA] VS [NRTH].",
+    });
   });
 
   it("skips the route of the shown versus", async () => {

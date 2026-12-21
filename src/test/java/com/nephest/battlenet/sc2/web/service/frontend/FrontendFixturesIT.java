@@ -30,6 +30,7 @@ import com.nephest.battlenet.sc2.web.controller.ClanController;
 import com.nephest.battlenet.sc2.web.controller.TeamController;
 import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
 import com.nephest.battlenet.sc2.web.route.AppRoute;
+import com.nephest.battlenet.sc2.web.route.AppView;
 import com.nephest.battlenet.sc2.web.service.ClanService;
 import com.nephest.battlenet.sc2.web.service.ProPlayerService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
@@ -283,6 +284,21 @@ public class FrontendFixturesIT
                         AppRoute::getParameters
                     ))
             ),
+            Map.entry
+            (
+                "appViews",
+                Arrays.stream(AppView.values())
+                    .collect(Collectors.toMap
+                    (
+                        AppView::getId,
+                        view->Map.of
+                        (
+                            "title", view.getTitle(),
+                            "description", view.getDescription()
+                        )
+                    ))
+            ),
+            Map.entry("siteName", AppHeadTexts.SITE_NAME),
             // the codes ProPlayer#country accepts (CountryAlpha2Validator)
             Map.entry
             (

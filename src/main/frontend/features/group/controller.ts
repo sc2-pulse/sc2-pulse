@@ -6,6 +6,7 @@ import {
   parseGroupParams,
   type GroupIds,
 } from "../../core/domain/group";
+import type { PageHead } from "../../core/domain/pageHead";
 import {
   clanHistoryQuery,
   groupEntitiesQuery,
@@ -14,7 +15,7 @@ import {
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
 import type { CursorPage } from "../../ui/useCursorPages";
-import { clanHistoryRows, groupHeaderText, type ClanHistoryRow } from "./model";
+import { clanHistoryRows, groupHead, type ClanHistoryRow } from "./model";
 
 /** The view's overlay id (legacy modal `#group`). */
 export const GROUP_MODAL_ID = "group";
@@ -49,8 +50,14 @@ export interface GroupController {
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   readonly getState: () => GroupState;
   readonly subscribe: (listener: () => void) => () => void;
-  /** Legacy `GroupUtil.createHeaderText`; null before the first group. */
-  readonly title: () => string | null;
+  /**
+   * The page's title (legacy `GroupUtil.generatePageTitle`) and description
+   * of the URL's group; null until it's loaded.
+   *
+   * @param search the route's search
+   * @param tabTitle the shown tab's title
+   */
+  readonly head: (search: URLSearchParams, tabTitle: string) => PageHead | null;
   /**
    * A page of the group's clan membership events (the "Clan" tab). A page
    * whose events lack their character or clan fails and is reported.
@@ -104,6 +111,19 @@ export function createGroupController({
 
   const idsUrl = (ids: GroupIds) => groupSearchParams(ids).toString();
 
+  // The shown group if it's the route's.
+  function shownFor(search: URLSearchParams): GroupShown | null {
+    const shown = state.shown;
+    if (shown === null) return null;
+    try {
+      return idsUrl(parseGroupParams(search)) === idsUrl(shown.ids)
+        ? shown
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
     open: async (ids) => {
       if (await load(ids)) navigation.show(GROUP_PATH, groupSearchParams(ids));
@@ -130,8 +150,10 @@ export function createGroupController({
         listeners.delete(listener);
       };
     },
-    title: () =>
-      state.shown === null ? null : groupHeaderText(state.shown.entities),
+    head: (search, tabTitle) => {
+      const shown = shownFor(search);
+      return shown === null ? null : groupHead(shown.entities, tabTitle);
+    },
     loadClanHistory: async (ids, after) => {
       const page = await queryClient.query({
         ...clanHistoryQuery(client, ids, after),

@@ -3,6 +3,7 @@
 // `generateTeamMmrDescription`).
 
 import { z } from "zod";
+import { viewHead, type PageHead } from "../../core/domain/pageHead";
 import { teamName } from "../../core/domain/teams";
 import { parseUrlParams } from "../../core/domain/urlParams";
 import type { LadderTeam } from "../../core/queries/teams";
@@ -81,13 +82,24 @@ export function teamMmrTitle(teams: readonly LadderTeam[]): string {
   return `${names.join(" | ")}${rest} team MMR history`;
 }
 
-const DESCRIPTION = "Complete team MMR history";
+/**
+ * The team count of the shown teams, without the entry count (plan §11.2):
+ * the server builds it from the teams only.
+ */
+export function teamMmrDescription(teamCount: number): string {
+  if (teamCount === 0) return viewHead("team-mmr-history").description;
+  return `Complete team MMR history, ${String(teamCount)} teams.`;
+}
 
-/** Counts of the shown histories. */
-export function teamMmrDescription(
-  historyCount: number,
-  entryCount: number,
-): string {
-  if (historyCount === 0) return DESCRIPTION;
-  return `${DESCRIPTION}, ${String(historyCount)} teams, ${String(entryCount)} entries.`;
+/**
+ * The team history page's head (plan §11.2), shared with the server (Java
+ * `AppHeadTexts`).
+ *
+ * @param teams the shown teams, {@link sortTeamsByRating}
+ */
+export function teamMmrHead(teams: readonly LadderTeam[]): PageHead {
+  return {
+    title: teamMmrTitle(teams),
+    description: teamMmrDescription(teams.length),
+  };
 }

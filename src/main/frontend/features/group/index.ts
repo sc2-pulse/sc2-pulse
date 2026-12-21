@@ -6,4 +6,4 @@ export {
   type GroupController,
   type GroupState,
 } from "./controller";
-export { accountName } from "./model";
+export { accountName, groupHead } from "./model";

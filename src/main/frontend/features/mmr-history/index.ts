@@ -5,4 +5,3 @@ export {
   type MmrHistoryController,
   type MmrHistoryState,
 } from "./controller";
-export { historyEntryCount } from "./model/history";

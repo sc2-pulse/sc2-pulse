@@ -370,7 +370,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     showUrl: () => Promise.resolve(),
     getState: () => groupState,
     subscribe: () => () => undefined,
-    title: () => "[AURA]",
+    head: () => null,
     loadClanHistory: () => Promise.resolve({ items: [], after: null }),
   };
   // The search result's clan vs its team.
@@ -403,7 +403,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     loadMoreMatches: () => Promise.resolve(),
     getState: () => versusState,
     subscribe: () => () => undefined,
-    title: () => "[AURA] VS 1V1",
+    head: () => null,
   };
   // A report of the search result's character.
   const reports: ReportsController = {

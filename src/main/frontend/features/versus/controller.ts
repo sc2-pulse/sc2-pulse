@@ -8,6 +8,7 @@ import {
   versusSearchParams,
   type VersusParams,
 } from "../../core/domain/versus";
+import type { PageHead } from "../../core/domain/pageHead";
 import type { LadderMatch } from "../../core/queries/matches";
 import {
   versusMatchesQuery,
@@ -19,7 +20,7 @@ import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import { checkTeamStates } from "../matches";
-import { versusTitle } from "./model";
+import { versusHead } from "./model";
 
 export interface VersusShown {
   readonly params: VersusParams;
@@ -56,8 +57,13 @@ export interface VersusController {
   readonly loadMoreMatches: () => Promise<void>;
   readonly getState: () => VersusState;
   readonly subscribe: (listener: () => void) => () => void;
-  /** Legacy `VersusUtil.generateVersusTitle`. */
-  readonly title: () => string;
+  /**
+   * The page's title (legacy `VersusUtil.generateVersusTitle`) and
+   * description of the URL's versus; null until it's loaded.
+   *
+   * @param search the route's search
+   */
+  readonly head: (search: URLSearchParams) => PageHead | null;
 }
 
 export interface VersusControllerOptions {
@@ -124,6 +130,19 @@ export function createVersusController({
   const paramsUrl = (params: VersusParams) =>
     versusSearchParams(params).toString();
 
+  // The shown versus if it's the route's.
+  function shownFor(search: URLSearchParams): VersusShown | null {
+    const shown = state.shown;
+    if (shown === null) return null;
+    try {
+      return paramsUrl(parseVersusParams(search)) === paramsUrl(shown.params)
+        ? shown
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
     open,
     showUrl: async (search) => {
@@ -174,6 +193,9 @@ export function createVersusController({
         listeners.delete(listener);
       };
     },
-    title: () => versusTitle(state.shown?.versus ?? null),
+    head: (search) => {
+      const shown = shownFor(search);
+      return shown === null ? null : versusHead(shown.versus, shown.params);
+    },
   };
 }

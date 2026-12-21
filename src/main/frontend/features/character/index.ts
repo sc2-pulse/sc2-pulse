@@ -9,3 +9,5 @@ export {
   type CharacterController,
   type CharacterState,
 } from "./controller";
+// Page heads, shared with the server (plan §11.2).
+export { characterHead } from "./model";

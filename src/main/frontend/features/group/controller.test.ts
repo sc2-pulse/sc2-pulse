@@ -77,7 +77,9 @@ function groupController() {
 describe("createGroupController", () => {
   it("opens a group: entities, then its route", async () => {
     const controller = groupController();
-    expect(controller.title()).toBeNull();
+    expect(
+      controller.head(new URLSearchParams("clanId=1"), "Group"),
+    ).toBeNull();
 
     await controller.open(groupIds({ clanId: [1] }));
 
@@ -85,7 +87,11 @@ describe("createGroupController", () => {
     expect(calls.calls).toEqual(["begin", "success"]);
     expect(navigation.calls).toEqual(["push: /group?clanId=1"]);
     expect(controller.getState().shown?.entities.clans).toEqual([CLAN]);
-    expect(controller.title()).toBe("[AURA] Aurora");
+    expect(controller.head(new URLSearchParams("clanId=1"), "Group")).toEqual({
+      title: "[AURA] Aurora - Group",
+      description:
+        "Characters, teams, matches, clan history and links of [AURA] Aurora.",
+    });
   });
 
   it("loads the route's group unless it's the shown one", async () => {

@@ -2,3 +2,4 @@
 export { TeamMmrHistory, TeamMmrTeams } from "./components/TeamMmrTabs";
 export { createTeamMmrController, type TeamMmrController } from "./controller";
 export { canonicalTeamMmrSearch, TEAM_MMR_URL_PARAMS } from "./model";
+export { sortTeamsByRating, teamMmrHead } from "./model";

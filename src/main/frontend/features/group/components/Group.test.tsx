@@ -211,7 +211,7 @@ function renderView(
     showUrl: vi.fn(() => Promise.resolve()),
     getState: () => state,
     subscribe: () => () => undefined,
-    title: () => null,
+    head: () => null,
     loadClanHistory: createGroupController({
       queryClient,
       client,

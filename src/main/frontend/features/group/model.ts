@@ -10,6 +10,7 @@ import {
 } from "../../core/domain/enums";
 import { enumOfName } from "../../core/domain/enumUtil";
 import type { GroupIds } from "../../core/domain/group";
+import type { PageHead } from "../../core/domain/pageHead";
 import { isFakeBattleTag, unmaskName } from "../../core/domain/player";
 import type {
   ExternalLinkResolveResult,
@@ -69,6 +70,18 @@ export function groupHeaderText(entities: GroupEntities): string {
   const others =
     clans.length + proPlayers.length + accounts.length + characters.length - 1;
   return others > 0 ? `${text}(+${String(others)})` : text;
+}
+
+/**
+ * The group page's head (plan §11.2), shared with the server (Java
+ * `AppHeadTexts`): "<group> - <tab title>".
+ */
+export function groupHead(entities: GroupEntities, tabTitle: string): PageHead {
+  const header = groupHeaderText(entities);
+  return {
+    title: `${header} - ${tabTitle}`,
+    description: `Characters, teams, matches, clan history and links of ${header}.`,
+  };
 }
 
 /**

@@ -193,7 +193,7 @@ describe("createCharacterController", () => {
       openId: 1,
       loadedAt: 1000,
     });
-    expect(controller.title()).toBe("Name7(#1)");
+    expect(controller.head(7, "Teams")?.title).toBe("Name7(#1) Teams");
   });
 
   it("keeps the shown character tab or opens the given one", async () => {

@@ -127,7 +127,11 @@ describe("team MMR controller", () => {
       ]),
     );
     expect(status.calls).toEqual(["begin", "success"]);
-    expect(teamMmr.description()).toBe("Complete team MMR history");
+    expect(
+      teamMmr.head(
+        new URLSearchParams(`teamLegacyUid=${UID_1}&teamLegacyUid=${UID_2}`),
+      )?.description,
+    ).toBe("Complete team MMR history, 2 teams.");
   });
 
   it("skips the shown teams", async () => {

@@ -5,7 +5,7 @@
 import { stDev } from "./numbers";
 import { groupBy } from "./collections";
 import { DAY_MILLIS } from "../time/clock";
-import { parseIsoDateOrDateTime } from "../time/isoDate";
+import { parseIsoDateOrDateTime, parseIsoDateTime } from "../time/isoDate";
 
 /** The API season fields used here. */
 export interface SeasonData {
@@ -46,6 +46,43 @@ export function describeSeason(
   return (
     `${String(season.year)} season ${String(season.number)} ` +
     `(${String(season.pulseSeasonId)}) (${monthDateFormat.format(endDate)})`
+  );
+}
+
+/**
+ * A season's name in page titles (plan §11.2), the same on the server (Java
+ * `AppHeadTexts.seasonName`) and in every browser: "2025 season 4 (62)
+ * (12/2025)", the UTC month of the latest end among the id's regional
+ * seasons, today's month if it hasn't ended yet.
+ *
+ * @returns null if no season has the id
+ */
+export function titleSeasonName(
+  seasons: readonly Pick<
+    SeasonData,
+    "year" | "number" | "pulseSeasonId" | "end"
+  >[],
+  pulseSeasonId: number,
+  nowMillis: number,
+): string | null {
+  let latest: (typeof seasons)[number] | undefined;
+  let latestEnd = 0;
+  for (const season of seasons) {
+    if (season.pulseSeasonId !== pulseSeasonId) continue;
+    const end = parseIsoDateTime(season.end).getTime();
+    // The first of equal ends, like Java's `Stream.max`.
+    if (latest === undefined || end > latestEnd) {
+      latest = season;
+      latestEnd = end;
+    }
+  }
+  if (latest === undefined) return null;
+  const month = new Date(latestEnd > nowMillis ? nowMillis : latestEnd);
+  return (
+    `${String(latest.year)} season ${String(latest.number)} ` +
+    `(${String(pulseSeasonId)}) ` +
+    `(${String(month.getUTCMonth() + 1).padStart(2, "0")}/` +
+    `${String(month.getUTCFullYear())})`
   );
 }
 

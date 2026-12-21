@@ -29,3 +29,4 @@ export {
   LADDER_URL_PARAMS,
   ladderUrlParams,
 } from "./model";
+export { ladderDescription, ladderHead, ladderTitle } from "./head";

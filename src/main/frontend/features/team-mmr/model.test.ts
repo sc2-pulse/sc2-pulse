@@ -76,10 +76,8 @@ describe("teamMmrTitle", () => {
 });
 
 describe("teamMmrDescription", () => {
-  it("counts teams and entries", () => {
-    expect(teamMmrDescription(0, 0)).toBe("Complete team MMR history");
-    expect(teamMmrDescription(2, 10)).toBe(
-      "Complete team MMR history, 2 teams, 10 entries.",
-    );
+  it("counts teams", () => {
+    expect(teamMmrDescription(0)).toBe("Complete MMR history for any team.");
+    expect(teamMmrDescription(2)).toBe("Complete team MMR history, 2 teams.");
   });
 });

@@ -293,8 +293,7 @@ function renderView(
     updateEvidenceVotes: vi.fn(),
     changeMmrQueue: vi.fn(),
     mmrHistory: { ...mmrHistory, load: vi.fn(() => Promise.resolve()) },
-    title: () => "",
-    description: () => "",
+    head: () => null,
   };
   const result = render(
     <section className="tab-pane">{view(controller)}</section>,

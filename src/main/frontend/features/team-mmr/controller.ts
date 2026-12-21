@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
+import type { PageHead } from "../../core/domain/pageHead";
 import type { LadderPatch } from "../../core/domain/patches";
 import { indexSeasons } from "../../core/domain/seasons";
 import { teamName } from "../../core/domain/teams";
@@ -10,14 +11,12 @@ import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import {
   createMmrHistoryController,
-  historyEntryCount,
   type MmrHistoryController,
 } from "../mmr-history";
 import {
   parseTeamMmrParams,
   sortTeamsByRating,
-  teamMmrDescription,
-  teamMmrTitle,
+  teamMmrHead,
   teamMmrUrlParams,
 } from "./model";
 
@@ -44,10 +43,13 @@ export interface TeamMmrController {
   readonly getShown: () => TeamMmrShown | null;
   readonly subscribe: (listener: () => void) => () => void;
   readonly mmrHistory: MmrHistoryController;
-  /** Legacy `generateTeamMmrTitle`, without the site name. */
-  readonly title: () => string;
-  /** Legacy `generateTeamMmrDescription`. */
-  readonly description: () => string;
+  /**
+   * The page's title (legacy `generateTeamMmrTitle`) and description of
+   * the URL's teams; null until they're loaded.
+   *
+   * @param search the route's search
+   */
+  readonly head: (search: URLSearchParams) => PageHead | null;
 }
 
 export interface TeamMmrControllerOptions {
@@ -103,6 +105,18 @@ export function createTeamMmrController({
   const uidsUrl = (legacyUids: readonly string[]) =>
     teamMmrUrlParams(legacyUids).toString();
 
+  // The shown teams if they're the route's.
+  function shownFor(search: URLSearchParams): TeamMmrShown | null {
+    if (shown === null) return null;
+    try {
+      return uidsUrl(parseTeamMmrParams(search)) === uidsUrl(shown.legacyUids)
+        ? shown
+        : null;
+    } catch {
+      return null;
+    }
+  }
+
   return {
     showUrl: async (search) => {
       let legacyUids: string[];
@@ -140,10 +154,9 @@ export function createTeamMmrController({
       };
     },
     mmrHistory,
-    title: () => teamMmrTitle(shown?.teams ?? []),
-    description: () => {
-      const histories = mmrHistory.getState().history?.shown ?? [];
-      return teamMmrDescription(histories.length, historyEntryCount(histories));
+    head: (search) => {
+      const teams = shownFor(search)?.teams;
+      return teams === undefined ? null : teamMmrHead(teams);
     },
   };
 }
