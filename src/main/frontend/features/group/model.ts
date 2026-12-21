@@ -23,9 +23,6 @@ import type {
 } from "../../core/queries/group";
 import type { IsMainParticipant } from "../matches";
 
-/** The tab nav of the group modal (`fragments/group.html`). */
-export const GROUP_TABS_ID = "group-tabs";
-
 type Account = NonNullable<GroupEntities["accounts"]>[number];
 type Clan = NonNullable<GroupEntities["clans"]>[number];
 

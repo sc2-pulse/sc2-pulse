@@ -35,21 +35,3 @@ export function colRowTable(
   }
   return chartTable(rows, compareHeaders);
 }
-
-/** Every value mapped, nulls kept. */
-export function mapColRowValues(
-  data: ColRowData,
-  mapper: (value: number, row: string) => number,
-): ColRowData {
-  return new Map(
-    Array.from(data, ([row, values]) => [
-      row,
-      new Map(
-        Array.from(values, ([header, value]) => [
-          header,
-          value === null ? null : mapper(value, row),
-        ]),
-      ),
-    ]),
-  );
-}

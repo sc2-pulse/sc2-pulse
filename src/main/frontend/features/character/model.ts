@@ -44,9 +44,6 @@ export function parseCharacterParams(search: URLSearchParams): number {
   return parseUrlParams(CHARACTER_SCHEMA, search).id;
 }
 
-/** The view's tab panes, legacy `#player-stats-<tab>` with their tab links. */
-export const CHARACTER_TABS_ID = "player-stats-tabs";
-
 /** Legacy `CharacterUtil.updateCharacterInfoName`: the modal title's parts. */
 export interface CharacterTitle {
   /** The shown name; fake names are replaced by the character id. */
