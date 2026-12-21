@@ -290,11 +290,12 @@ public class GeneralSeleniumIT
 
     /*
         Legacy URLs against the real server and app (decision log
-        2026-12-21): the app shows the server's redirect target unchanged, so
-        the server's Java rules and the app's agree (it replaces non-canonical
-        URLs). Every route's rules are tested by the shared cases, MockMvc and
-        router tests; this tests the wiring: the filter, the fragment kept
-        across the redirect, encoding, the app's replacement.
+        2026-12-21): the app shows the server's redirect target unchanged and
+        the shell's canonical tag names it, so the server's Java rules and the
+        app's agree (it replaces non-canonical URLs). Every route's rules are
+        tested by the shared cases, MockMvc and router tests; this tests the
+        wiring: the filter, the fragment kept across the redirect, encoding,
+        the app's replacement, the canonical tag.
      */
     @Test
     public void testLegacyUrls()
@@ -323,7 +324,7 @@ public class GeneralSeleniumIT
         checkJsErrors();
     }
 
-    private static void verifyLegacyUrl
+    private void verifyLegacyUrl
     (
         String legacyUrl,
         String fragment,
@@ -357,6 +358,13 @@ public class GeneralSeleniumIT
         (
             root + shownPath + location.substring(location.indexOf('?')),
             driver.getCurrentUrl()
+        );
+        // the server's canonical tag of the redirect target (step 3)
+        assertEquals
+        (
+            webContextUtil.getPublicUrl() + location.substring(1),
+            driver.findElement(By.cssSelector("link[rel=\"canonical\"]"))
+                .getDomAttribute("href")
         );
     }
 

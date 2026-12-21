@@ -82,7 +82,7 @@ public class FrontendAccountDataIT
         return block.find() ? Optional.of(block.group(1)) : Optional.empty();
     }
 
-    @ValueSource(strings = {"/", "/team/history"})
+    @ValueSource(strings = {"/", "/settings"})
     @ParameterizedTest
     @WithBlizzardMockUser(partition = Partition.GLOBAL, username = BATTLE_TAG)
     public void whenSignedInAccountPage_thenEmbedEscapedPersonalData

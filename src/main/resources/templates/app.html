@@ -39,10 +39,23 @@
                 async th:src="|https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${@environment.getProperty('com.nephest.battlenet.sc2.google.ads.id')}|"
                 crossorigin="anonymous"></script>
     </th:block>
-    <title>Stats - SC2 Pulse</title>
+    <!--/*
+        Head tags of the view (plan §11.2, §11.4). User data (names, clan tags)
+        only through escaping attributes (th:text, th:content, th:href).
+    */-->
+    <title th:text="${appPage.documentTitle()}">Stats - SC2 Pulse</title>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
-    <meta name="description" content="Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings."/>
+    <meta name="description" th:content="${appPage.description()}"/>
+    <meta name="robots" content="noindex" th:if="${appPage.noindex()}"/>
+    <link rel="canonical" th:if="${appPage.canonicalUrl() != null}" th:href="${appPage.canonicalUrl()}"/>
+    <meta property="og:title" th:content="${appPage.title()}"/>
+    <meta property="og:description" th:content="${appPage.description()}"/>
+    <meta property="og:type" th:content="${appPage.ogType()}"/>
+    <meta property="og:url" th:if="${appPage.canonicalUrl() != null}" th:content="${appPage.canonicalUrl()}"/>
+    <meta property="og:image" th:content="${@appRouteUrls.absolute('/static/icon/misc/favicon-128.png')}"/>
+    <meta property="og:site_name" th:content="${T(com.nephest.battlenet.sc2.web.service.frontend.AppHeadTexts).SITE_NAME}"/>
+    <meta name="twitter:card" content="summary"/>
     <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" />
     <link th:if="${theme == 'dark'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}" />
     <link id="bootstrap-theme-override" rel="stylesheet" th:href="@{/static/sc2.css}"/>

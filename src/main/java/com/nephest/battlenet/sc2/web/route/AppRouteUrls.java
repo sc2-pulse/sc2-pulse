@@ -29,7 +29,7 @@ public class AppRouteUrls
      * @param path a path starting with "/"
      * @return the public URL of the path
      */
-    private String absolute(String path)
+    public String absolute(String path)
     {
         // the public URL ends with "/"
         return webContextUtil.getPublicUrl() + path.substring(1);
