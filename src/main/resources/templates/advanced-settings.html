@@ -1,10 +1,10 @@
-<!-- Copyright (C) 2020-2023 Oleksandr Masniuk -->
+<!-- Copyright (C) 2020-2026 Oleksandr Masniuk -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="https://www.thymeleaf.org"
-      th:replace="~{layout/base :: layout(~{::title}, ~{::meta}, ~{::div}, ~{::#main-script-block}, true)}">
+      th:replace="~{layout/base :: layout(~{::title}, ~{::meta}, ~{::div}, true)}">
 <head>
     <title>Advanced account settings - SC2 Pulse</title>
     <meta name="description" content="Advanced account settings"/>
@@ -19,13 +19,10 @@
                 <form
                         th:action="@{''}"
                         method="post"
-                        class="confirmation"
-                        data-confirmation-text="INVALIDATE"
-                        data-confirmation-description="Invalidate session"
-                        data-confirmation-action-name="Invalidate"
-                        data-confirmation-action-class="btn-danger"
+                        class="d-flex flex-center-wrap-gap justify-content-center"
                 >
                     <input type="hidden" name="action" value="invalidate-sessions">
+                    <input th:replace="~{fragments/generic :: confirmation('INVALIDATE')}"/>
                     <button class="btn btn-outline-danger" type="submit">Invalidate sessions</button>
                 </form>
             </dt>
@@ -36,8 +33,6 @@
             </dd>
         </dl>
     </section>
-    <section th:replace="~{fragments/app :: modal-essential}"></section>
 </div>
-<script id="main-script-block">SC2Restful.start(START_MODE.BARE);</script>
 </body>
 </html>

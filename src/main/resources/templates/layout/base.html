@@ -4,7 +4,7 @@
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="https://www.thymeleaf.org"
-      th:fragment="layout (title, description, content, script, showAds)" lang="en"
+      th:fragment="layout (title, description, content, showAds)" lang="en"
 >
 <head>
     <script>window.addEventListener("error", e=>{document.body.classList.add('js-error-detected');});</script>
@@ -38,8 +38,6 @@
     <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" />
     <link th:if="${theme == 'dark'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}" />
     <link id="bootstrap-theme-override" rel="stylesheet" th:href="@{/static/sc2.css}"/>
-    <link rel="stylesheet" th:href="@{/webjars/select2/css/select2.min.css}"/>
-    <link rel="stylesheet" th:href="@{/static/select2.css}"/>
     <link rel="icon" type="image/png" sizes="128x128" th:href="@{/static/icon/misc/favicon-128.png}" />
     <link rel="icon" type="image/png" sizes="32x32" th:href="@{/static/icon/misc/favicon-32.png}" />
     <link rel="icon" type="image/png" sizes="16x16" th:href="@{/static/icon/misc/favicon-16.png}" />
@@ -59,44 +57,12 @@
                 <div th:if="${@environment.getProperty('com.nephest.battlenet.sc2.contacts.discord.server') != null}"
                      th:replace="~{fragments/misc :: discord-server-tile}">
                 </div>
-                <h2 class="mb-3 text-break">
-                    <a th:href="@{/search/streams}" class="link-tab">Featured streams</a>
-                    <a th:href="@{/settings}" class="link-tab decoration-none align-middle position-relative">
-                        <span class="icofont-cog position-no-flow"
-                              title="Settings"
-                        ></span>
-                    </a>
-                </h2>
-                <div class="streams-featured d-flex flex-wrap-gap-1-5 justify-content-center"
-                     data-react-root="featured-streams"
-                ></div>
             </div>
         </div>
     </div>
     <div id="section-center" class="container d-flex flex-column">
     <div class="container position-relative">
         <div th:replace="${content}"></div>
-        <!-- Modal generic-->
-        <div class="modal fade c-no-history" id="modal-generic" tabindex="-1" role="dialog" aria-labelledby="modal-generic-title" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h2 class="modal-title" id="modal-generic-title">
-                            <span class="title-text"></span>
-                            <span role="status" aria-hidden="true" class="spinner-border text-primary ml-3  align-middle d-none"></span>
-                        </h2>
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
-                    </div>
-                    <div class="modal-body">
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
     <footer>
         <div class="container sponsor-mobile-container"
@@ -164,89 +130,6 @@
         </div>
     </div>
     </div>
-    <script th:src="@{/webjars/jquery/jquery.slim.min.js}"></script>
-    <script th:src="@{/webjars/popper.js/umd/popper.min.js}"></script>
-    <script th:src="@{/webjars/bootstrap/js/bootstrap.min.js}"></script>
-    <script th:src="@{/webjars/luxon/build/global/luxon.min.js}"></script>
-    <script th:src="@{/webjars/hammerjs/hammer.min.js}"></script>
-    <script th:src="@{/webjars/chart.js/dist/chart.umd.js}"></script>
-    <script th:src="@{/webjars/chartjs-adapter-luxon/dist/chartjs-adapter-luxon.umd.min.js}"></script>
-    <script th:src="@{/webjars/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js}"></script>
-    <script th:src="@{/webjars/chartjs-plugin-annotation/dist/chartjs-plugin-annotation.min.js}"></script>
-    <script th:src="@{/webjars/chartjs-scale-timestack/dist/chartjs-scale-timestack.min.js}"></script>
-    <script th:src="@{/webjars/select2/js/select2.min.js}"></script>
-    <script type="application/json" id="sc2pulse-config"
-        th:utext="${@frontendRuntimeConfigService.getConfigJson()}"></script>
-    <script type="application/json" id="sc2pulse-account"
-        th:if="${accountDataJson != null}" th:utext="${accountDataJson}"></script>
-    <script th:inline="javascript">
-        // Runtime values come from the config block shared with the new frontend.
-        const SC2PULSE_CONFIG = JSON.parse(document.getElementById("sc2pulse-config").textContent);
-        const ROOT_CONTEXT_PATH = SC2PULSE_CONFIG.contextPath + "/";
-        const RESOURCE_PATH = ROOT_CONTEXT_PATH + "static/";
-        const DEBUG = SC2PULSE_CONFIG.debug;
-        const ALTERNATIVE_UPDATE_REGIONS = SC2PULSE_CONFIG.alternativeUpdateRegions;
-        const TEAM_ID_COUNT_MAX = /*[[${T(com.nephest.battlenet.sc2.web.controller.TeamController).TEAMS_LIMIT}]]*/ '';
-        const TEAM_LEGACY_UID_COUNT_MAX = /*[[${T(com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver).LEGACY_UIDS_MAX}]]*/ '';
-        const LAST_TEAM_LEGACY_UID_COUNT_MAX = /*[[${T(com.nephest.battlenet.sc2.web.controller.TeamController).LAST_TEAM_IN_GROUP_LEGACY_UID_COUNT_MAX}]]*/ '';
-        const MATCH_BATCH_SIZE = SC2PULSE_CONFIG.matchBatchSize;
-        const MATCH_DURATION_OFFSET = /*[[${T(com.nephest.battlenet.sc2.model.local.dao.MatchDAO).DURATION_OFFSET}]]*/ '';
-        const CLAN_STATS_DEPTH_DAYS = /*[[${T(com.nephest.battlenet.sc2.model.local.dao.ClanDAO).CLAN_STATS_DEPTH_DAYS}]]*/ '';
-        const AUTHENTICATED = SC2PULSE_CONFIG.authenticatedName ?? "";
-        const SESSION_TIMEOUT_SECONDS = SC2PULSE_CONFIG.sessionTimeoutSeconds;
-        const APPLICATION_VERSION = SC2PULSE_CONFIG.applicationVersion;
-        const FAKE_NAME = /*[[${T(com.nephest.battlenet.sc2.model.BasePlayerCharacter).DEFAULT_FAKE_NAME}]]*/ '';
-        const DEFAULT_HASH_SUFFIX = /*[[${T(com.nephest.battlenet.sc2.model.BasePlayerCharacter).DEFAULT_HASH_SUFFIX}]]*/ '';
-
-        const SERVER_LONG_MAX_VALUE = /*[[${T(java.lang.Long).MAX_VALUE}]]*/ '';
-        const SERVER_DOUBLE_MAX_VALUE = /*[[${T(java.lang.Double).MAX_VALUE}]]*/ '';
-        const PATCH_LAST_BUILD = SC2PULSE_CONFIG.patchLastBuild;
-    </script>
-    <th:block  id="script-additional" th:switch="${#arrays.contains(@environment.getActiveProfiles(), 'dev')}">
-        <th:block th:case="true">
-            <script th:src="@{/static/script/LuxonConfig.js}"></script>
-            <script th:src="@{/static/script/IntervalExecutor.js}"></script>
-            <script th:src="@{/static/script/RequestRateLimiter.js}"></script>
-            <script th:src="@{/static/script/SortParameter.js}"></script>
-            <script th:src="@{/static/script/Cursor.js}"></script>
-            <script th:src="@{/static/script/TeamLegacyIdEntry.js}"></script>
-            <script th:src="@{/static/script/TeamLegacyId.js}"></script>
-            <script th:src="@{/static/script/TeamLegacyUid.js}"></script>
-            <script th:src="@{/static/script/CachedLocalStorage.js}"></script>
-            <script th:src="@{/static/script/Util.js}"></script>
-            <script th:src="@{/static/script/BootstrapUtil.js}"></script>
-            <script th:src="@{/static/script/ElementUtil.js}"></script>
-            <script th:src="@{/static/script/enum.js}"></script>
-            <script th:src="@{/static/script/EnumUtil.js}"></script>
-            <script th:src="@{/static/script/SC2PulseAPI.js}"></script>
-            <script th:src="@{/static/script/CharacterUtil.js}"></script>
-            <script th:src="@{/static/script/HistoryUtil.js}"></script>
-            <script th:src="@{/static/script/Model.js}"></script>
-            <script th:src="@{/static/script/SeasonUtil.js}"></script>
-            <script th:src="@{/static/script/MetaUtil.js}"></script>
-            <script th:src="@{/static/script/Session.js}"></script>
-            <script th:src="@{/static/script/SC2Restful.js}"></script>
-            <script th:src="@{/static/script/ChartUtil.js}"></script>
-            <script th:src="@{/static/script/TableUtil.js}"></script>
-            <script th:src="@{/static/script/TeamUtil.js}"></script>
-            <script th:src="@{/static/script/ViewUtil.js}"></script>
-            <script th:src="@{/static/script/FormUtil.js}"></script>
-            <script th:src="@{/static/script/ClanUtil.js}"></script>
-            <script th:src="@{/static/script/BufferUtil.js}"></script>
-            <script th:src="@{/static/script/MatchUtil.js}"></script>
-            <script th:src="@{/static/script/VersusUtil.js}"></script>
-            <script th:src="@{/static/script/GroupUtil.js}"></script>
-            <script th:src="@{/static/script/EnhancementUtil.js}"></script>
-        </th:block>
-        <th:block th:case="false">
-            <script th:src="@{/static/script/sc2-restful.min.js}"></script>
-        </th:block>
-    </th:block>
-    <script>SC2Restful.baseStart();</script>
-    <th:block th:replace="${script}" />
-    <script>Session.refreshTheme();</script>
-    <script>BootstrapUtil.enhanceTabLinks();</script>
-    <th:block th:replace="~{fragments/vite :: entry('index.ts')}"></th:block>
 </body>
 </html>
 

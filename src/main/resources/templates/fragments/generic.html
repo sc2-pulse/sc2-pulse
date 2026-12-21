@@ -1,4 +1,4 @@
-<!-- Copyright (C) 2020-2025 Oleksandr Masniuk -->
+<!-- Copyright (C) 2020-2026 Oleksandr Masniuk -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!DOCTYPE html>
@@ -23,5 +23,17 @@
             <th:block th:replace="~{fragments/misc :: header}"></th:block>
             <section th:replace="${content}"></section>
         </section>
+        <!-- Typed confirmation of a form's action: the browser blocks the submit until the text matches. -->
+        <input th:fragment="confirmation (text)"
+               class="form-control w-auto"
+               type="text"
+               required="required"
+               autocomplete="off"
+               spellcheck="false"
+               th:pattern="${text}"
+               th:placeholder="|Type ${text} to confirm|"
+               th:title="|Type ${text} to confirm|"
+               th:aria-label="|Type ${text} to confirm|"
+        />
     </body>
 </html>

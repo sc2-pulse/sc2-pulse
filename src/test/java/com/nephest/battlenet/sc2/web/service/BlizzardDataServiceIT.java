@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -113,6 +114,32 @@ public class BlizzardDataServiceIT
         acc2 = accountDAO.merge(new Account(null, Partition.GLOBAL, "user#2"));
         char2_1 = playerCharacterDAO
             .merge(new PlayerCharacter(null, acc2.getId(), Region.EU, 3L, 3, "name#3"));
+    }
+
+    @Test
+    @WithBlizzardMockUser(partition =  Partition.GLOBAL, username = "user#22")
+    public void whenDataManagerPage_thenRequireTypedConfirmations()
+    throws Exception
+    {
+        String html;
+        try(MockWebServer server = new MockWebServer())
+        {
+            server.start();
+            api.setRegionUri(server.url("/someurl").uri().toString());
+            server.enqueue(new MockResponse()
+                .setBody(objectMapper.writeValueAsString(bCharacters)));
+            html = mvc.perform(get("/data/battle-net"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        }
+        finally
+        {
+            api.setRegionUri(null);
+        }
+        assertTrue(html.contains("pattern=\"IMPORT\""));
+        assertTrue(html.contains("pattern=\"DELETE\""));
     }
 
     @Test

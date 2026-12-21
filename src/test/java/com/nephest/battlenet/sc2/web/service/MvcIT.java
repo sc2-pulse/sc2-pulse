@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItems;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -41,6 +42,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -208,7 +210,7 @@ public class MvcIT
     {
         String entryPath = ViteManifest.BASE_PATH
             + viteManifest.getEntry("index.ts").file();
-        String html = mvc.perform(get("/about").contentType(MediaType.TEXT_HTML))
+        String html = mvc.perform(get("/settings").contentType(MediaType.TEXT_HTML))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -226,6 +228,27 @@ public class MvcIT
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith("application/javascript"))
             .andExpect(header().string("Cache-Control", "max-age=31536000, must-revalidate"));
+    }
+
+    @ValueSource(strings = {
+        "/about",
+        "/contacts",
+        "/privacy-policy",
+        "/terms-of-service"
+    })
+    @ParameterizedTest
+    public void whenServerPage_thenNoAppOrLegacyScripts(String path)
+    throws Exception
+    {
+        String html = mvc.perform(get(path).contentType(MediaType.TEXT_HTML))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        assertTrue(html.contains("</footer>"), "Not a layout page");
+        assertFalse(html.contains(ViteManifest.BASE_PATH));
+        assertFalse(html.contains("/static/script/"));
+        assertFalse(html.contains("/webjars/jquery/"));
+        assertFalse(html.contains("id=\"sc2pulse-config\""));
     }
 
     private FrontendRuntimeConfig getRuntimeConfig
@@ -251,7 +274,7 @@ public class MvcIT
     public void whenAnonymousHtmlPage_thenRenderRuntimeConfig()
     throws Exception
     {
-        FrontendRuntimeConfig config = getRuntimeConfig(get("/about"));
+        FrontendRuntimeConfig config = getRuntimeConfig(get("/settings"));
 
         assertEquals("", config.contextPath());
         assertEquals(Application.VERSION, config.applicationVersion());
@@ -281,7 +304,7 @@ public class MvcIT
     {
         FrontendRuntimeConfig config = getRuntimeConfig
         (
-            get("/about").with(user("user")
+            get("/settings").with(user("user")
                 .authorities(SC2PulseAuthority.MODERATOR))
         );
 
@@ -304,7 +327,7 @@ public class MvcIT
         String name = "</script><script>alert(1)</script>";
 
         FrontendRuntimeConfig config =
-            getRuntimeConfig(get("/about").with(user(name)));
+            getRuntimeConfig(get("/settings").with(user(name)));
 
         assertEquals(name, config.authenticatedName());
     }
@@ -315,7 +338,7 @@ public class MvcIT
     {
         FrontendRuntimeConfig config = getRuntimeConfig
         (
-            get("/about").with(user("user").authorities
+            get("/settings").with(user("user").authorities
             (
                 SC2PulseAuthority.MODERATOR,
                 new SimpleGrantedAuthority("SCOPE_openid"),

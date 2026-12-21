@@ -734,12 +734,14 @@ public class ScreenshotFixturesIT
 
     private static String replaceViteEntry(String path, String html)
     {
+        // Only the app shell loads the app; server pages load no JS.
+        long expectedEntries = path.equals("/") ? 1 : 0;
         Matcher scripts = VITE_SCRIPT.matcher(html);
         assertEquals
         (
-            1,
+            expectedEntries,
             scripts.results().count(),
-            path + ": expected exactly one Vite entry script"
+            path + ": unexpected Vite entry script count"
         );
         String withMarker = VITE_SCRIPT.matcher(html)
             .replaceFirst(Matcher.quoteReplacement(VITE_ENTRY_MARKER));

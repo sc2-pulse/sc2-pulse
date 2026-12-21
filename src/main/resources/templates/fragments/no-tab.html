@@ -5,7 +5,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:th="https://www.thymeleaf.org"
       th:fragment="no-tab (tabId, tabName, title, description, embedContent, script, showAds)"
-      th:replace="~{layout/base :: layout(${title}, ${description}, ~{::#c-content}, ${script}, ${showAds})}">
+      th:replace="~{layout/base :: layout(${title}, ${description}, ~{::#c-content}, ${showAds})}">
 <head>
     <title>SC2 Pulse</title>
     <meta name="description" content="No tab page"/>
