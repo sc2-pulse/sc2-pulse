@@ -168,7 +168,23 @@ export function vodSearchUrlParams(params: VodSearchParams): URLSearchParams {
   return new URLSearchParams(appliedFilters(params));
 }
 
+/** The VOD search route's parameter names. */
+export const VOD_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
+  SCHEMA.shape,
+);
+
 /** Whether a URL has no filter: the bare route shows the form only. */
 export function isBareVodSearch(search: URLSearchParams): boolean {
-  return Object.keys(SCHEMA.shape).every((name) => !search.has(name));
+  return VOD_SEARCH_URL_PARAMS.every((name) => !search.has(name));
+}
+
+/**
+ * The VOD search route's URL in canonical form; empty for the bare route.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalVodSearch(search: URLSearchParams): URLSearchParams {
+  return isBareVodSearch(search)
+    ? new URLSearchParams()
+    : vodSearchUrlParams(parseVodSearchParams(search));
 }

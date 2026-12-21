@@ -81,6 +81,15 @@ export function groupSearchParams(ids: GroupIds): URLSearchParams {
   return search;
 }
 
+/**
+ * The group route's URL in canonical form.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalGroupSearch(search: URLSearchParams): URLSearchParams {
+  return groupSearchParams(parseGroupParams(search));
+}
+
 export interface GroupQuery {
   characterId?: number[];
   clanId?: number[];

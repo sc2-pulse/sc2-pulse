@@ -10,3 +10,4 @@ export {
   createTeamSearchController,
   type TeamSearchController,
 } from "./controller";
+export { canonicalTeamSearch, TEAM_SEARCH_URL_PARAMS } from "./model";

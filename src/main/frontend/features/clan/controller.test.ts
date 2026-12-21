@@ -109,9 +109,7 @@ describe("clan search controller", () => {
     });
     expect(notified).toBe(1);
     expect(calls).toEqual(["begin", "success"]);
-    expect(urls).toEqual([
-      `push: /search/clans?${EMPTY_FORM}&sort=-activeMembers`,
-    ]);
+    expect(urls).toEqual(["push: /search/clans"]);
   });
 
   it("searches by the trimmed tag or name, without pages", async () => {
@@ -146,10 +144,7 @@ describe("clan search controller", () => {
       },
     });
     // The shown search's URL, replaced like legacy history skipped it.
-    expect(urls).toEqual([
-      `push: /search/clans?${EMPTY_FORM}&sort=-activeMembers`,
-      `replace: /search/clans?${EMPTY_FORM}&sort=-activeMembers`,
-    ]);
+    expect(urls).toEqual(["push: /search/clans", "replace: /search/clans"]);
   });
 
   it("replaces the shown clans with an empty result of a new search", async () => {

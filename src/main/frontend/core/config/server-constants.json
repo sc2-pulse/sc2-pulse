@@ -1,4 +1,16 @@
 {
+  "appRouteParameters" : {
+    "clans" : [ "activeMembersMin", "activeMembersMax", "avgRatingMin", "avgRatingMax", "gamesPerActiveMemberPerDayMin", "gamesPerActiveMemberPerDayMax", "region", "tagOrName", "before", "after", "sort" ],
+    "group" : [ "characterId", "clanId", "proPlayerId", "accountId", "toonHandle" ],
+    "ladder" : [ "season", "queue", "teamType", "region", "league", "before", "after", "sort" ],
+    "ladderFilter" : [ "season", "queue", "teamType", "region", "league" ],
+    "online" : [ "to", "period" ],
+    "players" : [ "name" ],
+    "teamHistory" : [ "teamLegacyUid" ],
+    "teams" : [ "queue", "league", "region", "race", "ratingMin", "ratingMax", "winsMin", "winsMax" ],
+    "versus" : [ "clan1", "team1", "clan2", "team2", "matchType" ],
+    "vods" : [ "race", "raceVersus", "ratingMin", "ratingMax", "durationMin", "durationMax", "mapId", "includeSubOnly" ]
+  },
   "characterCurrentStatsTeamFormatName" : "1v1",
   "clanCursors" : [ {
     "field" : "members",

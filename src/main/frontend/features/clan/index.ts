@@ -6,3 +6,4 @@ export {
   createClanSearchController,
   type ClanSearchController,
 } from "./controller";
+export { canonicalClanSearch, CLAN_SEARCH_URL_PARAMS } from "./model";

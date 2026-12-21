@@ -60,6 +60,24 @@ export function onlineSearchParams(params: OnlineParams): URLSearchParams {
   ]);
 }
 
+/** The online route's parameter names. */
+export const ONLINE_URL_PARAMS: readonly string[] = Object.keys(
+  ONLINE_URL_SCHEMA.shape,
+);
+
+/**
+ * The online route's URL in canonical form; empty for the bare route.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalOnlineSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  return search.has("to") || search.has("period")
+    ? onlineSearchParams(parseOnlineParams(search))
+    : new URLSearchParams();
+}
+
 /**
  * The API's exclusive "to" for the inclusive date the user picks: the next
  * local midnight. Deviation: legacy computed it from the UTC midnight of the

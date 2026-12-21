@@ -80,6 +80,38 @@ export const integerParam = z
   .transform(Number)
   .refine(Number.isSafeInteger);
 
+const DECIMAL = /^(-?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
+/** Zeros an exponent may add; more keeps the value as given. */
+const DECIMAL_ZEROS_MAX = 100;
+
+/**
+ * A decimal's exact value in plain notation without redundant zeros, "0" for
+ * zero (Java `BigDecimal#stripTrailingZeros().toPlainString()`, the server's
+ * canonical URLs). A value whose plain notation would need more than 100
+ * zeros stays as given.
+ *
+ * @param value an HTML valid floating-point number
+ */
+export function normalizeDecimal(value: string): string {
+  const match = DECIMAL.exec(value);
+  if (match === null) throw new TypeError(`Not a decimal: ${value}`);
+  const [, sign = "", integer = "", fraction = "", exponent = "0"] = match;
+  const significant = (integer + fraction).replace(/^0+/, "");
+  if (significant === "") return "0";
+  const digits = significant.replace(/0+$/, "");
+  // value = digits * 10^-scale
+  const scale =
+    fraction.length - Number(exponent) - (significant.length - digits.length);
+  if (scale < -DECIMAL_ZEROS_MAX || scale - digits.length > DECIMAL_ZEROS_MAX)
+    return value;
+  let plain: string;
+  if (scale <= 0) plain = digits + "0".repeat(-scale);
+  else if (scale < digits.length)
+    plain = `${digits.slice(0, digits.length - scale)}.${digits.slice(digits.length - scale)}`;
+  else plain = `0.${"0".repeat(scale - digits.length)}${digits}`;
+  return sign + plain;
+}
+
 /** An enum value's full name, any case (like legacy `enumOfFullName`). */
 export function fullNameParam<V extends { readonly fullName: string }>(
   enumObj: Readonly<Record<string, V>>,

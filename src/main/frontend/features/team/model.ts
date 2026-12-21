@@ -159,6 +159,23 @@ export function teamSearchUrlParams(params: TeamSearchParams): URLSearchParams {
   return search;
 }
 
+/** The team search route's parameter names. */
+export const TEAM_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
+  URL_SCHEMA.shape,
+);
+
+/**
+ * The team search route's URL in canonical form; empty for the bare route
+ * (no queue or league).
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalTeamSearch(search: URLSearchParams): URLSearchParams {
+  return search.has("queue") || search.has("league")
+    ? teamSearchUrlParams(parseTeamSearchParams(search))
+    : new URLSearchParams();
+}
+
 export type TeamSearchSort = "lastPlayedTimestamp" | "rating";
 
 function lastPlayedMillis(team: LadderTeam): number {

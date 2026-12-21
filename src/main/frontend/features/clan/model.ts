@@ -10,6 +10,7 @@ import type { PageParams } from "../../core/domain/pagination";
 import { SortParameter } from "../../core/domain/sortParameter";
 import {
   InvalidUrlParamsError,
+  normalizeDecimal,
   parseUrlParams,
 } from "../../core/domain/urlParams";
 import type { Clan, ClanCursorQuery, ClanSort } from "../../core/queries/clans";
@@ -179,17 +180,47 @@ export function isBareClanSearch(search: URLSearchParams): boolean {
   return [...URL_PARAM_NAMES].every((name) => !search.has(name));
 }
 
-/** The URL params of a search: the form's fields, the cursor, the sort. */
+/**
+ * The URL params of a valid search in canonical form (decision log
+ * 2026-12-21): the filled form fields in form order (numbers normalized, the
+ * text trimmed), the cursor, the sort unless it's the default.
+ */
 export function clanSearchUrlParams({
   formParams,
   sort,
   cursor,
 }: ClanSearchParams): URLSearchParams {
-  const search = new URLSearchParams(formParams);
+  const fields = new URLSearchParams(formParams);
+  const search = new URLSearchParams();
+  for (const name of FILTER_PARAMS) {
+    const value = fields.get(name);
+    if (value !== null && value !== "")
+      search.append(name, normalizeDecimal(value));
+  }
+  const region = fields.get("region");
+  if (region !== null && region !== "") search.append("region", region);
+  const text = fields.get("tagOrName")?.trim();
+  if (text !== undefined && text !== "") search.append("tagOrName", text);
   if (cursor !== null)
     search.append(cursor.direction.relativePosition, cursor.token);
-  search.append("sort", sort.toPrefixedString());
+  const prefixedSort = sort.toPrefixedString();
+  if (prefixedSort !== DEFAULT_CLAN_SORT.toPrefixedString())
+    search.append("sort", prefixedSort);
   return search;
+}
+
+/** The clan search route's parameter names. */
+export const CLAN_SEARCH_URL_PARAMS: readonly string[] = [...URL_PARAM_NAMES];
+
+/**
+ * The clan search route's URL in canonical form; empty for the bare route.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalClanSearch(search: URLSearchParams): URLSearchParams {
+  return isBareClanSearch(search)
+    ? new URLSearchParams()
+    : clanSearchUrlParams(parseClanSearchParams(search));
 }
 
 /**

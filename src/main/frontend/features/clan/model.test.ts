@@ -74,8 +74,9 @@ describe("clan search URL params", () => {
     const url = clanSearchUrlParams(params);
     const parsed = parseClanSearchParams(url);
 
-    expect(url.toString()).toBe(`${EMPTY_FORM}&after=token&sort=-members`);
-    expect(parsed.formParams).toBe(EMPTY_FORM);
+    // canonical: the empty fields left out
+    expect(url.toString()).toBe("after=token&sort=-members");
+    expect(parsed.formParams).toBe("");
     expect(parsed.sort.toPrefixedString()).toBe("-members");
     expect(parsed.cursor?.token).toBe("token");
     expect(parsed.cursor?.direction).toBe(NAVIGATION_DIRECTION.FORWARD);

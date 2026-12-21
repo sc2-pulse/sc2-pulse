@@ -4,3 +4,4 @@ export {
   createVodSearchController,
   type VodSearchController,
 } from "./controller";
+export { canonicalVodSearch, VOD_SEARCH_URL_PARAMS } from "./model";

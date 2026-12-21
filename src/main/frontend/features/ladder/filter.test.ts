@@ -74,13 +74,13 @@ describe("ladderFilterUrlParams", () => {
     ).toBe("season=1&queue=LOTV_1V1&teamType=ARRANGED");
   });
 
-  it("keeps a partial selection", () => {
+  it("keeps a partial selection in enum order without duplicates", () => {
     expect(
       ladderFilterUrlParams({
         ...filter,
-        regions: ["EU", "US"],
+        regions: ["EU", "US", "EU"],
         leagues: ALL_LEAGUES,
       }).toString(),
-    ).toBe("season=1&queue=LOTV_1V1&teamType=ARRANGED&region=EU&region=US");
+    ).toBe("season=1&queue=LOTV_1V1&teamType=ARRANGED&region=US&region=EU");
   });
 });

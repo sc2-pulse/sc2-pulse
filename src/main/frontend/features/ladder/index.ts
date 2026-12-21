@@ -18,5 +18,14 @@ export {
   LadderFilters,
   LadderTab,
 } from "./components/LadderTab";
-export { ladderFilterUrlParams, parseLadderFilter } from "./filter";
-export { ladderUrlParams } from "./model";
+export {
+  canonicalLadderFilterSearch,
+  LADDER_FILTER_PARAMS,
+  ladderFilterUrlParams,
+  parseLadderFilter,
+} from "./filter";
+export {
+  canonicalLadderSearch,
+  LADDER_URL_PARAMS,
+  ladderUrlParams,
+} from "./model";

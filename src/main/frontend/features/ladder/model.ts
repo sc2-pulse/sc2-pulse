@@ -128,6 +128,22 @@ export function ladderUrlParams({
   return search;
 }
 
+/** The ladder route's parameter names. */
+export const LADDER_URL_PARAMS: readonly string[] = Object.keys(
+  LADDER_SCHEMA.shape,
+);
+
+/**
+ * The ladder route's URL in canonical form.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalLadderSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  return ladderUrlParams(parseLadderParams(search));
+}
+
 /** The following ladder's URL: the form's parameters. */
 export function followingLadderUrlParams(
   filter: LadderFilter,

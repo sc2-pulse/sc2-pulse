@@ -29,6 +29,7 @@ import com.nephest.battlenet.sc2.model.util.ModelUtil;
 import com.nephest.battlenet.sc2.web.controller.ClanController;
 import com.nephest.battlenet.sc2.web.controller.TeamController;
 import com.nephest.battlenet.sc2.web.controller.group.TeamGroupArgumentResolver;
+import com.nephest.battlenet.sc2.web.route.AppRoute;
 import com.nephest.battlenet.sc2.web.service.ClanService;
 import com.nephest.battlenet.sc2.web.service.ProPlayerService;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
@@ -270,6 +271,17 @@ public class FrontendFixturesIT
                 ProPlayerService.PLAYER_EDIT_ALLOWED_SOCIAL_MEDIA.stream()
                     .map(SocialMedia::getName)
                     .toList()
+            ),
+            // the URL parameters of the app's routes, in canonical order
+            Map.entry
+            (
+                "appRouteParameters",
+                Arrays.stream(AppRoute.values())
+                    .collect(Collectors.toMap
+                    (
+                        AppRoute::getId,
+                        AppRoute::getParameters
+                    ))
             ),
             // the codes ProPlayer#country accepts (CountryAlpha2Validator)
             Map.entry

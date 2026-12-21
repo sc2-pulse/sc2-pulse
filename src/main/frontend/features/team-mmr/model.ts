@@ -44,6 +44,22 @@ export function teamMmrUrlParams(
   return new URLSearchParams(legacyUids.map((uid) => ["teamLegacyUid", uid]));
 }
 
+/** The team history route's parameter names. */
+export const TEAM_MMR_URL_PARAMS: readonly string[] = Object.keys(
+  URL_SCHEMA.shape,
+);
+
+/**
+ * The team history route's URL in canonical form.
+ *
+ * @throws InvalidUrlParamsError, or Error for a uid count outside 1-500
+ */
+export function canonicalTeamMmrSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  return teamMmrUrlParams(parseTeamMmrParams(search));
+}
+
 /** Legacy order: MMR descending. */
 export function sortTeamsByRating(teams: readonly LadderTeam[]): LadderTeam[] {
   return [...teams].sort((a, b) => b.rating - a.rating);

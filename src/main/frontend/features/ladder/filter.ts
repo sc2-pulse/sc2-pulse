@@ -51,12 +51,18 @@ export function ladderFilterOf({
   };
 }
 
-function selectsAll(
+/**
+ * The selected values in canonical form: enum order without duplicates, none
+ * if all are selected (decision log 2026-12-21).
+ */
+function canonicalSelection(
   selected: readonly string[],
   all: readonly string[],
-): boolean {
+): readonly string[] {
   const set = new Set(selected);
-  return all.every((value) => set.has(value));
+  return all.every((value) => set.has(value))
+    ? []
+    : all.filter((value) => set.has(value));
 }
 
 /**
@@ -73,8 +79,8 @@ export function parseLadderFilter(params: URLSearchParams): LadderFilter {
 }
 
 /**
- * The form's parameters, in its order (legacy form data), without the
- * regions or leagues if all are selected.
+ * The form's parameters, in its order (legacy form data); regions and leagues
+ * in enum order without duplicates, left out if all are selected.
  */
 export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
   const params = new URLSearchParams({
@@ -82,9 +88,23 @@ export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
     queue: filter.queue,
     teamType: filter.teamType,
   });
-  if (!selectsAll(filter.regions, ALL_REGIONS))
-    for (const region of filter.regions) params.append("region", region);
-  if (!selectsAll(filter.leagues, ALL_LEAGUES))
-    for (const league of filter.leagues) params.append("league", league);
+  for (const region of canonicalSelection(filter.regions, ALL_REGIONS))
+    params.append("region", region);
+  for (const league of canonicalSelection(filter.leagues, ALL_LEAGUES))
+    params.append("league", league);
   return params;
+}
+
+/**
+ * A filter route's URL in canonical form; empty without filter parameters
+ * (the bare stats tab).
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalLadderFilterSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  return LADDER_FILTER_PARAMS.some((name) => search.has(name))
+    ? ladderFilterUrlParams(parseLadderFilter(search))
+    : new URLSearchParams();
 }

@@ -33,6 +33,27 @@ export function parseCharacterSearchParams(search: URLSearchParams): string {
   return parseUrlParams(SEARCH_URL_SCHEMA, search).name;
 }
 
+/** The player search route's parameter names. */
+export const CHARACTER_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
+  SEARCH_URL_SCHEMA.shape,
+);
+
+/**
+ * The player search route's URL in canonical form: the searched name; empty
+ * for the bare route.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalCharacterSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  return search.has("name")
+    ? characterSearchParams(
+        normalizeSearchName(parseCharacterSearchParams(search)),
+      )
+    : new URLSearchParams();
+}
+
 /** Characters without current season stats show the previous season's. */
 export interface ShownSearchStats {
   readonly stats: SearchStats;

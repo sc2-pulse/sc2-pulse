@@ -52,6 +52,10 @@ interface Page {
 const FILTER =
   "season=1&queue=LOTV_1V1&teamType=ARRANGED&region=EU&region=US" +
   "&league=MASTER";
+/** {@link FILTER} in canonical form: regions in enum order. */
+const CANONICAL_FILTER =
+  "season=1&queue=LOTV_1V1&teamType=ARRANGED&region=US&region=EU" +
+  "&league=MASTER";
 
 const server = setupServer();
 let requests: string[];
@@ -201,8 +205,8 @@ describe("createLadderController", () => {
     expect(teamIds(controller)).toEqual([1, 2]);
     expect(controller.getShown()?.meta.page).toBe(1);
     expect(urls).toEqual([
-      `push: /ladder?${FILTER}`,
-      `replace: /ladder?${FILTER}`,
+      `push: /ladder?${CANONICAL_FILTER}`,
+      `replace: /ladder?${CANONICAL_FILTER}`,
     ]);
   });
 
@@ -211,7 +215,7 @@ describe("createLadderController", () => {
 
     await controller.showForm(new URLSearchParams(FILTER));
 
-    expect(urls).toEqual([`push: /ladder/race?${FILTER}`]);
+    expect(urls).toEqual([`push: /ladder/race?${CANONICAL_FILTER}`]);
   });
 
   it("requests all selected regions and leagues, the URL leaves them out", async () => {
@@ -261,9 +265,9 @@ describe("createLadderController", () => {
     });
     expect(showStats).not.toHaveBeenCalled();
     expect(urls).toEqual([
-      `push: /ladder?${FILTER}`,
-      `push: /ladder?${FILTER}&after=p2`,
-      `push: /ladder?${FILTER}&before=p1`,
+      `push: /ladder?${CANONICAL_FILTER}`,
+      `push: /ladder?${CANONICAL_FILTER}&after=p2`,
+      `push: /ladder?${CANONICAL_FILTER}&before=p1`,
     ]);
   });
 
@@ -281,7 +285,7 @@ describe("createLadderController", () => {
       isLastPage: true,
     });
     // The shown page's URL.
-    expect(urls.at(-1)).toBe(`replace: /ladder?${FILTER}&after=p2`);
+    expect(urls.at(-1)).toBe(`replace: /ladder?${CANONICAL_FILTER}&after=p2`);
   });
 
   it("shows an empty ladder for a filter without teams", async () => {
@@ -341,7 +345,7 @@ describe("createFollowingLadderController", () => {
       5, 6,
     ]);
     expect(calls).toEqual(["begin", "success"]);
-    expect(urls).toEqual([`push: /personal/ladder?${FILTER}`]);
+    expect(urls).toEqual([`push: /personal/ladder?${CANONICAL_FILTER}`]);
   });
 
   it("shows the URL's filter unless it's shown; the bare route shows the form only", async () => {

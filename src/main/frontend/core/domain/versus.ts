@@ -79,6 +79,20 @@ export function versusSearchParams(params: VersusParams): URLSearchParams {
   return search;
 }
 
+/** The versus route's parameter names. */
+export const VERSUS_URL_PARAMS: readonly string[] = VERSUS_PARAMETERS;
+
+/**
+ * The versus route's URL in canonical form.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function canonicalVersusSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  return versusSearchParams(parseVersusParams(search));
+}
+
 /** The versus view's route (plan §11.1). */
 export const VERSUS_PATH = "/versus";
 
