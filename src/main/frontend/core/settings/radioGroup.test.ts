@@ -27,9 +27,8 @@ describe("radio groups", () => {
   it("writes every radio in form order, like legacy radios", () => {
     const storage = new MemoryStorage();
     const keys: (string | undefined)[] = [];
-    const store = new SettingsStore(storage, {
-      onWrite: (key) => keys.push(key),
-    });
+    const store = new SettingsStore(storage);
+    store.subscribe((key) => keys.push(key));
 
     writeRadioGroup(CHART_HEIGHT_GROUP, store, "low");
 

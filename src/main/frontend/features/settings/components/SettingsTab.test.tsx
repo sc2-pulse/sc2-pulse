@@ -16,14 +16,13 @@ const CONFIG = testRuntimeConfig({
 
 let storage: MemoryStorage;
 let settings: SettingsStore;
-let written: string[];
+let written: (string | undefined)[];
 
 beforeEach(() => {
   storage = new MemoryStorage();
   written = [];
-  settings = new SettingsStore(storage, {
-    onWrite: (key) => written.push(key),
-  });
+  settings = new SettingsStore(storage);
+  settings.subscribe((key) => written.push(key));
 });
 
 function wrapper({ children }: { children: ReactNode }) {
