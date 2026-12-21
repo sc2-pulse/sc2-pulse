@@ -1,4 +1,4 @@
-<!-- Copyright (C) 2020-2025 Oleksandr Masniuk -->
+<!-- Copyright (C) 2020-2026 Oleksandr Masniuk -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!DOCTYPE html>
@@ -15,9 +15,11 @@
         <h2>Discord Bot</h2>
         <p>SC2 Pulse provides a discord bot for StarCraft2.
             <a th:href="@{/discord/bot/invite}" target="_blank" rel="nofollow noopener">Invite the bot to your discord server</a>.
-            <th:block th:with="installationData=${@discordAPI.getInstallationData().block()}">
-                Used in <span th:text="${installationData.guildCount()}"></span> servers
-                and by <span th:text="${installationData.userCount()}"></span> users.
+            <th:block th:with="installationData=${@discordAPI.getInstallationData().onErrorComplete().block()}">
+                <th:block th:if="${installationData != null}">
+                    Used in <span th:text="${installationData.guildCount()}"></span> servers
+                    and by <span th:text="${installationData.userCount()}"></span> users.
+                </th:block>
             </th:block>
         </p>
         <div>
