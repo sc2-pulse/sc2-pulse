@@ -13,7 +13,7 @@ export interface EntityBufferProviderProps {
   children?: ReactNode;
 }
 
-/** Provides the page's entity buffer; every island shares one. */
+/** Provides the page's entity buffer. */
 export function EntityBufferProvider({
   buffer,
   children,

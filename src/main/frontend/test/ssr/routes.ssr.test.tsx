@@ -5,7 +5,6 @@ import { AppProviders, type AppContext } from "../../app/AppProviders";
 import { createDialogs } from "../../app/services/dialogs";
 import { createRouterNavigation } from "../../app/services/navigation";
 import { createRequestStatus } from "../../app/services/requestStatus";
-import { ISLANDS } from "../../app/islands";
 import { createAppRouter } from "../../app/router";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createApiClient } from "../../core/api/client";
@@ -199,7 +198,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   queryClient.setQueryData(tierThresholdsQuery(api, STATS_FILTER).queryKey, {
     EU: { "2": { "0": [1, 2] } },
   });
-  // Both stream islands, whatever their filters.
+  // The stream search, whatever its filters.
   queryClient.setQueryDefaults(["streams"], {
     initialData: {
       result: {
@@ -578,15 +577,5 @@ describe("route SSR smoke", () => {
     expect(await renderRoute("/settings", ctx)).toContain(
       '<div id="team-buffer" class="sticky-bottom border-top border-primary" data-view-name="team-buffer"></div>',
     );
-  });
-
-  it("renders the content pages' featured streams on the server", () => {
-    const ctx = context(null);
-    const island = ISLANDS["featured-streams"];
-    expect(
-      renderOnServer(
-        <AppProviders context={ctx}>{island?.(ctx)}</AppProviders>,
-      ),
-    ).toContain("Ladder grind");
   });
 });

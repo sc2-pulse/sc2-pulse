@@ -34,7 +34,7 @@ import type { Dialogs } from "./services/dialogs";
 import type { RouterNavigation } from "./services/navigation";
 import type { RequestStatus } from "./services/requestStatus";
 
-/** Page-wide services; all island roots share them. */
+/** Page-wide services of the app root. */
 export interface AppContext {
   readonly config: RuntimeConfig;
   /** User requests: loading status and error dialog. */

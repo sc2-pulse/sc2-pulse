@@ -13,15 +13,15 @@ import { StreamCard } from "./StreamCard";
 import { useStreamFilterValues } from "./useStreamFilterValues";
 
 export interface FeaturedStreamsProps {
-  /** The island root, the `.streams-featured` container; none on the server. */
-  container?: Element | undefined;
+  /** The `.streams-featured` container (shell side column). */
+  container: Element;
 }
 
 // Legacy `CommunityUtil.enhanceFeaturedStreams`: streams of the featured
 // filters (settings tab) in the desktop side column, refreshed every minute
 // while the page is visible.
 export function FeaturedStreams({ container }: FeaturedStreamsProps) {
-  const containerRef = useRef(container ?? null);
+  const containerRef = useRef(container);
   // Deviation: legacy also loaded them for screens without the side column.
   const displayed = useIsDisplayed(containerRef);
   const values = useStreamFilterValues("featured");

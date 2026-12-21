@@ -17,7 +17,7 @@ export interface MyAccountProviderProps {
   children?: ReactNode;
 }
 
-/** Provides the signed-in account; every island shares one. */
+/** Provides the signed-in account. */
 export function MyAccountProvider({
   account,
   children,

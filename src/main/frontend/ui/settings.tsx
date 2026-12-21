@@ -22,7 +22,7 @@ export interface SettingsProviderProps {
   children?: ReactNode;
 }
 
-/** Provides the app's settings store (plan §6.3); one per app or island root. */
+/** Provides the app's settings store (plan §6.3). */
 export function SettingsProvider({ store, children }: SettingsProviderProps) {
   return <SettingsContext value={store}>{children}</SettingsContext>;
 }
