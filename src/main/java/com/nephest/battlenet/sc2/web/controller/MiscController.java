@@ -16,28 +16,21 @@ import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.SocialMedia;
 import com.nephest.battlenet.sc2.model.TeamFormat;
 import com.nephest.battlenet.sc2.model.TeamType;
-import com.nephest.battlenet.sc2.model.local.Account;
 import com.nephest.battlenet.sc2.model.local.AnonymousDonation;
 import com.nephest.battlenet.sc2.model.local.Clan;
 import com.nephest.battlenet.sc2.model.local.Donation;
 import com.nephest.battlenet.sc2.model.local.SC2Map;
 import com.nephest.battlenet.sc2.model.local.Season;
-import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
-import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.dao.DonationRepository;
-import com.nephest.battlenet.sc2.model.local.dao.PlayerCharacterDAO;
 import com.nephest.battlenet.sc2.model.local.dao.SC2MapDAO;
 import com.nephest.battlenet.sc2.model.local.dao.SeasonDAO;
 import com.nephest.battlenet.sc2.model.local.inner.Group;
-import com.nephest.battlenet.sc2.model.local.ladder.LadderDistinctCharacter;
 import com.nephest.battlenet.sc2.model.local.ladder.LadderPatch;
-import com.nephest.battlenet.sc2.model.local.ladder.LadderProPlayer;
-import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
-import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderProPlayerDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderStatsDAO;
 import com.nephest.battlenet.sc2.model.navigation.CursorType;
 import com.nephest.battlenet.sc2.model.validation.AllowedField;
 import com.nephest.battlenet.sc2.model.validation.CursorNavigableResult;
+import com.nephest.battlenet.sc2.web.service.GroupEntityService;
 import com.nephest.battlenet.sc2.web.service.SC2MetaService;
 import com.nephest.battlenet.sc2.web.service.WebServiceUtil;
 import com.nephest.battlenet.sc2.web.service.community.CommunityService;
@@ -49,15 +42,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.KeysetScrollPosition;
 import org.springframework.data.domain.Limit;
@@ -81,25 +71,13 @@ public class MiscController
         .thenComparing(Clan::getId);
 
     @Autowired
-    private PlayerCharacterDAO playerCharacterDAO;
-
-    @Autowired
-    private AccountDAO accountDAO;
-
-    @Autowired
-    private ClanDAO clanDAO;
-
-    @Autowired
-    private LadderProPlayerDAO ladderProPlayerDAO;
+    private GroupEntityService groupEntityService;
 
     @Autowired
     private SeasonDAO seasonDAO;
 
     @Autowired
     private SC2MapDAO mapDAO;
-
-    @Autowired
-    private LadderCharacterDAO ladderCharacterDAO;
 
     @Autowired
     private LadderStatsDAO ladderStatsDAO;
@@ -289,24 +267,8 @@ public class MiscController
             areIdsInvalid(characterIds, clanIds, proPlayerIds, accountIds, toonHandles)
                 .orElse(null)
         );
-            List<LadderDistinctCharacter> characters = ladderCharacterDAO
-                .findDistinctCharactersByCharacterIds
-                (
-                    Stream.of
-                    (
-                        characterIds,
-                        playerCharacterDAO.findIdsByNaturalIds(toonHandles)
-                    )
-                        .flatMap(Collection::stream)
-                        .collect(Collectors.toSet())
-                );
-            List<Clan> clans = clanDAO.findByIds(clanIds);
-            if(!clans.isEmpty()) clans.sort(CLAN_COMPARATOR);
-            List<LadderProPlayer> proPlayers = ladderProPlayerDAO
-                .findByIds(proPlayerIds);
-            List<Account> accounts = accountDAO.findByIds(accountIds);
-            if(!accounts.isEmpty()) accounts.sort(Account.NATURAL_ID_COMPARATOR);
-            return new Group(characters, clans, proPlayers, accounts);
+        return groupEntityService
+            .find(characterIds, clanIds, proPlayerIds, accountIds, toonHandles);
     }
 
 }
