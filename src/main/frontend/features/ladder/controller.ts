@@ -17,6 +17,7 @@ import {
 import {
   DEFAULT_LADDER_SORT,
   followingLadderUrlParams,
+  isBareLadderSearch,
   ladderRequest,
   ladderUrlParams,
   parseLadderParams,
@@ -66,7 +67,7 @@ export interface LadderController {
   /**
    * The ladder route's URL (filter, cursor, sort): loads and shows its page
    * and the stats, unless it's the shown page. Invalid parameters are shown
-   * as an error, the shown page stays.
+   * as an error, the shown page stays. The bare route shows the form only.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /**
@@ -145,6 +146,7 @@ export function createLadderController({
 
   return {
     showUrl: async (search) => {
+      if (isBareLadderSearch(search)) return;
       await runRequest(async () => {
         const params = parseLadderParams(search);
         const shownUrl = shown && ladderUrlParams(shown.params).toString();

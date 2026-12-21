@@ -17,7 +17,10 @@
     { "route": "ladder", "query": "season=1&queue=LOTV_1V1&teamType=ARRANGED&sort=games", "canonical": null },
     { "route": "ladder", "query": "season=1&queue=LOTV_1V1&teamType=ARRANGED&before=a&after=b", "canonical": null },
     { "route": "ladder", "query": "season=1&queue=LOTV_1V1&teamType=ARRANGED&after=", "canonical": null },
-    { "route": "ladder", "query": "", "canonical": null },
+    { "route": "ladder", "query": "", "canonical": "" },
+    { "route": "ladder", "query": "foo=1&m=1", "canonical": "", "normalized": "foo=1&m=1" },
+    { "route": "ladder", "query": "sort=rating", "canonical": null },
+    { "route": "ladder", "query": "after=abc", "canonical": null },
 
     { "route": "ladderFilter", "query": "", "canonical": "" },
     { "route": "ladderFilter", "query": "foo=bar", "canonical": "", "normalized": "foo=bar" },

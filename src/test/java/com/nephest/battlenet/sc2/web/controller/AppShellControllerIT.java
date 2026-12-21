@@ -219,6 +219,8 @@ public class AppShellControllerIT
         return Stream.of
         (
             "/",
+            "/ladder",
+            "/ladder/ladder",
             "/ladder?" + LADDER,
             "/ladder/ladder?" + LADDER,
             "/ladder/activity",
@@ -355,6 +357,17 @@ public class AppShellControllerIT
                     + " gold. Team 1V1, " + season + ".",
                 "/ladder/race?" + LADDER + "&league=BRONZE&league=GOLD",
                 "website"
+            ),
+            // the bare ladder: the form only
+            Arguments.of
+            (
+                "/ladder", "MMR Ladder - SC2 Pulse", HOME_DESCRIPTION,
+                "/ladder", "website"
+            ),
+            Arguments.of
+            (
+                "/ladder/ladder?utm_source=x", "MMR Ladder - SC2 Pulse",
+                HOME_DESCRIPTION, "/ladder", "website"
             ),
             Arguments.of
             (
@@ -513,6 +526,8 @@ public class AppShellControllerIT
     @ValueSource(strings = {
         "/ladder?season=x&queue=LOTV_1V1&teamType=ARRANGED",
         "/ladder/race?season=1",
+        "/ladder?sort=rating",
+        "/ladder?after=abc",
         "/stats/online?to=1&period=YEAR",
         "/search/players?name=a&name=b",
         "/personal/ladder?season=1",

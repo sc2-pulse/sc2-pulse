@@ -429,6 +429,12 @@ export const VIEWS: readonly View[] = [
     url: "/ladder?season=x&queue=LOTV_1V1&teamType=ARRANGED",
   },
   {
+    // The bare ladder (the Ladder tab before a search): the form only, no
+    // error (human decision 2026-12-21).
+    name: "ladder-bare",
+    url: "/ladder",
+  },
+  {
     // An unknown path: the not-found page (the server's 404, plan §11.4).
     name: "not-found",
     url: "/ladder/nope",

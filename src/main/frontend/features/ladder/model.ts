@@ -134,13 +134,23 @@ export const LADDER_URL_PARAMS: readonly string[] = Object.keys(
 );
 
 /**
- * The ladder route's URL in canonical form.
+ * The bare ladder route: no ladder parameter, the form only (human decision
+ * 2026-12-21, like the bare stats tabs). A partial filter, a cursor or a sort
+ * alone are invalid.
+ */
+export function isBareLadderSearch(search: URLSearchParams): boolean {
+  return !LADDER_URL_PARAMS.some((name) => search.has(name));
+}
+
+/**
+ * The ladder route's URL in canonical form; none for the bare route.
  *
  * @throws InvalidUrlParamsError
  */
 export function canonicalLadderSearch(
   search: URLSearchParams,
 ): URLSearchParams {
+  if (isBareLadderSearch(search)) return new URLSearchParams();
   return ladderUrlParams(parseLadderParams(search));
 }
 

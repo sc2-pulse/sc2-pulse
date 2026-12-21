@@ -177,6 +177,26 @@ describe("createLadderController", () => {
     expect(urls).toEqual([]);
   });
 
+  it("shows the form only on the bare route, an error for a lone cursor", async () => {
+    const { controller, calls, urls } = ladderController("/ladder");
+
+    await controller.showUrl(new URLSearchParams());
+    await controller.showUrl(new URLSearchParams("utm_source=x"));
+
+    expect(requests).toEqual([]);
+    expect(calls).toEqual([]);
+    expect(controller.getShown()).toBeNull();
+
+    await controller.showUrl(new URLSearchParams("after=p2"));
+
+    expect(requests).toEqual([]);
+    expect(calls).toEqual([
+      "begin",
+      "error: Invalid parameters: season (missing), queue (missing), teamType (missing)",
+    ]);
+    expect(urls).toEqual([]);
+  });
+
   it("doesn't reload the shown page's URL, in any spelling", async () => {
     const { controller, showStats } = ladderController("/ladder");
 
@@ -305,7 +325,7 @@ describe("createLadderController", () => {
   it.each([
     [`${FILTER}&sort=wins`, "Invalid parameters: sort=wins"],
     [
-      "",
+      "sort=rating",
       "Invalid parameters: season (missing), queue (missing), " +
         "teamType (missing)",
     ],

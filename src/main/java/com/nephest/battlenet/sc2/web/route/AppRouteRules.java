@@ -278,9 +278,15 @@ final class AppRouteRules
         return builder;
     }
 
-    /** Frontend {@code ladderUrlParams(parseLadderParams(…))}. */
+    /**
+     * Frontend {@code canonicalLadderSearch}: none for the bare route (no
+     * ladder parameter, the form only), otherwise
+     * {@code ladderUrlParams(parseLadderParams(…))}.
+     */
     static UrlQuery ladder(UrlQuery query)
     {
+        if(!query.hasAny(AppRoute.LADDER.getParameters()))
+            return UrlQuery.EMPTY;
         UrlQuery.Builder builder = ladderFilterBuilder(query);
         addCursor(builder, query, true);
         String sort = single(query, "sort");
