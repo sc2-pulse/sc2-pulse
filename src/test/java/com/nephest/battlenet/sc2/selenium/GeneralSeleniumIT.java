@@ -27,6 +27,11 @@ import com.nephest.battlenet.sc2.model.local.SeasonGenerator;
 import com.nephest.battlenet.sc2.model.local.dao.AccountDAO;
 import com.nephest.battlenet.sc2.model.util.TestDbInitializer;
 import com.nephest.battlenet.sc2.web.util.WebContextUtil;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -284,6 +289,78 @@ public class GeneralSeleniumIT
         driver.get(root + "/sitemap.xml");
         //xml document with XPath locator doesn't work, using text match instead
         assertTrue(driver.getPageSource().contains("<loc>" + url + "</loc>"));
+    }
+
+    /*
+        Legacy URLs against the real server and app (decision log
+        2026-12-21): the app shows the server's redirect target unchanged, so
+        the server's Java rules and the app's agree (it replaces non-canonical
+        URLs). Every route's rules are tested by the shared cases, MockMvc and
+        router tests; this tests the wiring: the filter, the fragment kept
+        across the redirect, encoding, the app's replacement.
+     */
+    @Test
+    public void testLegacyUrls()
+    throws Exception
+    {
+        verifyLegacyUrl
+        (
+            "/?type=ladder&teamType=arranged&queue=lotv_1v1&season="
+                + SeasonGenerator.DEFAULT_SEASON_ID
+                + "&region=EU&region=US&m=1",
+            "#stats-race",
+            "/ladder?season=" + SeasonGenerator.DEFAULT_SEASON_ID
+                + "&queue=LOTV_1V1&teamType=ARRANGED&region=US&region=EU",
+            // the legacy tab's route
+            "/ladder/race",
+            "#stats-race.show.active"
+        );
+        verifyLegacyUrl
+        (
+            "/?type=search&name=%C2%A0S%C3%A9rral%231234+",
+            "",
+            "/search/players?name=S%C3%A9rral%231234",
+            "/search/players",
+            "#search.show.active"
+        );
+        checkJsErrors();
+    }
+
+    private static void verifyLegacyUrl
+    (
+        String legacyUrl,
+        String fragment,
+        String location,
+        String shownPath,
+        String paneSelector
+    )
+    throws IOException, InterruptedException
+    {
+        HttpResponse<Void> response = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NEVER)
+            .build()
+            .send
+            (
+                HttpRequest.newBuilder
+                (
+                    URI.create("http://localhost:" + port + legacyUrl)
+                ).build(),
+                HttpResponse.BodyHandlers.discarding()
+            );
+        assertEquals(301, response.statusCode());
+        assertEquals
+        (
+            location,
+            response.headers().firstValue("Location").orElseThrow()
+        );
+
+        // the route is shown after the app's replacement, which comes first
+        getAndWait(driver, wait, root + legacyUrl + fragment, paneSelector);
+        assertEquals
+        (
+            root + shownPath + location.substring(location.indexOf('?')),
+            driver.getCurrentUrl()
+        );
     }
 
     @Test

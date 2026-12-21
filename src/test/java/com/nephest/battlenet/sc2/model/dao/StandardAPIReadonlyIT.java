@@ -186,8 +186,8 @@ public class StandardAPIReadonlyIT
     throws Exception
     {
         mvc.perform(get("/profile/1/1/0"))
-            .andExpect(status().is(WebServiceTestUtil.TEMPORARY_REDIRECT.value()))
-            .andExpect(header().string(HttpHeaders.LOCATION, "/?type=character&id=1&m=1"));
+            .andExpect(status().isMovedPermanently())
+            .andExpect(header().string(HttpHeaders.LOCATION, "/character/1"));
     }
 
     @Test

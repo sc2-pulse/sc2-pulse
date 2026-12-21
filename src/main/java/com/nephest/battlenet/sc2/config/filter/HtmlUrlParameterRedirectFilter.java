@@ -8,6 +8,9 @@ import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.local.dao.ClanDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderSearchDAO;
 import com.nephest.battlenet.sc2.model.navigation.NavigationDirection;
+import com.nephest.battlenet.sc2.web.route.AppRoute;
+import com.nephest.battlenet.sc2.web.route.AppRouteUrls;
+import com.nephest.battlenet.sc2.web.route.UrlQuery;
 import com.nephest.battlenet.sc2.web.service.StringService;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -17,24 +20,59 @@ import jakarta.servlet.ServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.Sort;
 
+/**
+ * Redirects legacy app URLs ({@code /?type=…}) permanently to their app route
+ * (frontend migration plan §11.1): old parameter names converted, the
+ * route's parameters normalized ({@link AppRoute#normalize(UrlQuery)}), the
+ * legacy {@code type} and {@code m} left out, in one redirect. Browsers keep
+ * the fragment, which the app maps to the legacy tab's route. An unknown
+ * {@code type} is a 404, so is any {@code type} but {@code team-mmr} on the
+ * team history page.
+ */
 public class HtmlUrlParameterRedirectFilter
 implements Filter
 {
 
     public static final String MARKER_PARAMETER_NAME = "type";
+    /** Parameters of legacy URLs only: the view type and the modal flag. */
+    private static final Set<String> LEGACY_PARAMETERS =
+        Set.of(MARKER_PARAMETER_NAME, "m");
+    private static final Pattern CHARACTER_ID = Pattern.compile("^\\d{1,18}$");
+
+    private record LegacyRoute(String path, AppRoute route) {}
+
+    private static final String TEAM_HISTORY_PATH = "/team/history";
+    private static final String TEAM_HISTORY_TYPE = "team-mmr";
+
+    private static final Map<String, LegacyRoute> LEGACY_ROUTES = Map.of
+    (
+        "ladder", new LegacyRoute("/ladder", AppRoute.LADDER),
+        "following-ladder",
+        new LegacyRoute("/personal/ladder", AppRoute.LADDER_FILTER),
+        "search", new LegacyRoute("/search/players", AppRoute.PLAYERS),
+        "clan-search", new LegacyRoute("/search/clans", AppRoute.CLANS),
+        "team-search", new LegacyRoute("/search/teams", AppRoute.TEAMS),
+        "vod-search", new LegacyRoute("/search/vods", AppRoute.VODS),
+        "online", new LegacyRoute("/stats/online", AppRoute.ONLINE),
+        "versus", new LegacyRoute("/versus", AppRoute.VERSUS),
+        "group", new LegacyRoute("/group", AppRoute.GROUP),
+        TEAM_HISTORY_TYPE,
+        new LegacyRoute(TEAM_HISTORY_PATH, AppRoute.TEAM_HISTORY)
+    );
     private final Map<String, Map<String, Function<Map<String, String[]>, Map.Entry<String, String[]>>>> parameterOverrides;
 
     public HtmlUrlParameterRedirectFilter
@@ -323,63 +361,85 @@ implements Filter
         HttpServletRequest httpReq = (HttpServletRequest) servletRequest;
         HttpServletResponse httpResp = (HttpServletResponse) servletResponse;
 
-        String location = getRedirectLocation(httpReq);
-        if(location != null)
-        {
-            httpResp.setHeader("Location", location);
-            httpResp.setStatus(HttpServletResponse.SC_MOVED_PERMANENTLY);
-            httpResp.flushBuffer();
-        }
-        else
+        String type = httpReq.getParameter(MARKER_PARAMETER_NAME);
+        if(type == null)
         {
             filterChain.doFilter(servletRequest, servletResponse);
+            return;
         }
+
+        String location = getRedirectLocation(type, httpReq);
+        if(location == null)
+        {
+            httpResp.sendError(HttpServletResponse.SC_NOT_FOUND);
+            return;
+        }
+
+        httpResp.setHeader("Location", httpReq.getContextPath() + location);
+        httpResp.setStatus(HttpServletResponse.SC_MOVED_PERMANENTLY);
+        httpResp.flushBuffer();
     }
 
-    private String getRedirectLocation(HttpServletRequest httpReq)
+    /**
+     * @return the route of a legacy URL, with its parameters normalized;
+     * null if there is none
+     */
+    private String getRedirectLocation(String type, HttpServletRequest httpReq)
     {
-        Map<String, String[]> params = httpReq.getParameterMap();
-        if(params.isEmpty()) return null;
+        String path = httpReq.getRequestURI()
+            .substring(httpReq.getContextPath().length());
+        // legacy team history links only ever had their own type
+        if(path.equals(TEAM_HISTORY_PATH) && !type.equals(TEAM_HISTORY_TYPE))
+            return null;
 
-        String markerParameterValue = httpReq.getParameter(MARKER_PARAMETER_NAME);
-        if(markerParameterValue == null) return null;
+        UrlQuery query = convertParameters(type, httpReq.getParameterMap())
+            .filter(name->!LEGACY_PARAMETERS.contains(name));
+        if(type.equals("character")) return getCharacterLocation(query);
+        if(type.equals("modal")) return "/";
 
-        Map<String, Function<Map<String, String[]>, Map.Entry<String, String[]>>> typeParameterOverrides
-            = parameterOverrides.get(markerParameterValue);
-        if(typeParameterOverrides == null) return null;
+        LegacyRoute route = LEGACY_ROUTES.get(type);
+        if(route == null) return null;
 
-        if(Collections.disjoint(params.keySet(), typeParameterOverrides.keySet())) return null;
+        return route.route().normalize(query).withPath(route.path());
+    }
 
+    /**
+     * {@code /character/{id}}; null for an invalid id: there is no route to
+     * pass it to.
+     */
+    private static String getCharacterLocation(UrlQuery query)
+    {
+        List<String> ids = query.getAll("id");
+        if(ids.size() != 1 || !CHARACTER_ID.matcher(ids.get(0)).matches())
+            return null;
 
-        StringBuilder sb = new StringBuilder(httpReq.getRequestURL()).append("?");
-        boolean modified = false;
-        String prefix = "";
+        return query.filter(name->!name.equals("id"))
+            .withPath(AppRouteUrls.CHARACTER_PATH + Long.parseLong(ids.get(0)));
+    }
+
+    /**
+     * @return the parameters with old names and formats converted (legacy
+     * URLs older than the {@code type} links)
+     */
+    private UrlQuery convertParameters
+    (
+        String type,
+        Map<String, String[]> params
+    )
+    {
+        var typeParameterOverrides =
+            parameterOverrides.getOrDefault(type, Map.of());
+        UrlQuery.Builder builder = new UrlQuery.Builder();
         for(Map.Entry<String, String[]> param : params.entrySet())
         {
-            Function<Map<String, String[]>, Map.Entry<String, String[]>> override
-                = typeParameterOverrides.get(param.getKey());
-            Map.Entry<String, String[]> newParam = override != null ? override.apply(params) : param;
-            if(override != null) modified = true;
+            var override = typeParameterOverrides.get(param.getKey());
+            Map.Entry<String, String[]> newParam =
+                override != null ? override.apply(params) : param;
             if(newParam == null) continue;
 
-            if(newParam.getValue().length == 0)
-            {
-                sb.append(prefix).append(newParam.getKey());
-                prefix = "&";
-            }
-            else
-            {
-                for(String value : newParam.getValue())
-                {
-                    sb.append(prefix)
-                        .append(newParam.getKey())
-                        .append("=")
-                        .append(URLEncoder.encode(value, StandardCharsets.UTF_8));
-                    prefix = "&";
-                }
-            }
+            builder.addAll(newParam.getKey(), newParam.getValue());
         }
-        return modified ? sb.toString() : null;
+        return builder.build();
     }
 
 }

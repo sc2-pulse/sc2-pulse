@@ -9,20 +9,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.nephest.battlenet.sc2.config.AllTestConfig;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
-import com.nephest.battlenet.sc2.model.BaseLeague;
-import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.local.SeasonGenerator;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderSearchDAO;
 import com.nephest.battlenet.sc2.model.navigation.NavigationDirection;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
-import org.hamcrest.Matcher;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,10 +28,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.KeysetScrollPosition;
 import org.springframework.data.domain.ScrollPosition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 @SpringBootTest(classes = AllTestConfig.class)
 @AutoConfigureMockMvc
@@ -46,6 +39,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @AutoConfigureDatabase(AutoConfigureDatabase.ExecutionPhase.CLASS)
 public class HtmlUrlParameterRedirectFilterIT
 {
+
+    private static final String LADDER =
+        "season=1&queue=LOTV_1V1&teamType=ARRANGED";
 
     @Autowired
     private MockMvc mvc;
@@ -63,367 +59,211 @@ public class HtmlUrlParameterRedirectFilterIT
         seasonGenerator.generateDefaultSeason(1);
     }
 
+    private void verifyRedirect(String url, String location)
+    throws Exception
+    {
+        // URI: no template encoding, the query as browsers send it
+        mvc.perform(get(URI.create(url)).contentType(MediaType.TEXT_HTML))
+            .andExpect(status().isMovedPermanently())
+            .andExpect(header().string(HttpHeaders.LOCATION, location));
+    }
+
+    private String cursor(Map<String, Object> position, int direction)
+    {
+        KeysetScrollPosition cursor = ScrollPosition.of
+        (
+            position,
+            direction > 0
+                ? ScrollPosition.Direction.FORWARD
+                : ScrollPosition.Direction.BACKWARD
+        );
+        return (direction > 0
+            ? NavigationDirection.FORWARD
+            : NavigationDirection.BACKWARD).getRelativePosition()
+            + "="
+            + URLEncoder.encode
+            (
+                mvcConversionService.convert(cursor, String.class),
+                StandardCharsets.UTF_8
+            );
+    }
+
+    @CsvSource
+    ({
+        // the route's parameters normalized, the others kept, type and m gone
+        "'/?type=ladder&teamType=arranged&queue=lotv_1v1&season=01&m=1"
+            + "&sort=-rating&foo=%25&empty=',"
+            + "'/ladder?" + LADDER + "&foo=%25&empty='",
+        "'/?type=following-ladder&league=GOLD&" + LADDER + "',"
+            + "'/personal/ladder?" + LADDER + "&league=GOLD'",
+        "'/?type=search&name=%20Serral%20', '/search/players?name=Serral'",
+        "'/?type=clan-search&region=&tagOrName=AURA&sort=-activeMembers',"
+            + "'/search/clans?tagOrName=AURA'",
+        "'/?type=team-search&league=GOLD&queue=LOTV_1V1&recent=true',"
+            + "'/search/teams?queue=LOTV_1V1&league=GOLD&recent=true'",
+        "'/?type=vod-search&mapId=07&race=', '/search/vods?mapId=7'",
+        "'/?type=online&period=WEEK&to=1', '/stats/online?to=1&period=WEEK'",
+        "'/?type=versus&clan2=2&clan1=1', '/versus?clan1=1&clan2=2'",
+        "'/?type=group&clanId=1&m=1', '/group?clanId=1'",
+        "'/team/history?type=team-mmr&teamLegacyUid=201-0-2-1.1.1',"
+            + "'/team/history?teamLegacyUid=201-0-2-1.1.1'",
+        "'/?type=team-mmr&teamLegacyUid=201-0-2-1.1.1',"
+            + "'/team/history?teamLegacyUid=201-0-2-1.1.1'",
+        "'/?type=character&id=01&m=1&foo=bar', '/character/1?foo=bar'",
+        "'/?type=modal&id=x', '/'",
+        // invalid values pass through: the route shows the error
+        "'/?type=ladder&season=x&queue=lotv_1v1&teamType=ARRANGED',"
+            + "'/ladder?season=x&queue=lotv_1v1&teamType=ARRANGED'",
+        "'/?type=ladder', '/ladder'",
+        "'/?type=versus&clan1=1', '/versus?clan1=1'"
+    })
+    @ParameterizedTest
+    public void whenLegacyUrl_thenRedirectToRoute(String url, String location)
+    throws Exception
+    {
+        verifyRedirect(url, location);
+    }
+
+    @Test
+    public void whenContextPath_thenRedirectInContext()
+    throws Exception
+    {
+        mvc.perform
+        (
+            get("/sc2/?type=search&name=a")
+                .contextPath("/sc2")
+                .contentType(MediaType.TEXT_HTML)
+        )
+            .andExpect(status().isMovedPermanently())
+            .andExpect(header().string
+            (
+                HttpHeaders.LOCATION,
+                "/sc2/search/players?name=a"
+            ));
+    }
+
+    @ValueSource(strings = {
+        "/?type=unknown",
+        "/?type=",
+        "/?type=character&id=x",
+        "/?type=character",
+        "/?type=character&id=1&id=2",
+        "/team/history?type=unknown",
+        // team history links only ever had their own type
+        "/team/history?type=search&name=a"
+    })
+    @ParameterizedTest
+    public void whenNoRoute_thenNotFound(String url)
+    throws Exception
+    {
+        mvc.perform(get(URI.create(url)).contentType(MediaType.TEXT_HTML))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void whenNoType_thenApp()
+    throws Exception
+    {
+        mvc.perform(get("/?m=1").contentType(MediaType.TEXT_HTML))
+            .andExpect(status().isOk());
+    }
+
     @ValueSource(strings = {"ladder", "following-ladder"})
     @ParameterizedTest
-    public void testLadderParameters(String type)
+    public void testOldLadderParameters(String type)
     throws Exception
     {
-        mvc.perform
+        verifyRedirect
         (
-            get("/").queryParam("type", type)
-                .queryParam("us", "true")
-                .queryParam("eu", "true")
-                .queryParam("kr", "true")
-                .queryParam("cn", "true")
-
-                .queryParam("bro", "true")
-                .queryParam("sil", "true")
-                .queryParam("gol", "true")
-                .queryParam("pla", "true")
-                .queryParam("dia", "true")
-                .queryParam("mas", "true")
-                .queryParam("gra", "true")
-
-                .queryParam("team-type", "ARRANGED")
-
-                .queryParam("otherParam", "otherVal")
-                .queryParam("otherParam", "%")
-                .queryParam("emptyParam", "")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Stream.of
-                    (
-                        Stream.of
-                        (
-                            Matchers.startsWith("http://localhost/?"),
-                            Matchers.containsString("type=" + type),
-                            Matchers.containsString("teamType=ARRANGED"),
-                            Matchers.containsString("otherParam=otherVal"),
-                            Matchers.containsString("otherParam=%25"),
-                            Matchers.containsString("emptyParam")
-                        ),
-                        Arrays.stream(Region.values())
-                            .map(r->"region=" + mvcConversionService.convert(r, String.class))
-                            .map(Matchers::containsString),
-                        Arrays.stream(BaseLeague.LeagueType.values())
-                            .map(l->"league=" + mvcConversionService.convert(l, String.class))
-                            .map(Matchers::containsString)
-                    ).flatMap(Function.identity())
-                        .collect(Collectors.toList())
-                )))
-            .andReturn();
-
-
-    }
-
-    @CsvSource
-    ({
-        "us",
-        "bro"
-    })
-    @ParameterizedTest
-    public void whenBooleanParameterIsNotTrue_thenRemoveIt(String parameterName)
-    throws Exception
-    {
-        mvc.perform
-        (
-            get("/").queryParam("type", "ladder")
-                .queryParam(parameterName, "false", "qwerty", "")
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Matchers.startsWith("http://localhost/?"),
-                    Matchers.containsString("type=ladder"),
-                    Matchers.not(Matchers.containsString(parameterName))
-                )))
-            .andReturn();
-    }
-
-    @CsvSource
-    ({
-        "1, FORWARD",
-        "-1, BACKWARD"
-    })
-    @ParameterizedTest
-    public void testLadderCursorRedirection
-    (
-        int count,
-        ScrollPosition.Direction direction
-    )
-    throws Exception
-    {
-        KeysetScrollPosition cursor = ScrollPosition.of
-        (
-            LadderSearchDAO.createTeamCursorPosition(1L, 2L),
-            direction
+            "/?type=" + type + "&" + LADDER.replace("teamType", "team-type")
+                + "&us=true&eu=true&kr=false&cn=true"
+                + "&bro=true&sil=true&gol=true&pla=true&dia=true&mas=true"
+                + "&gra=true&otherParam=otherVal",
+            (type.equals("ladder") ? "/ladder" : "/personal/ladder") + "?"
+                + LADDER + "&region=US&region=EU&region=CN&otherParam=otherVal"
         );
-        mvc.perform
-        (
-            get("/").queryParam("type", "ladder")
-                .queryParam("ratingAnchor", "1")
-                .queryParam("idAnchor", "2")
-                .queryParam("count", String.valueOf(count))
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Matchers.startsWith("http://localhost/?"),
-                    Matchers.containsString("type=ladder"),
-                    Matchers.containsString
-                    (
-                        NavigationDirection.from(direction)
-                                .getRelativePosition()
-                            + "="
-                            + mvcConversionService.convert(cursor, String.class)
-                    ),
-                    Matchers.not(Matchers.containsString("ratingAnchor")),
-                    Matchers.not(Matchers.containsString("idAnchor")),
-                    Matchers.not(Matchers.containsString("count"))
-                )))
-            .andReturn();
     }
 
     @CsvSource
     ({
-        "1, FORWARD",
-        "-1, BACKWARD"
+        "1, ''",
+        "-1, '&sort=rating'"
     })
     @ParameterizedTest
-    public void testClanCursorRedirection
-    (
-        int pageDiff,
-        ScrollPosition.Direction direction
-    )
+    public void testOldLadderCursor(int count, String sort)
     throws Exception
     {
-        KeysetScrollPosition cursor = ScrollPosition.of
+        verifyRedirect
         (
-            Map.of("activeMembersMin", 1.53D, "id", 2L),
-            direction
+            "/?type=ladder&" + LADDER
+                + "&ratingAnchor=1&idAnchor=2&count=" + count + "&page=1",
+            "/ladder?" + LADDER + "&"
+                + cursor(LadderSearchDAO.createTeamCursorPosition(1L, 2L), count)
+                + sort
         );
-
-        mvc.perform
-        (
-            get("/").queryParam("type", "clan-search")
-                .queryParam("cursorValue", "1.53")
-                .queryParam("idCursor", "2")
-                .queryParam("pageDiff", String.valueOf(pageDiff))
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Matchers.startsWith("http://localhost/?"),
-                    Matchers.containsString("type=clan-search"),
-                    Matchers.containsString
-                    (
-                        NavigationDirection.from(direction)
-                                .getRelativePosition()
-                            + "="
-                            + mvcConversionService.convert(cursor, String.class)
-                    ),
-                    Matchers.not(Matchers.containsString("cursorValue")),
-                    Matchers.not(Matchers.containsString("idCursor")),
-                    Matchers.not(Matchers.containsString("pageDiff"))
-                )))
-            .andReturn();
     }
 
     @CsvSource
     ({
-        "ladder, count, 1, , , -rating",
-        "ladder, count, 0, , , rating",
-        "ladder, count, -1, , , rating",
-
-        "clan-search, pageDiff, 1, , , -activeMembers",
-        "clan-search, pageDiff, 0, , , activeMembers",
-        "clan-search, pageDiff, -1, , , activeMembers",
-        "clan-search, pageDiff, 1, sortBy, MEMBERS, -members"
+        "1, '', ''",
+        "-1, '', '&sort=activeMembers'",
+        "1, '&sortBy=MEMBERS', '&sort=-members'"
     })
     @ParameterizedTest
-    public void testPaginationRedirection
-    (
-        String type,
-        String pageCountParameterName,
-        int count,
-        String sortByParameterName,
-        String sortByParameterValue,
-        String sort
-    )
+    public void testOldClanCursor(int pageDiff, String sortBy, String sort)
     throws Exception
     {
-        MockHttpServletRequestBuilder builder = get("/")
-            .queryParam("type", type)
-            .queryParam("page", "1")
-            .queryParam(pageCountParameterName, String.valueOf(count), null)
-            .queryParam("otherParam", "otherVal")
-            .contentType(MediaType.TEXT_HTML);
-        if(sortByParameterName != null)
-            builder = builder.queryParam(sortByParameterName, sortByParameterValue);
-        List<Matcher<? super String>> matchers = new ArrayList<>(List.of(
-            Matchers.startsWith("http://localhost/?"),
-            Matchers.containsString("type=" + type),
-            Matchers.not(Matchers.containsString("page=1")),
-            Matchers.containsString("sort=" + sort),
-            Matchers.containsString("otherParam=otherVal")
-        ));
-        if(sortByParameterName != null && !sortByParameterName.equals("sort"))
-            matchers.add(Matchers.not(Matchers.containsString(sortByParameterName)));
-        mvc.perform(builder)
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string("Location", Matchers.allOf(matchers)))
-            .andReturn();
+        verifyRedirect
+        (
+            "/?type=clan-search&cursorValue=1.53&idCursor=2&page=1&pageDiff="
+                + pageDiff + sortBy,
+            "/search/clans?"
+                + cursor(Map.of("activeMembersMin", 1.53D, "id", 2L), pageDiff)
+                + sort
+        );
     }
 
     @Test
-    public void testClanSearchRangeParametersRedirection()
+    public void testOldClanRangeParameters()
     throws Exception
     {
-        mvc.perform
+        verifyRedirect
         (
-            get("/").queryParam("type", "clan-search")
-                .queryParam("minAvgRating", "1")
-                .queryParam("maxAvgRating", "2")
-                .queryParam("minActiveMembers", "3")
-                .queryParam("maxActiveMembers", "4")
-                .queryParam("minGamesPerActiveMemberPerDay", "5")
-                .queryParam("maxGamesPerActiveMemberPerDay", "6")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Matchers.startsWith("http://localhost/?"),
-                    Matchers.containsString("type=clan-search"),
-                    Matchers.containsString("avgRatingMin=1"),
-                    Matchers.containsString("avgRatingMax=2"),
-                    Matchers.containsString("activeMembersMin=3"),
-                    Matchers.containsString("activeMembersMax=4"),
-                    Matchers.containsString("gamesPerActiveMemberPerDayMin=5"),
-                    Matchers.containsString("gamesPerActiveMemberPerDayMax=6"),
-
-                    Matchers.not(Matchers.containsString("minAvgRating")),
-                    Matchers.not(Matchers.containsString("maxAvgRating")),
-                    Matchers.not(Matchers.containsString("minActiveMembers")),
-                    Matchers.not(Matchers.containsString("maxActiveMembers")),
-                    Matchers.not(Matchers.containsString("minGamesPerActiveMemberPerDay")),
-                    Matchers.not(Matchers.containsString("maxGamesPerActiveMemberPerDay"))
-                )))
-            .andReturn();
+            "/?type=clan-search&minAvgRating=1&maxAvgRating=2"
+                + "&minActiveMembers=3&maxActiveMembers=4"
+                + "&minGamesPerActiveMemberPerDay=5"
+                + "&maxGamesPerActiveMemberPerDay=6",
+            "/search/clans?activeMembersMin=3&activeMembersMax=4"
+                + "&avgRatingMin=1&avgRatingMax=2"
+                + "&gamesPerActiveMemberPerDayMin=5"
+                + "&gamesPerActiveMemberPerDayMax=6"
+        );
     }
 
     @Test
-    public void testVodSearchParametersRedirection()
+    public void testOldVodParameters()
     throws Exception
     {
-        mvc.perform
+        verifyRedirect
         (
-            get("/").queryParam("type", "vod-search")
-                .queryParam("minRating", "1")
-                .queryParam("maxRating", "2")
-                .queryParam("minDuration", "3")
-                .queryParam("maxDuration", "4")
-                .queryParam("versusRace", "5")
-                .queryParam("map", "6")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Matchers.startsWith("http://localhost/?"),
-                    Matchers.containsString("type=vod-search"),
-                    Matchers.containsString("ratingMin=1"),
-                    Matchers.containsString("ratingMax=2"),
-                    Matchers.containsString("durationMin=3"),
-                    Matchers.containsString("durationMax=4"),
-                    Matchers.containsString("raceVersus=5"),
-                    Matchers.containsString("mapId=6"),
-
-                    Matchers.not(Matchers.containsString("minRating")),
-                    Matchers.not(Matchers.containsString("maxRating")),
-                    Matchers.not(Matchers.containsString("minDuration")),
-                    Matchers.not(Matchers.containsString("maxDuration")),
-                    Matchers.not(Matchers.containsString("versusRace")),
-                    Matchers.not(Matchers.containsString("map="))
-                )))
-            .andReturn();
+            "/?type=vod-search&minRating=1&maxRating=2&minDuration=3"
+                + "&maxDuration=4&versusRace=ZERG&map=6",
+            "/search/vods?raceVersus=ZERG&ratingMin=1&ratingMax=2"
+                + "&durationMin=3&durationMax=4&mapId=6"
+        );
     }
 
     @Test
-    public void testTeamMmrHistorySearchParametersRedirection()
+    public void testOldTeamHistoryParameters()
     throws Exception
     {
-        mvc.perform
+        verifyRedirect
         (
-            get("/team/history").queryParam("type", "team-mmr")
-                .queryParam("legacyUid", "1")
-                .queryParam("legacyUid", "2")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isMovedPermanently())
-            .andExpect(header().string(
-                "Location",
-                Matchers.allOf(
-                    Matchers.startsWith("http://localhost/team/history?"),
-                    Matchers.containsString("type=team-mmr"),
-                    Matchers.containsString("teamLegacyUid=1"),
-                    Matchers.containsString("teamLegacyUid=2"),
-                    Matchers.not(Matchers.containsString("legacyUid"))
-                )))
-            .andReturn();
-    }
-
-
-    @Test
-    public void whenNoQueryParameters_thenOk()
-    throws Exception
-    {
-        mvc.perform
-        (
-            get("/").queryParam("type", "ladder")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isOk())
-            .andReturn();
-    }
-
-    @Test
-    public void whenNotLadderType_thenOk()
-    throws Exception
-    {
-        mvc.perform
-        (
-            get("/").queryParam("type", "notLadder")
-                .queryParam("idAnchor", "anchorValueAnchor")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isOk())
-            .andReturn();
-    }
-
-    @Test
-    public void whenNotLadderPage_thenOk()
-    throws Exception
-    {
-        mvc.perform
-        (
-            get("/about").queryParam("type", "ladder")
-                .queryParam("idAnchor", "anchorValueAnchor")
-                .contentType(MediaType.TEXT_HTML)
-        )
-            .andExpect(status().isOk())
-            .andReturn();
+            "/team/history?type=team-mmr&legacyUid=201-0-2-1.1.1"
+                + "&legacyUid=202-1-1-2.3.4",
+            "/team/history?teamLegacyUid=201-0-2-1.1.1"
+                + "&teamLegacyUid=202-1-1-2.3.4"
+        );
     }
 
 }
