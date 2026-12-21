@@ -7,6 +7,7 @@ import {
   createRoute,
   redirect,
   type AnyRoute,
+  type ParsedLocation,
 } from "@tanstack/react-router";
 import {
   urlSearchOf,
@@ -14,6 +15,7 @@ import {
   type UrlSearch,
 } from "../core/domain/urlSearch";
 import { AppLayout } from "./AppLayout";
+import { normalizedSearch, type CanonicalRoute } from "./canonicalSearch";
 import { legacyHashPath } from "./legacyHashes";
 import type { AppContext } from "./AppProviders";
 import {
@@ -51,17 +53,45 @@ type ShowUrl = (
   params: Readonly<Record<string, string>>,
 ) => Promise<void>;
 
+/** A route's URL: how it's shown and its canonical form. */
+interface RouteUrl {
+  readonly show: ShowUrl;
+  /** Routes with URL parameters; the others have none. */
+  readonly canonical?: CanonicalRoute;
+}
+
 /** Every route's search: form-encoded strings (decision log 2026-12-19). */
 function validateSearch(search: Record<string, unknown>): UrlSearch {
   return urlSearchOf(urlSearchParamsOf(search));
 }
 
-function route(path: string, staticData: AppRouteData, show?: ShowUrl) {
+function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
+  const canonical = url?.canonical;
+  const show = url?.show;
   return createRoute({
     getParentRoute: () => rootRoute,
     path,
     staticData,
     validateSearch,
+    // A valid non-canonical URL becomes the canonical one before anything
+    // loads (decision log 2026-12-21); invalid parameters stay for the
+    // loader's error.
+    ...(canonical === undefined
+      ? {}
+      : {
+          beforeLoad: ({ location }: { location: ParsedLocation }) => {
+            const search = new URLSearchParams(location.searchStr);
+            const normalized = normalizedSearch(canonical, search);
+            if (normalized.toString() === search.toString()) return;
+            // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect protocol
+            throw redirect({
+              to: location.pathname,
+              search: urlSearchOf(normalized),
+              hash: location.hash,
+              replace: true,
+            });
+          },
+        }),
     loaderDeps: ({ search }) => ({ search }),
     // Not awaited: the section renders at once with its loading status, like
     // legacy pages loading their URL after rendering.
@@ -88,7 +118,7 @@ function tabRoutes(
   basePath: string,
   data: Omit<AppRouteData, "tab">,
   tabs: Readonly<Record<string, string>>,
-  show?: (segment: string) => ShowUrl | undefined,
+  url?: (segment: string) => RouteUrl | undefined,
   scrollTo: Readonly<Record<string, string>> = {},
 ): AnyRoute[] {
   return Object.entries(tabs).map(([segment, tab]) => {
@@ -96,7 +126,7 @@ function tabRoutes(
     return route(
       `${basePath}/${segment}`,
       { ...data, tab, ...(target === undefined ? {} : { scrollTo: target }) },
-      show?.(segment),
+      url?.(segment),
     );
   });
 }
@@ -111,19 +141,43 @@ const SEARCH_RESULTS: Readonly<Record<string, string>> = {
   vods: "search-result-vod-all",
 };
 
-const showCharacter: ShowUrl = (context, _, params) =>
-  context.character.showUrl(new URLSearchParams({ id: params["id"] ?? "" }));
-const showGroup: ShowUrl = (context, search) => context.group.showUrl(search);
-const showTeamHistory: ShowUrl = (context, search) =>
-  context.teamMmr.showUrl(search);
-const showLadder: ShowUrl = (context, search) => context.ladder.showUrl(search);
-const showLadderFilter: ShowUrl = (context, search) =>
-  context.ladder.showFilterUrl(search);
-const SEARCH_SHOW_URLS: Readonly<Record<string, ShowUrl>> = {
-  players: (context, search) => context.characterSearch.showUrl(search),
-  clans: (context, search) => context.clanSearch.showUrl(search),
-  teams: (context, search) => context.teamSearch.showUrl(search),
-  vods: (context, search) => context.vodSearch.showUrl(search),
+const characterUrl: RouteUrl = {
+  show: (context, _, params) =>
+    context.character.showUrl(new URLSearchParams({ id: params["id"] ?? "" })),
+};
+const groupUrl: RouteUrl = {
+  show: (context, search) => context.group.showUrl(search),
+  canonical: "group",
+};
+const teamHistoryUrl: RouteUrl = {
+  show: (context, search) => context.teamMmr.showUrl(search),
+  canonical: "teamHistory",
+};
+const ladderUrl: RouteUrl = {
+  show: (context, search) => context.ladder.showUrl(search),
+  canonical: "ladder",
+};
+const ladderFilterUrl: RouteUrl = {
+  show: (context, search) => context.ladder.showFilterUrl(search),
+  canonical: "ladderFilter",
+};
+const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
+  players: {
+    show: (context, search) => context.characterSearch.showUrl(search),
+    canonical: "players",
+  },
+  clans: {
+    show: (context, search) => context.clanSearch.showUrl(search),
+    canonical: "clans",
+  },
+  teams: {
+    show: (context, search) => context.teamSearch.showUrl(search),
+    canonical: "teams",
+  },
+  vods: {
+    show: (context, search) => context.vodSearch.showUrl(search),
+    canonical: "vods",
+  },
 };
 
 /**
@@ -175,31 +229,34 @@ export const routeTree = rootRoute.addChildren([
   route(
     "/ladder",
     { section: "stats", tab: "ladder-top", scrollTo: LADDER_RESULTS },
-    showLadder,
+    ladderUrl,
   ),
   ...tabRoutes(
     "/ladder",
     { section: "stats", scrollTo: LADDER_RESULTS },
     LADDER_TABS,
-    (segment) => (segment === "ladder" ? showLadder : showLadderFilter),
+    (segment) => (segment === "ladder" ? ladderUrl : ladderFilterUrl),
   ),
   replacedRoute("/stats", "/stats/online", { section: "online" }),
   route(
     "/stats/match-up",
     { section: "stats", tab: "stats-match-up", scrollTo: LADDER_RESULTS },
-    showLadderFilter,
+    ladderFilterUrl,
   ),
   route(
     "/stats/online",
     { section: "online", scrollTo: "online-data" },
-    (context, search) => context.online.showUrl(search),
+    {
+      show: (context, search) => context.online.showUrl(search),
+      canonical: "online",
+    },
   ),
   replacedRoute("/search", "/search/players", { section: "search-all" }),
   ...tabRoutes(
     "/search",
     { section: "search-all" },
     SEARCH_TABS,
-    (segment) => SEARCH_SHOW_URLS[segment],
+    (segment) => SEARCH_URLS[segment],
     SEARCH_RESULTS,
   ),
   // Anonymous: the login section, no tab.
@@ -215,32 +272,40 @@ export const routeTree = rootRoute.addChildren([
     PERSONAL_TABS,
     (segment) =>
       segment === "ladder"
-        ? (context, search) => context.followingLadder.showUrl(search)
+        ? {
+            show: (context, search) => context.followingLadder.showUrl(search),
+            canonical: "ladderFilter",
+          }
         : undefined,
     { ladder: "following-ladder" },
   ),
   route("/settings", { section: "settings" }),
-  route("/character/$id", { overlay: "character" }, showCharacter),
+  route("/character/$id", { overlay: "character" }, characterUrl),
   ...tabRoutes(
     "/character/$id",
     { overlay: "character" },
     CHARACTER_TABS,
-    () => showCharacter,
+    () => characterUrl,
   ),
-  route("/group", { overlay: "group" }, showGroup),
-  ...tabRoutes("/group", { overlay: "group" }, GROUP_TABS, () => showGroup),
-  route("/versus", { overlay: "versus" }, (context, search) =>
-    context.versus.showUrl(search),
+  route("/group", { overlay: "group" }, groupUrl),
+  ...tabRoutes("/group", { overlay: "group" }, GROUP_TABS, () => groupUrl),
+  route(
+    "/versus",
+    { overlay: "versus" },
+    {
+      show: (context, search) => context.versus.showUrl(search),
+      canonical: "versus",
+    },
   ),
   route(
     "/team/history",
     { section: "team-mmr", tab: "team-mmr-history" },
-    showTeamHistory,
+    teamHistoryUrl,
   ),
   ...tabRoutes(
     "/team/history",
     { section: "team-mmr" },
     TEAM_HISTORY_TABS,
-    () => showTeamHistory,
+    () => teamHistoryUrl,
   ),
 ]);
