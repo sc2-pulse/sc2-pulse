@@ -34,7 +34,8 @@ public class WebContextUtil
                 + ":" + port
                 + (ctx.getContextPath().isEmpty() ? "/" : ctx.getContextPath());
         }
-        characterUrlTemplate = getPublicUrl() + "?type=character&id=%1$s&m=1";
+        // the public URL ends with "/"
+        characterUrlTemplate = getPublicUrl() + "character/%1$s";
     }
 
     /**

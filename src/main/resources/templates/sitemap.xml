@@ -1,28 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Copyright (C) 2020-2025 Oleksandr Masniuk -->
+<!-- Copyright (C) 2020-2026 Oleksandr Masniuk -->
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:th="http://www.thymeleaf.org">
-    <th:block th:with="absoluteUrl=${@webContextUtil.getPublicUrl()}">
-        <th:block th:with="currentSeason=${@seasonDAO.getMaxPulseSeasonId()}">
-                <th:block th:each="queueType : ${T(com.nephest.battlenet.sc2.model.QueueType).getTypes(T(com.nephest.battlenet.sc2.model.Version).LOTV)}">
-                    <th:block th:each="teamType : ${T(com.nephest.battlenet.sc2.model.TeamType).values()}">
-                        <url th:if="${T(com.nephest.battlenet.sc2.web.service.BlizzardSC2API)
-                            .isValidCombination(null, queueType, teamType)}">
-                            <loc th:text="@{__${absoluteUrl}__
-                            (season=${currentSeason},queue=${queueType.toString()},teamType=${teamType.toString()}
-                            ,region='US',region='EU',region='KR',region='CN'
-                            ,league='BRONZE',league='SILVER',league='GOLD',league='PLATINUM',league='DIAMOND'
-                            ,league='MASTER',league='GRANDMASTER'
-                            ,type='ladder',sort='-rating')}"></loc>
-                            <changefreq>daily</changefreq>
-                        </url>
-                    </th:block>
-                </th:block>
+    <th:block th:with="currentSeason=${@seasonDAO.getMaxPulseSeasonId()}">
+        <th:block th:each="queueType : ${T(com.nephest.battlenet.sc2.model.QueueType).getTypes(T(com.nephest.battlenet.sc2.model.Version).LOTV)}">
+            <th:block th:each="teamType : ${T(com.nephest.battlenet.sc2.model.TeamType).values()}">
+                <url th:if="${T(com.nephest.battlenet.sc2.web.service.BlizzardSC2API)
+                    .isValidCombination(null, queueType, teamType)}">
+                    <loc th:text="${@appRouteUrls.ladder(currentSeason, queueType, teamType)}"></loc>
+                    <changefreq>daily</changefreq>
+                </url>
+            </th:block>
         </th:block>
-        <th:block th:each="proCharacterId : ${@playerCharacterDAO.findProPlayerCharacterIds()}">
-            <url>
-                <loc th:text="@{__${absoluteUrl}__(type='character',id=${proCharacterId},m='1')}"></loc>
-            </url>
-        </th:block>
+    </th:block>
+    <th:block th:each="proCharacterId : ${@playerCharacterDAO.findProPlayerCharacterIds()}">
+        <url>
+            <loc th:text="${@appRouteUrls.character(proCharacterId)}"></loc>
+        </url>
     </th:block>
 </urlset>

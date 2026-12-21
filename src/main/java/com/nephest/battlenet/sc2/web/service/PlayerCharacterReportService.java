@@ -100,7 +100,7 @@ public class PlayerCharacterReportService
         this.accountDAO = accountDAO;
         this.playerCharacterDAO = playerCharacterDAO;
         this.notificationService = notificationService;
-        this.characterUrlTemplate = webContextUtil.getCharacterUrlTemplate() + "#player-stats-player";
+        this.characterUrlTemplate = webContextUtil.getCharacterUrlTemplate();
     }
 
     @Transactional

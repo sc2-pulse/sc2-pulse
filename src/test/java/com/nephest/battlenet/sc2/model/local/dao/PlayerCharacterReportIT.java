@@ -227,7 +227,7 @@ public class PlayerCharacterReportIT
         (
             "**New player report received**\n"
             + "**Reporter:** BattleTag: refaccount#123\n"
-            + "**Accused player:** [character#0](http://127.0.1.1:0/?type=character&id=1&m=1#player-stats-player)\n"
+            + "**Accused player:** [character#0](http://127.0.1.1:0/character/1)\n"
             + "**Accusations:** CHEATER\n"
             + "\n"
             + "*You received this notification because you are a moderator, accused player, or original reporter*\n",
@@ -252,8 +252,8 @@ public class PlayerCharacterReportIT
         (
             "**New player report received**\n"
             + "**Reporter:** BattleTag: refaccount#123\n"
-            + "**Accused player:** [character#0](http://127.0.1.1:0/?type=character&id=1&m=1#player-stats-player)\n"
-            + "**Accused player2:** [character#10](http://127.0.1.1:0/?type=character&id=2&m=1#player-stats-player)\n"
+            + "**Accused player:** [character#0](http://127.0.1.1:0/character/1)\n"
+            + "**Accused player2:** [character#10](http://127.0.1.1:0/character/2)\n"
             + "**Accusations:** LINK\n"
             + "\n"
             + "*You received this notification because you are a moderator, accused player, or original reporter*\n",

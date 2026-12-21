@@ -113,7 +113,7 @@ public class DiscordBootstrap
         this.discordAPI = discordAPI;
         this.raceEmojis = raceEmojis;
         this.leagueEmojis = leagueEmojis;
-        characterUrlTemplate = webContextUtil.getCharacterUrlTemplate() + "#player-stats-mmr";
+        characterUrlTemplate = webContextUtil.getCharacterUrlTemplate();
         this.accountVerificationLink =
             "[verify your account](<"
             + webContextUtil.getPublicUrl()

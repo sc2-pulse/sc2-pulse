@@ -277,14 +277,11 @@ public class GeneralSeleniumIT
     @Test
     public void testSitemap()
     {
+        // canonical: all regions and leagues, the default sort left out
         String url = webContextUtil.getPublicUrl()
-            + "?season=" + SeasonGenerator.DEFAULT_SEASON_ID
+            + "ladder?season=" + SeasonGenerator.DEFAULT_SEASON_ID
             + "&queue=LOTV_1V1"
-            + "&teamType=ARRANGED"
-            + "&region=US&region=EU&region=KR&region=CN"
-            + "&league=BRONZE&league=SILVER&league=GOLD&league=PLATINUM&league=DIAMOND"
-            + "&league=MASTER&league=GRANDMASTER"
-            + "&type=ladder&sort=-rating";
+            + "&teamType=ARRANGED";
         url = url.replaceAll("&", "&amp;");
         driver.get(root + "/sitemap.xml");
         //xml document with XPath locator doesn't work, using text match instead

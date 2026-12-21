@@ -108,7 +108,7 @@ public class DiscordBootstrapTest
     {
         String expected = "[**[proTeam1]proName1** | [clan1]name | tag#1 | "
             + DiscordBootstrap.SC2_REVEALED_TAG + "]"
-            + "(<characterUrlTemplate#player-stats-mmr>)";
+            + "(<characterUrlTemplate>)";
         LadderTeamMember member = new LadderTeamMember
         (
             new Account(2L, Partition.GLOBAL, "tag#1"),
@@ -135,7 +135,7 @@ public class DiscordBootstrapTest
     {
         String expected = "Protoss [**[proTeam1]proName1** | [clan1]name | tag#1 | "
             + DiscordBootstrap.SC2_REVEALED_TAG + "]"
-            + "(<characterUrlTemplate#player-stats-mmr>)";
+            + "(<characterUrlTemplate>)";
         LadderTeamMember member = new LadderTeamMember
         (
             new Account(2L, Partition.GLOBAL, "tag#1"),
@@ -152,10 +152,10 @@ public class DiscordBootstrapTest
     @Test
     public void testRenderLadderTeam()
     {
-        String expected = "Terran [**name** | tag#2](<characterUrlTemplate#player-stats-mmr>), "
+        String expected = "Terran [**name** | tag#2](<characterUrlTemplate>), "
             + "Protoss [**[proTeam1]proName1** | [clan1]name | tag#1 | "
             + DiscordBootstrap.SC2_REVEALED_TAG + "]"
-            + "(<characterUrlTemplate#player-stats-mmr>)\n"
+            + "(<characterUrlTemplate>)\n"
             + "\uD83C\uDDEA\uD83C\uDDFA bronze ` 123` 10";
         LadderTeam team = LadderTeam.joined
         (
