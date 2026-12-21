@@ -1,3 +1,3 @@
 // Public API of the settings feature (settings tab; the advanced settings
-// page follows with the content pages, plan Phase 8).
+// page stays a server page without JS, plan Phase 7).
 export { SettingsTab } from "./components/SettingsTab";

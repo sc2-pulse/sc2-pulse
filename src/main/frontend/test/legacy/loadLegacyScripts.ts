@@ -1,5 +1,5 @@
 // Loads legacy browser scripts for differential tests (TS port vs legacy).
-// DELETE WITH: the legacy scripts (Phase 7), together with this folder.
+// DELETE WITH: the legacy scripts (Phase 8), together with this folder.
 
 const LEGACY_SCRIPT_DIR = "../../../resources/static/script/";
 const legacySources = import.meta.glob<string>(
