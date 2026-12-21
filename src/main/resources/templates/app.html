@@ -5,7 +5,8 @@
     The React app shell (plan §11.3): every app route renders this page and React
     renders the center column. No legacy script loads here. Server-built markup
     inside the React header comes as <template id="slot-…"> elements
-    (ui/ServerSlot); side columns, footer and the footer ad stay server-rendered.
+    (ui/ServerSlot); side columns, footer and the footer ad stay server-rendered
+    (fragments/layout :: frame, shared with the server pages).
 */-->
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
@@ -79,90 +80,7 @@
     <link rel="icon" type="image/svg+xml" th:href="@{/static/icon/misc/pulse.svg}" />
 </head>
 <body th:class="|theme-${theme}|">
-    <div class="d-flex"
-         th:with="desktopDeviceType=${T(com.nephest.battlenet.sc2.model.ad.DeviceType).DESKTOP},
-            desktopAds=${@supporterService.getAds(desktopDeviceType)}">
-    <div id="section-side-left" class="section-side">
-        <div class="sponsor-desktop-side-container" th:if="${showAds == true}">
-            <div id="dd-desktop-left" class="dd-block sponsor-desktop-side">
-                <!-- desktop-left -->
-                <div th:if="${@environment.getProperty('com.nephest.battlenet.sc2.discord.bot.invite.url') != null}"
-                     th:replace="~{fragments/misc :: discord-bot-tile}">
-                </div>
-                <div th:if="${@environment.getProperty('com.nephest.battlenet.sc2.contacts.discord.server') != null}"
-                     th:replace="~{fragments/misc :: discord-server-tile}">
-                </div>
-                <!--/* React portal: the featured streams heading (app route links) and streams */-->
-                <div id="featured-streams-root"></div>
-            </div>
-        </div>
-    </div>
-    <div id="section-center" class="container d-flex flex-column">
-    <div id="app-root" class="container position-relative"></div>
-    <footer>
-        <div class="container sponsor-mobile-container"
-             th:if="${showAds == true}">
-        </div>
-        <div class="container text-secondary">
-            <span class="c-divider d-inline-block mb-3 text-nowrap"><a th:href="@{/about}" class="text-secondary">About</a></span>
-            <span class="c-divider d-inline-block mb-3 text-nowrap"
-                  th:if="${@environment.acceptsProfiles('blizzard')}"
-            >
-                <a th:href="@{/status}" class="text-secondary">Status</a>
-            </span>
-            <span class="c-divider d-inline-block mb-3 text-nowrap"><a th:href="@{/terms-of-service}" class="text-secondary">ToS</a></span>
-            <span class="c-divider d-inline-block mb-3 text-nowrap"><a th:href="@{/privacy-policy}" class="text-secondary">Privacy Policy</a></span>
-            <address class="c-divider d-inline-block mb-3"><a th:href="@{/contacts}" class="text-secondary">Contacts</a></address>
-            <span class="c-divider d-inline-block mb-3 text-nowrap"
-                  th:if="${@environment.acceptsProfiles('discord')}"
-            >
-                <a th:href="@{/discord/bot}" class="text-secondary">Discord bot</a>
-            </span>
-            <span class="c-divider d-inline-block mb-3 text-nowrap" th:if="${@environment.getProperty('com.nephest.battlenet.sc2.donate') != null}"><a th:href="@{/donate}" class="text-secondary">
-                <img class="table-image table-image-square mr-1" th:src="@{/static/icon/misc/heart.svg}" alt="heart image"/><span>Donate</span>
-            </a></span>
-        </div>
-        <div class="container mb-3 text-secondary"
-             th:if="${@supporterService.getSponsoredLink() != null}"
-             th:utext="${@supporterService.getSponsoredLink()}">
-        </div>
-        <div class="container sponsor-mobile-container all"
-             th:if="${showAds == true and not desktopAds.isEmpty()}">
-            <th:block th:each="ad : ${desktopAds}">
-                <a th:replace="~{fragments/misc :: ad(${ad}, ${desktopDeviceType})}"></a>
-            </th:block>
-        </div>
-        <div class="container mb-3 text-secondary"
-             th:if="${@supporterService.getSupporters().size() > 0}"
-             th:text="${'Supported by ' + @supporterService.getRandomSupporters(5)}">
-        </div>
-    </footer>
-    <div id="dd-mobile" class="dd-block container" th:if="${adsEnabled
-        and @environment.getProperty('com.nephest.battlenet.sc2.google.ads.mobile.id') != null}">
-        <!-- all-footer -->
-        <ins class="adsbygoogle dd-full-width"
-             th:data-ad-client="${@environment.getProperty('com.nephest.battlenet.sc2.google.ads.id')}"
-             th:data-ad-slot="${@environment.getProperty('com.nephest.battlenet.sc2.google.ads.mobile.id')}"></ins>
-        <script>
-            (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
-    </div>
-    <div id="section-side-bottom" class="section-side"></div>
-    </div>
-    <div id="section-side-right" class="section-side">
-        <div id="sponsor-desktop-right-container"
-             class="sponsor-desktop-side-container"
-             th:if="${showAds == true and not desktopAds.isEmpty()}">
-            <div id="sponsor-desktop-right" class="dd-block sponsor-desktop-side pt-2"
-            >
-                <th:block th:each="ad : ${desktopAds}">
-                    <a th:replace="~{fragments/misc :: ad(${ad}, ${desktopDeviceType})}"></a>
-                    <br/>
-                </th:block>
-            </div>
-        </div>
-    </div>
-    </div>
+    <div th:replace="~{fragments/layout :: frame(~{}, ${showAds}, true)}"></div>
     <!--/* Server slots (ui/ServerSlot): cloned into the React header */-->
     <template id="slot-ad-mobile"><th:block th:replace="~{fragments/misc :: ad-mobile}"></th:block></template>
     <template id="slot-global-message"><aside class="no-popup-hide"
