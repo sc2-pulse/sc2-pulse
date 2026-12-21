@@ -8,7 +8,7 @@ import {
   versusSearchParams,
   type VersusParams,
 } from "../../core/domain/versus";
-import type { PageHead } from "../../core/domain/pageHead";
+import { viewHead, type PageHead } from "../../core/domain/pageHead";
 import type { LadderMatch } from "../../core/queries/matches";
 import {
   versusMatchesQuery,
@@ -20,7 +20,7 @@ import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import { checkTeamStates } from "../matches";
-import { versusHead } from "./model";
+import { isMissingVersus, versusHead } from "./model";
 
 export interface VersusShown {
   readonly params: VersusParams;
@@ -59,11 +59,17 @@ export interface VersusController {
   readonly subscribe: (listener: () => void) => () => void;
   /**
    * The page's title (legacy `VersusUtil.generateVersusTitle`) and
-   * description of the URL's versus; null until it's loaded.
+   * description of the URL's versus, the not-found texts if a side has no
+   * clans or teams; null until it's loaded.
    *
    * @param search the route's search
    */
   readonly head: (search: URLSearchParams) => PageHead | null;
+  /**
+   * The route's versus was loaded and a side has no clans or teams (the
+   * not-found view, plan §11.4 D3).
+   */
+  readonly isMissing: (search: URLSearchParams) => boolean;
 }
 
 export interface VersusControllerOptions {
@@ -193,9 +199,16 @@ export function createVersusController({
         listeners.delete(listener);
       };
     },
+    isMissing: (search) => {
+      const shown = shownFor(search);
+      return shown !== null && isMissingVersus(shown.versus);
+    },
     head: (search) => {
       const shown = shownFor(search);
-      return shown === null ? null : versusHead(shown.versus, shown.params);
+      if (shown === null) return null;
+      return isMissingVersus(shown.versus)
+        ? viewHead("not-found")
+        : versusHead(shown.versus, shown.params);
     },
   };
 }

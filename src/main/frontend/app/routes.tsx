@@ -27,6 +27,9 @@ import {
 
 export const rootRoute = createRootRouteWithContext<AppContext>()({
   component: AppLayout,
+  // Unknown paths match the `$` route (the layout's not-found view); a
+  // thrown `notFound` renders nothing over the layout.
+  notFoundComponent: () => null,
   // A legacy tab hash becomes its route (the server's 301 keeps fragments).
   beforeLoad: ({ location }) => {
     const hash = location.hash.replace(/^#/, "");
@@ -308,4 +311,12 @@ export const routeTree = rootRoute.addChildren([
     TEAM_HISTORY_TABS,
     () => teamHistoryUrl,
   ),
+  // Any other path: not found, like the server's 404 (plan §11.4). Without
+  // it, the router would match a path's known prefix (/ladder/nope: /ladder)
+  // and load that route.
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: "$",
+    staticData: { notFound: true },
+  }),
 ]);

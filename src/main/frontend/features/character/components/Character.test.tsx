@@ -248,6 +248,7 @@ const SHOWN_STATE: CharacterState = {
   reports: { status: LOADING_STATUS.COMPLETE, reports: [] },
   reportsExpanded: false,
   mmrQueue: TEAM_FORMAT._1V1,
+  missingId: null,
 };
 
 function renderView(
@@ -294,6 +295,7 @@ function renderView(
     changeMmrQueue: vi.fn(),
     mmrHistory: { ...mmrHistory, load: vi.fn(() => Promise.resolve()) },
     head: () => null,
+    isMissing: () => false,
   };
   const result = render(
     <section className="tab-pane">{view(controller)}</section>,

@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/query-core";
 import type { ApiClient } from "../../core/api/client";
-import type { PageHead } from "../../core/domain/pageHead";
+import { viewHead, type PageHead } from "../../core/domain/pageHead";
 import type { LadderPatch } from "../../core/domain/patches";
 import { indexSeasons } from "../../core/domain/seasons";
 import { teamName } from "../../core/domain/teams";
@@ -45,11 +45,17 @@ export interface TeamMmrController {
   readonly mmrHistory: MmrHistoryController;
   /**
    * The page's title (legacy `generateTeamMmrTitle`) and description of
-   * the URL's teams; null until they're loaded.
+   * the URL's teams, the not-found texts if there are none; null until
+   * they're loaded.
    *
    * @param search the route's search
    */
   readonly head: (search: URLSearchParams) => PageHead | null;
+  /**
+   * The route's teams were loaded and there are none (the not-found view,
+   * plan §11.4 D3).
+   */
+  readonly isMissing: (search: URLSearchParams) => boolean;
 }
 
 export interface TeamMmrControllerOptions {
@@ -154,9 +160,11 @@ export function createTeamMmrController({
       };
     },
     mmrHistory,
+    isMissing: (search) => shownFor(search)?.teams.length === 0,
     head: (search) => {
       const teams = shownFor(search)?.teams;
-      return teams === undefined ? null : teamMmrHead(teams);
+      if (teams === undefined) return null;
+      return teams.length === 0 ? viewHead("not-found") : teamMmrHead(teams);
     },
   };
 }

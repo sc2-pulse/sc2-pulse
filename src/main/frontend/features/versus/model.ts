@@ -29,6 +29,17 @@ export function versusTitle(versus: Versus): string {
   ].join(" ");
 }
 
+/**
+ * A side has no clans or teams: the server's 404, the not-found view (plan
+ * §11.4 D3).
+ */
+export function isMissingVersus(versus: Versus): boolean {
+  return (
+    (versus.clansGroup1.length === 0 && versus.teamsGroup1.length === 0) ||
+    (versus.clansGroup2.length === 0 && versus.teamsGroup2.length === 0)
+  );
+}
+
 /** Items in the order of their keys in `order`; others last, stable. */
 function inUrlOrder<T, K>(
   items: readonly T[],

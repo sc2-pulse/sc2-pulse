@@ -429,6 +429,11 @@ export const VIEWS: readonly View[] = [
     url: "/ladder?season=x&queue=LOTV_1V1&teamType=ARRANGED",
   },
   {
+    // An unknown path: the not-found page (the server's 404, plan §11.4).
+    name: "not-found",
+    url: "/ladder/nope",
+  },
+  {
     name: "search-clan",
     url: "/",
     data: [{ pathname: "/api/clans", empty: EMPTY_PAGE }],

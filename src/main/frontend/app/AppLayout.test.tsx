@@ -290,7 +290,7 @@ function overlayContext(): AppContext {
       if (url.pathname === "/api/entities")
         return json({
           characters: [],
-          clans: [],
+          clans: [{ id: 1, tag: "AURA", region: "EU" }],
           proPlayers: [],
           accounts: [],
         });
@@ -390,5 +390,56 @@ describe("AppLayout overlays", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "Report player" });
     expect(await within(dialog).findByText("Mod#1")).toBeInTheDocument();
+  });
+});
+
+describe("AppLayout heads (plan §11.4)", () => {
+  // Answers the character view's requests; the character 2 doesn't exist.
+  function headContext(characterRequests: string[] = []): AppContext {
+    return testAppContext({
+      fetch: (input) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+          "http://localhost",
+        );
+        const json = (body: unknown) =>
+          Promise.resolve(Response.json(body, { status: 200 }));
+        if (url.pathname === "/api/characters") {
+          characterRequests.push(url.search);
+          return url.searchParams.get("characterId") === "1"
+            ? json([CHARACTER])
+            : Promise.resolve(new Response(null, { status: 404 }));
+        }
+        if (url.pathname.startsWith("/api/character/report/list"))
+          return json([]);
+        return Promise.resolve(new Response(null, { status: 404 }));
+      },
+    });
+  }
+
+  it.each(["/nope", "/ladder/nope", "/character/1/nope"])(
+    "shows the unknown path %s as not found, loading nothing",
+    async (path) => {
+      const context = headContext();
+      await renderApp(path, context);
+
+      expect(
+        await screen.findByRole("heading", { name: "404 - NOT FOUND" }),
+      ).toBeInTheDocument();
+      expect(selectedMainTabs()).toEqual([]);
+      expect(context.requestStatus.getState()).toMatchObject({
+        pending: 0,
+        error: null,
+      });
+    },
+  );
+
+  it("shows a missing character as not found, no error dialog (D3)", async () => {
+    await renderApp("/character/2", headContext());
+
+    expect(
+      await screen.findByRole("heading", { name: "404 - NOT FOUND" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

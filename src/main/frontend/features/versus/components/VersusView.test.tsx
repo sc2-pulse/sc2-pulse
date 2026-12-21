@@ -137,6 +137,7 @@ function renderView(state: VersusShown | null, storage = new MemoryStorage()) {
     getState: () => versusState,
     subscribe: () => () => undefined,
     head: () => null,
+    isMissing: () => false,
   };
   render(<VersusView controller={controller} />, {
     wrapper: ({ children }: { children: ReactNode }) => (

@@ -30,6 +30,8 @@ export interface AppRouteData {
    * `HistoryUtil.restoreState` targets): the results the URL shows.
    */
   readonly scrollTo?: string;
+  /** No route has the path: the not-found view (plan §11.4). */
+  readonly notFound?: boolean;
 }
 
 declare module "@tanstack/react-router" {

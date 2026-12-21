@@ -8,6 +8,7 @@ import { ReportsTabAlert } from "../features/reports";
 import { SettingsTab } from "../features/settings";
 import { classNames } from "../ui/classNames";
 import { AppLink, NavigatorProvider, type Navigate } from "../ui/links";
+import { NotFoundView } from "../ui/NotFoundView";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
 import { ServerSlot } from "../ui/ServerSlot";
 import { TabNav, TabPanes, type TabNavItem } from "../ui/Tabs";
@@ -89,7 +90,8 @@ export function AppLayout() {
   const router = useRouter();
   const context = router.options.context;
   const config = useRuntimeConfig();
-  const { section, overlay, tab } = useRouteData();
+  // notFound: no route has the path, the server's 404 (plan §11.4).
+  const { section, overlay, tab, notFound = false } = useRouteData();
   const shownSection = useShownSection(section);
   usePageStyle();
   useOverlayScroll(overlay);
@@ -108,7 +110,7 @@ export function AppLayout() {
   }));
   // Legacy hid `.no-popup-hide` and deactivated the main tabs while an
   // embedded view was shown; the section stays active underneath.
-  const hidden = overlay !== undefined;
+  const hidden = overlay !== undefined || notFound;
   const noPopupHide = (className?: string) =>
     classNames(className, "no-popup-hide", hidden && "d-none");
   const activeMainTab =
@@ -159,6 +161,7 @@ export function AppLayout() {
         {overlay !== undefined && (
           <AppOverlay context={context} overlay={overlay} tab={tab} />
         )}
+        {notFound && <NotFoundView />}
         <RequestStatusView
           status={context.requestStatus}
           dialogs={context.dialogs}

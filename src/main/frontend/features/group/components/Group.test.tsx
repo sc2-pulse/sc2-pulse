@@ -212,6 +212,7 @@ function renderView(
     getState: () => state,
     subscribe: () => () => undefined,
     head: () => null,
+    isMissing: () => false,
     loadClanHistory: createGroupController({
       queryClient,
       client,

@@ -227,19 +227,32 @@ describe("createCharacterController", () => {
     });
   });
 
-  it("shows the error dialog for a missing character and keeps the shown one and its URL", async () => {
+  it("shows a missing character's route as not found (plan §11.4 D3)", async () => {
     const controller = characterController();
     await controller.open(7);
     await reportsLoaded(controller);
 
     await controller.open(404);
 
-    expect(calls.calls.slice(2)).toEqual([
-      "begin",
-      "error: Character not found",
+    expect(calls.calls.slice(2)).toEqual(["begin", "success"]);
+    expect(navigation.calls).toEqual([
+      "push: /character/7",
+      "push: /character/404",
     ]);
-    expect(navigation.calls).toEqual(["push: /character/7"]);
-    expect(controller.getState().shown?.character).toEqual(character(7));
+    expect(controller.getState().missingId).toBe(404);
+    expect(controller.head(404, "MMR history")).toEqual({
+      title: "404 - Not Found",
+      description: "Such page does not exist",
+    });
+    expect(controller.head(7, "MMR history")?.title).toBe(
+      "Name7(#1) MMR history",
+    );
+
+    await controller.showUrl(new URLSearchParams("id=404"));
+    expect(calls.calls.slice(4)).toEqual([]);
+
+    await controller.open(7);
+    expect(controller.getState().missingId).toBeNull();
   });
 
   it("loads the route's character unless it's the shown one", async () => {

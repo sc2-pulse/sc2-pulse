@@ -371,6 +371,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     getState: () => groupState,
     subscribe: () => () => undefined,
     head: () => null,
+    isMissing: () => false,
     loadClanHistory: () => Promise.resolve({ items: [], after: null }),
   };
   // The search result's clan vs its team.
@@ -404,6 +405,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     getState: () => versusState,
     subscribe: () => () => undefined,
     head: () => null,
+    isMissing: () => false,
   };
   // A report of the search result's character.
   const reports: ReportsController = {

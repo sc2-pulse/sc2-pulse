@@ -73,6 +73,19 @@ export function groupHeaderText(entities: GroupEntities): string {
 }
 
 /**
+ * None of the group's entities exist: the server's 404, the not-found view
+ * (plan §11.4 D3).
+ */
+export function isEmptyGroupEntities(entities: GroupEntities): boolean {
+  return (
+    (entities.characters ?? []).length === 0 &&
+    (entities.clans ?? []).length === 0 &&
+    (entities.proPlayers ?? []).length === 0 &&
+    (entities.accounts ?? []).length === 0
+  );
+}
+
+/**
  * The group page's head (plan §11.2), shared with the server (Java
  * `AppHeadTexts`): "<group> - <tab title>".
  */

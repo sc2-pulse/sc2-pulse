@@ -94,3 +94,8 @@ export function scrollShownIntoView(id: string): void {
   const element = document.getElementById(id);
   if (element?.checkVisibility() === true) element.scrollIntoView();
 }
+
+/** Scrolls the element into view if it exists; nothing otherwise. */
+export function scrollIntoViewIfPresent(id: string): void {
+  document.getElementById(id)?.scrollIntoView();
+}

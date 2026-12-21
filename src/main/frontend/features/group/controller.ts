@@ -6,7 +6,7 @@ import {
   parseGroupParams,
   type GroupIds,
 } from "../../core/domain/group";
-import type { PageHead } from "../../core/domain/pageHead";
+import { viewHead, type PageHead } from "../../core/domain/pageHead";
 import {
   clanHistoryQuery,
   groupEntitiesQuery,
@@ -15,7 +15,12 @@ import {
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
 import type { CursorPage } from "../../ui/useCursorPages";
-import { clanHistoryRows, groupHead, type ClanHistoryRow } from "./model";
+import {
+  clanHistoryRows,
+  groupHead,
+  isEmptyGroupEntities,
+  type ClanHistoryRow,
+} from "./model";
 
 /** The view's overlay id (legacy modal `#group`). */
 export const GROUP_MODAL_ID = "group";
@@ -52,11 +57,19 @@ export interface GroupController {
   readonly subscribe: (listener: () => void) => () => void;
   /**
    * The page's title (legacy `GroupUtil.generatePageTitle`) and description
-   * of the URL's group; null until it's loaded.
+   * of the URL's group, the not-found texts if it has no entities; null
+   * until it's loaded.
    *
    * @param search the route's search
    * @param tabTitle the shown tab's title
    */
+  /**
+   * The route's group was loaded and none of its entities exist (the
+   * not-found view, plan §11.4 D3).
+   *
+   * @param search the route's search
+   */
+  readonly isMissing: (search: URLSearchParams) => boolean;
   readonly head: (search: URLSearchParams, tabTitle: string) => PageHead | null;
   /**
    * A page of the group's clan membership events (the "Clan" tab). A page
@@ -150,9 +163,16 @@ export function createGroupController({
         listeners.delete(listener);
       };
     },
+    isMissing: (search) => {
+      const shown = shownFor(search);
+      return shown !== null && isEmptyGroupEntities(shown.entities);
+    },
     head: (search, tabTitle) => {
       const shown = shownFor(search);
-      return shown === null ? null : groupHead(shown.entities, tabTitle);
+      if (shown === null) return null;
+      return isEmptyGroupEntities(shown.entities)
+        ? viewHead("not-found")
+        : groupHead(shown.entities, tabTitle);
     },
     loadClanHistory: async (ids, after) => {
       const page = await queryClient.query({

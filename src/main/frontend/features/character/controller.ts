@@ -8,7 +8,7 @@ import {
   type TeamFormat,
 } from "../../core/domain/enums";
 import { characterPath } from "../../core/domain/character";
-import type { PageHead } from "../../core/domain/pageHead";
+import { viewHead, type PageHead } from "../../core/domain/pageHead";
 import type { LadderPatch } from "../../core/domain/patches";
 import { indexSeasons } from "../../core/domain/seasons";
 import {
@@ -69,7 +69,15 @@ export interface CharacterState {
   readonly reportsExpanded: boolean;
   /** The MMR tab's team format (legacy `#mmr-queue-filter`, not stored). */
   readonly mmrQueue: TeamFormat;
+  /**
+   * The id of the last loaded character if it doesn't exist (plan §11.4 D3:
+   * the not-found view, like the server's 404); null otherwise.
+   */
+  readonly missingId: number | null;
 }
+
+/** A load's outcome: the character is shown, or it doesn't exist. */
+type LoadResult = "shown" | "missing";
 
 const NO_REPORTS: CharacterReports = Object.freeze({
   status: LOADING_STATUS.NONE,
@@ -80,7 +88,8 @@ const NO_REPORTS: CharacterReports = Object.freeze({
  * The character view (legacy `CharacterUtil`), the overlay route
  * `/character/{id}[/{tab}]`: opened by player links (`open`) and its route
  * (`showUrl`). Failed opens show the error dialog and keep the shown
- * character and URL.
+ * character and URL; a missing character shows its route with the not-found
+ * view.
  */
 export interface CharacterController {
   /**
@@ -107,11 +116,14 @@ export interface CharacterController {
   readonly mmrHistory: MmrHistoryController;
   /**
    * The page's title (legacy `generateCharacterTitle`) and description of
-   * the character; null until it's loaded.
+   * the character, the not-found texts if it's missing; null until it's
+   * loaded.
    *
    * @param tabTitle the shown tab's title
    */
   readonly head: (characterId: number, tabTitle: string) => PageHead | null;
+  /** The character was loaded and doesn't exist (plan §11.4 D3). */
+  readonly isMissing: (characterId: number) => boolean;
 }
 
 export interface CharacterControllerOptions {
@@ -153,6 +165,7 @@ export function createCharacterController({
     reports: NO_REPORTS,
     reportsExpanded: false,
     mmrQueue: TEAM_FORMAT._1V1,
+    missingId: null,
   };
   let opens = 0;
   const listeners = new Set<() => void>();
@@ -210,25 +223,32 @@ export function createCharacterController({
     }
   }
 
-  // Loads and shows the character; false if it failed or was superseded.
-  async function load(characterId: number): Promise<boolean> {
+  // Loads and shows the character; null if it failed or was superseded.
+  async function load(characterId: number): Promise<LoadResult | null> {
     const openId = ++opens;
+    let result: LoadResult | null = null;
     await runRequest(async () => {
       const character = await queryClient.query({
         ...characterQuery(client, characterId),
         staleTime: 0,
       });
-      if (character === null) throw new Error("Character not found");
       if (openId !== opens) return;
+      if (character === null) {
+        update({ missingId: characterId });
+        result = "missing";
+        return;
+      }
       const shown = { character, openId, loadedAt: now() };
       update({
         shown,
+        missingId: null,
         reports: { status: LOADING_STATUS.IN_PROGRESS, reports: [] },
         reportsExpanded: false,
       });
+      result = "shown";
       void loadReports(shown);
     });
-    return state.shown?.openId === openId;
+    return result;
   }
 
   function shownAccountId(): number | null {
@@ -241,7 +261,7 @@ export function createCharacterController({
 
   return {
     open: async (characterId, tab) => {
-      if (!(await load(characterId))) return;
+      if ((await load(characterId)) === null) return;
       const shownTab =
         CHARACTER_TAB_PATH.exec(navigation.currentPath())?.[1] ?? undefined;
       navigation.show(
@@ -261,7 +281,8 @@ export function createCharacterController({
         );
         return;
       }
-      if (characterId !== shownCharacterId()) await load(characterId);
+      if (characterId !== shownCharacterId() && characterId !== state.missingId)
+        await load(characterId);
     },
     getState: () => state,
     subscribe: (listener) => {
@@ -316,9 +337,12 @@ export function createCharacterController({
         void mmrHistory.changeQueue(characterMmrQueueData(member, queue));
     },
     mmrHistory,
-    head: (characterId, tabTitle) =>
-      state.shown !== null && shownCharacterId() === characterId
+    isMissing: (characterId) => state.missingId === characterId,
+    head: (characterId, tabTitle) => {
+      if (state.missingId === characterId) return viewHead("not-found");
+      return state.shown !== null && shownCharacterId() === characterId
         ? characterHead(state.shown.character.members, tabTitle)
-        : null,
+        : null;
+    },
   };
 }

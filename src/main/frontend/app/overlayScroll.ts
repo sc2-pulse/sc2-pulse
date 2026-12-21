@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
-import { pageScrollY, scrollPageTo } from "../core/browser/environment";
-import { scrollIntoViewById } from "../core/browser/legacyDom";
+import {
+  pageScrollY,
+  scrollIntoViewIfPresent,
+  scrollPageTo,
+} from "../core/browser/environment";
 import type { OverlayId } from "./routeData";
 
 /** The overlays' element ids (legacy modal ids). */
@@ -26,6 +29,7 @@ export function useOverlayScroll(overlay: OverlayId | undefined): void {
       return;
     }
     if (last === undefined) sectionScroll.current = pageScrollY();
-    scrollIntoViewById(OVERLAY_ELEMENT_IDS[overlay]);
+    // None for a missing entity: the not-found view (plan §11.4 D3).
+    scrollIntoViewIfPresent(OVERLAY_ELEMENT_IDS[overlay]);
   }, [overlay]);
 }

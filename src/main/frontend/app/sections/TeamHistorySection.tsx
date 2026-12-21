@@ -1,5 +1,7 @@
+import { useSyncExternalStore } from "react";
 import { TeamMmrHistory, TeamMmrTeams } from "../../features/team-mmr";
 import { useNavigate } from "../../ui/links";
+import { NotFoundView } from "../../ui/NotFoundView";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
 import type { AppContext } from "../AppProviders";
@@ -16,7 +18,8 @@ const TABS: readonly { readonly id: string; readonly label: string }[] = [
 /**
  * Legacy `fragments/main-section :: team-mmr` (the team-history page): the
  * teams' MMR history and the teams, tabs linking `/team/history[/teams]`
- * with the shown teams.
+ * with the shown teams. Teams that don't exist show the not-found view
+ * (plan §11.4 D3).
  */
 export function TeamHistorySection({ context }: { context: AppContext }) {
   const { contextPath } = useRuntimeConfig();
@@ -24,6 +27,11 @@ export function TeamHistorySection({ context }: { context: AppContext }) {
   const { tab, shown } = useSectionTab("team-mmr");
   const search = useSectionSearch(shown);
   const activeId = tab ?? DEFAULT_TAB;
+  const { teamMmr } = context;
+  const isMissing = () =>
+    shown && teamMmr.isMissing(new URLSearchParams(search));
+  const missing = useSyncExternalStore(teamMmr.subscribe, isMissing, isMissing);
+  if (missing) return <NotFoundView />;
   const items: TabNavItem[] = TABS.map(({ id, label }) => ({
     id,
     label,
