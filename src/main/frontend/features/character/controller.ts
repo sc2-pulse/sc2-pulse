@@ -24,6 +24,7 @@ import {
   type LadderPlayerCharacterReport,
 } from "../../core/queries/reports";
 import { seasonsQuery } from "../../core/queries/seasons";
+import { seededStaleTime } from "../../core/queries/seeds";
 import { mmrHistorySettings } from "../../core/settings/keys";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
@@ -228,9 +229,10 @@ export function createCharacterController({
     const openId = ++opens;
     let result: LoadResult | null = null;
     await runRequest(async () => {
+      const query = characterQuery(client, characterId);
       const character = await queryClient.query({
-        ...characterQuery(client, characterId),
-        staleTime: 0,
+        ...query,
+        staleTime: seededStaleTime(queryClient, query.queryKey),
       });
       if (openId !== opens) return;
       if (character === null) {

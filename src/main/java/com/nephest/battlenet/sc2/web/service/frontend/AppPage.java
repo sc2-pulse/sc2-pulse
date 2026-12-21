@@ -7,7 +7,7 @@ import org.springframework.http.HttpStatus;
 
 /**
  * What the app shell renders for a request besides the app (frontend
- * migration plan §11.4): the status and head tags.
+ * migration plan §11.4): the status, head tags and embedded route data.
  *
  * @param status the response status
  * @param title the title without the site name ({@code og:title})
@@ -16,6 +16,7 @@ import org.springframework.http.HttpStatus;
  * @param canonicalUrl absolute canonical URL ({@code og:url}); null if the
  * page has none (invalid parameters, not found, cursor pages)
  * @param noindex {@code robots noindex} (cursor pages)
+ * @param routeDataJson the route data block, embeddable JSON; null if none
  */
 public record AppPage
 (
@@ -24,7 +25,8 @@ public record AppPage
     String description,
     String ogType,
     String canonicalUrl,
-    boolean noindex
+    boolean noindex,
+    String routeDataJson
 )
 {
 

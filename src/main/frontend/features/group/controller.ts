@@ -12,6 +12,7 @@ import {
   groupEntitiesQuery,
   type GroupEntities,
 } from "../../core/queries/group";
+import { seededStaleTime } from "../../core/queries/seeds";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
 import type { CursorPage } from "../../ui/useCursorPages";
@@ -113,9 +114,10 @@ export function createGroupController({
   async function load(ids: GroupIds): Promise<boolean> {
     const openId = ++opens;
     await runRequest(async () => {
+      const query = groupEntitiesQuery(client, ids);
       const entities = await queryClient.query({
-        ...groupEntitiesQuery(client, ids),
-        staleTime: 0,
+        ...query,
+        staleTime: seededStaleTime(queryClient, query.queryKey),
       });
       if (openId === opens) update({ shown: { ids, entities, openId } });
     });

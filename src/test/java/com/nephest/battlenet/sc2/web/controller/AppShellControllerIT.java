@@ -83,6 +83,12 @@ public class AppShellControllerIT
         Pattern.compile("<meta property=\"og:type\" content=\"([^\"]*)\"");
     private static final Pattern OG_URL =
         Pattern.compile("<meta property=\"og:url\" content=\"([^\"]*)\"");
+    private static final Pattern ROUTE_DATA = Pattern.compile
+    (
+        "<script type=\"application/json\" id=\"sc2pulse-route-data\">"
+            + "(.*?)</script>",
+        Pattern.DOTALL
+    );
 
     private static int clanId;
     private static int markupClanId;
@@ -146,7 +152,8 @@ public class AppShellControllerIT
         String canonical,
         String ogType,
         String ogUrl,
-        boolean noindex
+        boolean noindex,
+        String routeData
     )
     {}
 
@@ -179,7 +186,8 @@ public class AppShellControllerIT
             unescaped(CANONICAL, html),
             unescaped(OG_TYPE, html),
             unescaped(OG_URL, html),
-            html.contains("<meta name=\"robots\" content=\"noindex\"")
+            html.contains("<meta name=\"robots\" content=\"noindex\""),
+            find(ROUTE_DATA, html)
         );
     }
 
@@ -525,6 +533,7 @@ public class AppShellControllerIT
         Page page = page(path, 400);
 
         assertNull(page.canonical());
+        assertNull(page.routeData());
         assertTrue(page.html().contains("<div id=\"app-root\""));
     }
 
@@ -552,6 +561,7 @@ public class AppShellControllerIT
         assertEquals(NOT_FOUND_TITLE, page.title());
         assertEquals("Such page does not exist", page.description());
         assertNull(page.canonical());
+        assertNull(page.routeData());
         assertTrue(page.html().contains("<div id=\"app-root\""));
     }
 
@@ -598,6 +608,85 @@ public class AppShellControllerIT
         assertNotEquals(AppShellController.VIEW_NAME, viewName);
     }
 
+    private JsonNode routeData(Page page, String name)
+    throws Exception
+    {
+        JsonNode data = objectMapper.readTree(page.routeData());
+        assertTrue(data.get("loadedAt").isNumber());
+        return data.get(name);
+    }
+
+    @Test
+    public void whenCharacter_thenRouteDataIsTheApiBody()
+    throws Exception
+    {
+        JsonNode entry =
+            routeData(page("/character/1/links", 200), "character");
+
+        assertEquals("characterId=1", entry.get("search").asText());
+        assertEquals
+        (
+            api(get("/api/characters").queryParam("characterId", "1")),
+            entry.get("body")
+        );
+    }
+
+    @Test
+    public void whenGroup_thenRouteDataIsTheApiBody()
+    throws Exception
+    {
+        JsonNode entry = routeData
+        (
+            page("/group?clanId=" + clanId + "&characterId=1", 200),
+            "groupEntities"
+        );
+
+        assertEquals
+        (
+            "characterId=1&clanId=" + clanId,
+            entry.get("search").asText()
+        );
+        assertEquals
+        (
+            api(get("/api/entities")
+                .queryParam("characterId", "1")
+                .queryParam("clanId", String.valueOf(clanId))),
+            entry.get("body")
+        );
+    }
+
+    @Test
+    public void whenTeamHistory_thenRouteDataIsTheApiBody()
+    throws Exception
+    {
+        JsonNode entry = routeData
+        (
+            page("/team/history?teamLegacyUid=" + teamUid1, 200),
+            "lastTeams"
+        );
+
+        assertEquals
+        (
+            "teamLegacyUid=" + teamUid1,
+            entry.get("search").asText()
+        );
+        assertEquals
+        (
+            api(get("/api/teams")
+                .queryParam("last", "true")
+                .queryParam("teamLegacyUid", teamUid1)),
+            entry.get("body")
+        );
+    }
+
+    @Test
+    public void whenVersus_thenNoRouteData()
+    throws Exception
+    {
+        String path = "/versus?clan1=" + clanId + "&clan2=" + markupClanId;
+        assertNull(page(path, 200).routeData());
+    }
+
     @Test
     public void whenMarkupInNames_thenItStaysInItsElements()
     throws Exception
@@ -614,6 +703,12 @@ public class AppShellControllerIT
             page.title()
         );
         assertTrue(page.description().startsWith(MARKUP_NAME + "/"));
+        // The JSON block ends at its own </script> and parses back.
+        assertEquals
+        (
+            api(get("/api/characters").queryParam("characterId", "2")),
+            routeData(page, "character").get("body")
+        );
     }
 
     @Test

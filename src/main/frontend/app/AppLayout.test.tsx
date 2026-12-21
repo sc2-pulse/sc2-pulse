@@ -3,7 +3,9 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
+import { parseRouteData } from "../core/queries/routeData";
 import { AppProviders, type AppContext } from "./AppProviders";
+import { seedRouteData } from "./routeDataSeeds";
 import { createAppRouter } from "./router";
 import { testAccountData, testAppContext } from "./testing/appContext";
 
@@ -487,5 +489,26 @@ describe("AppLayout heads (plan §11.4)", () => {
     await waitFor(() => {
       expect(document.title).toBe("404 - Not Found - SC2 Pulse");
     });
+  });
+
+  it("serves the first load from the server's route data", async () => {
+    const requests: string[] = [];
+    const context = headContext(requests);
+    // The block as the shell embeds it.
+    const data = parseRouteData(
+      JSON.stringify({
+        loadedAt: 1000,
+        character: { search: "characterId=1", body: [CHARACTER] },
+      }),
+    );
+    if (data === null) throw new Error("Invalid route data");
+    seedRouteData(context, data);
+
+    await renderApp("/character/1", context);
+
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+    expect(requests.filter((search) => search === "?characterId=1")).toEqual(
+      [],
+    );
   });
 });

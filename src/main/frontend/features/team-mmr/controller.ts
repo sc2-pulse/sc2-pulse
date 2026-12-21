@@ -5,6 +5,7 @@ import type { LadderPatch } from "../../core/domain/patches";
 import { indexSeasons } from "../../core/domain/seasons";
 import { teamName } from "../../core/domain/teams";
 import { seasonsQuery } from "../../core/queries/seasons";
+import { seededStaleTime } from "../../core/queries/seeds";
 import { lastTeamsQuery, type LadderTeam } from "../../core/queries/teams";
 import type { RunRequest } from "../../core/services/requests";
 import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
@@ -139,9 +140,10 @@ export function createTeamMmrController({
       if (shown !== null && uidsUrl(legacyUids) === uidsUrl(shown.legacyUids))
         return;
       await runRequest(async () => {
+        const query = lastTeamsQuery(client, legacyUids);
         const teams = await queryClient.query({
-          ...lastTeamsQuery(client, legacyUids),
-          staleTime: 0,
+          ...query,
+          staleTime: seededStaleTime(queryClient, query.queryKey),
         });
         shown = {
           legacyUids,

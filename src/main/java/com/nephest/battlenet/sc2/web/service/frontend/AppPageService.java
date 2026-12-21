@@ -3,8 +3,10 @@
 
 package com.nephest.battlenet.sc2.web.service.frontend;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.nephest.battlenet.sc2.model.BaseLeague;
 import com.nephest.battlenet.sc2.model.PlayerCharacterNaturalId;
 import com.nephest.battlenet.sc2.model.QueueType;
@@ -19,6 +21,7 @@ import com.nephest.battlenet.sc2.model.local.ladder.LadderTeam;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderCharacterDAO;
 import com.nephest.battlenet.sc2.model.local.ladder.dao.LadderSearchDAO;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
+import com.nephest.battlenet.sc2.web.controller.TeamController;
 import com.nephest.battlenet.sc2.web.controller.VersusController;
 import com.nephest.battlenet.sc2.web.controller.group.CharacterGroupArgumentResolver;
 import com.nephest.battlenet.sc2.web.route.AppRoute;
@@ -32,17 +35,26 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
  * Builds the {@link AppPage} of each app view (frontend migration plan
- * §11.4): the head tags and the status.
+ * §11.4): the head tags, the status, and the route data, i.e. the API bodies
+ * the head tags were built from, when the view's first load requests them
+ * anyway (character, group entities, team history's last teams).
  */
 @Service
 public class AppPageService
 {
+
+    /** {@code AppPage.routeDataJson} keys; the frontend seeds by them. */
+    public static final String ROUTE_DATA_LOADED_AT = "loadedAt";
+    public static final String ROUTE_DATA_CHARACTER = "character";
+    public static final String ROUTE_DATA_GROUP_ENTITIES = "groupEntities";
+    public static final String ROUTE_DATA_LAST_TEAMS = "lastTeams";
 
     private static final List<String> CURSORS = List.of("before", "after");
 
@@ -83,12 +95,14 @@ public class AppPageService
         String description,
         String ogType,
         String canonicalUrl,
-        boolean noindex
+        boolean noindex,
+        String routeDataJson
     )
     {
         return new AppPage
         (
-            status, title, description, ogType, canonicalUrl, noindex
+            status, title, description, ogType, canonicalUrl, noindex,
+            routeDataJson
         );
     }
 
@@ -104,7 +118,8 @@ public class AppPageService
         String description,
         String ogType,
         String canonicalPath,
-        UrlQuery canonical
+        UrlQuery canonical,
+        String routeDataJson
     )
     {
         boolean cursor = canonical.hasAny(CURSORS);
@@ -117,7 +132,8 @@ public class AppPageService
             cursor
                 ? null
                 : appRouteUrls.absolute(canonical.withPath(canonicalPath)),
-            cursor
+            cursor,
+            routeDataJson
         );
     }
 
@@ -134,7 +150,8 @@ public class AppPageService
             view.getDescription(),
             AppPage.OG_TYPE_WEBSITE,
             canonicalPath,
-            canonical
+            canonical,
+            null
         );
     }
 
@@ -148,7 +165,8 @@ public class AppPageService
             view.getDescription(),
             AppPage.OG_TYPE_WEBSITE,
             null,
-            false
+            false,
+            null
         );
     }
 
@@ -164,8 +182,32 @@ public class AppPageService
             AppView.NOT_FOUND.getDescription(),
             AppPage.OG_TYPE_WEBSITE,
             null,
-            false
+            false,
+            null
         );
+    }
+
+    private String routeDataJson(Function<ObjectNode, ObjectNode> entries)
+    {
+        ObjectNode data = objectMapper.createObjectNode();
+        data.put(ROUTE_DATA_LOADED_AT, SC2Pulse.instant().toEpochMilli());
+        try
+        {
+            return FrontendJson
+                .toEmbeddableJson(objectMapper, entries.apply(data));
+        }
+        catch(JsonProcessingException e)
+        {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private ObjectNode routeDataEntry(String search, JsonNode body)
+    {
+        ObjectNode entry = objectMapper.createObjectNode();
+        entry.put("search", search);
+        entry.set("body", body);
+        return entry;
     }
 
     /* Views */
@@ -237,7 +279,8 @@ public class AppPageService
             ),
             AppPage.OG_TYPE_WEBSITE,
             canonicalPath,
-            params
+            params,
+            null
         );
     }
 
@@ -260,7 +303,8 @@ public class AppPageService
             AppView.ONLINE.getDescription(),
             AppPage.OG_TYPE_WEBSITE,
             canonicalPath,
-            params
+            params,
+            null
         );
     }
 
@@ -297,7 +341,19 @@ public class AppPageService
             AppHeadTexts.characterDescription(member),
             AppPage.OG_TYPE_PROFILE,
             AppRouteUrls.CHARACTER_PATH + id + tabSegment,
-            UrlQuery.EMPTY
+            UrlQuery.EMPTY,
+            routeDataJson(data->data.set
+            (
+                ROUTE_DATA_CHARACTER,
+                routeDataEntry
+                (
+                    new UrlQuery.Builder()
+                        .add("characterId", String.valueOf(id))
+                        .build()
+                        .encode(),
+                    body
+                )
+            ))
         );
     }
 
@@ -343,7 +399,12 @@ public class AppPageService
             AppHeadTexts.groupDescription(body),
             AppPage.OG_TYPE_WEBSITE,
             canonicalPath,
-            params
+            params,
+            routeDataJson(data->data.set
+            (
+                ROUTE_DATA_GROUP_ENTITIES,
+                routeDataEntry(params.encode(), body)
+            ))
         );
     }
 
@@ -396,7 +457,8 @@ public class AppPageService
             AppHeadTexts.versusDescription(title),
             AppPage.OG_TYPE_WEBSITE,
             "/versus",
-            params
+            params,
+            null
         );
     }
 
@@ -426,13 +488,23 @@ public class AppPageService
 
         JsonNode body = objectMapper.valueToTree(teams);
         List<JsonNode> sorted = AppHeadTexts.sortTeamsByRating(toList(body));
+        // The frontend requests batches of more teams: other bodies.
+        String routeDataJson = uids.size()
+            <= TeamController.LAST_TEAM_IN_GROUP_LEGACY_UID_COUNT_MAX
+                ? routeDataJson(data->data.set
+                (
+                    ROUTE_DATA_LAST_TEAMS,
+                    routeDataEntry(params.encode(), body)
+                ))
+                : null;
         return valid
         (
             AppHeadTexts.teamHistoryTitle(sorted),
             AppHeadTexts.teamHistoryDescription(sorted.size()),
             AppPage.OG_TYPE_WEBSITE,
             canonicalPath,
-            params
+            params,
+            routeDataJson
         );
     }
 

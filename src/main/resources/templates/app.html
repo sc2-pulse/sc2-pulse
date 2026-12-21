@@ -180,6 +180,9 @@
         th:utext="${@frontendRuntimeConfigService.getConfigJson()}"></script>
     <script type="application/json" id="sc2pulse-account"
         th:if="${accountDataJson != null}" th:utext="${accountDataJson}"></script>
+    <!--/* Escaped JSON (FrontendJson), public data only (plan §11.4) */-->
+    <script type="application/json" id="sc2pulse-route-data"
+        th:if="${appPage.routeDataJson() != null}" th:utext="${appPage.routeDataJson()}"></script>
     <th:block th:replace="~{fragments/vite :: entry('index.ts')}"></th:block>
 </body>
 </html>
