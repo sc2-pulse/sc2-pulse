@@ -161,19 +161,7 @@ public class FrontendRuntimeConfigService
     public String getConfigJson()
     throws JsonProcessingException
     {
-        return toEmbeddableJson(objectMapper, getConfig());
-    }
-
-    /**
-     * @return the value as JSON that is safe to embed in a {@code script}
-     * element
-     */
-    static String toEmbeddableJson(ObjectMapper objectMapper, Object value)
-    throws JsonProcessingException
-    {
-        // "<" only occurs in JSON strings, where the escape is equivalent.
-        return objectMapper.writeValueAsString(value)
-            .replace("<", "\\u003c");
+        return FrontendJson.toEmbeddableJson(objectMapper, getConfig());
     }
 
     @Nullable

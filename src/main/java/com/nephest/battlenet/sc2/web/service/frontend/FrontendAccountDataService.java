@@ -53,7 +53,7 @@ public class FrontendAccountDataService
             || !(authentication.getPrincipal() instanceof AccountUser user))
             return null;
 
-        return FrontendRuntimeConfigService.toEmbeddableJson
+        return FrontendJson.toEmbeddableJson
         (
             objectMapper,
             commonPersonalDataService.getCommonPersonalData(user)
