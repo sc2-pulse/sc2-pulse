@@ -16,7 +16,8 @@ const SIGNED_IN = "user";
 // ScreenshotFixturesIT.STAFF_USER: a MODERATOR and REVEALER, for role-gated views.
 const STAFF = "staff";
 // ScreenshotFixturesIT.FOLLOWED_CHARACTER_ID: a streamer the signed-in user follows.
-const FOLLOWED_CHARACTER = "/character/250";
+const FOLLOWED_CHARACTER_ID = 250;
+const FOLLOWED_CHARACTER = `/character/${String(FOLLOWED_CHARACTER_ID)}`;
 // ScreenshotFixturesIT.REVEAL_CHARACTER_ID: not revealed, the reveal view offers to reveal it.
 const REVEAL_CHARACTER = "/character/5";
 // TestDbInitializer#createReports: the first character's reports, only staff sees them.
@@ -410,6 +411,22 @@ export const VIEWS: readonly View[] = [
     name: "search-character",
     url: "/search/players?name=NovaStrike",
     data: [{ pathname: "/api/characters", empty: [] }],
+  },
+  {
+    // A character opened in the app: the overlay over the section it was
+    // opened from, which stays mounted (hidden) underneath.
+    name: "search-character-overlay",
+    url: "/search/players?name=NovaStrike",
+    steps: (page) =>
+      click(
+        page,
+        `#search-result-all a.player-link[data-character-id="${String(FOLLOWED_CHARACTER_ID)}"]`,
+      ),
+  },
+  {
+    // An invalid link: the bare section, the error dialog names the parameters.
+    name: "ladder-invalid-params",
+    url: "/ladder?season=x&queue=LOTV_1V1&teamType=ARRANGED",
   },
   {
     name: "search-clan",
