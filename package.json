@@ -2,6 +2,7 @@
   "name": "sc2-webapp",
   "version": "1.64.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "set-exact-versions": "npm config set save-exact true",
     "util-build": "vite build --mode util-lib",
