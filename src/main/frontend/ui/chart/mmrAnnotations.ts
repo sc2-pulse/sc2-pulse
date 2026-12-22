@@ -9,7 +9,11 @@ import type {
 import { enumOfId } from "../../core/domain/enumUtil";
 import { LEAGUE, TIER_RANGE } from "../../core/domain/enums";
 import { changeFullRgbaAlpha } from "../../core/theme/colors";
-import { NAMED_CHART_COLORS } from "../../core/theme/chartColors";
+import {
+  NAMED_CHART_COLORS,
+  PATCH_MARK_COLORS,
+  SEASON_MARK_COLOR,
+} from "../../core/theme/chartColors";
 import { leagueChartImage } from "./chartImages";
 
 /** A vertical line with a label: a season start or a patch release. */
@@ -128,7 +132,7 @@ function seasonAnnotations(
       type: "line",
       xMin: mark.x,
       xMax: mark.x,
-      borderColor: "rgba(127, 127, 127, 0.3)",
+      borderColor: SEASON_MARK_COLOR,
       borderWidth: 1,
       adjustScaleRange: false,
       drawTime: "beforeDatasetsDraw",
@@ -158,7 +162,7 @@ function patchAnnotations(
       type: "line",
       xMin: mark.x,
       xMax: mark.x,
-      borderColor: "rgba(40, 167, 69, 0.4)",
+      borderColor: PATCH_MARK_COLORS.line,
       borderWidth: 1,
       adjustScaleRange: false,
       drawTime: "beforeDatasetsDraw",
@@ -167,7 +171,7 @@ function patchAnnotations(
         display: shown[i] ?? true,
         position,
         padding: PATCH_LABEL_PADDING,
-        backgroundColor: "rgba(40, 167, 69, 0.9)",
+        backgroundColor: PATCH_MARK_COLORS.label,
         font: { weight: "normal" },
         drawTime: "afterDatasetsDraw",
       },

@@ -1,11 +1,6 @@
 import type { Chart, Plugin } from "chart.js";
 import type { Theme } from "../../core/domain/enums";
-
-/** Cursor colors by theme name. */
-const CURSOR_COLORS: Readonly<Record<Theme["name"], string>> = Object.freeze({
-  light: "black",
-  dark: "#d3d3d3",
-});
+import { CHART_CURSOR_COLOR } from "../../core/theme/chartColors";
 
 const themes = new WeakMap<Chart, Theme["name"]>();
 
@@ -31,7 +26,7 @@ export const CURSOR_PLUGIN: Plugin = {
     ctx.lineTo(x, chart.chartArea.bottom);
     ctx.setLineDash([1, 2]);
     ctx.lineWidth = 1;
-    ctx.strokeStyle = CURSOR_COLORS[themes.get(chart) ?? "light"];
+    ctx.strokeStyle = CHART_CURSOR_COLOR[themes.get(chart) ?? "light"];
     ctx.stroke();
     ctx.restore();
   },

@@ -22,6 +22,10 @@ import {
 import { categoryTickText } from "../../core/charts/ticks";
 import { DATE_TIME_OPTIONS } from "../../core/domain/format";
 import type { Theme } from "../../core/domain/enums";
+import {
+  CHART_REFERENCE_LINE_COLOR,
+  CHART_ZOOM_BOX_COLORS,
+} from "../../core/theme/chartColors";
 import { CHART_GRID_COLOR } from "../../core/theme/theme";
 import { setCursorTheme } from "./cursorPlugin";
 
@@ -164,8 +168,8 @@ export function chartConfiguration(
               drag: {
                 enabled: true,
                 modifierKey: ZOOM_MODIFIER_KEY,
-                backgroundColor: "rgba(0, 176, 244, 0.15)",
-                borderColor: "rgb(0, 176, 244)",
+                backgroundColor: CHART_ZOOM_BOX_COLORS.background,
+                borderColor: CHART_ZOOM_BOX_COLORS.border,
                 borderWidth: 0.5,
               },
               pinch: { enabled: false },
@@ -192,7 +196,7 @@ function annotationPlugin(
             type: "line",
             yMin: spec.yLine,
             yMax: spec.yLine,
-            borderColor: "rgba(220, 53, 69, 0.4)",
+            borderColor: CHART_REFERENCE_LINE_COLOR,
             borderWidth: LINE_BORDER_WIDTH,
             adjustScaleRange: false,
           },

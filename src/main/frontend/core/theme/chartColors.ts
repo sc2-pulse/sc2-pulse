@@ -2,6 +2,7 @@
 // `getPredefinedOrRandomColor`). Dataset color names are lowercase enum or
 // group names ("us", "terran", "gold", "global", …).
 
+import type { Theme } from "../domain/enums";
 import { randomRgbColorString } from "./colors";
 
 export const NAMED_CHART_COLORS: ReadonlyMap<string, string> = new Map([
@@ -29,6 +30,22 @@ export const NAMED_CHART_COLORS: ReadonlyMap<string, string> = new Map([
   ["master", "rgba(0, 177, 251, 1)"],
   ["grandmaster", "rgba(239, 62, 0, 1)"],
 ]);
+
+/** The vertical line at the hovered x of line charts. */
+export const CHART_CURSOR_COLOR: Readonly<Record<Theme["name"], string>> =
+  Object.freeze({ light: "black", dark: "#d3d3d3" });
+/** The horizontal reference line. */
+export const CHART_REFERENCE_LINE_COLOR = "rgba(220, 53, 69, 0.4)";
+/** The box drawn while selecting a zoom range. */
+export const CHART_ZOOM_BOX_COLORS = Object.freeze({
+  background: "rgba(0, 176, 244, 0.15)",
+  border: "rgb(0, 176, 244)",
+});
+export const SEASON_MARK_COLOR = "rgba(127, 127, 127, 0.3)";
+export const PATCH_MARK_COLORS = Object.freeze({
+  line: "rgba(40, 167, 69, 0.4)",
+  label: "rgba(40, 167, 69, 0.9)",
+});
 
 const UNIQUE_CHART_COLORS: readonly string[] = [
   ...new Set(NAMED_CHART_COLORS.values()),

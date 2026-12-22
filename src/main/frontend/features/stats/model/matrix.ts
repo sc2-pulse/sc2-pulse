@@ -3,8 +3,17 @@
 // highlight ranges and colors. Rendering is in the components.
 
 import { addObjects } from "../../../core/domain/collections";
-import { RACE, type Race, type Theme } from "../../../core/domain/enums";
-import { changeFullRgbaAlpha, divideColor } from "../../../core/theme/colors";
+import type { Race, Theme } from "../../../core/domain/enums";
+import { changeFullRgbaAlpha } from "../../../core/theme/colors";
+import {
+  HIGHLIGHT_BACKGROUND_COLORS,
+  HIGHLIGHT_COLORS,
+  HIGHLIGHT_NEUTRAL_COLOR,
+  RACE_HIGHLIGHT_BACKGROUND_COLORS,
+  RACE_HIGHLIGHT_COLORS,
+  type HighlightBackgroundColors,
+  type HighlightColors,
+} from "../../../core/theme/matchUpColors";
 import { mapFrame, type MapFrame, type MatchUpSummary } from "./matchUp";
 
 export const TOTAL = "Total";
@@ -149,79 +158,31 @@ function highlightRanges(
   return ranges;
 }
 
-export interface HighlightColors {
-  readonly negative: string;
-  readonly neutral: string;
-  readonly positive: string;
-}
-
-interface BackgroundColors {
-  readonly light: { readonly negative: string; readonly positive: string };
-  readonly dark: { readonly negative: string; readonly positive: string };
-}
-
 const HIGHLIGHT_MAX_OPACITY = 0.4;
-const NEUTRAL_COLOR = "rgba(128, 128, 128)";
-const DEFAULT_COLORS: HighlightColors = {
-  negative: "rgba(220, 53, 69)",
-  neutral: NEUTRAL_COLOR,
-  positive: "rgba(40, 167, 69)",
-};
-const DEFAULT_BACKGROUND_COLORS: BackgroundColors = {
-  dark: { negative: "rgba(110, 26, 35, 1)", positive: "rgba(20, 83, 35, 1)" },
-  light: {
-    negative: "rgba(220, 53, 69, 1)",
-    positive: "rgba(40, 167, 69, 1)",
-  },
-};
-
-const RACE_COLORS: ReadonlyMap<Race, string> = new Map<Race, string>([
-  [RACE.TERRAN, "rgba(53, 123, 167, 1)"],
-  [RACE.PROTOSS, "rgba(167, 150, 2, 1)"],
-  [RACE.ZERG, "rgba(167, 40, 167, 1)"],
-  [RACE.RANDOM, "rgba(128, 128, 128, 1)"],
-]);
-const RACE_LIGHT_BACKGROUND_COLORS: ReadonlyMap<Race, string> = new Map<
-  Race,
-  string
->([
-  [RACE.TERRAN, "rgba(53, 123, 255, 1)"],
-  [RACE.PROTOSS, "rgba(255, 192, 0, 1)"],
-  [RACE.ZERG, "rgba(255, 40, 255, 1)"],
-  [RACE.RANDOM, "rgba(128, 128, 128, 1)"],
-]);
-const RACE_DARK_BACKGROUND_COLORS: ReadonlyMap<Race, string> = new Map<
-  Race,
-  string
->(
-  Array.from(RACE_LIGHT_BACKGROUND_COLORS, ([race, color]) => [
-    race,
-    divideColor(color, race === RACE.RANDOM ? 1.1 : 2),
-  ]),
-);
 
 function raceColor(colors: ReadonlyMap<Race, string>, race: Race): string {
-  return colors.get(race) ?? NEUTRAL_COLOR;
+  return colors.get(race) ?? HIGHLIGHT_NEUTRAL_COLOR;
 }
 
 function seriesColors(series: MatchUpSummary): {
   colors: HighlightColors;
-  backgroundColors: BackgroundColors;
+  backgroundColors: HighlightBackgroundColors;
 } {
+  const { light, dark } = RACE_HIGHLIGHT_BACKGROUND_COLORS;
   return {
     colors: {
-      negative: raceColor(RACE_COLORS, series.versusRace),
-      neutral: NEUTRAL_COLOR,
-      positive: raceColor(RACE_COLORS, series.race),
+      negative: raceColor(RACE_HIGHLIGHT_COLORS, series.versusRace),
+      neutral: HIGHLIGHT_NEUTRAL_COLOR,
+      positive: raceColor(RACE_HIGHLIGHT_COLORS, series.race),
     },
     backgroundColors: {
       light: {
-        negative: raceColor(RACE_LIGHT_BACKGROUND_COLORS, series.versusRace),
-        positive: raceColor(RACE_LIGHT_BACKGROUND_COLORS, series.race),
+        negative: raceColor(light, series.versusRace),
+        positive: raceColor(light, series.race),
       },
       dark: {
-        negative: raceColor(RACE_DARK_BACKGROUND_COLORS, series.versusRace),
-        positive: raceColor(RACE_DARK_BACKGROUND_COLORS, series.race),
+        negative: raceColor(dark, series.versusRace),
+        positive: raceColor(dark, series.race),
       },
     },
   };
@@ -245,8 +206,8 @@ export function matrixCellStyles(
       highlight.useDataColors && data !== undefined
         ? seriesColors(data)
         : {
-            colors: DEFAULT_COLORS,
-            backgroundColors: DEFAULT_BACKGROUND_COLORS,
+            colors: HIGHLIGHT_COLORS,
+            backgroundColors: HIGHLIGHT_BACKGROUND_COLORS,
           };
     return row.map((cell, columnIndex) => {
       const value = cell?.[highlight.parameter];
