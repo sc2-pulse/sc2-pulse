@@ -8,7 +8,6 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { getLanguage } from "../../core/browser/environment";
 import { CHART_ASPECT_RATIOS } from "../../core/charts/chartSize";
 import {
   chartDatasets,
@@ -16,7 +15,6 @@ import {
   type ChartTable,
   type LineStyle,
 } from "../../core/charts/datasets";
-import { createFormats } from "../../core/domain/format";
 import {
   CHART_BEGIN_AT_ZERO,
   CHART_HEIGHT_GROUP,
@@ -25,6 +23,7 @@ import {
   CHART_TOOLTIP_Y_ALIGN,
 } from "../../core/settings/keys";
 import { classNames } from "../classNames";
+import { useFormats } from "../formats";
 import { useRadioGroupSetting, useSetting } from "../settings";
 import { useResolvedTheme } from "../theme";
 import { useHasSize } from "../useHasSize";
@@ -119,7 +118,7 @@ export function Chart({
   const [tooltip, setTooltip] = useState<ChartTooltipState | null>(null);
   const [zoomed, setZoomed] = useState(false);
 
-  const formats = useMemo(() => createFormats({ locale: getLanguage() }), []);
+  const formats = useFormats();
   const yMin = yRange?.min;
   const yMax = yRange?.max;
   const environment: ChartEnvironment = useMemo(
