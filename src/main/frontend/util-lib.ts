@@ -1,7 +1,7 @@
 // Entry of the public ESM util bundle `static/script/shared/sc2pulse-util.min.js`
 // (plan §9.4), built by `npm run util-build`. External sites import it through
 // `sc2pulse-util-loader.js`: export names and behavior are a public contract
-// (test/legacy/utilLib.test.ts compares them with the legacy sources).
+// (test/utilLib.test.ts).
 
 import { Sc2PulseApi } from "./core/api/sc2PulseApi";
 import type { Sc2PulseApiOptions, UrlFetcher } from "./core/api/sc2PulseApi";

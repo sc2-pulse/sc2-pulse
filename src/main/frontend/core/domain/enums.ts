@@ -1,6 +1,6 @@
-// Port of legacy static/script/enum.js. Names, codes and order must match the
-// backend enums and the legacy values (differential test:
-// test/legacy/enums.test.ts).
+// Port of legacy enum.js. Names, codes and order must match the backend enums;
+// the values are part of the util bundle's public contract
+// (test/utilLib.test.ts).
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 

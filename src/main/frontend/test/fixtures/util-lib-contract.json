@@ -1,0 +1,1495 @@
+{
+  "description": "Public contract of the ESM util bundle (util-lib.ts), checked by test/utilLib.test.ts. Recorded from the original scripts; external sites depend on it.",
+  "members": {
+    "AGE_DISTRIBUTION": [
+      "GLOBAL",
+      "NEW",
+      "OLD"
+    ],
+    "AUDIT_LOG_ACTION": [
+      "DELETE",
+      "INSERT",
+      "TRUNCATE",
+      "UPDATE"
+    ],
+    "CHEATER_FLAG": [
+      "CHEATER",
+      "REPORTED",
+      "SUSPICIOUS"
+    ],
+    "CLAN_CURSOR": [
+      "ACTIVE_MEMBERS",
+      "AVG_RATING",
+      "GAMES_PER_ACTIVE_MEMBER_PER_DAY",
+      "MEMBERS"
+    ],
+    "CLAN_MEMBER_EVENT_TYPE": [
+      "JOIN",
+      "LEAVE"
+    ],
+    "Cursor": [
+      "direction",
+      "fromElementAttributes",
+      "fromUrlSearchParams",
+      "parseNavigation",
+      "token"
+    ],
+    "EnumUtil": [
+      "enumOfFullName",
+      "enumOfId",
+      "enumOfName",
+      "enumOfNamePrefix",
+      "enumOfProperty",
+      "enumOfStoredFullName",
+      "getMemberCount"
+    ],
+    "INTENSITY": [
+      "HIGH",
+      "LOW",
+      "MEDIUM"
+    ],
+    "LADDER_RACE_STATS_TYPE": [
+      "GAMES_PLAYED",
+      "TEAM_COUNT"
+    ],
+    "LADDER_STATS_GLOBAL_VIEW_MODE": [
+      "MAX",
+      "MIXED",
+      "NORMALIZED",
+      "RAW"
+    ],
+    "LEAGUE": [
+      "BRONZE",
+      "DIAMOND",
+      "GOLD",
+      "GRANDMASTER",
+      "MASTER",
+      "PLATINUM",
+      "SILVER"
+    ],
+    "LEAGUE_TIER": [
+      "FIRST",
+      "SECOND",
+      "THIRD"
+    ],
+    "LOADING_STATUS": [
+      "COMPLETE",
+      "ERROR",
+      "IN_PROGRESS",
+      "NONE"
+    ],
+    "NAVIGATION_DIRECTION": [
+      "BACKWARD",
+      "FORWARD"
+    ],
+    "PAGE_TYPE": [
+      "FIRST",
+      "GENERAL",
+      "LAST"
+    ],
+    "PERIOD": [
+      "DAY",
+      "MONTH",
+      "WEEK"
+    ],
+    "RACE": [
+      "PROTOSS",
+      "RANDOM",
+      "TERRAN",
+      "ZERG"
+    ],
+    "REGION": [
+      "CN",
+      "EU",
+      "KR",
+      "US"
+    ],
+    "RequestRateLimiter": [
+      "destroy",
+      "fetch"
+    ],
+    "SC2PulseAPI": [
+      "batchExecute",
+      "createCharacterGroupParameters",
+      "createTeamGroupParameters",
+      "createTeamHistoryParameters",
+      "getCharacterTeams",
+      "getPatches",
+      "getSeasons",
+      "getTeamHistories",
+      "getTeamHistorySummaries",
+      "getTeamLadder",
+      "getTeams",
+      "isErrorDetails",
+      "verifyJsonResponse",
+      "verifyResponse",
+      "verifyResponseVersion"
+    ],
+    "SOCIAL_MEDIA": [
+      "ALIGULAC",
+      "BATTLE_NET",
+      "BILIBILI",
+      "DISCORD",
+      "INSTAGRAM",
+      "LIQUIPEDIA",
+      "REPLAY_STATS",
+      "TWITCH",
+      "TWITTER",
+      "UNKNOWN",
+      "YOUTUBE"
+    ],
+    "SORTING_ORDER": [
+      "ASC",
+      "DESC"
+    ],
+    "START_MODE": [
+      "BARE",
+      "ESSENTIAL",
+      "FULL",
+      "MINIMAL"
+    ],
+    "STATUS": [
+      "BEGIN",
+      "ERROR",
+      "SUCCESS"
+    ],
+    "SortParameter": [
+      "ASC_PREFIX",
+      "DESC_PREFIX",
+      "field",
+      "fromPrefixedString",
+      "order",
+      "toPrefixedString"
+    ],
+    "TEAM_FORMAT": [
+      "ARCHON",
+      "_1V1",
+      "_2V2",
+      "_3V3",
+      "_4V4"
+    ],
+    "TEAM_FORMAT_TYPE": [
+      "TEAM",
+      "_1V1"
+    ],
+    "TEAM_HISTORY_HISTORY_COLUMN": [
+      "DIVISION_BATTLENET_ID",
+      "GAMES",
+      "GAMES_DELTA",
+      "GLOBAL_RANK",
+      "GLOBAL_TEAM_COUNT",
+      "LEAGUE_RANK",
+      "LEAGUE_TEAM_COUNT",
+      "LEAGUE_TYPE",
+      "RATING",
+      "REGION_RANK",
+      "REGION_TEAM_COUNT",
+      "SEASON",
+      "SOURCE",
+      "TIER_TYPE",
+      "TIMESTAMP",
+      "WINS"
+    ],
+    "TEAM_HISTORY_SOURCE": [
+      "SYSTEM",
+      "USER"
+    ],
+    "TEAM_HISTORY_STATIC_COLUMN": [
+      "LEGACY_UID"
+    ],
+    "TEAM_HISTORY_SUMMARY_COLUMN": [
+      "GAMES",
+      "LEAGUE_TYPE_MAX",
+      "RATING_AVG",
+      "RATING_LAST",
+      "RATING_MAX",
+      "RATING_MIN",
+      "REGION_RANK_LAST",
+      "REGION_TEAM_COUNT_LAST"
+    ],
+    "TEAM_TYPE": [
+      "ARRANGED",
+      "RANDOM"
+    ],
+    "THEME": [
+      "DARK",
+      "LIGHT"
+    ],
+    "TIER_RANGE": [
+      "1",
+      "10",
+      "11",
+      "12",
+      "13",
+      "14",
+      "15",
+      "16",
+      "17",
+      "18",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9"
+    ],
+    "TeamLegacyId": [
+      "entries",
+      "fromPulseString",
+      "toPulseString"
+    ],
+    "TeamLegacyIdEntry": [
+      "fromPulseString",
+      "id",
+      "race",
+      "realm",
+      "toPulseString"
+    ],
+    "TeamLegacyUid": [
+      "fromPulseString",
+      "legacyId",
+      "queue",
+      "region",
+      "teamType",
+      "toPulseString"
+    ],
+    "Util": [
+      "BARCODE_REGEX",
+      "DATE_FORMAT",
+      "DATE_OPTIONS",
+      "DATE_TIME_FORMAT",
+      "DATE_TIME_OPTIONS",
+      "DAY_MILLIS",
+      "DECIMAL_FORMAT",
+      "ERROR_MESSAGES",
+      "HTML_ENTITY_MAP",
+      "ISO_DATE_STRING_LENGTH",
+      "LANGUAGE_NAMES",
+      "MONTH_DATE_FORMAT",
+      "NUMBER_FORMAT",
+      "NUMBER_FORMAT_DIFF",
+      "SECURE_URI_REGEX",
+      "addAllCollections",
+      "addCsrfHeader",
+      "addObjectColumns",
+      "addObjects",
+      "addParams",
+      "addStringTail",
+      "calculatePercentage",
+      "calculateProgress",
+      "calculateRank",
+      "camelCaseToKebabCase",
+      "changeFullRgbaAlpha",
+      "cloneObject",
+      "compareValueArrays",
+      "compareValues",
+      "concatObject",
+      "convertFakeName",
+      "countryCodeToEmoji",
+      "currentISODateString",
+      "currentISODateTimeString",
+      "deleteSearchParams",
+      "divideColor",
+      "emptyClone",
+      "encodeSpace",
+      "escapeHtml",
+      "forObjectValues",
+      "formatDateTimes",
+      "getAllSettledLoadingStatus",
+      "getCookie",
+      "getCurrentPathInContext",
+      "getFormData",
+      "getFormParameters",
+      "getHrefUrlSearchParams",
+      "getLeagueRange",
+      "getPreferredLanguages",
+      "getRandomRgbColorString",
+      "getTeamFormatAndTeamTypeString",
+      "groupBy",
+      "groupByObject",
+      "hasNonZeroValues",
+      "isFakeBattleTag",
+      "isMobile",
+      "isUndefinedRank",
+      "kebabCaseToCamelCase",
+      "mapToUrlSearchParams",
+      "matchUpComparator",
+      "mergeObjects",
+      "needToUnmaskName",
+      "parseIsoDate",
+      "parseIsoDateOrDateTime",
+      "parseIsoDateTime",
+      "parseMatchUp",
+      "rectContains",
+      "scrollIntoViewById",
+      "snakeCaseToCamelCase",
+      "stDev",
+      "throwFirstSettledError",
+      "toMap",
+      "translateUnderscore",
+      "unmaskName",
+      "urlencodeFormData"
+    ],
+    "VIEW": [
+      "CHARACTER",
+      "CHARACTER_REPORTS",
+      "CHARACTER_SEARCH",
+      "CLAN_BUFFER",
+      "CLAN_SEARCH",
+      "FOLLOWING_CHARACTERS",
+      "FOLLOWING_LADDER",
+      "GLOBAL",
+      "GROUP",
+      "LADDER",
+      "ONLINE",
+      "PERSONAL_CHARACTERS",
+      "STREAM_SEARCH",
+      "TEAM_BUFFER",
+      "TEAM_MMR",
+      "TEAM_SEARCH",
+      "VERSUS",
+      "VOD_SEARCH"
+    ],
+    "VIEW_DATA": [
+      "BUNDLE",
+      "CHARACTER_STATS",
+      "LADDER_STATS",
+      "LEAGUE_BOUNDS",
+      "QUEUE_STATS",
+      "SEARCH",
+      "TEAMS",
+      "VAR"
+    ]
+  },
+  "enums": {
+    "REGION": {
+      "US": {
+        "code": 1,
+        "name": "us",
+        "fullName": "US",
+        "order": 1
+      },
+      "EU": {
+        "code": 2,
+        "name": "eu",
+        "fullName": "EU",
+        "order": 2
+      },
+      "KR": {
+        "code": 3,
+        "name": "kr",
+        "fullName": "KR",
+        "order": 3
+      },
+      "CN": {
+        "code": 5,
+        "name": "cn",
+        "fullName": "CN",
+        "order": 4
+      }
+    },
+    "RACE": {
+      "TERRAN": {
+        "code": 1,
+        "name": "terran",
+        "fullName": "TERRAN",
+        "order": 1
+      },
+      "PROTOSS": {
+        "code": 2,
+        "name": "protoss",
+        "fullName": "PROTOSS",
+        "order": 2
+      },
+      "ZERG": {
+        "code": 3,
+        "name": "zerg",
+        "fullName": "ZERG",
+        "order": 3
+      },
+      "RANDOM": {
+        "code": 4,
+        "name": "random",
+        "fullName": "RANDOM",
+        "order": 4
+      }
+    },
+    "LEAGUE": {
+      "BRONZE": {
+        "code": 0,
+        "name": "bronze",
+        "shortName": "bro",
+        "fullName": "BRONZE",
+        "order": 1
+      },
+      "SILVER": {
+        "code": 1,
+        "name": "silver",
+        "shortName": "sil",
+        "fullName": "SILVER",
+        "order": 2
+      },
+      "GOLD": {
+        "code": 2,
+        "name": "gold",
+        "shortName": "gol",
+        "fullName": "GOLD",
+        "order": 3
+      },
+      "PLATINUM": {
+        "code": 3,
+        "name": "platinum",
+        "shortName": "pla",
+        "fullName": "PLATINUM",
+        "order": 4
+      },
+      "DIAMOND": {
+        "code": 4,
+        "name": "diamond",
+        "shortName": "dia",
+        "fullName": "DIAMOND",
+        "order": 5
+      },
+      "MASTER": {
+        "code": 5,
+        "name": "master",
+        "shortName": "mas",
+        "fullName": "MASTER",
+        "order": 6
+      },
+      "GRANDMASTER": {
+        "code": 6,
+        "name": "grandmaster",
+        "shortName": "gra",
+        "fullName": "GRANDMASTER",
+        "order": 7
+      }
+    },
+    "LEAGUE_TIER": {
+      "FIRST": {
+        "code": 0,
+        "name": "1",
+        "fullName": "FIRST",
+        "order": 1
+      },
+      "SECOND": {
+        "code": 1,
+        "name": "2",
+        "fullName": "SECOND",
+        "order": 2
+      },
+      "THIRD": {
+        "code": 2,
+        "name": "3",
+        "fullName": "THIRD",
+        "order": 3
+      }
+    },
+    "TEAM_FORMAT": {
+      "_1V1": {
+        "code": 201,
+        "name": "1V1",
+        "fullName": "LOTV_1V1",
+        "formatName": "_1V1",
+        "memberCount": 1,
+        "order": 1
+      },
+      "_2V2": {
+        "code": 202,
+        "name": "2V2",
+        "fullName": "LOTV_2V2",
+        "formatName": "_2V2",
+        "memberCount": 2,
+        "order": 2
+      },
+      "_3V3": {
+        "code": 203,
+        "name": "3V3",
+        "fullName": "LOTV_3V3",
+        "formatName": "_3V3",
+        "memberCount": 3,
+        "order": 3
+      },
+      "_4V4": {
+        "code": 204,
+        "name": "4V4",
+        "fullName": "LOTV_4V4",
+        "formatName": "_4V4",
+        "memberCount": 4,
+        "order": 4
+      },
+      "ARCHON": {
+        "code": 206,
+        "name": "Archon",
+        "fullName": "LOTV_ARCHON",
+        "formatName": "ARCHON",
+        "memberCount": 2,
+        "order": 5
+      }
+    },
+    "TEAM_FORMAT_TYPE": {
+      "_1V1": {
+        "name": "1V1",
+        "fullName": "_1V1",
+        "teamFormats": [
+          {
+            "code": 201,
+            "name": "1V1",
+            "fullName": "LOTV_1V1",
+            "formatName": "_1V1",
+            "memberCount": 1,
+            "order": 1
+          }
+        ],
+        "order": 1
+      },
+      "TEAM": {
+        "name": "Team",
+        "fullName": "TEAM",
+        "teamFormats": [
+          {
+            "code": 202,
+            "name": "2V2",
+            "fullName": "LOTV_2V2",
+            "formatName": "_2V2",
+            "memberCount": 2,
+            "order": 2
+          },
+          {
+            "code": 203,
+            "name": "3V3",
+            "fullName": "LOTV_3V3",
+            "formatName": "_3V3",
+            "memberCount": 3,
+            "order": 3
+          },
+          {
+            "code": 204,
+            "name": "4V4",
+            "fullName": "LOTV_4V4",
+            "formatName": "_4V4",
+            "memberCount": 4,
+            "order": 4
+          },
+          {
+            "code": 206,
+            "name": "Archon",
+            "fullName": "LOTV_ARCHON",
+            "formatName": "ARCHON",
+            "memberCount": 2,
+            "order": 5
+          }
+        ],
+        "order": 2
+      }
+    },
+    "TEAM_TYPE": {
+      "ARRANGED": {
+        "code": 0,
+        "name": "Arranged",
+        "fullName": "ARRANGED",
+        "secondaryName": "Team",
+        "order": 1
+      },
+      "RANDOM": {
+        "code": 1,
+        "name": "Random",
+        "fullName": "RANDOM",
+        "secondaryName": "Solo",
+        "order": 2
+      }
+    },
+    "PERIOD": {
+      "DAY": {
+        "name": "day",
+        "timeUnit": "hour",
+        "order": 1
+      },
+      "WEEK": {
+        "name": "week",
+        "timeUnit": "day",
+        "order": 2
+      },
+      "MONTH": {
+        "name": "month",
+        "timeUnit": "day",
+        "order": 3
+      }
+    },
+    "PAGE_TYPE": {
+      "FIRST": {},
+      "LAST": {},
+      "GENERAL": {}
+    },
+    "AGE_DISTRIBUTION": {
+      "GLOBAL": {
+        "name": "global",
+        "order": 1
+      },
+      "OLD": {
+        "name": "old",
+        "order": 2
+      },
+      "NEW": {
+        "name": "new",
+        "order": 3
+      }
+    },
+    "INTENSITY": {
+      "LOW": {
+        "name": "low",
+        "order": 1
+      },
+      "MEDIUM": {
+        "name": "medium",
+        "order": 2
+      },
+      "HIGH": {
+        "name": "high",
+        "order": 3
+      }
+    },
+    "VIEW": {
+      "GLOBAL": {
+        "name": "global",
+        "order": 1
+      },
+      "LADDER": {
+        "name": "ladder",
+        "order": 2
+      },
+      "FOLLOWING_LADDER": {
+        "name": "following-ladder",
+        "order": 3
+      },
+      "CHARACTER": {
+        "name": "character",
+        "order": 4
+      },
+      "CHARACTER_SEARCH": {
+        "name": "character-search",
+        "order": 5
+      },
+      "PERSONAL_CHARACTERS": {
+        "name": "personal-characters",
+        "order": 6
+      },
+      "ONLINE": {
+        "name": "online",
+        "order": 7
+      },
+      "TEAM_BUFFER": {
+        "name": "team-buffer",
+        "order": 8
+      },
+      "TEAM_MMR": {
+        "name": "team-mmr",
+        "order": 9
+      },
+      "CHARACTER_REPORTS": {
+        "name": "all-character-reports",
+        "order": 10
+      },
+      "FOLLOWING_CHARACTERS": {
+        "name": "following-characters",
+        "order": 11
+      },
+      "CLAN_SEARCH": {
+        "name": "clan-search",
+        "order": 12
+      },
+      "CLAN_BUFFER": {
+        "name": "clan-buffer",
+        "order": 13
+      },
+      "VERSUS": {
+        "name": "versus",
+        "order": 14
+      },
+      "VOD_SEARCH": {
+        "name": "vod-search",
+        "order": 15
+      },
+      "GROUP": {
+        "name": "group",
+        "order": 16
+      },
+      "STREAM_SEARCH": {
+        "name": "stream-search",
+        "order": 17
+      },
+      "TEAM_SEARCH": {
+        "name": "team-search",
+        "order": 18
+      }
+    },
+    "VIEW_DATA": {
+      "SEARCH": {
+        "name": "search",
+        "order": 1
+      },
+      "LADDER_STATS": {
+        "name": "ladder-stats",
+        "order": 2
+      },
+      "QUEUE_STATS": {
+        "name": "queue-stats",
+        "order": 3
+      },
+      "LEAGUE_BOUNDS": {
+        "name": "league-bounds",
+        "order": 4
+      },
+      "BUNDLE": {
+        "name": "bundle",
+        "order": 5
+      },
+      "CHARACTER_STATS": {
+        "name": "character-stats",
+        "order": 6
+      },
+      "VAR": {
+        "name": "var",
+        "order": 7
+      },
+      "TEAMS": {
+        "name": "teams",
+        "order": 8
+      }
+    },
+    "STATUS": {
+      "BEGIN": {
+        "name": "begin",
+        "order": 1
+      },
+      "SUCCESS": {
+        "name": "success",
+        "order": 2
+      },
+      "ERROR": {
+        "name": "error",
+        "order": 3
+      }
+    },
+    "LOADING_STATUS": {
+      "NONE": {
+        "name": "none",
+        "className": "loading-none",
+        "order": 1
+      },
+      "IN_PROGRESS": {
+        "name": "in-progress",
+        "className": "loading-in-progress",
+        "order": 2
+      },
+      "COMPLETE": {
+        "name": "complete",
+        "className": "loading-complete",
+        "order": 3
+      },
+      "ERROR": {
+        "name": "error",
+        "className": "loading-error",
+        "order": 4
+      }
+    },
+    "THEME": {
+      "LIGHT": {
+        "name": "light",
+        "order": 1
+      },
+      "DARK": {
+        "name": "dark",
+        "order": 2
+      }
+    },
+    "START_MODE": {
+      "FULL": {
+        "name": "full",
+        "order": 1
+      },
+      "MINIMAL": {
+        "name": "minimal",
+        "order": 2
+      },
+      "ESSENTIAL": {
+        "name": "essential",
+        "order": 3
+      },
+      "BARE": {
+        "name": "bare",
+        "order": 4
+      }
+    },
+    "LADDER_RACE_STATS_TYPE": {
+      "GAMES_PLAYED": {
+        "name": "games-played",
+        "description": "Games played by race",
+        "parameterSuffix": "GamesPlayed",
+        "order": 1
+      },
+      "TEAM_COUNT": {
+        "name": "team-count",
+        "description": "Team count by race",
+        "parameterSuffix": "TeamCount",
+        "order": 2
+      }
+    },
+    "TIER_RANGE": {
+      "1": {
+        "bottomThreshold": 1.333,
+        "league": {
+          "code": 5,
+          "name": "master",
+          "shortName": "mas",
+          "fullName": "MASTER",
+          "order": 6
+        },
+        "tierType": 0,
+        "order": 1
+      },
+      "2": {
+        "bottomThreshold": 2.666,
+        "league": {
+          "code": 5,
+          "name": "master",
+          "shortName": "mas",
+          "fullName": "MASTER",
+          "order": 6
+        },
+        "tierType": 1,
+        "order": 2
+      },
+      "3": {
+        "bottomThreshold": 4,
+        "league": {
+          "code": 5,
+          "name": "master",
+          "shortName": "mas",
+          "fullName": "MASTER",
+          "order": 6
+        },
+        "tierType": 2,
+        "order": 3
+      },
+      "4": {
+        "bottomThreshold": 11.666,
+        "league": {
+          "code": 4,
+          "name": "diamond",
+          "shortName": "dia",
+          "fullName": "DIAMOND",
+          "order": 5
+        },
+        "tierType": 0,
+        "order": 4
+      },
+      "5": {
+        "bottomThreshold": 19.333,
+        "league": {
+          "code": 4,
+          "name": "diamond",
+          "shortName": "dia",
+          "fullName": "DIAMOND",
+          "order": 5
+        },
+        "tierType": 1,
+        "order": 5
+      },
+      "6": {
+        "bottomThreshold": 27,
+        "league": {
+          "code": 4,
+          "name": "diamond",
+          "shortName": "dia",
+          "fullName": "DIAMOND",
+          "order": 5
+        },
+        "tierType": 2,
+        "order": 6
+      },
+      "7": {
+        "bottomThreshold": 34.666,
+        "league": {
+          "code": 3,
+          "name": "platinum",
+          "shortName": "pla",
+          "fullName": "PLATINUM",
+          "order": 4
+        },
+        "tierType": 0,
+        "order": 7
+      },
+      "8": {
+        "bottomThreshold": 42.333,
+        "league": {
+          "code": 3,
+          "name": "platinum",
+          "shortName": "pla",
+          "fullName": "PLATINUM",
+          "order": 4
+        },
+        "tierType": 1,
+        "order": 8
+      },
+      "9": {
+        "bottomThreshold": 50,
+        "league": {
+          "code": 3,
+          "name": "platinum",
+          "shortName": "pla",
+          "fullName": "PLATINUM",
+          "order": 4
+        },
+        "tierType": 2,
+        "order": 9
+      },
+      "10": {
+        "bottomThreshold": 57.666,
+        "league": {
+          "code": 2,
+          "name": "gold",
+          "shortName": "gol",
+          "fullName": "GOLD",
+          "order": 3
+        },
+        "tierType": 0,
+        "order": 10
+      },
+      "11": {
+        "bottomThreshold": 65.333,
+        "league": {
+          "code": 2,
+          "name": "gold",
+          "shortName": "gol",
+          "fullName": "GOLD",
+          "order": 3
+        },
+        "tierType": 1,
+        "order": 11
+      },
+      "12": {
+        "bottomThreshold": 73,
+        "league": {
+          "code": 2,
+          "name": "gold",
+          "shortName": "gol",
+          "fullName": "GOLD",
+          "order": 3
+        },
+        "tierType": 2,
+        "order": 12
+      },
+      "13": {
+        "bottomThreshold": 80.666,
+        "league": {
+          "code": 1,
+          "name": "silver",
+          "shortName": "sil",
+          "fullName": "SILVER",
+          "order": 2
+        },
+        "tierType": 0,
+        "order": 13
+      },
+      "14": {
+        "bottomThreshold": 88.333,
+        "league": {
+          "code": 1,
+          "name": "silver",
+          "shortName": "sil",
+          "fullName": "SILVER",
+          "order": 2
+        },
+        "tierType": 1,
+        "order": 14
+      },
+      "15": {
+        "bottomThreshold": 96,
+        "league": {
+          "code": 1,
+          "name": "silver",
+          "shortName": "sil",
+          "fullName": "SILVER",
+          "order": 2
+        },
+        "tierType": 2,
+        "order": 15
+      },
+      "16": {
+        "bottomThreshold": 97.333,
+        "league": {
+          "code": 0,
+          "name": "bronze",
+          "shortName": "bro",
+          "fullName": "BRONZE",
+          "order": 1
+        },
+        "tierType": 0,
+        "order": 16
+      },
+      "17": {
+        "bottomThreshold": 98.666,
+        "league": {
+          "code": 0,
+          "name": "bronze",
+          "shortName": "bro",
+          "fullName": "BRONZE",
+          "order": 1
+        },
+        "tierType": 1,
+        "order": 17
+      },
+      "18": {
+        "bottomThreshold": 100,
+        "league": {
+          "code": 0,
+          "name": "bronze",
+          "shortName": "bro",
+          "fullName": "BRONZE",
+          "order": 1
+        },
+        "tierType": 2,
+        "order": 18
+      }
+    },
+    "CHEATER_FLAG": {
+      "REPORTED": {
+        "name": "reported",
+        "description": "This player has been reported, but report has not yet been confirmed by the moderators",
+        "cssClass": "info",
+        "order": 1
+      },
+      "SUSPICIOUS": {
+        "name": "suspicious",
+        "description": "This player or one of their linked characters has a confirmed evidence of suspicious activity.",
+        "cssClass": "warning",
+        "order": 2
+      },
+      "CHEATER": {
+        "name": "cheater",
+        "description": "This player or one of their linked characters has a confirmed evidence of cheating.",
+        "cssClass": "danger",
+        "order": 3
+      }
+    },
+    "AUDIT_LOG_ACTION": {
+      "INSERT": {
+        "name": "I",
+        "fullName": "INSERT",
+        "order": 1
+      },
+      "UPDATE": {
+        "name": "U",
+        "fullName": "UPDATE",
+        "order": 2
+      },
+      "DELETE": {
+        "name": "D",
+        "fullName": "DELETE",
+        "order": 3
+      },
+      "TRUNCATE": {
+        "name": "T",
+        "fullName": "TRUNCATE",
+        "order": 4
+      }
+    },
+    "LADDER_STATS_GLOBAL_VIEW_MODE": {
+      "MIXED": {
+        "code": 1,
+        "name": "mixed",
+        "fullName": "MIXED",
+        "sectionIds": {
+          "$set": [
+            "games-played-day",
+            "team-count-global",
+            "player-count-global",
+            "player-count-daily-activity-tier"
+          ]
+        },
+        "order": 1
+      },
+      "NORMALIZED": {
+        "code": 2,
+        "name": "normalized",
+        "fullName": "NORMALIZED",
+        "sectionIds": {
+          "$set": [
+            "games-played-day",
+            "team-count-day",
+            "player-count-day",
+            "player-count-daily-activity-tier-day"
+          ]
+        },
+        "order": 2
+      },
+      "RAW": {
+        "code": 3,
+        "name": "raw",
+        "fullName": "RAW",
+        "sectionIds": {
+          "$set": [
+            "games-played-global",
+            "team-count-global",
+            "player-count-global",
+            "player-count-daily-activity-tier"
+          ]
+        },
+        "order": 3
+      },
+      "MAX": {
+        "code": 4,
+        "name": "all",
+        "fullName": "MAX",
+        "sectionIds": {
+          "$set": [
+            "games-played-global",
+            "team-count-global",
+            "player-count-global",
+            "player-count-daily-activity-tier",
+            "games-played-day",
+            "team-count-day",
+            "player-count-day",
+            "player-count-daily-activity-tier-day"
+          ]
+        },
+        "order": 4
+      }
+    },
+    "TEAM_HISTORY_STATIC_COLUMN": {
+      "LEGACY_UID": {
+        "code": 1,
+        "name": "legacy-uid",
+        "fullName": "LEGACY_UID",
+        "order": 1
+      }
+    },
+    "TEAM_HISTORY_SOURCE": {
+      "SYSTEM": {
+        "code": 0,
+        "name": "system",
+        "fullName": "SYSTEM",
+        "order": 1
+      },
+      "USER": {
+        "code": 1,
+        "name": "user",
+        "fullName": "USER",
+        "order": 2
+      }
+    },
+    "TEAM_HISTORY_HISTORY_COLUMN": {
+      "TIMESTAMP": {
+        "code": 1,
+        "name": "timestamp",
+        "fullName": "TIMESTAMP",
+        "order": 1
+      },
+      "RATING": {
+        "code": 2,
+        "name": "rating",
+        "fullName": "RATING",
+        "order": 2
+      },
+      "GAMES": {
+        "code": 3,
+        "name": "games",
+        "fullName": "GAMES",
+        "order": 3
+      },
+      "WINS": {
+        "code": 4,
+        "name": "wins",
+        "fullName": "WINS",
+        "order": 4
+      },
+      "LEAGUE_TYPE": {
+        "code": 5,
+        "name": "league",
+        "fullName": "LEAGUE_TYPE",
+        "order": 5
+      },
+      "TIER_TYPE": {
+        "code": 6,
+        "name": "tier",
+        "fullName": "TIER_TYPE",
+        "order": 6
+      },
+      "DIVISION_BATTLENET_ID": {
+        "code": 7,
+        "name": "division-battlenet-id",
+        "fullName": "DIVISION_BATTLENET_ID",
+        "order": 7
+      },
+      "GLOBAL_RANK": {
+        "code": 8,
+        "name": "global-rank",
+        "fullName": "GLOBAL_RANK",
+        "order": 8
+      },
+      "REGION_RANK": {
+        "code": 9,
+        "name": "region-rank",
+        "fullName": "REGION_RANK",
+        "order": 9
+      },
+      "LEAGUE_RANK": {
+        "code": 10,
+        "name": "league-rank",
+        "fullName": "LEAGUE_RANK",
+        "order": 10
+      },
+      "GLOBAL_TEAM_COUNT": {
+        "code": 11,
+        "name": "global-team-count",
+        "fullName": "GLOBAL_TEAM_COUNT",
+        "order": 11
+      },
+      "REGION_TEAM_COUNT": {
+        "code": 12,
+        "name": "region-team-count",
+        "fullName": "REGION_TEAM_COUNT",
+        "order": 12
+      },
+      "LEAGUE_TEAM_COUNT": {
+        "code": 13,
+        "name": "league-team-count",
+        "fullName": "LEAGUE_TEAM_COUNT",
+        "order": 13
+      },
+      "SEASON": {
+        "code": 14,
+        "name": "season",
+        "fullName": "SEASON",
+        "order": 14
+      },
+      "GAMES_DELTA": {
+        "code": 15,
+        "name": "games-delta",
+        "fullName": "GAMES_DELTA",
+        "order": 15
+      },
+      "SOURCE": {
+        "code": 16,
+        "name": "source",
+        "fullName": "SOURCE",
+        "order": 16
+      }
+    },
+    "TEAM_HISTORY_SUMMARY_COLUMN": {
+      "GAMES": {
+        "code": 1,
+        "name": "games",
+        "fullName": "GAMES",
+        "textContent": "Games",
+        "order": 1
+      },
+      "RATING_MIN": {
+        "code": 2,
+        "name": "rating-min",
+        "fullName": "RATING_MIN",
+        "textContent": "Min MMR",
+        "order": 2
+      },
+      "RATING_AVG": {
+        "code": 3,
+        "name": "rating-avg",
+        "fullName": "RATING_AVG",
+        "textContent": "Avg MMR",
+        "order": 3
+      },
+      "RATING_MAX": {
+        "code": 4,
+        "name": "rating-max",
+        "fullName": "RATING_MAX",
+        "textContent": "Max MMR",
+        "order": 4
+      },
+      "RATING_LAST": {
+        "code": 5,
+        "name": "rating-last",
+        "fullName": "RATING_LAST",
+        "textContent": "Last MMR",
+        "order": 5
+      },
+      "REGION_RANK_LAST": {
+        "code": 6,
+        "name": "region-rank-last",
+        "fullName": "REGION_RANK_LAST",
+        "textContent": "Last rank",
+        "order": 6
+      },
+      "REGION_TEAM_COUNT_LAST": {
+        "code": 7,
+        "name": "region-team-count-last",
+        "fullName": "REGION_TEAM_COUNT_LAST",
+        "textContent": "Last teams",
+        "order": 7
+      },
+      "LEAGUE_TYPE_MAX": {
+        "code": 8,
+        "name": "league-type-max",
+        "fullName": "LEAGUE_TYPE_MAX",
+        "textContent": "Max league",
+        "order": 8
+      }
+    },
+    "SOCIAL_MEDIA": {
+      "ALIGULAC": {
+        "code": 1,
+        "name": "aligulac",
+        "fullName": "ALIGULAC",
+        "baseUrl": "http://aligulac.com",
+        "baseUserUrl": "http://aligulac.com/players",
+        "order": 1
+      },
+      "TWITCH": {
+        "code": 2,
+        "name": "twitch",
+        "fullName": "TWITCH",
+        "baseUrl": "https://www.twitch.tv",
+        "baseUserUrl": "https://www.twitch.tv",
+        "order": 2
+      },
+      "LIQUIPEDIA": {
+        "code": 3,
+        "name": "liquipedia",
+        "fullName": "LIQUIPEDIA",
+        "baseUrl": "https://liquipedia.net",
+        "baseUserUrl": "https://liquipedia.net/starcraft2",
+        "order": 3
+      },
+      "TWITTER": {
+        "code": 4,
+        "name": "twitter",
+        "fullName": "TWITTER",
+        "baseUrl": "https://twitter.com",
+        "baseUserUrl": "https://twitter.com",
+        "order": 4
+      },
+      "INSTAGRAM": {
+        "code": 5,
+        "name": "instagram",
+        "fullName": "INSTAGRAM",
+        "baseUrl": "https://www.instagram.com",
+        "baseUserUrl": "https://www.instagram.com",
+        "order": 5
+      },
+      "DISCORD": {
+        "code": 6,
+        "name": "discord",
+        "fullName": "DISCORD",
+        "baseUrl": "https://discord.gg",
+        "baseUserUrl": null,
+        "order": 6
+      },
+      "YOUTUBE": {
+        "code": 7,
+        "name": "youtube",
+        "fullName": "YOUTUBE",
+        "baseUrl": "https://www.youtube.com",
+        "baseUserUrl": "https://www.youtube.com/channel",
+        "order": 7
+      },
+      "UNKNOWN": {
+        "code": 8,
+        "name": "",
+        "fullName": "",
+        "baseUrl": null,
+        "baseUserUrl": null,
+        "order": 8
+      },
+      "BATTLE_NET": {
+        "code": 9,
+        "name": "battlenet",
+        "fullName": "BATTLE_NET",
+        "baseUrl": "battlenet:://starcraft",
+        "baseUserUrl": "battlenet:://starcraft/profile",
+        "order": 9
+      },
+      "REPLAY_STATS": {
+        "code": 10,
+        "name": "replaystats",
+        "fullName": "REPLAY_STATS",
+        "baseUrl": "https://sc2replaystats.com",
+        "baseUserUrl": "https://sc2replaystats.com/player",
+        "order": 10
+      },
+      "BILIBILI": {
+        "code": 11,
+        "name": "bilibili",
+        "fullName": "BILIBILI",
+        "baseUrl": "https://space.bilibili.com",
+        "baseUserUrl": "https://space.bilibili.com",
+        "order": 11
+      }
+    },
+    "SORTING_ORDER": {
+      "ASC": {
+        "code": 1,
+        "name": "ascending",
+        "fullName": "ASC",
+        "textContent": "Ascending",
+        "order": 1
+      },
+      "DESC": {
+        "code": 2,
+        "name": "descending",
+        "fullName": "DESC",
+        "textContent": "Descending",
+        "order": 2
+      }
+    },
+    "NAVIGATION_DIRECTION": {
+      "FORWARD": {
+        "code": 1,
+        "name": "forward",
+        "fullName": "FORWARD",
+        "relativePosition": "after",
+        "order": 1
+      },
+      "BACKWARD": {
+        "code": 2,
+        "name": "backward",
+        "fullName": "BACKWARD",
+        "relativePosition": "before",
+        "order": 2
+      }
+    }
+  },
+  "utilConstants": {
+    "HTML_ENTITY_MAP": {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      "\"": "&quot;",
+      "'": "&#39;",
+      "/": "&#x2F;",
+      "`": "&#x60;",
+      "=": "&#x3D;"
+    },
+    "BARCODE_REGEX": "/^[lI]+$/",
+    "SECURE_URI_REGEX": "/^(?!.*[%;/\\\\])(?!^(\\.)\\1*$).*$/",
+    "DATE_OPTIONS": {
+      "day": "2-digit",
+      "month": "2-digit",
+      "year": "numeric"
+    },
+    "DATE_TIME_OPTIONS": {
+      "day": "2-digit",
+      "month": "2-digit",
+      "year": "numeric",
+      "hour": "2-digit",
+      "minute": "2-digit",
+      "second": "2-digit"
+    },
+    "DAY_MILLIS": 86400000,
+    "ISO_DATE_STRING_LENGTH": 10,
+    "ERROR_MESSAGES": {
+      "409": "409 Conflict. The entity has already been modified by someone else. Please reload the entity and verify changes."
+    }
+  }
+}
