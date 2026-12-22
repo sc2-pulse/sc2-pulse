@@ -4,7 +4,6 @@
   "private": true,
   "scripts": {
     "set-exact-versions": "npm config set save-exact true",
-    "minify": "node minify-script.js",
     "util-build": "vite build --mode util-lib",
     "dev": "vite",
     "build": "vite build",
@@ -37,7 +36,6 @@
   },
   "devDependencies": {
     "@babel/core": "7.29.13",
-    "@babel/preset-env": "7.27.2",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
     "@rolldown/plugin-babel": "0.2.4",
@@ -61,7 +59,6 @@
     "msw": "3.0.4",
     "openapi-typescript": "7.12.0",
     "prettier": "3.9.10",
-    "terser": "5.51.3",
     "testcontainers": "12.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.73.0",

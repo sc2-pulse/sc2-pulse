@@ -16,7 +16,7 @@ RUN npm_config_ignore_scripts=true mvn -P prod com.github.eirslett:frontend-mave
 # Build stage
 FROM dependency AS build
 COPY src src
-COPY babel.config.json minify-script.js version.properties vite.config.mts tsconfig.json tsconfig.node.json eslint.config.mjs .prettierrc.json .prettierignore .
+COPY version.properties vite.config.mts tsconfig.json tsconfig.node.json eslint.config.mjs .prettierrc.json .prettierignore .
 RUN mvn -P prod clean package -DskipTests -Dfrontend.verify.skip=true -Drevision=$(cat version.properties | grep revision | cut -d'=' -f2)
 
 # Run stage
