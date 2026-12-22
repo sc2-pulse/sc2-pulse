@@ -11,32 +11,13 @@ declare module "chart.js" {
 let loading: Promise<typeof Chart> | undefined;
 
 /**
- * Chart.js with the legacy plugins, loaded on first use: it stays out of the
- * main bundle, and the zoom plugin's hammerjs touches `window` on import.
+ * Chart.js with the legacy plugins, loaded once: it stays out of the main
+ * bundle, and the zoom plugin's hammerjs touches `window` on import.
  */
 export function loadChartJs(): Promise<typeof Chart> {
-  loading ??= (async () => {
-    const [chartJs, zoom, annotation, timestack] = await Promise.all([
-      import("chart.js"),
-      import("chartjs-plugin-zoom"),
-      import("chartjs-plugin-annotation"),
-      import("chartjs-scale-timestack"),
-      import("chartjs-adapter-luxon"),
-    ]);
-    chartJs.Chart.register(
-      ...chartJs.registerables,
-      zoom.default,
-      annotation.default,
-      timestack.TimestackScale,
-      CURSOR_PLUGIN,
-    );
-    // Legacy positioners, selected by the "chart-tooltip-position" setting.
-    chartJs.Tooltip.positioners.dataXCursorY = (elements, position) => {
-      const element = elements[0]?.element;
-      return element === undefined ? position : { x: element.x, y: position.y };
-    };
-    chartJs.Tooltip.positioners.cursorXCursorY = (_, position) => position;
-    return chartJs.Chart;
-  })();
+  loading ??= import("./chartJs").then(({ Chart }) => {
+    Chart.register(CURSOR_PLUGIN);
+    return Chart;
+  });
   return loading;
 }
