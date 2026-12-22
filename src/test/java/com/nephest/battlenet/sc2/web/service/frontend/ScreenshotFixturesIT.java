@@ -95,8 +95,9 @@ import reactor.core.publisher.Flux;
  * {@value #RECORD_SHELLS_COMMAND} re-renders only the shells and keeps the
  * recorded API data and {@code recordedAt}: a migrated feature's template
  * change can then be compared to the existing baselines. Shells are
- * reproducible: random choices (sponsor ads, supporters) use a fixed seed
- * and the CSRF token is replaced by a constant.
+ * reproducible: random choices (sponsor ads, supporters) use a fixed seed,
+ * the CSRF token is replaced by a constant, and the next report update, which
+ * depends on the current time, stays the previously recorded one.
  * </p>
  */
 @SpringBootTest(classes = AllTestConfig.class)
@@ -129,6 +130,9 @@ public class ScreenshotFixturesIT
             + RECORD_PROPERTY + "=shells";
     public static final long RANDOM_SEED = 1;
     public static final String CSRF_TOKEN = "screenshot-fixture-csrf-token";
+    // FrontendCharacterReportInfo#nextUpdate in the runtime config
+    private static final Pattern NEXT_REPORT_UPDATE =
+        Pattern.compile("\"nextUpdate\":\"[^\"]*\"");
     /*
         The harness replaces this marker with the entry tags of the current
         Vite build, recorded hashed file names would go stale on every build.
@@ -1039,8 +1043,42 @@ public class ScreenshotFixturesIT
             Files.readString(FIXTURES_FILE, StandardCharsets.UTF_8)
         );
         fixtures.set("shells", FIXTURE_MAPPER.valueToTree(shells));
-        writeShells(shellFiles);
+        writeShells(keepNextReportUpdate(shellFiles));
         writeFixtures(fixtures);
+    }
+
+    private static Map<String, String> keepNextReportUpdate
+    (
+        Map<String, String> shellFiles
+    )
+    throws IOException
+    {
+        String recorded = findRecordedNextReportUpdate();
+        if(recorded == null) return shellFiles;
+
+        Map<String, String> result = new TreeMap<>(shellFiles);
+        result.replaceAll((file, html)->NEXT_REPORT_UPDATE.matcher(html)
+            .replaceAll(Matcher.quoteReplacement(recorded)));
+        return result;
+    }
+
+    // Only the shells of users who see the reports have it.
+    private static String findRecordedNextReportUpdate()
+    throws IOException
+    {
+        if(!Files.exists(SHELLS_DIRECTORY)) return null;
+        try(var recorded = Files.list(SHELLS_DIRECTORY))
+        {
+            for(Path file : recorded.sorted().toList())
+            {
+                Matcher matcher = NEXT_REPORT_UPDATE.matcher
+                (
+                    Files.readString(file, StandardCharsets.UTF_8)
+                );
+                if(matcher.find()) return matcher.group();
+            }
+        }
+        return null;
     }
 
     private static void writeShells(Map<String, String> shellFiles)
