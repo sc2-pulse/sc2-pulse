@@ -157,7 +157,6 @@ function renderTab(storage = new MemoryStorage()) {
         <ApiClientProvider client={client}>
           <SettingsProvider store={new SettingsStore(storage)}>
             <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-              {/* The island root is the legacy tab pane. */}
               <section id="search-vod" className="tab-pane">
                 {children}
               </section>

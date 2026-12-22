@@ -149,7 +149,7 @@ function renderWithProviders(ui: ReactNode, storage = new MemoryStorage()) {
 }
 
 function renderSearch(storage?: MemoryStorage) {
-  // The island root is the stream pane inside the search pane.
+  // The stream pane inside the search pane.
   return renderWithProviders(
     <section className="tab-pane active">
       <section id="search-stream" className="tab-pane">

@@ -86,7 +86,6 @@ function renderTab(
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
-  // The island root is the legacy tab pane.
   return render(<section className="tab-pane">{tab(controller)}</section>, {
     wrapper,
   });

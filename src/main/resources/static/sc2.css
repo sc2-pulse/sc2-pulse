@@ -1624,7 +1624,7 @@ body #team-buffer
     padding-bottom: 0.0001rem;
 }
 
-/* The React island renders nothing while the buffer is empty. */
+/* The app renders nothing inside while the buffer is empty. */
 body #team-buffer:empty
 {
     display: none;
