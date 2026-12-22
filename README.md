@@ -145,11 +145,34 @@ also installs Node and npm into `node/`. Use these binaries instead of a system 
 * `mvn frontend:npm -Dfrontend.npm.arguments="run verify"`
 * or, faster, `PATH="$PWD/node:$PATH" npm run verify`
 
-`verify` runs typecheck, lint, format check and unit tests. `mvn test` runs it too; skip it with
+Run `mvn generate-resources` once to install everything and build the bundle.
+
+Scripts:
+* `dev` starts the Vite dev server
+* `build` builds the app into `target/classes/static/app`. Every Maven build runs it.
+* `util-build` builds the public ESM util bundle. Runs only in the `prod` Maven profile.
+* `verify` runs typecheck, lint, format check and unit tests. `mvn test` runs it too; skip it with
 `-Dfrontend.verify.skip=true`.
+* `format` formats the code
+* `screenshots` runs the screenshot and accessibility tests, see below
+
+Source layout:
+* `core/` framework-agnostic code: API client, queries, settings, domain logic
+* `ui/` shared components
+* `features/` one directory per feature, other code uses only its `index.ts`
+* `app/` routes, layout, startup
+* `api/openapi.json` OpenAPI snapshot, the source of the API types. Update it after API changes with
+`mvn verify -Dit.test=FrontendFixturesIT -Dfixtures.update=true`.
 
 Hot reload: run the `dev` npm script and set the `com.nephest.battlenet.sc2.frontend.dev-server-url` app property to
 `http://localhost:5173`.
+
+#### Screenshot tests
+Playwright tests compare the pages with local baselines. They need Docker/Podman, but no running backend: pages and API
+responses are recorded beforehand. Everything is stored in `.screenshot-baselines/`, which is not committed.
+1. Record the pages and API responses: `mvn verify -Dit.test=ScreenshotFixturesIT -Dscreenshot.fixtures.record=true`
+2. Create the baselines before changing the frontend: `npm run screenshots:update`
+3. Change the frontend, then `npm run build` and `npm run screenshots`. The report is in `target/playwright/report`.
 
 ## Production
 ### Docker compose
