@@ -23,8 +23,7 @@ import {
   SettingSelect,
 } from "./SettingControls";
 
-// Legacy `fragments/main-section :: settings`. Legacy code that depends on a
-// setting reacts to its change event (theme, chart height, cheaters, …).
+// Legacy `fragments/main-section :: settings`.
 export function SettingsTab() {
   return (
     <>

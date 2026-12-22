@@ -69,9 +69,8 @@ function useEscapeToClose(
 
 const SIDE_SECTIONS = ".section-side";
 
-// Legacy "embed-backdrop-close" setting: the page's side columns act as the backdrop of embedded
-// modals. Legacy marks them `backdrop` while the setting is on and `backdrop-active` while an
-// embedded modal is shown; legacy modals still use those classes during coexistence.
+// "embed-backdrop-close" setting: the page's side columns act as the backdrop of embedded modals.
+// They have sc2.css's `backdrop` classes while an embedded modal is shown.
 function useEmbeddedBackdropClose(
   modalRef: RefObject<HTMLDivElement | null>,
   active: boolean,
@@ -127,7 +126,7 @@ function usePopupFocusAndBackdrop(
     }
 
     const onFocusIn = (event: FocusEvent) => {
-      // Other modals (legacy ones during coexistence) manage their own focus.
+      // Other modals manage their own focus.
       if (
         event.target instanceof Element &&
         event.target.closest(".modal") === null

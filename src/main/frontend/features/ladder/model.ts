@@ -1,4 +1,4 @@
-// Port of legacy static/script/LadderUtil.js (without the DOM).
+// Port of legacy LadderUtil.js (without the DOM).
 
 import { z } from "zod";
 import { NAVIGATION_DIRECTION } from "../../core/domain/enums";

@@ -15,7 +15,7 @@ function response(state: State, source: DataSource): ApiOverride {
   }
 }
 
-// Legacy blocks the page while loading and shows a modal on errors.
+// Blocking requests cover the page while loading and show a modal on errors.
 const LOADING_OVERLAY = "#status-generating-fullscreen";
 const ERROR_MODAL = "#error-generation";
 

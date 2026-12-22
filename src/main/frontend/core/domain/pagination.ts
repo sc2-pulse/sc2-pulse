@@ -1,4 +1,4 @@
-// Cursor pagination model ported from legacy static/script/Pagination.js and
+// Cursor pagination model ported from legacy Pagination.js and
 // PaginationUtil.js (without the DOM). Every pagination of the site has 0
 // side buttons, so only the four fixed buttons are ported:
 // First, "<", ">", Last.

@@ -1,8 +1,7 @@
-// Port of legacy static/script/RequestRateLimiter.js: a token bucket shared
-// by all tabs. The leader tab (Web Locks) owns the bucket, other tabs ask it
-// for tokens over a BroadcastChannel. The channel name, lock name and
-// messages must stay compatible with legacy tabs and the legacy limiter of
-// the same page.
+// Port of legacy RequestRateLimiter.js: a token bucket shared by all tabs. The
+// leader tab (Web Locks) owns the bucket, other tabs ask it for tokens over a
+// BroadcastChannel. Open tabs may run other versions of the site: keep the
+// channel name, lock name and messages compatible.
 
 export const RATE_LIMITER_CHANNEL = "request-rate-limiter";
 

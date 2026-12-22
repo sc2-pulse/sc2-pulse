@@ -32,11 +32,11 @@ export type State = (typeof STATES)[number];
 /** An API request the view shows, with an empty response of the same shape. */
 export interface DataSource extends ApiRequestMatcher {
   empty: unknown;
-  // States that look different from the populated view and that legacy handles; all by default.
+  // States that have baselines and look different from the populated view; all by default.
   states?: readonly State[];
 }
 
-// Legacy throws a TypeError on errors of these requests (caught and logged, no error state).
+// Requests without baselines of the empty and error states.
 const LOADING_ONLY: readonly State[] = ["loading"];
 
 export interface View {
@@ -484,7 +484,7 @@ export const VIEWS: readonly View[] = [
         pathname: "/api/streams",
         query: { lax: "true" },
         empty: NO_STREAMS,
-        // Legacy reads failed responses as stream results (TypeError, no error state).
+        // no baseline of the error state
         states: ["loading", "empty"],
       },
     ],
@@ -510,7 +510,7 @@ export const VIEWS: readonly View[] = [
         pathname: "/api/streams",
         query: { lax: "false" },
         empty: NO_STREAMS,
-        // Legacy reads failed responses as stream results (TypeError, no error state).
+        // no baseline of the error state
         states: ["loading", "empty"],
       },
     ],
@@ -541,7 +541,7 @@ export const VIEWS: readonly View[] = [
     CHARACTER_GROUP,
     [
       { pathname: "/api/characters", empty: [] },
-      // The recorded links are already empty; legacy throws a TypeError on their errors.
+      // the recorded links are already empty
       { pathname: "/api/character-links", empty: [], states: LOADING_ONLY },
     ],
     "#group-links-tab",

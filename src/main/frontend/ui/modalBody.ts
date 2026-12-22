@@ -1,5 +1,4 @@
-// Body state shared with legacy Bootstrap 4 modals during coexistence (plan §7.5): never
-// remove state another open modal still needs.
+// Body state shared by all open modals: never remove state another one still needs.
 const MODAL_OPEN = "modal-open";
 const EMBEDDED_MODAL_OPEN = "modal-open-no-popup";
 

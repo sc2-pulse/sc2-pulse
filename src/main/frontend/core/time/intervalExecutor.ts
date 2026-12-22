@@ -1,4 +1,4 @@
-// Port of legacy static/script/IntervalExecutor.js: runs a task on an
+// Port of legacy IntervalExecutor.js: runs a task on an
 // interval while a condition holds, and stops after `maxFails` checks failed.
 
 export class IntervalExecutor {

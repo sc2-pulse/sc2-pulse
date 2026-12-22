@@ -84,8 +84,8 @@ interface Network {
 const PAGE_NETWORK = new WeakMap<Page, Network>();
 // The pinned browser time of a page (epoch millis).
 const PAGE_TIME = new WeakMap<Page, { now: number }>();
-// Legacy catch handlers console.log caught errors, e.g. "TypeError: Cannot read properties of null".
-// ApiError is an expected API failure (error states) that legacy DEBUG mode logs.
+// Caught errors that are only logged, e.g. "TypeError: Cannot read properties of null".
+// ApiError is an expected API failure (error states).
 const LOGGED_ERROR = /^(?!ApiError\b)[A-Z]\w*Error\b/;
 
 /**
@@ -192,7 +192,7 @@ export const test = base.extend<{
     page.on("pageerror", (error) => {
       problems.push(`page error: ${error.message}`);
     });
-    // Legacy code catches most errors and logs them; the page then shows an error state.
+    // Caught errors may be only logged, while the page shows an error state.
     // Failed requests are checked above and by the API replay (recorded 404s are expected).
     page.on("console", (message) => {
       const text = message.text();
@@ -229,7 +229,7 @@ const QUIET_MILLIS = 500;
 const POLL_MILLIS = 50;
 
 /*
-  The client rate limiter (legacy RequestRateLimiter, core/api) refills its
+  The client rate limiter (core/api/rateLimiter) refills its
   tokens by elapsed time, which the pinned clock stops: a page that used them
   up (12) waits for tokens forever, showing its loading indicators. Such a page
   gets the pinned time stepped forward until it loads. Deterministic: only

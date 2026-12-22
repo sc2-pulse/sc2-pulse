@@ -1,4 +1,4 @@
-// Port of legacy static/script/EnumUtil.js. Lookups ignore case like the
+// Port of legacy EnumUtil.js. Lookups ignore case like the
 // legacy versions. "of" functions throw on a miss, "find" functions return
 // undefined. The localStorage-backed lookup belongs to core/settings.
 

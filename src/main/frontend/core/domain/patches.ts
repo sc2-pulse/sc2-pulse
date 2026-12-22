@@ -1,6 +1,7 @@
-// Port of legacy static/script/MetaUtil.js: game patches cached in
+// Port of legacy MetaUtil.js: game patches cached in
 // localStorage, fetched incrementally (only builds newer than the cached
-// ones) and dropped weekly. Keys and JSON format are shared with legacy.
+// ones) and dropped weekly. Users have stored data: keep the
+// keys and the JSON format.
 
 import { z } from "zod";
 import type { KeyValueStorage } from "../settings/storage";

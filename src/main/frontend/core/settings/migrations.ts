@@ -1,6 +1,5 @@
-// Port of the stored settings migration at the end of legacy
-// static/script/SC2Restful.js. Legacy runs first while both coexist and sets
-// the same version key, so this one only acts once legacy is gone.
+// Migrates users' stored settings of older versions, ported from legacy
+// SC2Restful.js.
 
 import { CLAN_CURSOR, SORTING_ORDER } from "../domain/enums";
 import { enumOfFullName } from "../domain/enumUtil";

@@ -1,4 +1,4 @@
-// Port of legacy static/script/SC2PulseAPI.js, the public API client of the
+// Port of legacy SC2PulseAPI.js, the public API client of the
 // util bundle (plan §9.4). Its names, parameters and results are an external
 // contract. The app itself uses the typed client (client.ts).
 

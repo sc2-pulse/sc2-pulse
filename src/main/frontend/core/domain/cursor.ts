@@ -1,4 +1,4 @@
-// Port of legacy static/script/Cursor.js.
+// Port of legacy Cursor.js.
 
 import { NAVIGATION_DIRECTION } from "./enums";
 import type { NavigationDirection } from "./enums";

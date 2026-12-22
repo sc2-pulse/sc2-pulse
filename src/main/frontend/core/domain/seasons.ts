@@ -1,4 +1,4 @@
-// Data parts of legacy static/script/SeasonUtil.js. Legacy mutated API
+// Data parts of legacy SeasonUtil.js. Legacy mutated API
 // objects in place and kept the result in `Session.currentSeasons*`; here the
 // functions return new values and take "now" explicitly.
 

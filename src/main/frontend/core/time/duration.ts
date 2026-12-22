@@ -1,4 +1,4 @@
-// Port of legacy static/script/LuxonConfig.js, which patched
+// Port of legacy LuxonConfig.js, which patched
 // `luxon.Duration.prototype`. A plain function instead of a prototype patch.
 
 import type { Duration } from "luxon";
