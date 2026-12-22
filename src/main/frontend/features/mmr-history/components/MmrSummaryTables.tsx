@@ -1,8 +1,13 @@
 import { useState, type ReactNode } from "react";
-import type { LoadingStatus } from "../../../core/domain/enums";
+import {
+  LEAGUE,
+  type League,
+  type LoadingStatus,
+} from "../../../core/domain/enums";
 import { LeagueChartIcon, TierChartIcon } from "../../../ui/ChartIcons";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { Tooltip } from "../../../ui/Tooltip";
+import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
 import {
   NUMERIC_SUMMARY_COLUMNS,
@@ -11,6 +16,20 @@ import {
   type SummaryRow,
   type TierProgress,
 } from "../model/summary";
+
+// Complete class names: a scan of the sources finds them.
+const LEAGUE_BACKGROUND_CLASSES: ReadonlyMap<League, string> = new Map<
+  League,
+  string
+>([
+  [LEAGUE.BRONZE, "bg-bronze"],
+  [LEAGUE.SILVER, "bg-silver"],
+  [LEAGUE.GOLD, "bg-gold"],
+  [LEAGUE.PLATINUM, "bg-platinum"],
+  [LEAGUE.DIAMOND, "bg-diamond"],
+  [LEAGUE.MASTER, "bg-master"],
+  [LEAGUE.GRANDMASTER, "bg-grandmaster"],
+]);
 
 export interface MmrSummaryTablesProps {
   prefix: string;
@@ -140,7 +159,10 @@ function TierProgressBar({ progress }: { progress: TierProgress }) {
         {(triggerProps) => (
           <div {...triggerProps} className="progress tier-progress flex-grow-1">
             <div
-              className={`progress-bar bg-${current.league.name}`}
+              className={classNames(
+                "progress-bar",
+                LEAGUE_BACKGROUND_CLASSES.get(current.league),
+              )}
               role="progressbar"
               aria-label="Progress to the next tier"
               style={{ width: `${String(percent)}%` }}

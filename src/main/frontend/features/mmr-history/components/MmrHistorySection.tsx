@@ -19,6 +19,12 @@ import { MmrHistoryChart } from "./MmrHistoryChart";
 import { MmrHistoryForm, type MmrQueueSelect } from "./MmrHistoryForm";
 import { MmrSummaryTables } from "./MmrSummaryTables";
 
+// Complete class names: a scan of the sources finds them.
+const SIZE_CLASS_NAMES = {
+  s: "mmr-history mmr-history-s",
+  l: "mmr-history mmr-history-l",
+} as const;
+
 export interface MmrHistorySectionProps {
   /** Element ids and setting keys derive from it ("team-mmr"). */
   prefix: string;
@@ -74,7 +80,7 @@ export function MmrHistorySection({
   if (currentFilterText !== null && currentFilterText !== filterText)
     setFilterText(currentFilterText);
   return (
-    <section id={id} className={`mmr-history mmr-history-${size}`}>
+    <section id={id} className={SIZE_CLASS_NAMES[size]}>
       <h3>
         MMR history <FullscreenToggle targetId={fullscreenTargetId} />
       </h3>

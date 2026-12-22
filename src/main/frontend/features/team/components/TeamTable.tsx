@@ -352,6 +352,18 @@ function LeagueRangeRow({
   );
 }
 
+// Complete class names, by breakpoint: a scan of the sources finds them.
+const MEMBER_CLASS_NAMES = {
+  lg: {
+    single: "team-member-info col-lg-12 col-md-12",
+    multiple: "team-member-info col-lg-6 col-md-12",
+  },
+  xl: {
+    single: "team-member-info col-xl-12 col-md-12",
+    multiple: "team-member-info col-xl-6 col-md-12",
+  },
+} as const;
+
 // Legacy `TeamUtil.createMembersCell`: one member per line on medium
 // screens, two per line from the breakpoint on.
 function MembersCell({
@@ -363,8 +375,8 @@ function MembersCell({
   breakpoint: "lg" | "xl";
 }) {
   const members = team.members ?? [];
-  const columns = members.length > 1 ? "6" : "12";
-  const memberClassName = `team-member-info col-${breakpoint}-${columns} col-md-12`;
+  const memberClassName =
+    MEMBER_CLASS_NAMES[breakpoint][members.length > 1 ? "multiple" : "single"];
   return (
     <td className={classNames("complex cell-main team", className)}>
       <span className="row no-gutters">
