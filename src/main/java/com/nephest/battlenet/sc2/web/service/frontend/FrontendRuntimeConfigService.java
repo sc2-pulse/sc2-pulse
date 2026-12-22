@@ -141,7 +141,7 @@ public class FrontendRuntimeConfigService
 
     /*
         The global BattleNet OAuth registration serves the US, EU and KR
-        regions. Legacy fragments/main-section :: login.
+        regions. login.html has the same condition.
      */
     private boolean isBattleNetGlobalLoginEnabled()
     {

@@ -233,6 +233,7 @@ public class MvcIT
     @ValueSource(strings = {
         "/about",
         "/contacts",
+        "/login",
         "/privacy-policy",
         "/terms-of-service"
     })
@@ -249,6 +250,31 @@ public class MvcIT
         assertFalse(html.contains("/static/script/"));
         assertFalse(html.contains("/webjars/jquery/"));
         assertFalse(html.contains("id=\"sc2pulse-config\""));
+    }
+
+    @CsvSource({
+        "/login, false",
+        "/login?oauthError=1, true"
+    })
+    @ParameterizedTest
+    public void whenLoginPage_thenShowErrorOnlyAfterFailedAuth
+    (
+        String path,
+        boolean hasError
+    )
+    throws Exception
+    {
+        String html = mvc.perform(get(path).contentType(MediaType.TEXT_HTML))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+        assertTrue(html.contains("Easy access to your stats"));
+        assertEquals
+        (
+            hasError,
+            html.contains("The authentication attempt failed")
+        );
     }
 
     private FrontendRuntimeConfig getRuntimeConfig
