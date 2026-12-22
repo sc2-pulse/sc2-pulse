@@ -13,8 +13,6 @@ This is not an official Blizzard Entertainment&reg; application.
 This is my first Spring Boot project, and it's old, there is a lot of legacy code that is poorly though out.
 
 I use this project to learn new stuff, so it's just a bunch of helloworlds of different technologies that evolve over time.
-Furthermore, I'm only interested in backend stack, so the frontend part of the project is a mess. I focus on new features
-and I don't have time to rewrite the old code. The project will remain as it is until I implement all the planned features.
 
 ## Dependencies
 * Docker/Podman

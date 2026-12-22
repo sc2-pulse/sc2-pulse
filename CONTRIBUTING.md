@@ -31,14 +31,5 @@ Here is a list of basic rules you must follow:
 * Newline braces
 * 4 spaces indentation
 
-## Most wanted contributions
-### Frontend 
-My front end code and expertise are an absolute garbage, so I welcome any contribution to make front end great(again). 
-
-Here are some points to consider:
-* All code can be rewritten from the scratch if needed
-* The UI should be as simple as possible, as there is a lot of info on the screen
-* Modern frameworks are welcome
-
 ## Good first issue
 If you are new to programming, wait for an issue with the `good first issue` label to pop up and try to solve it. 
