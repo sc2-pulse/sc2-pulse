@@ -52,6 +52,18 @@ export default defineConfig(({ command, mode }) =>
           manifest: "manifest.json",
           rolldownOptions: {
             input: { index: `${root}/index.ts` },
+            output: {
+              codeSplitting: {
+                groups: [
+                  {
+                    // Libraries change less often than the app: browsers keep
+                    // this file cached across most deployments.
+                    name: "vendor",
+                    test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack|zod|luxon|openapi-fetch|@floating-ui)[\\/]/,
+                  },
+                ],
+              },
+            },
           },
         },
         test: {
