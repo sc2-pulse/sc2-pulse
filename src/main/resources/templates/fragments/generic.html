@@ -13,12 +13,6 @@
             <aside th:if="${@varService.getMessage('message.global') != null}" th:utext="${@varService.getMessage('message.global')}"></aside>
             <a href="/" th:href="@{/}">Back to home</a>
         </section>
-        <section class="d-top-global-mild mb-3 text-center" th:fragment="notification (header, description)">
-            <h1 th:replace="${header}">Info</h1>
-            <div th:replace="${description}"></div>
-            <aside th:if="${@varService.getMessage('message.global') != null}" th:utext="${@varService.getMessage('message.global')}"></aside>
-            <a href="/" th:href="@{/}">Back to home</a>
-        </section>
         <section class="mb-3 text-center" th:fragment="content (content)">
             <th:block th:replace="~{fragments/misc :: header}"></th:block>
             <section th:replace="${content}"></section>
