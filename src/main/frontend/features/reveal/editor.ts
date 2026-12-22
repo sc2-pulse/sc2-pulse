@@ -164,8 +164,7 @@ function yearsBefore(isoDate: string, years: number): string {
 }
 
 /**
- * Legacy `ProPlayer.minBirthday`/`maxBirthday`: the birthdays the form
- * offers, by the server's age range.
+ * The birthdays the form offers, by the server's age range.
  */
 export function birthdayRange(today: string): {
   readonly min: string;

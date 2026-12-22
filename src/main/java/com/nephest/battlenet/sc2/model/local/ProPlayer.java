@@ -98,16 +98,6 @@ implements java.io.Serializable
         this.version = version;
     }
 
-    public static LocalDate minBirthday()
-    {
-        return LocalDate.now().minusYears(BIRTHDAY_AGE_YEARS_MAX);
-    }
-
-    public static LocalDate maxBirthday()
-    {
-        return LocalDate.now().minusYears(BIRTHDAY_AGE_YEARS_MIN);
-    }
-
     @Override
     public boolean equals(Object o)
     {
