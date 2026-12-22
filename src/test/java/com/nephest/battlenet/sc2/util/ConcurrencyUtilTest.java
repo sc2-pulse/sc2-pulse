@@ -72,7 +72,7 @@ class ConcurrencyUtilTest
     {
         String originalThreadName = Thread.currentThread().getName();
         assertFalse(originalThreadName.startsWith(
-            ConcurrencyUtil.THREAD_POOL_TASK_EXECUTOR.getThreadNamePrefix()));
+            TestUtil.THREAD_POOL_TASK_EXECUTOR.getThreadNamePrefix()));
         List<Integer> input = IntStream.range(0, 20).boxed().toList();
         int batchSize = 5;
         Collection<String> threadNames = new ConcurrentLinkedQueue<>();
@@ -90,13 +90,13 @@ class ConcurrencyUtilTest
             batchSize,
             ArrayList::new,
             sumTask,
-            ConcurrencyUtil.THREAD_POOL_TASK_EXECUTOR
+            TestUtil.THREAD_POOL_TASK_EXECUTOR
         );
 
         assertThat(results).containsExactly(10, 35, 60, 85);
         assertTrue(threadNames.remove(originalThreadName));
         assertThat(threadNames).hasSize(3)
-            .allMatch(s->s.startsWith(ConcurrencyUtil.THREAD_POOL_TASK_EXECUTOR.getThreadNamePrefix()));
+            .allMatch(s->s.startsWith(TestUtil.THREAD_POOL_TASK_EXECUTOR.getThreadNamePrefix()));
     }
 
     @Test

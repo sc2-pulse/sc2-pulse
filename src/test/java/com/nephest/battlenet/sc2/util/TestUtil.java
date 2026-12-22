@@ -18,6 +18,7 @@ import java.time.OffsetDateTime;
 import java.util.Comparator;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 public final class TestUtil
 {
@@ -26,6 +27,9 @@ public final class TestUtil
         .findAndRegisterModules();
     public static final Charset DEFAULT_CHARSET = StandardCharsets.UTF_8;
     public static final ScheduledExecutorService EXECUTOR_SERVICE = Executors.newScheduledThreadPool(4);
+    /** For tests only. Don't expose it as a bean, contexts shut their beans down. */
+    public static final ThreadPoolTaskExecutor THREAD_POOL_TASK_EXECUTOR =
+        createThreadPoolTaskExecutor();
 
     static
     {
@@ -36,6 +40,16 @@ public final class TestUtil
         (l, r)->l.isAfter(r) ? 0 : 1;
 
     private TestUtil(){}
+
+    private static ThreadPoolTaskExecutor createThreadPoolTaskExecutor()
+    {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(4);
+        executor.setDaemon(true);
+        executor.setThreadNamePrefix("test-async-");
+        executor.initialize();
+        return executor;
+    }
 
     public static void testUniqueness(Object object, Object equalObject, Object... notEqualObjects)
     {

@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.Function;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 public final class ConcurrencyUtil
 {
@@ -18,17 +17,6 @@ public final class ConcurrencyUtil
     {
     }
 
-    public static final ThreadPoolTaskExecutor THREAD_POOL_TASK_EXECUTOR;
-    static
-    {
-        THREAD_POOL_TASK_EXECUTOR = new ThreadPoolTaskExecutor();
-        THREAD_POOL_TASK_EXECUTOR.setCorePoolSize(4);
-        THREAD_POOL_TASK_EXECUTOR.setMaxPoolSize(150);
-        THREAD_POOL_TASK_EXECUTOR.setQueueCapacity(0);
-        THREAD_POOL_TASK_EXECUTOR.setKeepAliveSeconds(600);
-        THREAD_POOL_TASK_EXECUTOR.setThreadNamePrefix("async-");
-        THREAD_POOL_TASK_EXECUTOR.initialize();
-    }
     public static final Executor DIRECT_EXECUTOR = Runnable::run;
 
     public static <I, C extends Collection<I>> List<C> splitIntoBatches
