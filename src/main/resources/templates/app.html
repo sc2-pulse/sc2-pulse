@@ -66,9 +66,12 @@
     <meta property="og:description" th:content="${appPage.description()}"/>
     <meta property="og:type" th:content="${appPage.ogType()}"/>
     <meta property="og:url" th:if="${appPage.canonicalUrl() != null}" th:content="${appPage.canonicalUrl()}"/>
-    <meta property="og:image" th:content="${@appRouteUrls.absolute('/static/icon/misc/favicon-128.png')}"/>
+    <meta property="og:image" th:content="${@appRouteUrls.absolute(T(com.nephest.battlenet.sc2.web.service.frontend.AppPage).LOGO_PATH)}"/>
     <meta property="og:site_name" th:content="${T(com.nephest.battlenet.sc2.web.service.frontend.AppHeadTexts).SITE_NAME}"/>
     <meta name="twitter:card" content="summary"/>
+    <!--/* Escaped JSON (FrontendJson), only facts the page shows (plan §8) */-->
+    <script type="application/ld+json" th:if="${appPage.structuredDataJson() != null}"
+        th:utext="${appPage.structuredDataJson()}"></script>
     <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" />
     <link th:if="${theme == 'dark'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}" />
     <link id="bootstrap-theme-override" rel="stylesheet" th:href="@{/static/sc2.css}"/>

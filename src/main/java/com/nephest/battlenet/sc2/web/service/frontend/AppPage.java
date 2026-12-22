@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
  * page has none (invalid parameters, not found, cursor pages)
  * @param noindex {@code robots noindex} (cursor pages)
  * @param routeDataJson the route data block, embeddable JSON; null if none
+ * @param structuredDataJson the JSON-LD block, embeddable JSON; null if none
  */
 public record AppPage
 (
@@ -26,11 +27,15 @@ public record AppPage
     String ogType,
     String canonicalUrl,
     boolean noindex,
-    String routeDataJson
+    String routeDataJson,
+    String structuredDataJson
 )
 {
 
     public static final String MODEL_ATTRIBUTE = "appPage";
+    /** {@code og:image} and the organization's logo. */
+    public static final String LOGO_PATH =
+        "/static/icon/misc/favicon-128.png";
     public static final String OG_TYPE_WEBSITE = "website";
     public static final String OG_TYPE_PROFILE = "profile";
     /**
@@ -45,6 +50,15 @@ public record AppPage
     public String documentTitle()
     {
         return AppHeadTexts.documentTitle(title);
+    }
+
+    public AppPage withStructuredDataJson(String structuredDataJson)
+    {
+        return new AppPage
+        (
+            status, title, description, ogType, canonicalUrl, noindex,
+            routeDataJson, structuredDataJson
+        );
     }
 
 }

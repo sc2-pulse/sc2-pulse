@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 /**
@@ -182,7 +183,7 @@ public final class AppHeadTexts
     }
 
     /** Frontend {@code characterTitle(member).name}. */
-    private static String characterName(JsonNode member)
+    static String characterName(JsonNode member)
     {
         String fullName = text(member.get("character"), "name");
         String nameWithoutHash = removeDiscriminator(fullName);
@@ -191,6 +192,33 @@ public final class AppHeadTexts
         return needToUnmaskName(nameWithoutHash, proNickname, battleTag)
             ? convertFakeName(member, unmaskName(member).unmaskedName())
             : convertFakeName(member, nameWithoutHash);
+    }
+
+    /**
+     * The in-game name with its discriminator, "Name#123"; empty for fake
+     * names, which views don't show.
+     */
+    static Optional<String> inGameName(JsonNode member)
+    {
+        String fullName = text(member.get("character"), "name");
+        return removeDiscriminator(fullName)
+            .equals(BasePlayerCharacter.DEFAULT_FAKE_NAME)
+                ? Optional.empty()
+                : Optional.of(fullName);
+    }
+
+    /** The pro team and the clan tag of the character view's title. */
+    static List<String> teamTags(JsonNode member)
+    {
+        return Stream.of
+        (
+            Optional.ofNullable(unmaskName(member).unmaskedTeam()),
+            Optional.ofNullable(text(member.get("clan"), "tag"))
+        )
+            .flatMap(Optional::stream)
+            .filter(tag->!tag.isEmpty())
+            .distinct()
+            .toList();
     }
 
     /**
@@ -249,7 +277,7 @@ public final class AppHeadTexts
 
     /* Group */
 
-    private static String clanName(JsonNode clan)
+    static String clanName(JsonNode clan)
     {
         String name = text(clan, "name");
         return "[" + text(clan, "tag") + "]"

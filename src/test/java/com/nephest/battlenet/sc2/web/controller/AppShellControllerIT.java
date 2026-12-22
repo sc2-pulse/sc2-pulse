@@ -90,6 +90,12 @@ public class AppShellControllerIT
         Pattern.DOTALL
     );
 
+    private static final Pattern STRUCTURED_DATA = Pattern.compile
+    (
+        "<script type=\"application/ld\\+json\">(.*?)</script>",
+        Pattern.DOTALL
+    );
+
     private static int clanId;
     private static int markupClanId;
     private static String teamUid1;
@@ -153,7 +159,8 @@ public class AppShellControllerIT
         String ogType,
         String ogUrl,
         boolean noindex,
-        String routeData
+        String routeData,
+        String structuredData
     )
     {}
 
@@ -187,7 +194,8 @@ public class AppShellControllerIT
             unescaped(OG_TYPE, html),
             unescaped(OG_URL, html),
             html.contains("<meta name=\"robots\" content=\"noindex\""),
-            find(ROUTE_DATA, html)
+            find(ROUTE_DATA, html),
+            find(STRUCTURED_DATA, html)
         );
     }
 
@@ -521,6 +529,7 @@ public class AppShellControllerIT
         assertTrue(page.noindex());
         assertNull(page.canonical());
         assertNull(page.ogUrl());
+        assertNull(page.structuredData());
     }
 
     @ValueSource(strings = {
@@ -577,6 +586,7 @@ public class AppShellControllerIT
         assertEquals("Such page does not exist", page.description());
         assertNull(page.canonical());
         assertNull(page.routeData());
+        assertNull(page.structuredData());
         assertTrue(page.html().contains("<div id=\"app-root\""));
     }
 
@@ -724,6 +734,144 @@ public class AppShellControllerIT
             api(get("/api/characters").queryParam("characterId", "2")),
             routeData(page, "character").get("body")
         );
+        assertEquals
+        (
+            MARKUP_NAME,
+            objectMapper.readTree(page.structuredData())
+                .at("/@graph/0/mainEntity/name")
+                .asText()
+        );
+    }
+
+    /**
+     * @return path, the expected JSON-LD nodes; "{url}" is the public URL
+     */
+    public static Stream<Arguments> structuredData()
+    {
+        String ladderTitle =
+            "1V1 MMR Ladder, 2020 season 1 (1) (" + seasonMonth() + ")";
+        return Stream.of
+        (
+            Arguments.of
+            (
+                "/",
+                """
+                [
+                  {
+                    "@type": "WebSite",
+                    "name": "SC2 Pulse",
+                    "url": "{url}",
+                    "publisher": {"@id": "{url}#organization"}
+                  },
+                  {
+                    "@type": "Organization",
+                    "@id": "{url}#organization",
+                    "name": "SC2 Pulse",
+                    "url": "{url}",
+                    "logo": "{url}static/icon/misc/favicon-128.png"
+                  }
+                ]
+                """
+            ),
+            Arguments.of
+            (
+                "/ladder",
+                """
+                [{"@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1,
+                    "name": "SC2 Pulse", "item": "{url}"},
+                  {"@type": "ListItem", "position": 2,
+                    "name": "MMR Ladder", "item": "{url}ladder"}
+                ]}]
+                """
+            ),
+            Arguments.of
+            (
+                "/ladder?utm_source=x&" + LADDER,
+                """
+                [{"@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1,
+                    "name": "SC2 Pulse", "item": "{url}"},
+                  {"@type": "ListItem", "position": 2,
+                    "name": "MMR Ladder", "item": "{url}ladder"},
+                  {"@type": "ListItem", "position": 3,
+                    "name": "%s", "item": "{url}ladder?%s"}
+                ]}]
+                """.formatted(ladderTitle, LADDER)
+            ),
+            Arguments.of
+            (
+                "/character/1/teams",
+                """
+                [
+                  {
+                    "@type": "ProfilePage",
+                    "url": "{url}character/1/teams",
+                    "mainEntity": {
+                      "@type": "Person",
+                      "@id": "{url}character/1#player",
+                      "name": "character",
+                      "alternateName": "character#0",
+                      "url": "{url}character/1",
+                      "memberOf": [{"@type": "Organization", "name": "AURA"}]
+                    }
+                  },
+                  {"@type": "BreadcrumbList", "itemListElement": [
+                    {"@type": "ListItem", "position": 1,
+                      "name": "SC2 Pulse", "item": "{url}"},
+                    {"@type": "ListItem", "position": 2,
+                      "name": "Player search",
+                      "item": "{url}search/players"},
+                    {"@type": "ListItem", "position": 3,
+                      "name": "character", "item": "{url}character/1"},
+                    {"@type": "ListItem", "position": 4,
+                      "name": "Teams", "item": "{url}character/1/teams"}
+                  ]}
+                ]
+                """
+            ),
+            Arguments.of
+            (
+                "/group?clanId=" + clanId,
+                """
+                [{"@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1,
+                    "name": "SC2 Pulse", "item": "{url}"},
+                  {"@type": "ListItem", "position": 2,
+                    "name": "Clan search", "item": "{url}search/clans"},
+                  {"@type": "ListItem", "position": 3,
+                    "name": "[AURA] Aurora", "item": "{url}group?clanId=%s"}
+                ]}]
+                """.formatted(clanId)
+            )
+        );
+    }
+
+    @MethodSource("structuredData")
+    @ParameterizedTest(name = "{0}")
+    public void testStructuredData(String path, String expectedNodes)
+    throws Exception
+    {
+        JsonNode document =
+            objectMapper.readTree(page(path, 200).structuredData());
+
+        assertEquals("https://schema.org", document.get("@context").asText());
+        assertEquals
+        (
+            objectMapper.readTree
+            (
+                expectedNodes.replace("{url}", webContextUtil.getPublicUrl())
+            ),
+            document.get("@graph")
+        );
+    }
+
+    @Test
+    public void whenGroupOfSeveralEntities_thenNoStructuredData()
+    throws Exception
+    {
+        String path = "/group?clanId=" + clanId + "&characterId=1";
+        assertNull(page(path, 200).structuredData());
     }
 
     @Test

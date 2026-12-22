@@ -29,10 +29,12 @@ import com.nephest.battlenet.sc2.web.route.AppRouteUrls;
 import com.nephest.battlenet.sc2.web.route.AppView;
 import com.nephest.battlenet.sc2.web.route.UrlQuery;
 import com.nephest.battlenet.sc2.web.service.GroupEntityService;
+import com.nephest.battlenet.sc2.web.service.frontend.AppStructuredData.Breadcrumb;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -102,7 +104,7 @@ public class AppPageService
         return new AppPage
         (
             status, title, description, ogType, canonicalUrl, noindex,
-            routeDataJson
+            routeDataJson, null
         );
     }
 
@@ -210,10 +212,90 @@ public class AppPageService
         return entry;
     }
 
-    /* Views */
+    /* Structured data */
+
+    /** Pages without a canonical URL (cursor pages) have none. */
+    private AppPage withStructuredData
+    (
+        AppPage page,
+        List<Map<String, Object>> nodes
+    )
+    {
+        if(page.canonicalUrl() == null) return page;
+        try
+        {
+            return page.withStructuredDataJson(FrontendJson.toEmbeddableJson
+            (
+                objectMapper,
+                AppStructuredData.document(nodes)
+            ));
+        }
+        catch(JsonProcessingException e)
+        {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /**
-     * Views without URL parameters: home, personal, settings, streams.
+     * @param parent the view the page is found through
+     * @param pages the pages below the parent, the last one is the page
+     * itself
+     */
+    private Map<String, Object> breadcrumbs
+    (
+        AppView parent,
+        String parentPath,
+        List<Breadcrumb> pages
+    )
+    {
+        List<Breadcrumb> trail = new ArrayList<>();
+        trail.add
+        (
+            new Breadcrumb(AppHeadTexts.SITE_NAME, appRouteUrls.absolute("/"))
+        );
+        trail.add
+        (
+            new Breadcrumb(parent.getTitle(), appRouteUrls.absolute(parentPath))
+        );
+        trail.addAll(pages);
+        return AppStructuredData.breadcrumbs(trail);
+    }
+
+    /**
+     * @param defaultTabUrl the entity's canonical URL
+     * @return the entity's page and, if another tab is shown, the tab's
+     */
+    private static List<Breadcrumb> entityBreadcrumbs
+    (
+        String name,
+        String defaultTabUrl,
+        AppView tab,
+        String tabUrl
+    )
+    {
+        Breadcrumb entity = new Breadcrumb(name, defaultTabUrl);
+        return defaultTabUrl.equals(tabUrl)
+            ? List.of(entity)
+            : List.of(entity, new Breadcrumb(tab.getTitle(), tabUrl));
+    }
+
+    /* Views */
+
+    public AppPage home()
+    {
+        return withStructuredData
+        (
+            view(AppView.HOME, "/"),
+            AppStructuredData.site
+            (
+                appRouteUrls.absolute("/"),
+                appRouteUrls.absolute(AppPage.LOGO_PATH)
+            )
+        );
+    }
+
+    /**
+     * Views without URL parameters: personal, settings, streams.
      */
     public AppPage view(AppView view, String canonicalPath)
     {
@@ -252,7 +334,14 @@ public class AppPageService
         if(canonical.isEmpty()) return invalid(tab);
         // the bare stats tabs (no filter) show the form
         if(canonical.get().isEmpty())
-            return valid(tab, canonicalPath, canonical.get());
+        {
+            AppPage page = valid(tab, canonicalPath, canonical.get());
+            return withStructuredData
+            (
+                page,
+                List.of(breadcrumbs(tab, canonicalPath, List.of()))
+            );
+        }
 
         UrlQuery params = canonical.get();
         int season = Integer.parseInt(params.getAll("season").get(0));
@@ -270,9 +359,11 @@ public class AppPageService
             season,
             SC2Pulse.instant()
         );
-        return valid
+        String title =
+            AppHeadTexts.ladderTitle(tab, queue, teamType, seasonName);
+        AppPage page = valid
         (
-            AppHeadTexts.ladderTitle(tab, queue, teamType, seasonName),
+            title,
             AppHeadTexts.ladderDescription
             (
                 tab, queue, teamType, regions, leagues, seasonName
@@ -281,6 +372,16 @@ public class AppPageService
             canonicalPath,
             params,
             null
+        );
+        return withStructuredData
+        (
+            page,
+            List.of(breadcrumbs
+            (
+                tab,
+                canonicalPath,
+                List.of(new Breadcrumb(title, page.canonicalUrl()))
+            ))
         );
     }
 
@@ -335,7 +436,7 @@ public class AppPageService
 
         JsonNode body = objectMapper.valueToTree(characters);
         JsonNode member = body.get(0).get("members");
-        return valid
+        AppPage page = valid
         (
             AppHeadTexts.characterTitle(member, tab),
             AppHeadTexts.characterDescription(member),
@@ -354,6 +455,28 @@ public class AppPageService
                     body
                 )
             ))
+        );
+        String profileUrl = appRouteUrls.character(id);
+        return withStructuredData
+        (
+            page,
+            List.of
+            (
+                AppStructuredData
+                    .profilePage(member, page.canonicalUrl(), profileUrl),
+                breadcrumbs
+                (
+                    AppView.SEARCH_PLAYERS,
+                    "/search/players",
+                    entityBreadcrumbs
+                    (
+                        AppHeadTexts.characterName(member),
+                        profileUrl,
+                        tab,
+                        page.canonicalUrl()
+                    )
+                )
+            )
         );
     }
 
@@ -393,7 +516,7 @@ public class AppPageService
         if(isEmpty(group)) return notFound();
 
         JsonNode body = objectMapper.valueToTree(group);
-        return valid
+        AppPage page = valid
         (
             AppHeadTexts.groupTitle(body, tab),
             AppHeadTexts.groupDescription(body),
@@ -404,6 +527,29 @@ public class AppPageService
             (
                 ROUTE_DATA_GROUP_ENTITIES,
                 routeDataEntry(params.encode(), body)
+            ))
+        );
+        boolean singleClan = clanIds.size() == 1
+            && characterIds.isEmpty()
+            && proPlayerIds.isEmpty()
+            && accountIds.isEmpty()
+            && toonHandles.isEmpty();
+        if(!singleClan) return page;
+
+        return withStructuredData
+        (
+            page,
+            List.of(breadcrumbs
+            (
+                AppView.SEARCH_CLANS,
+                "/search/clans",
+                entityBreadcrumbs
+                (
+                    AppHeadTexts.clanName(body.get("clans").get(0)),
+                    appRouteUrls.absolute(params.withPath("/group")),
+                    tab,
+                    page.canonicalUrl()
+                )
             ))
         );
     }

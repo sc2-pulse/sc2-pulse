@@ -177,7 +177,7 @@ public class AppShellController
     public String home(Model model, HttpServletResponse response)
     throws JsonProcessingException
     {
-        return render(appPageService.view(AppView.HOME, "/"), model, response);
+        return render(appPageService.home(), model, response);
     }
 
     @GetMapping({"/ladder", "/ladder/ladder"})
