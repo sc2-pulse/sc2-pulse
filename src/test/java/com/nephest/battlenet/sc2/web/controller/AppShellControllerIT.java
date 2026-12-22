@@ -740,7 +740,7 @@ public class AppShellControllerIT
         (
             MARKUP_NAME,
             objectMapper.readTree(page.structuredData())
-                .at("/@graph/0/mainEntity/name")
+                .at("/@graph/0/itemListElement/2/name")
                 .asText()
         );
     }
@@ -805,31 +805,16 @@ public class AppShellControllerIT
             (
                 "/character/1/teams",
                 """
-                [
-                  {
-                    "@type": "ProfilePage",
-                    "url": "{url}character/1/teams",
-                    "mainEntity": {
-                      "@type": "Person",
-                      "@id": "{url}character/1#player",
-                      "name": "character",
-                      "alternateName": "character#0",
-                      "url": "{url}character/1",
-                      "memberOf": [{"@type": "Organization", "name": "AURA"}]
-                    }
-                  },
-                  {"@type": "BreadcrumbList", "itemListElement": [
-                    {"@type": "ListItem", "position": 1,
-                      "name": "SC2 Pulse", "item": "{url}"},
-                    {"@type": "ListItem", "position": 2,
-                      "name": "Player search",
-                      "item": "{url}search/players"},
-                    {"@type": "ListItem", "position": 3,
-                      "name": "character", "item": "{url}character/1"},
-                    {"@type": "ListItem", "position": 4,
-                      "name": "Teams", "item": "{url}character/1/teams"}
-                  ]}
-                ]
+                [{"@type": "BreadcrumbList", "itemListElement": [
+                  {"@type": "ListItem", "position": 1,
+                    "name": "SC2 Pulse", "item": "{url}"},
+                  {"@type": "ListItem", "position": 2,
+                    "name": "Player search", "item": "{url}search/players"},
+                  {"@type": "ListItem", "position": 3,
+                    "name": "character", "item": "{url}character/1"},
+                  {"@type": "ListItem", "position": 4,
+                    "name": "Teams", "item": "{url}character/1/teams"}
+                ]}]
                 """
             ),
             Arguments.of

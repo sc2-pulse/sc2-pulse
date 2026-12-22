@@ -3,7 +3,6 @@
 
 package com.nephest.battlenet.sc2.web.service.frontend;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -80,42 +79,6 @@ public final class AppStructuredData
         Map<String, Object> list = node("BreadcrumbList");
         list.put("itemListElement", items);
         return list;
-    }
-
-    /**
-     * A character view's page about its player: the names, team and clan of
-     * the view's title.
-     *
-     * @param member a {@code LadderTeamMember}
-     * @param pageUrl the shown tab's canonical URL
-     * @param profileUrl the character's canonical URL
-     */
-    public static Map<String, Object> profilePage
-    (
-        JsonNode member,
-        String pageUrl,
-        String profileUrl
-    )
-    {
-        Map<String, Object> person = node("Person");
-        person.put("@id", profileUrl + "#player");
-        person.put("name", AppHeadTexts.characterName(member));
-        AppHeadTexts.inGameName(member)
-            .ifPresent(name->person.put("alternateName", name));
-        person.put("url", profileUrl);
-        List<Map<String, Object>> teams = AppHeadTexts.teamTags(member).stream()
-            .map(tag->{
-                Map<String, Object> team = node("Organization");
-                team.put("name", tag);
-                return team;
-            })
-            .toList();
-        if(!teams.isEmpty()) person.put("memberOf", teams);
-
-        Map<String, Object> page = node("ProfilePage");
-        page.put("url", pageUrl);
-        page.put("mainEntity", person);
-        return page;
     }
 
 }

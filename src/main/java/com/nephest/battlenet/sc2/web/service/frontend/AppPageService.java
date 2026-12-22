@@ -460,23 +460,18 @@ public class AppPageService
         return withStructuredData
         (
             page,
-            List.of
+            List.of(breadcrumbs
             (
-                AppStructuredData
-                    .profilePage(member, page.canonicalUrl(), profileUrl),
-                breadcrumbs
+                AppView.SEARCH_PLAYERS,
+                "/search/players",
+                entityBreadcrumbs
                 (
-                    AppView.SEARCH_PLAYERS,
-                    "/search/players",
-                    entityBreadcrumbs
-                    (
-                        AppHeadTexts.characterName(member),
-                        profileUrl,
-                        tab,
-                        page.canonicalUrl()
-                    )
+                    AppHeadTexts.characterName(member),
+                    profileUrl,
+                    tab,
+                    page.canonicalUrl()
                 )
-            )
+            ))
         );
     }
 
