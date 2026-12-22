@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { loadChartJs } from "./loadChartJs";
+import { loadChartJs, preloadChartJs } from "./loadChartJs";
 
 const { library, CHART } = vi.hoisted(() => ({
   library: { failures: 1 },
@@ -14,6 +14,7 @@ vi.mock("./chartJs", () => ({
 }));
 
 it("loads again after a failure", async () => {
+  preloadChartJs();
   await expect(loadChartJs()).rejects.toThrow("network");
 
   await expect(loadChartJs()).resolves.toBe(CHART);

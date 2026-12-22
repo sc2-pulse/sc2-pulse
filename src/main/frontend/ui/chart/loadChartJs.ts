@@ -27,3 +27,8 @@ export function loadChartJs(): Promise<typeof Chart> {
     });
   return loading;
 }
+
+/** Loads Chart.js ahead of the first chart, which reports a failure. */
+export function preloadChartJs(): void {
+  loadChartJs().catch(() => undefined);
+}

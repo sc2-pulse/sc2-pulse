@@ -48,7 +48,7 @@ import {
   type ChartTooltipState,
 } from "./ChartTooltip";
 import { setCursorTheme } from "./cursorPlugin";
-import { loadChartJs } from "./loadChartJs";
+import { loadChartJs, preloadChartJs } from "./loadChartJs";
 
 /** A tooltip with its own content (legacy `additionalDataGetter`). */
 export interface CustomChartTooltip {
@@ -227,6 +227,11 @@ export function Chart({
       chart.update();
     },
   );
+
+  // Along with the chart's data, not after it.
+  useEffect(() => {
+    if (visible) preloadChartJs();
+  }, [visible]);
 
   const hasData = content !== null;
   useEffect(() => {

@@ -14,7 +14,7 @@ import {
 } from "../core/browser/environment";
 import type { KeyValueStorage } from "../core/settings/storage";
 import type { AppRouter } from "./router";
-import type { RequestStatus } from "./services/requestStatus";
+import { afterRequests, type RequestStatus } from "./services/requestStatus";
 import { isShownByView } from "./services/navigation";
 
 /** Session storage key of the entries' positions (reloads restore them). */
@@ -55,26 +55,6 @@ function writePositions(
   } catch {
     // Full storage: reloads start at the top, like a new navigation.
   }
-}
-
-/**
- * Runs `task` once no request is pending (the route's content is loaded);
- * returns its cancellation.
- */
-function afterRequests(
-  requestStatus: RequestStatus,
-  task: () => void,
-): () => void {
-  if (requestStatus.getState().pending === 0) {
-    task();
-    return () => undefined;
-  }
-  const unsubscribe = requestStatus.subscribe(() => {
-    if (requestStatus.getState().pending !== 0) return;
-    unsubscribe();
-    task();
-  });
-  return unsubscribe;
 }
 
 /**

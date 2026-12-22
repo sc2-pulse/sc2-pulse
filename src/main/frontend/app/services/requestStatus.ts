@@ -74,3 +74,23 @@ export function createRequestStatus(
     },
   };
 }
+
+/**
+ * Runs `task` once no request is pending (the route's content is loaded);
+ * returns its cancellation.
+ */
+export function afterRequests(
+  requestStatus: RequestStatus,
+  task: () => void,
+): () => void {
+  if (requestStatus.getState().pending === 0) {
+    task();
+    return () => undefined;
+  }
+  const unsubscribe = requestStatus.subscribe(() => {
+    if (requestStatus.getState().pending !== 0) return;
+    unsubscribe();
+    task();
+  });
+  return unsubscribe;
+}
