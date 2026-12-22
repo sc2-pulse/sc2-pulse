@@ -2,12 +2,7 @@ import { describe, expect, it } from "vitest";
 import { THEME } from "../domain/enums";
 import { SettingsStore } from "../settings/settingsStore";
 import { MemoryStorage } from "../settings/storage";
-import {
-  parseThemeCookie,
-  readThemePreference,
-  resolveTheme,
-  themeCookie,
-} from "./theme";
+import { readThemePreference, resolveTheme, themeCookie } from "./theme";
 import type { ThemePreference } from "./theme";
 
 describe("theme", () => {
@@ -32,22 +27,15 @@ describe("theme", () => {
     expect(resolveTheme(preference, prefersDark)).toBe(expected);
   });
 
-  it("writes the legacy cookie", () => {
+  it("writes the cookie of an explicit choice, deletes it for device", () => {
     expect(themeCookie(THEME.DARK, "/sc2")).toBe(
       "theme=dark;path=/sc2/;max-age=315360000;secure;SameSite=Lax",
     );
     expect(themeCookie(THEME.LIGHT, "")).toBe(
       "theme=light;path=/;max-age=315360000;secure;SameSite=Lax",
     );
-  });
-
-  it.each([
-    [undefined, THEME.LIGHT],
-    ["dark", THEME.DARK],
-    ["DARK", THEME.DARK],
-    ["light", THEME.LIGHT],
-    ["unknown", THEME.LIGHT],
-  ])("cookie %j is %j", (value, expected) => {
-    expect(parseThemeCookie(value)).toBe(expected);
+    expect(themeCookie("device", "/sc2")).toBe(
+      "theme=;path=/sc2/;max-age=0;secure;SameSite=Lax",
+    );
   });
 });

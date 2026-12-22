@@ -5,7 +5,7 @@ import { CHART_ASPECT_RATIOS } from "../core/charts/chartSize";
 import { CHART_HEIGHT_GROUP, CHEATERS_VISIBLE } from "../core/settings/keys";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
 import { useRadioGroupSetting, useSetting } from "../ui/settings";
-import { useResolvedTheme } from "../ui/theme";
+import { useThemePreference } from "../ui/theme";
 
 /** Legacy `Session.updateCheaterVisibility` rule. */
 export const CHEATER_VISIBILITY_SELECTOR =
@@ -21,12 +21,12 @@ export const CHART_ASPECT_RATIO_SELECTOR =
  */
 export function usePageStyle(): void {
   const { contextPath } = useRuntimeConfig();
-  const theme = useResolvedTheme();
+  const themePreference = useThemePreference();
   const cheatersVisible = useSetting(CHEATERS_VISIBLE);
   const [chartHeight] = useRadioGroupSetting(CHART_HEIGHT_GROUP);
   useEffect(() => {
-    applyDocumentTheme(theme, contextPath);
-  }, [theme, contextPath]);
+    applyDocumentTheme(themePreference, contextPath);
+  }, [themePreference, contextPath]);
   useEffect(() => {
     setStyleOverride(
       CHEATER_VISIBILITY_SELECTOR,

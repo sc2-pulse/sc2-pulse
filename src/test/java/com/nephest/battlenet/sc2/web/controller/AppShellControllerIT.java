@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nephest.battlenet.sc2.config.AllTestConfig;
+import com.nephest.battlenet.sc2.config.net.GlobalControllerAdvice;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
 import com.nephest.battlenet.sc2.model.Region;
 import com.nephest.battlenet.sc2.model.local.Clan;
@@ -30,6 +31,7 @@ import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.web.service.frontend.AppHeadTexts;
 import com.nephest.battlenet.sc2.web.util.WebContextUtil;
 import jakarta.servlet.RequestDispatcher;
+import jakarta.servlet.http.Cookie;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -872,6 +874,68 @@ public class AppShellControllerIT
     {
         String path = "/group?clanId=" + clanId + "&characterId=1";
         assertNull(page(path, 200).structuredData());
+    }
+
+    /**
+     * @return path, theme cookie (null: none), body theme, the light and the
+     * dark stylesheet's media ("": all, null: no such stylesheet)
+     */
+    public static Stream<Arguments> themes()
+    {
+        String light = "(prefers-color-scheme: light)";
+        String dark = "(prefers-color-scheme: dark)";
+        // the app shell and a server page
+        return Stream.of("/", "/about").flatMap(path->Stream.of
+        (
+            Arguments.of(path, null, "device", light, dark),
+            Arguments.of(path, "unknown", "device", light, dark),
+            Arguments.of(path, "light", "light", "", null),
+            Arguments.of(path, "dark", "dark", "", "")
+        ));
+    }
+
+    private static String stylesheetMedia(String html, String theme)
+    {
+        String link = find
+        (
+            Pattern.compile
+            (
+                "(<link id=\"bootstrap-theme-" + theme + "\"[^>]*>)"
+            ),
+            html
+        );
+        if(link == null) return null;
+        String media = find(Pattern.compile("media=\"([^\"]*)\""), link);
+        return media == null ? "" : media;
+    }
+
+    @MethodSource("themes")
+    @ParameterizedTest
+    public void testTheme
+    (
+        String path,
+        String cookie,
+        String theme,
+        String lightMedia,
+        String darkMedia
+    )
+    throws Exception
+    {
+        MockHttpServletRequestBuilder request =
+            get(path).accept(MediaType.TEXT_HTML);
+        if(cookie != null) request.cookie
+        (
+            new Cookie(GlobalControllerAdvice.THEME_COOKIE_NAME, cookie)
+        );
+        String html = mvc.perform(request)
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+        assertTrue(html.contains("<body class=\"theme-" + theme + "\""));
+        assertEquals(lightMedia, stylesheetMedia(html, "light"));
+        assertEquals(darkMedia, stylesheetMedia(html, "dark"));
     }
 
     @Test

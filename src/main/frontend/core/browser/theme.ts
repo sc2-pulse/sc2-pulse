@@ -1,16 +1,16 @@
-// Applies the theme to the document, ported from legacy `Session.setTheme`
-// and `setDocumentTheme`: the body class, the Bootstrap theme stylesheet
-// (before `#bootstrap-theme-override`) and the theme cookie the server renders
-// the next page with.
+// Applies the theme preference to the document: the body class (sc2.css sets
+// the color scheme by it), the Bootstrap stylesheets (before
+// `#bootstrap-theme-override`) and the theme cookie the server renders the
+// next page with. The server renders the same links (`app.html`,
+// `layout/base.html`).
 
 import { THEME, type Theme } from "../domain/enums";
-import { themeCookie } from "../theme/theme";
+import { themeCookie, type ThemePreference } from "../theme/theme";
 
 const OVERRIDE_ID = "bootstrap-theme-override";
-// Legacy: the old stylesheet goes once the new one loaded, at the latest then.
-const OLD_LINK_REMOVAL_MILLIS = 5000;
-
-const linkId = (theme: Theme) => `bootstrap-theme-${theme.name}`;
+// Changes wait for new stylesheets, at most this long.
+const STYLESHEET_LOAD_MILLIS = 5000;
+const BODY_CLASSES = ["theme-light", "theme-dark", "theme-device"] as const;
 
 function stylesheetHref(theme: Theme, contextPath: string): string {
   return theme === THEME.DARK
@@ -18,51 +18,96 @@ function stylesheetHref(theme: Theme, contextPath: string): string {
     : `${contextPath}/webjars/bootstrap/css/bootstrap.min.css`;
 }
 
-// Removed stylesheets are reused, like legacy `Session.themeLinks`.
+/** "device" has both stylesheets, each for its color scheme. */
+function setMedia(
+  link: HTMLLinkElement,
+  theme: Theme,
+  preference: ThemePreference,
+): void {
+  if (preference === "device")
+    link.media = `(prefers-color-scheme: ${theme.name})`;
+  else link.removeAttribute("media");
+}
+
+// Removed stylesheets are reused.
 const links = new Map<Theme, HTMLLinkElement>();
-let removal: ReturnType<typeof setTimeout> | undefined;
+// Ends the wait of a former change.
+let pending: AbortController | undefined;
 
 function themeLink(theme: Theme, contextPath: string): HTMLLinkElement {
-  const existing = document.getElementById(linkId(theme));
-  if (existing instanceof HTMLLinkElement) {
-    links.set(theme, existing);
-    return existing;
-  }
-  let link = links.get(theme);
+  const id = `bootstrap-theme-${theme.name}`;
+  const existing = document.getElementById(id);
+  let link = existing instanceof HTMLLinkElement ? existing : links.get(theme);
   if (link === undefined) {
     link = document.createElement("link");
-    link.id = linkId(theme);
+    link.id = id;
     link.rel = "stylesheet";
     link.href = stylesheetHref(theme, contextPath);
-    links.set(theme, link);
   }
+  links.set(theme, link);
   return link;
 }
 
-export function applyDocumentTheme(theme: Theme, contextPath: string): void {
+/**
+ * Shows the preference's stylesheets. The current ones stay as they are until
+ * the added ones have loaded: the page is never without Bootstrap.
+ */
+function applyStylesheets(
+  preference: ThemePreference,
+  contextPath: string,
+): void {
+  pending?.abort();
   const override = document.getElementById(OVERRIDE_ID);
-  const old: HTMLLinkElement[] = [];
-  for (const other of Object.values(THEME)) {
-    if (other === theme) continue;
-    document.body.classList.remove(`theme-${other.name}`);
-    const link = document.getElementById(linkId(other));
-    if (link instanceof HTMLLinkElement) {
-      links.set(other, link);
-      old.push(link);
-    }
-  }
-  document.body.classList.add(`theme-${theme.name}`);
-  const removeOld = () => {
-    for (const link of old) link.remove();
+  if (override === null) return;
+  const all = Object.values(THEME).map((theme) => ({
+    theme,
+    link: themeLink(theme, contextPath),
+    wanted: preference === "device" || preference === theme,
+  }));
+  const added = all.filter(({ link, wanted }) => wanted && !link.isConnected);
+  const finish = () => {
+    for (const { theme, link, wanted } of all)
+      if (wanted) setMedia(link, theme, preference);
+      else link.remove();
   };
-  clearTimeout(removal);
-  const link = themeLink(theme, contextPath);
-  if (override !== null && override.previousElementSibling !== link) {
-    link.onload = removeOld;
-    override.before(link);
-    removal = setTimeout(removeOld, OLD_LINK_REMOVAL_MILLIS);
-  } else {
-    removeOld();
+  if (added.length === 0) {
+    finish();
+    return;
   }
-  document.cookie = themeCookie(theme, contextPath);
+  const change = new AbortController();
+  pending = change;
+  const { signal } = change;
+  let loading = added.length;
+  const timeout = setTimeout(() => {
+    change.abort();
+    finish();
+  }, STYLESHEET_LOAD_MILLIS);
+  signal.addEventListener("abort", () => {
+    clearTimeout(timeout);
+  });
+  for (const { theme, link } of added) {
+    setMedia(link, theme, preference);
+    link.addEventListener(
+      "load",
+      () => {
+        loading--;
+        if (loading > 0) return;
+        change.abort();
+        finish();
+      },
+      { once: true, signal },
+    );
+    override.before(link);
+  }
+}
+
+export function applyDocumentTheme(
+  preference: ThemePreference,
+  contextPath: string,
+): void {
+  const name = preference === "device" ? preference : preference.name;
+  document.body.classList.remove(...BODY_CLASSES);
+  document.body.classList.add(`theme-${name}`);
+  applyStylesheets(preference, contextPath);
+  document.cookie = themeCookie(preference, contextPath);
 }

@@ -1,3 +1,23 @@
+/*
+  Themes: the body class selects the color scheme ("device" follows the OS),
+  themed rules set light-dark(<light>, <dark>) colors. The server renders the
+  class and the Bootstrap stylesheets, core/browser/theme.ts changes them.
+*/
+body.theme-light
+{
+    color-scheme: light;
+}
+
+body.theme-dark
+{
+    color-scheme: dark;
+}
+
+body.theme-device
+{
+    color-scheme: light dark;
+}
+
 @font-face {
   font-family: 'sc2pulse';
   src: url('font/sc2pulse.woff?jatffs') format('woff');
@@ -271,24 +291,14 @@ dl.text-content dd
 {
     position: sticky;
     top: 0;
-    background-color: white;
+    background-color: light-dark(white, #191d21);
 }
 
 table.sticky thead th
 {
-    background-color: white;
+    background-color: light-dark(white, #191d21);
     position: sticky;
     top:0;
-}
-
-body.theme-dark table.sticky thead th
-{
-    background-color: #191d21;
-}
-
-body.theme-dark #stats h4
-{
-    background-color: #191d21;
 }
 
 .modal h2
@@ -316,14 +326,7 @@ ins.adsbygoogle[data-ad-status="unfilled"],
 img[loading="lazy"]:not(.loaded),
 .c-empty
 {
-    background-color: #f1f3f4;
-}
-
-body.theme-dark ins.adsbygoogle[data-ad-status="unfilled"],
-body.theme-dark img[loading="lazy"]:not(.loaded),
-body.theme-dark .c-empty
-{
-    background-color: #22272a;
+    background-color: light-dark(#f1f3f4, #22272a);
 }
 
 #dd-desktop-left h2
@@ -1205,9 +1208,9 @@ th.hoverable span
   height: 2em;
 }
 
-body.theme-light .social-media
+body .social-media
 {
-  color: black;
+  color: light-dark(black, currentColor);
 }
 
 label .icofont
@@ -1221,22 +1224,14 @@ label .icofont
     vertical-align: middle;
 }
 
-body.theme-light .spinner-border,
-body.theme-light .adaptive-border-color,
-body.theme-light .adaptive-border-color-splitter
+body .spinner-border,
+body .adaptive-border-color,
+body .adaptive-border-color-splitter
 {
-    border-color: #f0f0f0 !important;
+    border-color: light-dark(#f0f0f0, #343a40) !important;
 }
 
-body.theme-dark .spinner-border,
-body.theme-dark .adaptive-border-color,
-.adaptive-border-color-splitter
-{
-    border-color: #343a40 !important;
-}
-
-body.theme-light .spinner-border,
-body.theme-dark .spinner-border
+body .spinner-border
 {
     font-size: 2rem;
     border-top: 0.25em solid currentColor !important;
@@ -1364,7 +1359,7 @@ body.theme-dark .spinner-border
 
 .bg-transparent-05
 {
-    background-color: rgba(0,0,0,.05);
+    background-color: light-dark(rgba(0,0,0,.05), #21272d);
 }
 
 .bg-transparent
@@ -1374,7 +1369,7 @@ body.theme-dark .spinner-border
 
 .border-transparent
 {
-    border-color: rgba(0,0,0,.1);
+    border-color: light-dark(rgba(0,0,0,.1), #343a40);
 }
 
 .c-divider-hr
@@ -1382,18 +1377,7 @@ body.theme-dark .spinner-border
     margin-top: 1rem;
     margin-bottom: 1rem;
     border: 0;
-    border-top: 1px solid rgba(0,0,0,.1);
-}
-
-body.theme-dark .bg-transparent-05
-{
-    background-color: #21272d;
-}
-
-body.theme-dark .c-divider-hr,
-body.theme-dark .border-transparent
-{
-    border-color: #343a40;
+    border-top: 1px solid light-dark(rgba(0,0,0,.1), #343a40);
 }
 
 .page-item.disabled.active .page-link
@@ -1403,9 +1387,9 @@ body.theme-dark .border-transparent
     border-color: #007bff;
 }
 
-body.theme-dark .page-item.disabled:not(.active) .page-link
+.page-item.disabled:not(.active) .page-link
 {
-    color: #373d43;
+    color: light-dark(#6c757d, #373d43);
 }
 
 .bg-success-fade-1
@@ -1486,32 +1470,45 @@ body.theme-dark .page-item.disabled:not(.active) .page-link
     border-radius: 0;
 }
 
-/* Button dropdown items (React) look like the legacy link items. */
-body.theme-dark a:not(.btn):not(.nav-link):not(.page-link):not(.disabled),
-body.theme-dark button.dropdown-item:not(:disabled)
+/* Light: Bootstrap's colors. */
+body a:not(.btn):not(.nav-link):not(.page-link):not(.disabled):not(.social-media):not(.dropdown-item)
 {
-    color: #00b0f4;
+    color: light-dark(#007bff, #00b0f4);
 }
 
-body.theme-dark a:not(.btn):not(.nav-link):not(.page-link):hover,
-body.theme-dark button.dropdown-item:not(:disabled):hover
+body a:not(.btn):not(.nav-link):not(.page-link):not(.social-media):not(.dropdown-item):hover
 {
-    color: #0899dd;
+    color: light-dark(#0056b3, #0899dd);
+}
+
+body a.social-media
+{
+    color: light-dark(black, #00b0f4);
+}
+
+body a.social-media:hover
+{
+    color: light-dark(black, #0899dd);
+}
+
+/* Button and link items look the same. */
+body .dropdown-item:not(:disabled):not(.disabled):not(.active):not(:active)
+{
+    color: light-dark(#212529, #00b0f4);
+}
+
+body .dropdown-item:not(:disabled):not(.disabled):not(.active):not(:active):hover
+{
+    color: light-dark(#16181b, #0899dd);
 }
 
 .nav-pills .nav-link
 {
     outline: none;
-    color: #adadad;
-    border-bottom: #343a40 0.20rem solid;
+    color: light-dark(#212529, #adadad);
+    border-bottom: light-dark(#f0f0f0, #343a40) 0.20rem solid;
     transition-property: color, border-bottom-color;
     transition-duration: 200ms;
-}
-
-body.theme-light .nav-pills .nav-link
-{
-    color: #212529;
-    border-bottom: #f0f0f0 0.20rem solid;
 }
 
 body .nav-pills .nav-link:focus,
@@ -1560,18 +1557,13 @@ body .nav-pills .nav-link.active:focus
 
 .backdrop-active
 {
-    background-color: rgba(0, 0, 0, 0.02);
+    background-color: light-dark(rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.07));
     cursor: pointer;
 }
 
-body.theme-dark .backdrop-active
+.modal:not(.no-popup) .modal-footer
 {
-    background-color: rgba(0, 0, 0, 0.07);
-}
-
-body.theme-light .modal:not(.no-popup) .modal-footer
-{
-    background-color: #fcfcfc;
+    background-color: light-dark(#fcfcfc, transparent);
 }
 
 .dropdown-menu-lg
@@ -1589,6 +1581,7 @@ body.theme-light .modal:not(.no-popup) .modal-footer
 .popover
 {
     max-width: 100%;
+    background-color: light-dark(#fff, black);
 }
 
 .popover th
@@ -1601,26 +1594,21 @@ body.theme-light .modal:not(.no-popup) .modal-footer
     text-align: left;
 }
 
-body.theme-dark .popover
+.popover-body
 {
-    background-color: black;
-}
-
-body.theme-dark .popover-body
-{
-    color: #d3d3d3;
+    color: light-dark(#212529, #d3d3d3);
 }
 
 body :fullscreen
 {
-    background-color: white;
+    background-color: light-dark(white, #191d21);
     overflow-y: auto;
     overflow-x: hidden;
 }
 
 body #team-buffer
 {
-    background-color: white;
+    background-color: light-dark(white, #191d21);
     padding-bottom: 0.0001rem;
 }
 
@@ -1628,11 +1616,6 @@ body #team-buffer
 body #team-buffer:empty
 {
     display: none;
-}
-
-body.theme-dark :fullscreen, body.theme-dark #team-buffer
-{
-    background-color: #191d21;
 }
 
 .fullscreen-toggle
@@ -2091,7 +2074,6 @@ body.modal-open.modal-open-no-popup
     border-color: #28a745;
 }
 
-body.theme-dark .new.new-color:not(.btn):not(.nav-link):not(.page-link):not(.disabled),
 .new.new-color:not(.btn):not(.nav-link):not(.page-link):not(.disabled)
 {
     color: #28a745 !important;

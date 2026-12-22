@@ -72,8 +72,11 @@
     <!--/* Escaped JSON (FrontendJson), only facts the page shows (plan §8) */-->
     <script type="application/ld+json" th:if="${appPage.structuredDataJson() != null}"
         th:utext="${appPage.structuredDataJson()}"></script>
-    <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" />
-    <link th:if="${theme == 'dark'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}" />
+    <!--/* Changed by core/browser/theme.ts; "device" has a stylesheet per color scheme. */-->
+    <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"
+        th:media="${theme == 'device' ? '(prefers-color-scheme: light)' : null}" />
+    <link th:if="${theme != 'light'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}"
+        th:media="${theme == 'device' ? '(prefers-color-scheme: dark)' : null}" />
     <link id="bootstrap-theme-override" rel="stylesheet" th:href="@{/static/sc2.css}"/>
     <link rel="stylesheet" th:href="@{/webjars/select2/css/select2.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/select2.css}"/>

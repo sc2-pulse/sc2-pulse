@@ -35,8 +35,11 @@
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"/>
     <meta th:replace="${description}" name="description" content="Flexible StarCraft&reg;2 stats aggregator for any team format"/>
-    <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}" />
-    <link th:if="${theme == 'dark'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}" />
+    <!--/* Like app.html; "device" has a stylesheet per color scheme. */-->
+    <link id="bootstrap-theme-light" rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}"
+        th:media="${theme == 'device' ? '(prefers-color-scheme: light)' : null}" />
+    <link th:if="${theme != 'light'}" id="bootstrap-theme-dark" rel="stylesheet" th:href="@{/static/bootstrap-dark.min.css}"
+        th:media="${theme == 'device' ? '(prefers-color-scheme: dark)' : null}" />
     <link id="bootstrap-theme-override" rel="stylesheet" th:href="@{/static/sc2.css}"/>
     <link rel="icon" type="image/png" sizes="128x128" th:href="@{/static/icon/misc/favicon-128.png}" />
     <link rel="icon" type="image/png" sizes="32x32" th:href="@{/static/icon/misc/favicon-32.png}" />
