@@ -122,9 +122,9 @@ export function AppLayout() {
 
   return (
     <NavigatorProvider navigate={navigate}>
-      <section>
+      <div>
         <header>
-          <nav>
+          <nav aria-label="Main">
             <TabNav
               items={mainTabs}
               activeId={activeMainTab}
@@ -149,34 +149,39 @@ export function AppLayout() {
           <ServerSlot id="slot-ad-mobile" hidden={hidden} />
           <ServerSlot id="slot-global-message" hidden={hidden} />
           <div className={noPopupHide("c-divider-hr")}></div>
+          <ServerSlot id="slot-ad-small-header" onInserted={pushAdSlots} />
         </header>
-        <ServerSlot id="slot-ad-small-header" onInserted={pushAdSlots} />
-        <TabPanes
-          panes={SECTIONS.map((id) => ({
-            id,
-            content: sectionContent(id, context),
-          }))}
-          activeId={shownSection}
-          className={noPopupHide("tab-content-main")}
-        />
-        <div className={noPopupHide("c-divider-hr")}></div>
-        {overlay !== undefined && (
-          <AppOverlay context={context} overlay={overlay} tab={tab} />
-        )}
-        {notFound && <NotFoundView />}
+        <main>
+          <TabPanes
+            panes={SECTIONS.map((id) => ({
+              id,
+              content: sectionContent(id, context),
+              // No main tab leads to it.
+              paneLabel: id === "team-mmr" ? "Team MMR history" : undefined,
+            }))}
+            activeId={shownSection}
+            className={noPopupHide("tab-content-main")}
+          />
+          <div className={noPopupHide("c-divider-hr")}></div>
+          {overlay !== undefined && (
+            <AppOverlay context={context} overlay={overlay} tab={tab} />
+          )}
+          {notFound && <NotFoundView />}
+        </main>
         <RequestStatusView
           status={context.requestStatus}
           dialogs={context.dialogs}
         />
         <AppDialogs context={context} />
-        <div
+        <section
           id="team-buffer"
+          aria-label="Buffer"
           className="sticky-bottom border-top border-primary"
           data-view-name="team-buffer"
         >
           <EntityBufferPanel showError={context.requestStatus.showError} />
-        </div>
-      </section>
+        </section>
+      </div>
       <FeaturedStreamsPanel />
     </NavigatorProvider>
   );

@@ -90,12 +90,12 @@ export function StreamCard({ stream, featured, loadedAt }: StreamCardProps) {
           )}
           <div className="body-text">
             <header>
-              <h4
+              <h3
                 className="title font-weight-bold text-truncate"
                 title={video.title ?? undefined}
               >
                 {video.title}
-              </h4>
+              </h3>
               <address className="streamer text-truncate" title={streamer}>
                 {streamer}
               </address>

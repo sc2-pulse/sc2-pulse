@@ -446,8 +446,13 @@ function RaceCheckbox({ raceName, iconClassName, state }: RaceCheckboxProps) {
           setChecked(event.currentTarget.checked);
         }}
       />
-      <label className="form-check-label" htmlFor={id} aria-label={raceName}>
-        <div className={`${iconClassName} form-font`} title={raceName} />
+      <label className="form-check-label" htmlFor={id}>
+        <div
+          className={`${iconClassName} form-font`}
+          role="img"
+          aria-label={raceName}
+          title={raceName}
+        />
       </label>
     </div>
   );

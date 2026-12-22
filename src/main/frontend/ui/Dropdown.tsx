@@ -193,6 +193,7 @@ export function Dropdown({
           menuClassName,
           open && "show",
         )}
+        role="group"
         aria-labelledby={toggleId}
         {...(open
           ? {

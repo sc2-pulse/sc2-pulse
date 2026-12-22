@@ -34,7 +34,7 @@ export function VersusOverlay({
       title="Versus"
       footer={<ModalCloseButton onClick={onClose} />}
     >
-      <nav>
+      <nav aria-label="Versus">
         <TabNav
           items={[{ id: VERSUS_PANE_ID, label: "Versus" }]}
           activeId={VERSUS_PANE_ID}

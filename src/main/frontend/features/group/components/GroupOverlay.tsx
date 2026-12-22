@@ -62,7 +62,7 @@ export function GroupOverlay({
       onBack={onBack}
       title={<GroupTitle controller={controller} />}
     >
-      <nav>
+      <nav aria-label="Group">
         <TabNav
           items={items}
           activeId={activeId}

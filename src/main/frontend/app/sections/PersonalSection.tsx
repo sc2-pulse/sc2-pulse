@@ -98,7 +98,7 @@ function PersonalTabs({ context }: { context: AppContext }) {
 
   return (
     <div className="login-user">
-      <nav>
+      <nav aria-label="Personal">
         <TabNav
           items={items}
           activeId={activeId}

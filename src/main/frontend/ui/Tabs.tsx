@@ -30,6 +30,8 @@ export interface TabPane {
    * measured by their siblings.
    */
   eager?: boolean | undefined;
+  /** Accessible name of a pane without a tab link, which names it otherwise. */
+  paneLabel?: string | undefined;
 }
 
 export interface TabItem extends TabNavItem, TabPane {}
@@ -116,7 +118,7 @@ export function TabNav({
       {items.map((item, index) => {
         const active = item.id === activeId;
         return (
-          <li key={item.id} className="nav-item">
+          <li key={item.id} className="nav-item" role="presentation">
             <a
               id={tabLinkId(item.id)}
               className={classNames("nav-link", active && "active")}
@@ -172,7 +174,10 @@ export function TabPanes({
               active && "show active",
             )}
             role="tabpanel"
-            aria-labelledby={tabLinkId(pane.id)}
+            aria-label={pane.paneLabel}
+            aria-labelledby={
+              pane.paneLabel === undefined ? tabLinkId(pane.id) : undefined
+            }
           >
             {(pane.eager === true || visited.has(pane.id)) && pane.content}
           </section>
@@ -195,7 +200,7 @@ export function Tabs({
 }: TabsProps) {
   return (
     <>
-      <nav>
+      <nav aria-label={label}>
         <TabNav
           items={items}
           activeId={activeId}

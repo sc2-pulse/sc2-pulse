@@ -21,7 +21,7 @@
             and not #arrays.contains(@environment.getActiveProfiles(), 'dev')
             and @environment.getProperty('com.nephest.battlenet.sc2.google.ads.id') != null
             and !#authorization.expression('hasRole(''ROLE_SUPPORTER'')')}">
-    <div id="section-side-left" class="section-side">
+    <aside id="section-side-left" class="section-side" aria-label="Community">
         <div class="sponsor-desktop-side-container" th:if="${showAds == true}">
             <div id="dd-desktop-left" class="dd-block sponsor-desktop-side">
                 <!-- desktop-left -->
@@ -35,9 +35,11 @@
                 <div id="featured-streams-root" th:if="${app}"></div>
             </div>
         </div>
-    </div>
+    </aside>
     <div id="section-center" class="container d-flex flex-column">
-    <div th:id="${app} ? 'app-root'" class="container position-relative"><th:block th:replace="${content}"/></div>
+    <!--/* React renders the app's own <main> */-->
+    <div th:if="${app}" id="app-root" class="container position-relative"></div>
+    <main th:unless="${app}" class="container position-relative"><th:block th:replace="${content}"/></main>
     <footer>
         <div class="container sponsor-mobile-container"
              th:if="${showAds == true}">
@@ -88,7 +90,7 @@
     </div>
     <div id="section-side-bottom" class="section-side"></div>
     </div>
-    <div id="section-side-right" class="section-side">
+    <aside id="section-side-right" class="section-side" aria-label="Sponsors">
         <div id="sponsor-desktop-right-container"
              class="sponsor-desktop-side-container"
              th:if="${showAds == true and not desktopAds.isEmpty()}">
@@ -100,7 +102,7 @@
                 </th:block>
             </div>
         </div>
-    </div>
+    </aside>
 </div>
 </body>
 </html>

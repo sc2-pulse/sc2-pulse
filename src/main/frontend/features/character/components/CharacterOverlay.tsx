@@ -76,7 +76,7 @@ export function CharacterOverlay({
       }
     >
       <CharacterReports controller={controller} />
-      <nav>
+      <nav aria-label="Character">
         <TabNav
           items={items}
           activeId={tab ?? CHARACTER_DEFAULT_TAB}

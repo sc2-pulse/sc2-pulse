@@ -104,7 +104,7 @@ export function StatsSection({ context }: { context: AppContext }) {
         id={LADDER_RESULTS_ID}
         className={classNames(shown === null && "d-none")}
       >
-        <nav>
+        <nav aria-label="Statistics">
           <TabNav
             items={items}
             activeId={activeId}

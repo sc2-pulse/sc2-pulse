@@ -44,7 +44,7 @@ export function TeamHistorySection({ context }: { context: AppContext }) {
     <div id="team-mmr-global" className="tab-pane show active">
       <header className="no-popup-hide">
         <h2>Team MMR history</h2>
-        <nav>
+        <nav aria-label="Team MMR history">
           <TabNav
             items={items}
             activeId={activeId}

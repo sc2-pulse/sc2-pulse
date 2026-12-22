@@ -156,18 +156,21 @@ export function Combobox({
         >
           <ul className="select2-selection__rendered">
             {allowClear && !placeholderShown && (
-              <button
-                type="button"
-                className="select2-selection__clear border-0 bg-transparent"
-                title="Remove all items"
-                aria-label="Remove all items"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onChange([]);
-                }}
-              >
-                ×
-              </button>
+              // No box: the button floats in the list like select2's.
+              <li style={{ display: "contents" }}>
+                <button
+                  type="button"
+                  className="select2-selection__clear border-0 bg-transparent"
+                  title="Remove all items"
+                  aria-label="Remove all items"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onChange([]);
+                  }}
+                >
+                  ×
+                </button>
+              </li>
             )}
             {value.map((optionValue) => (
               <li

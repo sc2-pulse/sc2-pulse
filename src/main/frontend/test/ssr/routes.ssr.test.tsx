@@ -575,7 +575,7 @@ describe("route SSR smoke", () => {
     const ctx = context(null);
     ctx.buffer.toggleTeam(SEARCH_TEAM);
     expect(await renderRoute("/settings", ctx)).toContain(
-      '<div id="team-buffer" class="sticky-bottom border-top border-primary" data-view-name="team-buffer"></div>',
+      '<section id="team-buffer" aria-label="Buffer" class="sticky-bottom border-top border-primary" data-view-name="team-buffer"></section>',
     );
   });
 });

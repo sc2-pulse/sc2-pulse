@@ -30,12 +30,10 @@ export function GroupEntitiesTab({ controller }: GroupEntitiesTabProps) {
         <InfoIcon text={ENTITIES_INFO} className={null} alt={ENTITIES_INFO} />
       </h3>
       <section className={characters.length === 0 ? "d-none" : undefined}>
-        <h4>Characters</h4>
+        <h4 className="mb-3">Characters</h4>
         <CharacterTable
           id="group-group-characters-table"
           className="table-character table-selectable-row"
-          // Legacy rendered the fragment's caption empty.
-          caption=""
           characters={characters}
         />
       </section>

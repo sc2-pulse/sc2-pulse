@@ -142,6 +142,7 @@ function TierProgressBar({ progress }: { progress: TierProgress }) {
             <div
               className={`progress-bar bg-${current.league.name}`}
               role="progressbar"
+              aria-label="Progress to the next tier"
               style={{ width: `${String(percent)}%` }}
               aria-valuenow={value}
               aria-valuemin={min}
