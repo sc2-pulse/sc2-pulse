@@ -15,7 +15,6 @@ import {
   PointElement,
   Tooltip,
 } from "chart.js";
-import "chartjs-adapter-luxon";
 import annotationPlugin from "chartjs-plugin-annotation";
 import zoomPlugin from "chartjs-plugin-zoom";
 import { TimestackScale } from "chartjs-scale-timestack";
