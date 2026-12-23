@@ -2,7 +2,7 @@ import { CharacterSearchTab } from "../../features/character-search";
 import { ClanSearchTab, useSavedClanSearch } from "../../features/clan";
 import { StreamSearchTab } from "../../features/community";
 import { TeamSearchTab, useSavedTeamSearch } from "../../features/team";
-import { VodSearchTab } from "../../features/vod";
+import { useSavedVodSearch, VodSearchTab } from "../../features/vod";
 import { useNavigate } from "../../ui/links";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
@@ -39,10 +39,12 @@ export function SearchSection({ context }: { context: AppContext }) {
   const characterSearch = useSectionSearch(shown && tab === "search");
   const clanSearch = useSectionSearch(shown && tab === "search-clan");
   const teamSearch = useSectionSearch(shown && tab === "search-team");
+  const vodSearch = useSectionSearch(shown && tab === "search-vod");
   // These tabs open the last chosen filters.
   const savedSearches: Partial<Record<SearchTab, string>> = {
     "search-clan": useSavedClanSearch().toString(),
     "search-team": useSavedTeamSearch().toString(),
+    "search-vod": useSavedVodSearch(shown).toString(),
   };
   const defaultPath = (id: SearchTab, path: string) => {
     const saved = savedSearches[id] ?? "";
@@ -101,7 +103,12 @@ export function SearchSection({ context }: { context: AppContext }) {
           { id: "search-stream", content: <StreamSearchTab /> },
           {
             id: "search-vod",
-            content: <VodSearchTab controller={context.vodSearch} />,
+            content: (
+              <VodSearchTab
+                search={vodSearch}
+                showError={context.requestStatus.showError}
+              />
+            ),
           },
         ]}
       />

@@ -18,7 +18,6 @@ import type { RevealController } from "../features/reveal";
 import type { StatsController } from "../features/stats";
 import type { TeamMmrController } from "../features/team-mmr";
 import type { VersusController } from "../features/versus";
-import type { VodSearchController } from "../features/vod";
 import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
 import { EntityBufferProvider } from "../ui/entityBuffer";
@@ -56,7 +55,6 @@ export interface AppContext {
   readonly stats: StatsController;
   readonly teamMmr: TeamMmrController;
   readonly versus: VersusController;
-  readonly vodSearch: VodSearchController;
 }
 
 export interface AppProvidersProps {

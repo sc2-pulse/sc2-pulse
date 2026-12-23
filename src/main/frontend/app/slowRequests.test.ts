@@ -84,11 +84,6 @@ const REQUESTS: readonly (readonly [string, string, Start])[] = [
     (context) =>
       context.online.showForm(new URLSearchParams("to=2020-01-02&period=DAY")),
   ],
-  [
-    "VOD search",
-    "/search/vods",
-    (context) => context.vodSearch.show(new URLSearchParams("race=ZERG")),
-  ],
   ["character", "/character/1", (context) => context.character.open(1)],
   [
     "group",
@@ -128,11 +123,6 @@ const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
     "online",
     (context) => context.online.showForm(params("to=2020-01-02&period=DAY")),
     (context) => context.online.showForm(params("to=2020-01-03&period=DAY")),
-  ],
-  [
-    "VOD search",
-    (context) => context.vodSearch.show(params("race=ZERG")),
-    (context) => context.vodSearch.show(params("race=TERRAN")),
   ],
   [
     "team history",

@@ -29,6 +29,7 @@ import {
   TEAM_SEARCH_RESOURCE,
   teamSearchUrlQuery,
 } from "../features/team";
+import { VOD_SEARCH_RESOURCE, vodSearchUrlQuery } from "../features/vod";
 import { AppLayout } from "./AppLayout";
 import {
   isBareSearch,
@@ -254,7 +255,9 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
     defaultSearch: defaultTeamSearch,
   },
   vods: {
-    show: (context, search) => context.vodSearch.showUrl(search),
+    show: showUrlQuery(VOD_SEARCH_RESOURCE, vodSearchUrlQuery, {
+      run: "runInView",
+    }),
     canonical: "vods",
   },
 };

@@ -136,11 +136,10 @@ async function searchFollowingLadder(page: Page): Promise<void> {
   await submit(page, "#form-following-ladder");
 }
 
-// The VOD search with the default (empty) filters.
+// Opening the tab searches with the default (empty) filters.
 async function searchVods(page: Page): Promise<void> {
   await click(page, "#search-all-tab");
   await click(page, "#search-vod-tab");
-  await submit(page, "#form-search-vod");
 }
 
 function tab(

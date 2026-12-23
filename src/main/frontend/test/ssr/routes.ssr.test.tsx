@@ -41,7 +41,7 @@ import {
   type CharacterController,
   type CharacterState,
 } from "../../features/character";
-import type { VodSearchController } from "../../features/vod";
+import { vodSearchUrlQuery } from "../../features/vod";
 import type { GroupController, GroupState } from "../../features/group";
 import type { VersusController, VersusState } from "../../features/versus";
 import { groupIds } from "../../core/domain/group";
@@ -225,6 +225,21 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     teams: [SEARCH_TEAM],
     loadedAt: Date.parse("2020-01-02T00:00:00Z"),
   });
+  const vodSearch = new URLSearchParams();
+  queryClient.setQueryData(vodSearchUrlQuery(api, vodSearch).queryKey, {
+    params: {
+      race: null,
+      raceVersus: null,
+      ratingMin: null,
+      ratingMax: null,
+      durationMin: null,
+      durationMax: null,
+      mapId: null,
+      includeSubOnly: false,
+    },
+    matches: [VOD_MATCH],
+    next: "token",
+  });
   // The stream search, whatever its filters.
   queryClient.setQueryDefaults(["streams"], {
     initialData: {
@@ -257,28 +272,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
     getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
-  const vodSearch: VodSearchController = {
-    show: () => Promise.resolve(),
-    showUrl: () => Promise.resolve(),
-    showMore: () => Promise.resolve(),
-    getState: () => ({
-      shown: {
-        params: {
-          race: null,
-          raceVersus: null,
-          ratingMin: null,
-          ratingMax: null,
-          durationMin: null,
-          durationMax: null,
-          mapId: null,
-          includeSubOnly: false,
-        },
-        matches: [VOD_MATCH],
-        next: "token",
-      },
-    }),
     subscribe: () => () => undefined,
   };
   const ladder: LadderController = {
@@ -507,7 +500,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     online,
     stats,
     teamMmr,
-    vodSearch,
   };
 }
 

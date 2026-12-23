@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { InvalidUrlParamsError } from "../../core/domain/urlParams";
 import {
+  canonicalVodSearch,
   parseVodSearchParams,
+  submittedVodSearch,
+  vodSearchFields,
   vodMatchesRequest,
   vodSearchRangeErrors,
   vodSearchUrlParams,
@@ -63,12 +66,30 @@ describe("parseVodSearchParams", () => {
   });
 });
 
+describe("vodSearchFields", () => {
+  it.each([
+    "",
+    "race=PROTOSS&raceVersus=ZERG&ratingMin=0&ratingMax=4000" +
+      "&durationMin=5&durationMax=20&mapId=7&includeSubOnly=true",
+  ])("submits the shown search again: %s", (search) => {
+    const params = parseVodSearchParams(new URLSearchParams(search));
+
+    expect(submittedVodSearch(vodSearchFields(params))).toEqual(params);
+    expect(canonicalVodSearch(new URLSearchParams(search)).toString()).toBe(
+      search,
+    );
+  });
+});
+
 describe("vodSearchRangeErrors", () => {
   it("names every range whose max is below its min", () => {
     expect(
       vodSearchRangeErrors({
-        rating: { min: "4000", max: "3000" },
-        duration: { min: "10", max: "5" },
+        ...vodSearchFields(null),
+        ratingMin: "4000",
+        ratingMax: "3000",
+        durationMin: "10",
+        durationMax: "5",
       }),
     ).toBe(
       "MMR Max must be greater than or equal to MMR Min. " +
@@ -77,8 +98,10 @@ describe("vodSearchRangeErrors", () => {
     );
     expect(
       vodSearchRangeErrors({
-        rating: { min: "3000", max: "3000" },
-        duration: { min: "", max: "5" },
+        ...vodSearchFields(null),
+        ratingMin: "3000",
+        ratingMax: "3000",
+        durationMax: "5",
       }),
     ).toBe("");
   });

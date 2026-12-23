@@ -1,24 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useState } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { RACE } from "../../../core/domain/enums";
-import { current1v1MapsQuery } from "../../../core/queries/matches";
-import { seasonsQuery } from "../../../core/queries/seasons";
+import { useSettingsStore } from "../../../ui/settings";
 import {
-  VOD_SEARCH_DURATION_MAX,
-  VOD_SEARCH_DURATION_MIN,
-  VOD_SEARCH_INCLUDE_SUB_ONLY,
-  VOD_SEARCH_MAP,
-  VOD_SEARCH_RACE,
-  VOD_SEARCH_RATING_MAX,
-  VOD_SEARCH_RATING_MIN,
-  VOD_SEARCH_VERSUS_RACE,
-} from "../../../core/settings/keys";
-import type { Setting } from "../../../core/settings/setting";
-import { useApiClient } from "../../../ui/api";
-import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import { useSettingState, useSettingValues } from "../../../ui/settings";
-import { vodSearchRangeErrors } from "../model";
+  submittedVodSearch,
+  vodSearchFields,
+  vodSearchRangeErrors,
+  vodSearchUrlParams,
+  type VodSearchField,
+  type VodSearchFields,
+  type VodSearchParams,
+} from "../model";
+import { saveVodSearchField } from "../savedSearch";
+import { useCurrentMaps } from "../useCurrentMaps";
 
 interface FilterDefinition {
   readonly prefix: "rating" | "duration";
@@ -26,33 +20,35 @@ interface FilterDefinition {
   readonly idRoot: string;
   readonly label: string;
   readonly max: number;
-  readonly minSetting: Setting<string>;
-  readonly maxSetting: Setting<string>;
 }
 
-// Legacy `fragments/search :: search-filter` inputs, in form order. The
-// settings keys are the legacy input ids.
+// Legacy `fragments/search :: search-filter` inputs, in form order.
 const FILTERS: readonly FilterDefinition[] = [
   {
     prefix: "rating",
     idRoot: "vod-search-rating",
     label: "MMR",
     max: SERVER_CONSTANTS.teamRatingMax,
-    minSetting: VOD_SEARCH_RATING_MIN,
-    maxSetting: VOD_SEARCH_RATING_MAX,
   },
   {
     prefix: "duration",
     idRoot: "vod-search-duration",
     label: "Duration(minutes)",
     max: SERVER_CONSTANTS.matchDurationMax,
-    minSetting: VOD_SEARCH_DURATION_MIN,
-    maxSetting: VOD_SEARCH_DURATION_MAX,
   },
 ];
-const FILTER_SETTINGS: readonly Setting<string>[] = FILTERS.flatMap(
-  (filter) => [filter.minSetting, filter.maxSetting],
-);
+
+const searchKey = (params: VodSearchParams) =>
+  vodSearchUrlParams(params).toString();
+
+/** The key of the form's search; null for invalid fields. */
+function formKey(fields: VodSearchFields): string | null {
+  try {
+    return searchKey(submittedVodSearch(fields));
+  } catch {
+    return null;
+  }
+}
 
 /** Legacy option text: Java `Race.getName()`. */
 function raceName(name: string): string {
@@ -62,52 +58,54 @@ function raceName(name: string): string {
 export interface VodSearchFormProps {
   /** Whether the tab pane is shown: the map list loads then. */
   active: boolean;
-  /** The form's fields. */
-  onSubmit: (fields: URLSearchParams) => void;
+  /** The search of the route's URL; null for an invalid one. */
+  search: VodSearchParams | null;
+  onSubmit: (fields: VodSearchFields) => void;
 }
 
 /**
- * Legacy `#form-search-vod`. Every field is a saved setting, like legacy
- * `.serializable` inputs. The map list (the current 1v1 maps) loads when the
+ * Legacy `#form-search-vod`: the search of the URL. A field the user changes is
+ * saved for the tab's link. The map list (the current 1v1 maps) loads when the
  * tab is first shown; the map select and the submit wait for it.
  */
-export function VodSearchForm({ active, onSubmit }: VodSearchFormProps) {
-  const filterValues = useSettingValues(FILTER_SETTINGS);
-  const [race, setRace] = useSettingState(VOD_SEARCH_RACE);
-  const [raceVersus, setRaceVersus] = useSettingState(VOD_SEARCH_VERSUS_RACE);
-  const [subOnly, setSubOnly] = useSettingState(VOD_SEARCH_INCLUDE_SUB_ONLY);
+export function VodSearchForm({
+  active,
+  search,
+  onSubmit,
+}: VodSearchFormProps) {
+  const store = useSettingsStore();
+  const [fields, setFields] = useState(() => vodSearchFields(search));
+  const [error, setError] = useState<string | null>(null);
+  // Another search replaces the fields; a submitted one keeps them as typed.
+  const urlKey = search === null ? "" : searchKey(search);
+  const [shownKey, setShownKey] = useState(urlKey);
+  if (urlKey !== shownKey) {
+    setShownKey(urlKey);
+    if (urlKey !== formKey(fields)) {
+      setFields(vodSearchFields(search));
+      setError(null);
+    }
+  }
+  const change = (field: VodSearchField, value: string) => {
+    setFields({ ...fields, [field]: value });
+    saveVodSearchField(store, field, value);
+  };
   const maps = useCurrentMaps(active);
-  const [storedMapId, setMapId] = useSettingState(VOD_SEARCH_MAP);
-  // A stored map of another season is no filter, like legacy's select.
-  const mapId =
-    maps.data?.some((map) => String(map.id) === storedMapId) === true
-      ? storedMapId
-      : "";
   // A failed map list leaves "All" only; the failure is reported globally.
   const loadingMaps = maps.data === undefined && !maps.isError;
-  const [error, setError] = useState<string | null>(null);
+  // A link's map of another season isn't in the list.
+  const isOtherMap =
+    !loadingMaps &&
+    fields.mapId !== "" &&
+    maps.data?.some((map) => String(map.id) === fields.mapId) !== true;
   return (
     <form
       id="form-search-vod"
       onSubmit={(event) => {
         event.preventDefault();
-        const errors = vodSearchRangeErrors({
-          rating: { min: filterValues[0] ?? "", max: filterValues[1] ?? "" },
-          duration: { min: filterValues[2] ?? "", max: filterValues[3] ?? "" },
-        });
+        const errors = vodSearchRangeErrors(fields);
         setError(errors === "" ? null : errors);
-        if (errors !== "") return;
-        const fields = new URLSearchParams([
-          ["race", race],
-          ["raceVersus", raceVersus],
-          ["ratingMin", filterValues[0] ?? ""],
-          ["ratingMax", filterValues[1] ?? ""],
-          ["durationMin", filterValues[2] ?? ""],
-          ["durationMax", filterValues[3] ?? ""],
-          ["mapId", mapId],
-        ]);
-        if (subOnly) fields.append("includeSubOnly", "true");
-        onSubmit(fields);
+        if (errors === "") onSubmit(fields);
       }}
     >
       {/* Spaces between inline blocks as in the legacy markup. */}
@@ -115,15 +113,19 @@ export function VodSearchForm({ active, onSubmit }: VodSearchFormProps) {
         id="vod-search-race"
         name="race"
         label="Race (PoV)"
-        value={race}
-        onChange={setRace}
+        value={fields.race}
+        onChange={(value) => {
+          change("race", value);
+        }}
       />{" "}
       <RaceSelect
         id="vod-search-versus-race"
         name="raceVersus"
         label="Versus Race"
-        value={raceVersus}
-        onChange={setRaceVersus}
+        value={fields.raceVersus}
+        onChange={(value) => {
+          change("raceVersus", value);
+        }}
       />{" "}
       <div className="d-inline-block">
         {FILTERS.map((filter, index) => (
@@ -136,14 +138,20 @@ export function VodSearchForm({ active, onSubmit }: VodSearchFormProps) {
                 name={`${filter.prefix}Min`}
                 label="Min"
                 max={filter.max}
-                setting={filter.minSetting}
+                value={fields[`${filter.prefix}Min`]}
+                onChange={(value) => {
+                  change(`${filter.prefix}Min`, value);
+                }}
               />{" "}
               <FilterInput
                 id={`${filter.idRoot}-max`}
                 name={`${filter.prefix}Max`}
                 label="Max"
                 max={filter.max}
-                setting={filter.maxSetting}
+                value={fields[`${filter.prefix}Max`]}
+                onChange={(value) => {
+                  change(`${filter.prefix}Max`, value);
+                }}
               />
             </div>
           </Fragment>
@@ -155,14 +163,17 @@ export function VodSearchForm({ active, onSubmit }: VodSearchFormProps) {
           id="vod-search-map"
           className="form-control"
           name="mapId"
-          value={mapId}
+          value={loadingMaps ? "" : fields.mapId}
           disabled={loadingMaps}
           aria-busy={loadingMaps}
           onChange={(event) => {
-            setMapId(event.target.value);
+            change("mapId", event.target.value);
           }}
         >
           <option value="">{loadingMaps ? "Loading…" : "All"}</option>
+          {isOtherMap && (
+            <option value={fields.mapId}>{`Map ${fields.mapId}`}</option>
+          )}
           {maps.data?.map((map) => (
             <option key={map.id} value={map.id}>
               {map.name}
@@ -184,9 +195,9 @@ export function VodSearchForm({ active, onSubmit }: VodSearchFormProps) {
           name="includeSubOnly"
           type="checkbox"
           value="true"
-          checked={subOnly}
+          checked={fields.includeSubOnly === "true"}
           onChange={(event) => {
-            setSubOnly(event.target.checked);
+            change("includeSubOnly", event.target.checked ? "true" : "");
           }}
         />
       </div>{" "}
@@ -210,39 +221,12 @@ export function VodSearchForm({ active, onSubmit }: VodSearchFormProps) {
   );
 }
 
-/** The current season's 1v1 maps, loaded once `enabled`. */
-function useCurrentMaps(enabled: boolean) {
-  const client = useApiClient();
-  const { applicationVersion } = useRuntimeConfig();
-  const seasons = useQuery({
-    ...seasonsQuery(client, applicationVersion),
-    staleTime: Infinity,
-    enabled,
-  });
-  const season = useMemo(() => {
-    const ids = (seasons.data ?? []).flatMap((s) =>
-      s.pulseSeasonId == null ? [] : [s.pulseSeasonId],
-    );
-    return ids.length === 0 ? null : Math.max(...ids);
-  }, [seasons.data]);
-  const maps = useQuery({
-    ...current1v1MapsQuery(client, season ?? 0),
-    staleTime: Infinity,
-    enabled: enabled && season !== null,
-  });
-  return {
-    data: maps.data,
-    isError:
-      seasons.isError || maps.isError || (seasons.isSuccess && season === null),
-  };
-}
-
 interface RaceSelectProps {
   id: string;
   name: string;
   label: string;
   value: string;
-  onChange: (value: "" | "TERRAN" | "PROTOSS" | "ZERG" | "RANDOM") => void;
+  onChange: (value: string) => void;
 }
 
 function RaceSelect({ id, name, label, value, onChange }: RaceSelectProps) {
@@ -255,8 +239,7 @@ function RaceSelect({ id, name, label, value, onChange }: RaceSelectProps) {
         name={name}
         value={value}
         onChange={(event) => {
-          const parsed = VOD_SEARCH_RACE.codec.parse(event.target.value);
-          if (parsed !== undefined) onChange(parsed);
+          onChange(event.target.value);
         }}
       >
         <option value="">All</option>
@@ -275,11 +258,18 @@ interface FilterInputProps {
   name: string;
   label: string;
   max: number;
-  setting: Setting<string>;
+  value: string;
+  onChange: (value: string) => void;
 }
 
-function FilterInput({ id, name, label, max, setting }: FilterInputProps) {
-  const [value, setValue] = useSettingState(setting);
+function FilterInput({
+  id,
+  name,
+  label,
+  max,
+  value,
+  onChange,
+}: FilterInputProps) {
   return (
     <div className="form-group d-inline-block">
       <label htmlFor={id}>{label}</label>
@@ -293,7 +283,7 @@ function FilterInput({ id, name, label, max, setting }: FilterInputProps) {
         name={name}
         value={value}
         onChange={(event) => {
-          setValue(event.target.value);
+          onChange(event.target.value);
         }}
       />
     </div>

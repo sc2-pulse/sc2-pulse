@@ -1,9 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { createStore } from "zustand/vanilla";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type {
@@ -15,13 +14,10 @@ import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
+import { NavigatorProvider } from "../../../ui/links";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type {
-  VodSearchController,
-  VodSearchResult,
-  VodSearchState,
-} from "../controller";
+import { vodSearchUrlQuery } from "../urlQuery";
 import { VodSearchTab } from "./VodSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -111,32 +107,25 @@ const MATCH: LadderMatch = {
   ],
 };
 
-function result(next: string | null): VodSearchResult {
-  return {
-    params: {
-      race: null,
-      raceVersus: null,
-      ratingMin: null,
-      ratingMax: null,
-      durationMin: null,
-      durationMax: null,
-      mapId: null,
-      includeSubOnly: false,
-    },
-    matches: [MATCH],
-    next,
-  };
-}
+let submitted: string[];
 
-function renderTab(storage = new MemoryStorage()) {
-  const store = createStore<VodSearchState>(() => ({ shown: null }));
-  const controller = {
-    show: vi.fn<VodSearchController["show"]>(() => Promise.resolve()),
-    showUrl: vi.fn<VodSearchController["showUrl"]>(() => Promise.resolve()),
-    showMore: vi.fn<VodSearchController["showMore"]>(() => Promise.resolve()),
-    getState: store.getState,
-    subscribe: store.subscribe,
-  };
+beforeEach(() => {
+  submitted = [];
+});
+
+/** The tab at `search`, shown; `matches`: the URL's loaded page. */
+function renderTab({
+  search = "",
+  saved = {},
+  matches,
+  active = true,
+}: {
+  search?: string;
+  saved?: Record<string, string>;
+  matches?: readonly LadderMatch[];
+  active?: boolean;
+} = {}) {
+  const storage = new MemoryStorage(saved);
   const requests: string[] = [];
   const client = createApiClient({
     contextPath: "",
@@ -152,43 +141,67 @@ function renderTab(storage = new MemoryStorage()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  if (matches !== undefined) {
+    const query = vodSearchUrlQuery(client, new URLSearchParams(search));
+    queryClient.setQueryData(query.queryKey, { matches, next: null });
+  }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <QueryClientProvider client={queryClient}>
         <ApiClientProvider client={client}>
           <SettingsProvider store={new SettingsStore(storage)}>
-            <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-              <section id="search-vod" className="tab-pane">
+            <NavigatorProvider
+              navigate={(href, options) => {
+                if (options?.submitted === true) submitted.push(href);
+              }}
+            >
+              <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
                 {children}
-              </section>
-            </EntityBufferProvider>
+              </EntityBufferProvider>
+            </NavigatorProvider>
           </SettingsProvider>
         </ApiClientProvider>
       </QueryClientProvider>
     </RuntimeConfigProvider>
   );
-  render(<VodSearchTab controller={controller} />, { wrapper });
-  const showResult = (next: VodSearchResult) => {
-    act(() => {
-      store.setState({ shown: next });
-    });
+  const tab = (isActive: boolean, url: string) => (
+    <section className={isActive ? "tab-pane active" : "tab-pane"}>
+      <VodSearchTab
+        search={url}
+        showError={(error) => {
+          throw error;
+        }}
+      />
+    </section>
+  );
+  const { rerender } = render(tab(active, search), { wrapper });
+  return {
+    storage,
+    requests,
+    activate: () => {
+      rerender(tab(true, search));
+    },
+    showUrl: (url: string) => {
+      rerender(tab(true, url));
+    },
   };
-  const activate = () => {
-    act(() => {
-      document.getElementById("search-vod")?.classList.add("active");
-    });
-  };
-  return { controller, showResult, activate, requests };
 }
 
 const mapSelect = () => screen.getByLabelText<HTMLSelectElement>("Map");
 const findButton = () => screen.getByRole("button", { name: "Find" });
 
+async function mapsLoaded() {
+  await waitFor(() => {
+    expect(mapSelect()).toBeEnabled();
+  });
+}
+
 describe("VodSearchTab", () => {
-  it("loads the current season's maps when the tab is first shown, the search waits for them", async () => {
-    const storage = new MemoryStorage();
-    storage.setItem("vod-search-map", "4");
-    const { activate, requests } = renderTab(storage);
+  it("loads the current season's maps when the tab is first shown, a submit waits for them", async () => {
+    const { activate, requests } = renderTab({
+      search: "mapId=4",
+      active: false,
+    });
 
     expect(mapSelect()).toBeDisabled();
     expect(findButton()).toBeDisabled();
@@ -196,9 +209,7 @@ describe("VodSearchTab", () => {
 
     activate();
 
-    await waitFor(() => {
-      expect(mapSelect()).toBeEnabled();
-    });
+    await mapsLoaded();
     expect(findButton()).toBeEnabled();
     expect(requests).toEqual([
       "/api/seasons?v=1",
@@ -209,30 +220,22 @@ describe("VodSearchTab", () => {
       "Amber Basin LE",
       "Crystal Reach LE",
     ]);
-    expect(mapSelect().value).toBe("4");
+    expect(mapSelect()).toHaveValue("4");
   });
 
-  it("ignores a saved map of another season", async () => {
-    const storage = new MemoryStorage();
-    storage.setItem("vod-search-map", "99");
-    const { activate } = renderTab(storage);
+  it("shows a link's map of another season", async () => {
+    renderTab({ search: "mapId=99" });
 
-    activate();
-
-    await waitFor(() => {
-      expect(mapSelect()).toBeEnabled();
-    });
-    expect(mapSelect().value).toBe("");
+    await mapsLoaded();
+    expect(mapSelect()).toHaveDisplayValue("Map 99");
   });
 
-  it("submits every field, the sub-only checkbox only when checked", async () => {
+  it("submits the URL of the set fields and saves them", async () => {
     const user = userEvent.setup();
-    const { controller, activate } = renderTab();
-    activate();
-    await waitFor(() => {
-      expect(findButton()).toBeEnabled();
-    });
+    const { storage } = renderTab();
+    await mapsLoaded();
 
+    await user.click(findButton());
     await user.selectOptions(screen.getByLabelText("Race (PoV)"), "ZERG");
     await user.type(
       screen.getByLabelText("Min", { selector: "#vod-search-duration-min" }),
@@ -243,44 +246,45 @@ describe("VodSearchTab", () => {
     await user.click(screen.getByRole("checkbox", { name: /Sub only/ }));
     await user.click(findButton());
 
-    expect(
-      controller.show.mock.calls.map(([fields]) => fields.toString()),
-    ).toEqual([
-      "race=ZERG&raceVersus=&ratingMin=&ratingMax=&durationMin=5&durationMax=&mapId=3",
-      "race=ZERG&raceVersus=&ratingMin=&ratingMax=&durationMin=5&durationMax=&mapId=3&includeSubOnly=true",
+    expect(submitted).toEqual([
+      "/sc2/search/vods",
+      "/sc2/search/vods?race=ZERG&durationMin=5&mapId=3",
+      "/sc2/search/vods?race=ZERG&durationMin=5&mapId=3&includeSubOnly=true",
     ]);
+    expect(storage.getItem("vod-search-race")).toBe("ZERG");
+    expect(storage.getItem("vod-search-duration-min")).toBe("5");
+    expect(storage.getItem("vod-search-map")).toBe("3");
+    expect(storage.getItem("vod-search-include-sub-only")).toBe("true");
   });
 
-  it("shows range errors without a search", async () => {
+  it("shows range errors without a search, until another one is shown", async () => {
     const user = userEvent.setup();
-    const storage = new MemoryStorage();
-    storage.setItem("vod-search-rating-min", "4000");
-    storage.setItem("vod-search-rating-max", "3000");
-    const { controller, activate } = renderTab(storage);
-    activate();
-    await waitFor(() => {
-      expect(findButton()).toBeEnabled();
-    });
+    const { showUrl } = renderTab({ search: "ratingMin=4000" });
+    await mapsLoaded();
+    const text = "MMR Max must be greater than or equal to MMR Min";
 
+    await user.type(
+      screen.getByLabelText("Max", { selector: "#vod-search-rating-max" }),
+      "3000",
+    );
     await user.click(findButton());
 
-    expect(controller.show).not.toHaveBeenCalled();
+    expect(submitted).toEqual([]);
+    expect(screen.getByText(text)).toBeVisible();
+
+    showUrl("ratingMin=3500");
+
+    expect(screen.queryByText(text)).toBeNull();
     expect(
-      screen.getByText("MMR Max must be greater than or equal to MMR Min"),
-    ).toBeVisible();
+      screen.getByLabelText("Min", { selector: "#vod-search-rating-min" }),
+    ).toHaveValue(3500);
   });
 
-  it("shows matches after a search, with More matches while there is a next page", async () => {
-    const user = userEvent.setup();
-    const { controller, showResult } = renderTab();
-    const results = document.getElementById("search-result-vod-all");
-    expect(results).toHaveClass("d-none");
+  it("shows the matches; the team with a VOD is the main one", () => {
+    renderTab({ matches: [MATCH] });
 
-    showResult(result("page2"));
-
-    expect(results).not.toHaveClass("d-none");
     const rows = document.querySelectorAll("#matches-vod tbody tr");
-    // The team with a VOD is the main one: first, bold, the VOD link.
+    // First, bold, the VOD link.
     expect(rows[0]?.getAttribute("data-team-id")).toBe("1");
     expect(rows[0]?.querySelector(".team")).toHaveClass("font-weight-bold");
     expect(
@@ -292,11 +296,5 @@ describe("VodSearchTab", () => {
       "href",
       "/sc2/versus?team1=201-0-2-1.1.1&team2=201-0-2-1.2.1",
     );
-    await user.click(screen.getByRole("button", { name: "More matches" }));
-    expect(controller.showMore).toHaveBeenCalledOnce();
-
-    showResult(result(null));
-
-    expect(screen.getByText("More matches")).toHaveClass("d-none");
   });
 });

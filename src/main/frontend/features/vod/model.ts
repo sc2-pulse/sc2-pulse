@@ -101,21 +101,52 @@ export function parseVodSearchParams(search: URLSearchParams): VodSearchParams {
   };
 }
 
-/** The typed min and max of a form range, by prefix. */
-export type VodSearchRanges = Readonly<
-  Record<
-    (typeof RANGES)[number]["prefix"],
-    { readonly min: string; readonly max: string }
-  >
->;
+export type VodSearchField = keyof typeof SCHEMA.shape;
+/**
+ * The form's fields as typed; empty: not set. The sub-only checkbox is "true"
+ * if checked.
+ */
+export type VodSearchFields = Readonly<Record<VodSearchField, string>>;
+
+/** The form's fields of a search; without one, the default search's. */
+export function vodSearchFields(
+  params: VodSearchParams | null,
+): VodSearchFields {
+  const filters = new Map(params === null ? [] : appliedFilters(params));
+  const field = (name: VodSearchField) => filters.get(name) ?? "";
+  return {
+    race: field("race"),
+    raceVersus: field("raceVersus"),
+    ratingMin: field("ratingMin"),
+    ratingMax: field("ratingMax"),
+    durationMin: field("durationMin"),
+    durationMax: field("durationMax"),
+    mapId: field("mapId"),
+    includeSubOnly: field("includeSubOnly"),
+  };
+}
+
+/**
+ * The search of the submitted form.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function submittedVodSearch(fields: VodSearchFields): VodSearchParams {
+  return parseVodSearchParams(
+    new URLSearchParams(
+      Object.entries(fields).filter(([, value]) => value !== ""),
+    ),
+  );
+}
 
 /**
  * Legacy `FormUtil.getFormErrors`: every max must be at least its min; the
  * form shows them without a request.
  */
-export function vodSearchRangeErrors(ranges: VodSearchRanges): string {
+export function vodSearchRangeErrors(fields: VodSearchFields): string {
   return RANGES.flatMap(({ prefix, label }) => {
-    const { min, max } = ranges[prefix];
+    const min = fields[`${prefix}Min`];
+    const max = fields[`${prefix}Max`];
     if (min === "" || max === "") return [];
     if (Number.parseFloat(max) >= Number.parseFloat(min)) return [];
     return [`${label} Max must be greater than or equal to ${label} Min`];
@@ -173,18 +204,11 @@ export const VOD_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
   SCHEMA.shape,
 );
 
-/** Whether a URL has no filter: the bare route shows the form only. */
-export function isBareVodSearch(search: URLSearchParams): boolean {
-  return VOD_SEARCH_URL_PARAMS.every((name) => !search.has(name));
-}
-
 /**
- * The VOD search route's URL in canonical form; empty for the bare route.
+ * The VOD search route's URL in canonical form; empty for the default search.
  *
  * @throws InvalidUrlParamsError
  */
 export function canonicalVodSearch(search: URLSearchParams): URLSearchParams {
-  return isBareVodSearch(search)
-    ? new URLSearchParams()
-    : vodSearchUrlParams(parseVodSearchParams(search));
+  return vodSearchUrlParams(parseVodSearchParams(search));
 }

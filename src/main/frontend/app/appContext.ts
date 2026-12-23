@@ -29,7 +29,6 @@ import { createRevealController } from "../features/reveal";
 import { createStatsController } from "../features/stats";
 import { createTeamMmrController } from "../features/team-mmr";
 import { createVersusController } from "../features/versus";
-import { createVodSearchController } from "../features/vod";
 import type { AppContext } from "./AppProviders";
 import { createAppQueryClient } from "./queryClient";
 import { createDialogs } from "./services/dialogs";
@@ -118,12 +117,6 @@ export function createAppContextFrom({
     queryClient,
     client,
     now,
-    runRequest,
-    navigation,
-  });
-  const vodSearch = createVodSearchController({
-    queryClient,
-    client,
     runRequest,
     navigation,
   });
@@ -221,6 +214,5 @@ export function createAppContextFrom({
     stats,
     teamMmr,
     versus,
-    vodSearch,
   };
 }

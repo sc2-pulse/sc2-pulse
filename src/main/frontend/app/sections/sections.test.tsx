@@ -672,6 +672,239 @@ describe("Team search", () => {
   });
 });
 
+describe("VOD search", () => {
+  /** Two pages of a match on a map named like the race and the page. */
+  function vodApi() {
+    const requests: string[] = [];
+    /** By race and page, e.g. "ZERG 2". */
+    const gates = new Map<string, Gate>();
+    const failing = new Set<string>();
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname === "/api/seasons")
+        return Response.json([
+          { region: "EU", pulseSeasonId: 1, battlenetId: 1 },
+        ]);
+      if (url.pathname === "/api/maps")
+        return Response.json([{ id: 3, name: "Amber Basin LE" }]);
+      if (url.pathname !== "/api/matches") return Response.json([]);
+      requests.push(url.search);
+      const isLast = url.searchParams.has("after");
+      const race = url.searchParams.get("race") ?? "ALL";
+      const page = `${race} ${isLast ? "2" : "1"}`;
+      await gates.get(page)?.opened;
+      if (failing.has(page)) return new Response(null, { status: 500 });
+      return Response.json({
+        navigation: isLast ? {} : { after: "next" },
+        result: [
+          {
+            map: { id: 1, name: `map ${page}` },
+            match: {
+              id: isLast ? 2 : 1,
+              date: isLast ? "2020-01-01T00:00:00Z" : "2020-01-02T00:00:00Z",
+              discriminator: page,
+              mapId: 1,
+              region: "EU",
+              type: "_1V1",
+              updated: "2020-01-01T00:00:00Z",
+            },
+            participants: [
+              {
+                participant: {
+                  decision: "WIN",
+                  matchId: 1,
+                  playerCharacterId: 1,
+                },
+              },
+            ],
+          },
+        ],
+      });
+    };
+    return { requests, gates, failing, fetch };
+  }
+
+  async function renderVods(path: string, saved: Record<string, string> = {}) {
+    const api = vodApi();
+    const storage = new MemoryStorage(saved);
+    const context = testAppContext({
+      fetch: api.fetch,
+      settings: new SettingsStore(storage),
+    });
+    const history = await renderApp(path, context);
+    return { api, context, history, storage, user: userEvent.setup() };
+  }
+
+  const vodTab = () =>
+    within(byId("search-tabs")).getByRole("tab", { name: "VOD" });
+  const moreButton = () => byId("load-more-matches-vod");
+
+  it("loads the default search when the tab is shown", async () => {
+    const { api, history, user } = await renderVods("/search/players");
+    expect(api.requests).toEqual([]);
+
+    await user.click(vodTab());
+
+    expect(await screen.findByText("map ALL 1")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/vods");
+    expect(api.requests).toEqual(["?vod=true"]);
+  });
+
+  it("opens the saved filters with the tab, without a map of another season", async () => {
+    const { api, history, user } = await renderVods("/search/players", {
+      "vod-search-race": "ZERG",
+      "vod-search-duration-min": "5",
+      "vod-search-map": "99",
+    });
+    await waitFor(() => {
+      expect(vodTab()).toHaveAttribute(
+        "href",
+        "/search/vods?race=ZERG&durationMin=5",
+      );
+    });
+
+    await user.click(vodTab());
+
+    expect(await screen.findByText("map ZERG 1")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/vods?race=ZERG&durationMin=5");
+    expect(api.requests).toHaveLength(1);
+    expect(new URLSearchParams(api.requests[0]).get("durationMin")).toBe("300");
+    expect(screen.getByLabelText("Race (PoV)")).toHaveValue("ZERG");
+  });
+
+  it("keeps a saved map of the current season", async () => {
+    const { user } = await renderVods("/search/players", {
+      "vod-search-map": "3",
+    });
+    await user.click(vodTab());
+    await waitFor(() => {
+      expect(screen.getByLabelText("Map")).toHaveValue("3");
+    });
+    expect(vodTab()).toHaveAttribute("href", "/search/vods?mapId=3");
+  });
+
+  it("ignores invalid saved filters", async () => {
+    await renderVods("/search/players", {
+      "vod-search-rating-min": "5",
+      "vod-search-rating-max": "4",
+    });
+
+    expect(vodTab()).toHaveAttribute("href", "/search/vods");
+  });
+
+  it("shows a link's search without saving its filters; back shows the default search", async () => {
+    const { history, storage } = await renderVods("/search/vods", {
+      "vod-search-race": "TERRAN",
+    });
+    expect(await screen.findByText("map ALL 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Race (PoV)")).toHaveValue("");
+
+    history.push("/search/vods?race=ZERG");
+
+    expect(await screen.findByText("map ZERG 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Race (PoV)")).toHaveValue("ZERG");
+    expect(storage.getItem("vod-search-race")).toBe("TERRAN");
+
+    history.back();
+
+    expect(await screen.findByText("map ALL 1")).toBeInTheDocument();
+    expect(screen.getByLabelText("Race (PoV)")).toHaveValue("");
+  });
+
+  it("shows its own loading status over the previous result", async () => {
+    const { api, history } = await renderVods("/search/vods");
+    await screen.findByText("map ALL 1");
+    const pane = byId("search-vod");
+    const gate = createGate();
+    api.gates.set("ZERG 1", gate);
+
+    history.push("/search/vods?race=ZERG");
+
+    expect(
+      await within(pane).findByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    expect(screen.getByText("map ALL 1")).toBeInTheDocument();
+    gate.open();
+    expect(await screen.findByText("map ZERG 1")).toBeInTheDocument();
+    expect(within(pane).queryByRole("status")).toBeNull();
+  });
+
+  it("appends the next pages without a history entry until the last one", async () => {
+    const { api, history, user } = await renderVods("/search/vods?race=ZERG");
+    await screen.findByText("map ZERG 1");
+    const gate = createGate();
+    api.gates.set("ZERG 2", gate);
+
+    await user.click(moreButton());
+    await user.click(moreButton());
+    expect(
+      within(byId("search-vod")).getByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    gate.open();
+
+    expect(await screen.findByText("map ZERG 2")).toBeInTheDocument();
+    expect(screen.getByText("map ZERG 1")).toBeInTheDocument();
+    expect(moreButton()).toHaveClass("d-none");
+    expect(api.requests).toHaveLength(2);
+    expect(history.length).toBe(1);
+    expect(history.location.href).toBe("/search/vods?race=ZERG");
+  });
+
+  it("keeps the shown matches if the next page fails; the button retries", async () => {
+    const { api, user } = await renderVods("/search/vods");
+    await screen.findByText("map ALL 1");
+    api.failing.add("ALL 2");
+
+    await user.click(moreButton());
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Generation error",
+    });
+    expect(screen.getByText("map ALL 1")).toBeInTheDocument();
+    api.failing.clear();
+    await user.click(
+      within(dialog).getAllByRole("button", { name: /close/i })[0] as Element,
+    );
+    await user.click(moreButton());
+    expect(await screen.findByText("map ALL 2")).toBeInTheDocument();
+  });
+
+  it("drops a next page and its failure once another search is shown", async () => {
+    const { api, context, history, user } = await renderVods("/search/vods");
+    await screen.findByText("map ALL 1");
+    const gate = createGate();
+    api.gates.set("ALL 2", gate);
+    api.failing.add("ALL 2");
+    await user.click(moreButton());
+    await waitFor(() => {
+      expect(api.requests).toHaveLength(2);
+    });
+
+    history.push("/search/vods?race=ZERG");
+    await screen.findByText("map ZERG 1");
+    gate.open();
+    await user.click(moreButton());
+
+    expect(await screen.findByText("map ZERG 2")).toBeInTheDocument();
+    expect(screen.queryByText(/map ALL/)).toBeNull();
+    expect(context.requestStatus.getState().error).toBeNull();
+  });
+
+  it.each(["race=XX", "durationMin=10&durationMax=5"])(
+    "reports the invalid URL %s without a request",
+    async (search) => {
+      const { api } = await renderVods(`/search/vods?${search}`);
+
+      expect(
+        await screen.findByRole("dialog", { name: "Generation error" }),
+      ).toHaveTextContent("Invalid parameters:");
+      expect(api.requests).toEqual([]);
+      expect(byId("search-result-vod-all")).toHaveClass("d-none");
+    },
+  );
+});
+
 describe("Personal section", () => {
   it("shows the login to anonymous users", async () => {
     const context = testAppContext();
