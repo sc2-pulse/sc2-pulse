@@ -19,11 +19,11 @@ export function createAppRouter(context: AppContext, history?: RouterHistory) {
     // Sections keep their scroll position like legacy tab panes.
     scrollRestoration: false,
   });
-  // No scroll to the top after navigations: like legacy tabs, views scroll
-  // themselves (results, overlays) and the browser restores positions on
-  // back/forward. The router resets the scroll after every render unless the
-  // navigation passed `resetScroll: false`, which history pushes and
-  // back/forward can't; its flag is read right after `onResolved`.
+  // No scroll to the top after navigations: `routeScroll.ts` scrolls to new
+  // content and restores positions on back/forward, some views scroll
+  // themselves (results, overlays). The router resets the scroll after every
+  // render unless the navigation passed `resetScroll: false`, which history
+  // pushes and back/forward can't; its flag is read right after `onResolved`.
   router.subscribe("onResolved", () => {
     router._scroll.n = false;
   });
