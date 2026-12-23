@@ -100,7 +100,7 @@ describe("team search controller", () => {
       "?queue=LOTV_1V1&league=BRONZE&race=ZERG&ratingMin=1200&ratingMax=1300" +
         "&recent=true",
     ]);
-    expect(search.getShown()).toEqual({
+    expect(search.getState().shown).toEqual({
       params: {
         queue: "LOTV_1V1",
         league: "BRONZE",
@@ -161,14 +161,14 @@ describe("team search controller", () => {
       await search.showForm(
         new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
       );
-      const shown = search.getShown();
+      const shown = search.getState().shown;
       requests = [];
       calls.length = 0;
 
       await show(search);
 
       expect(requests).toEqual([]);
-      expect(search.getShown()).toBe(isKept ? shown : null);
+      expect(search.getState().shown).toBe(isKept ? shown : null);
       expect(calls).toEqual(["begin", error]);
     },
   );
@@ -181,7 +181,7 @@ describe("team search controller", () => {
 
     await search.showForm(new URLSearchParams("queue=LOTV_1V1&league=BRONZE"));
 
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
     expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(urls).toEqual([]);
   });
@@ -211,7 +211,7 @@ describe("team search controller", () => {
       gate.open();
       await older;
 
-      expect(search.getShown()?.params.league).toBe("BRONZE");
+      expect(search.getState().shown?.params.league).toBe("BRONZE");
       expect(urls).toEqual([
         "push: /search/teams?queue=LOTV_1V1&league=BRONZE",
       ]);
@@ -227,7 +227,7 @@ describe("team search controller", () => {
       gate.open();
       await older;
 
-      expect(search.getShown()?.params.league).toBe("BRONZE");
+      expect(search.getState().shown?.params.league).toBe("BRONZE");
       expect(urls).toEqual([]);
     });
   });
@@ -241,6 +241,6 @@ describe("team search controller", () => {
 
     await search.showUrl(new URLSearchParams("queue=LOTV_1V1&league=GOLD"));
 
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
   });
 });

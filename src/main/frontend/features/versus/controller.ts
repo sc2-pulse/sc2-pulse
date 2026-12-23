@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import {
   matchTypesOfValue,
@@ -18,6 +19,7 @@ import {
 import { VERSUS_MATCH_TYPE } from "../../core/settings/keys";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import { checkTeamStates } from "../matches";
 import { isMissingVersus, versusHead } from "./model";
@@ -43,7 +45,7 @@ export interface VersusState {
  * (`showUrl`). Failed loads show the error dialog and keep the shown versus
  * and URL.
  */
-export interface VersusController {
+export interface VersusController extends ReadonlyStore<VersusState> {
   /** Loads the versus, then shows its route. Never rejects. */
   readonly open: (params: VersusParams) => Promise<void>;
   /**
@@ -55,8 +57,6 @@ export interface VersusController {
   readonly changeMatchType: (value: string) => Promise<void>;
   /** Appends the next matches ("More matches"); no history entry. */
   readonly loadMoreMatches: () => Promise<void>;
-  readonly getState: () => VersusState;
-  readonly subscribe: (listener: () => void) => () => void;
   /**
    * The page's title (legacy `VersusUtil.generateVersusTitle`) and
    * description of the URL's versus, the not-found texts if a side has no
@@ -91,15 +91,9 @@ export function createVersusController({
   runRequest,
   navigation,
 }: VersusControllerOptions): VersusController {
-  let state: VersusState = { shown: null };
+  const store = createStore<VersusState>(() => ({ shown: null }));
   // Loads started; a result of an older one is dropped.
   let loads = 0;
-  const listeners = new Set<() => void>();
-
-  function update(shown: VersusShown | null): void {
-    state = { shown };
-    for (const listener of listeners) listener();
-  }
 
   // Legacy `VersusUtil.updateVersus`; false if it failed or was superseded.
   async function load(params: VersusParams): Promise<boolean> {
@@ -122,7 +116,7 @@ export function createVersusController({
       };
     });
     if (loaded.shown === null || loadId !== loads) return false;
-    update(loaded.shown);
+    store.setState({ shown: loaded.shown });
     // Legacy: the select shows the shown type and stores it (`serializable`).
     settings.set(VERSUS_MATCH_TYPE, versusMatchTypeValue(params));
     return true;
@@ -138,7 +132,7 @@ export function createVersusController({
 
   // The shown versus if it's the route's.
   function shownFor(search: URLSearchParams): VersusShown | null {
-    const shown = state.shown;
+    const shown = store.getState().shown;
     if (shown === null) return null;
     try {
       return paramsUrl(parseVersusParams(search)) === paramsUrl(shown.params)
@@ -157,7 +151,7 @@ export function createVersusController({
         params = parseVersusParams(search);
       } catch (error) {
         loads++;
-        update(null);
+        store.setState({ shown: null });
         await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
@@ -165,7 +159,7 @@ export function createVersusController({
         );
         return;
       }
-      const shown = state.shown;
+      const shown = store.getState().shown;
       if (shown !== null && paramsUrl(params) === paramsUrl(shown.params)) {
         // Drops an older load that would replace the shown versus.
         loads++;
@@ -174,15 +168,15 @@ export function createVersusController({
       const loading = load(params);
       const loadId = loads;
       // The URL isn't the shown versus'.
-      if (!(await loading) && loadId === loads) update(null);
+      if (!(await loading) && loadId === loads) store.setState({ shown: null });
     },
     changeMatchType: async (value) => {
-      const shown = state.shown;
+      const shown = store.getState().shown;
       if (shown === null) return;
       await open({ ...shown.params, matchType: matchTypesOfValue(value) });
     },
     loadMoreMatches: async () => {
-      const shown = state.shown;
+      const shown = store.getState().shown;
       const last = shown?.matches.at(-1);
       if (shown === null || last === undefined) return;
       await runRequest(async () => {
@@ -192,21 +186,18 @@ export function createVersusController({
         });
         const matches = page.result ?? [];
         checkTeamStates(matches);
-        if (state.shown !== shown) return;
-        update({
-          ...shown,
-          matches: [...shown.matches, ...matches],
-          more: matches.length >= matchBatchSize,
+        if (store.getState().shown !== shown) return;
+        store.setState({
+          shown: {
+            ...shown,
+            matches: [...shown.matches, ...matches],
+            more: matches.length >= matchBatchSize,
+          },
         });
       });
     },
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     isMissing: (search) => {
       const shown = shownFor(search);
       return shown !== null && isMissingVersus(shown.versus);

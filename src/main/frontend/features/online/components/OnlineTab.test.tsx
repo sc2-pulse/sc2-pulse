@@ -3,13 +3,14 @@ import { act, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
 import { seasonStateQuery } from "../../../core/queries/seasonState";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
 import { SettingsProvider } from "../../../ui/settings";
-import type { OnlineController } from "../controller";
+import type { OnlineController, OnlineState } from "../controller";
 import { exclusiveEnd, type OnlineParams } from "../model";
 import { OnlineTab } from "./OnlineTab";
 
@@ -30,7 +31,7 @@ function renderTab(shown: OnlineParams | null, storage = new MemoryStorage()) {
   const controller: OnlineController = {
     showUrl: () => Promise.resolve(),
     showForm: vi.fn<OnlineController["showForm"]>(() => Promise.resolve()),
-    getShown: () => shown,
+    getState: () => ({ shown }),
     subscribe: () => () => undefined,
   };
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -86,8 +87,7 @@ describe("OnlineTab", () => {
 describe("OnlineTab history restoration", () => {
   it("updates the form in place when another period is shown", async () => {
     const user = userEvent.setup();
-    let shown: OnlineParams | null = null;
-    const listeners = new Set<() => void>();
+    const store = createStore<OnlineState>(() => ({ shown: null }));
     const queryClient = new QueryClient();
     const restored = { to: exclusiveEnd("2020-03-04"), period: "DAY" } as const;
     queryClient.setQueryData(
@@ -97,11 +97,8 @@ describe("OnlineTab history restoration", () => {
     const controller: OnlineController = {
       showUrl: () => Promise.resolve(),
       showForm: () => Promise.resolve(),
-      getShown: () => shown,
-      subscribe: (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-      },
+      getState: store.getState,
+      subscribe: store.subscribe,
     };
     render(
       <SettingsProvider store={new SettingsStore(new MemoryStorage())}>
@@ -116,8 +113,7 @@ describe("OnlineTab history restoration", () => {
     await user.click(button);
 
     act(() => {
-      shown = restored;
-      for (const listener of listeners) listener();
+      store.setState({ shown: restored });
     });
 
     expect(screen.getByLabelText("Last day")).toHaveValue("2020-03-04");

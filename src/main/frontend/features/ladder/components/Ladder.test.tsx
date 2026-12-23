@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { LadderFilter } from "../../../core/queries/stats";
@@ -15,8 +16,9 @@ import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import type {
   FollowingLadderController,
-  FollowingLadderShown,
+  FollowingLadderState,
   LadderController,
+  LadderState,
 } from "../controller";
 import type { LadderShown } from "../model";
 import {
@@ -84,24 +86,6 @@ function team(id: number, cheater = false): LadderTeam {
   };
 }
 
-function createStore<T>(initial: T) {
-  let value = initial;
-  const listeners = new Set<() => void>();
-  return {
-    get: () => value,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    set: (next: T) => {
-      act(() => {
-        value = next;
-        for (const listener of listeners) listener();
-      });
-    },
-  };
-}
-
 function wrapper({ children }: { children: ReactNode }) {
   const client = createApiClient({
     contextPath: "",
@@ -132,15 +116,14 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function ladderController() {
-  const shown = createStore<LadderShown | null>(null);
-  const formFilter = createStore<LadderFilter | null>(null);
-  const subscribe = (listener: () => void) => {
-    const unsubscribeShown = shown.subscribe(listener);
-    const unsubscribeFilter = formFilter.subscribe(listener);
-    return () => {
-      unsubscribeShown();
-      unsubscribeFilter();
-    };
+  const store = createStore<LadderState>(() => ({
+    shown: null,
+    formFilter: null,
+  }));
+  const setState = (changes: Partial<LadderState>) => {
+    act(() => {
+      store.setState(changes);
+    });
   };
   const controller = {
     showUrl: vi.fn<LadderController["showUrl"]>(() => Promise.resolve()),
@@ -149,11 +132,10 @@ function ladderController() {
     ),
     showForm: vi.fn<LadderController["showForm"]>(() => Promise.resolve()),
     showPage: vi.fn<LadderController["showPage"]>(() => Promise.resolve()),
-    getShown: shown.get,
-    getFormFilter: formFilter.get,
-    subscribe,
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
-  return { controller, shown, formFilter };
+  return { controller, setState };
 }
 
 const FILTER: LadderFilter = {
@@ -235,13 +217,13 @@ describe("LadderFilters", () => {
   });
 
   it("follows the requested filter", async () => {
-    const { controller, formFilter } = ladderController();
+    const { controller, setState } = ladderController();
     render(<LadderFilters controller={controller} />, { wrapper });
     await waitFor(() => {
       expect(select("Season").options).toHaveLength(2);
     });
 
-    formFilter.set(FILTER);
+    setState({ formFilter: FILTER });
 
     expect(select("Season").value).toBe("1");
     expect(select("Format").value).toBe("LOTV_2V2");
@@ -257,10 +239,10 @@ describe("LadderFilters", () => {
 
 describe("LadderTab", () => {
   it("shows the page without top%", () => {
-    const { controller, shown } = ladderController();
+    const { controller, setState } = ladderController();
     render(<LadderTab controller={controller} />, { wrapper });
 
-    shown.set(ladderShown([team(1), team(2)]));
+    setState({ shown: ladderShown([team(1), team(2)]) });
 
     const rows = within(
       document.getElementById("ladder") ?? document.body,
@@ -270,9 +252,9 @@ describe("LadderTab", () => {
 
   it("loads the next page of a pagination button", async () => {
     const user = userEvent.setup();
-    const { controller, shown } = ladderController();
+    const { controller, setState } = ladderController();
     render(<LadderTab controller={controller} />, { wrapper });
-    shown.set(ladderShown([team(1)]));
+    setState({ shown: ladderShown([team(1)]) });
     const top = screen.getByRole("navigation", {
       name: "Ladder navigation top",
     });
@@ -284,10 +266,10 @@ describe("LadderTab", () => {
   });
 
   it("hides the paginations without teams", () => {
-    const { controller, shown } = ladderController();
+    const { controller, setState } = ladderController();
     render(<LadderTab controller={controller} />, { wrapper });
 
-    shown.set(ladderShown([]));
+    setState({ shown: ladderShown([]) });
 
     for (const list of document.querySelectorAll(".pagination-ladder"))
       expect(list).toHaveClass("d-none");
@@ -296,17 +278,24 @@ describe("LadderTab", () => {
 
 describe("FollowingLadder", () => {
   function followingController() {
-    const shown = createStore<FollowingLadderShown | null>(null);
+    const store = createStore<FollowingLadderState>(() => ({
+      shown: null,
+      formFilter: null,
+    }));
+    const setState = (changes: Partial<FollowingLadderState>) => {
+      act(() => {
+        store.setState(changes);
+      });
+    };
     const controller: FollowingLadderController = {
       showUrl: () => Promise.resolve(),
       showForm: vi.fn<FollowingLadderController["showForm"]>(() =>
         Promise.resolve(),
       ),
-      getShown: shown.get,
-      getFormFilter: () => null,
-      subscribe: shown.subscribe,
+      getState: store.getState,
+      subscribe: store.subscribe,
     };
-    return { controller, shown };
+    return { controller, setState };
   }
 
   it("submits its own form's fields", async () => {
@@ -324,15 +313,17 @@ describe("FollowingLadder", () => {
   });
 
   it("shows the top% of the position among the followed non-cheater teams", () => {
-    const { controller, shown } = followingController();
+    const { controller, setState } = followingController();
     render(<FollowingLadderTable controller={controller} />, { wrapper });
     const table = () => screen.getByRole("table", { hidden: true });
 
     expect(table()).toHaveClass("d-none");
-    shown.set({
-      filter: FILTER,
-      teams: [team(1), team(2, true), team(3), team(4)],
-      loadedAt: 0,
+    setState({
+      shown: {
+        filter: FILTER,
+        teams: [team(1), team(2, true), team(3), team(4)],
+        loadedAt: 0,
+      },
     });
 
     expect(table()).not.toHaveClass("d-none");

@@ -1,27 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-  type RefObject,
-} from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { QueryDefinition } from "../../../core/queries/query";
 import { seasonsQuery } from "../../../core/queries/seasons";
 import { useApiClient } from "../../../ui/api";
 import { useFormats } from "../../../ui/formats";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
+import { useStoreState } from "../../../ui/useStoreState";
 import { linkTabPaneHeights } from "../../../core/browser/tabPaneHeights";
 import type { StatsController, StatsShown } from "../controller";
 import { statsSeasons, type StatsSeasons } from "../model/seasons";
 
 export function useStatsShown(controller: StatsController): StatsShown | null {
-  return useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  return useStoreState(controller, (state) => state.shown);
 }
 
 /**

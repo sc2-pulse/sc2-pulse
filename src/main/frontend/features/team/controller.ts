@@ -1,8 +1,10 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { recentTeamsQuery, type LadderTeam } from "../../core/queries/teams";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import {
   parseTeamSearchForm,
   parseTeamSearchParams,
@@ -22,11 +24,15 @@ export interface TeamSearchResult {
   readonly loadedAt: number;
 }
 
+export interface TeamSearchState {
+  readonly shown: TeamSearchResult | null;
+}
+
 /**
  * The shown team search, from the route's URL or the form. Invalid
  * parameters are shown as an error, without a request.
  */
-export interface TeamSearchController {
+export interface TeamSearchController extends ReadonlyStore<TeamSearchState> {
   /**
    * The route's URL: searches it, unless it's the shown search or the URL
    * has no search (the bare route shows the form only). A failed URL shows
@@ -35,8 +41,6 @@ export interface TeamSearchController {
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The form's fields, then their URL. */
   readonly showForm: (fields: URLSearchParams) => Promise<void>;
-  readonly getShown: () => TeamSearchResult | null;
-  readonly subscribe: (listener: () => void) => () => void;
 }
 
 export interface TeamSearchControllerOptions {
@@ -57,15 +61,9 @@ export function createTeamSearchController({
   runRequest,
   navigation,
 }: TeamSearchControllerOptions): TeamSearchController {
-  let shown: TeamSearchResult | null = null;
+  const store = createStore<TeamSearchState>(() => ({ shown: null }));
   // Loads started; a result of an older one is dropped.
   let loads = 0;
-  const listeners = new Set<() => void>();
-
-  function update(next: TeamSearchResult | null): void {
-    shown = next;
-    for (const listener of listeners) listener();
-  }
 
   // Searches and shows the result; false if it was superseded.
   async function load(params: TeamSearchParams): Promise<boolean> {
@@ -75,7 +73,7 @@ export function createTeamSearchController({
       recentTeamsQuery(client, recentTeamsRequest(params)),
     );
     if (current !== loads) return false;
-    update({ params, teams, loadedAt: now() });
+    store.setState({ shown: { params, teams, loadedAt: now() } });
     return true;
   }
 
@@ -86,12 +84,14 @@ export function createTeamSearchController({
       loads++;
       const request = runRequest(async () => {
         const params = parseTeamSearchParams(search);
+        const { shown } = store.getState();
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await load(params);
       });
       const current = loads;
       // A failed URL shows no result, not the previous one's.
-      if (!(await request) && current === loads) update(null);
+      if (!(await request) && current === loads)
+        store.setState({ shown: null });
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();
@@ -101,12 +101,7 @@ export function createTeamSearchController({
           recordUrl(TEAM_SEARCH_PATH, teamSearchUrlParams(params));
       });
     },
-    getShown: () => shown,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
 }

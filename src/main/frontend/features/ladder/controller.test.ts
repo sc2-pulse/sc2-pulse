@@ -143,7 +143,7 @@ function ladderController(path = "/") {
 }
 
 function teamIds(ladder: ReturnType<typeof ladderController>["controller"]) {
-  return ladder.getShown()?.teams.map((shown) => shown.id);
+  return ladder.getState().shown?.teams.map((shown) => shown.id);
 }
 
 describe("createLadderController", () => {
@@ -162,12 +162,12 @@ describe("createLadderController", () => {
         "&league=MASTER&sort=-rating&after=p2",
     ]);
     expect(teamIds(controller)).toEqual([3, 4]);
-    expect(controller.getShown()?.meta).toEqual({
+    expect(controller.getState().shown?.meta).toEqual({
       page: 2,
       pageDiff: 1,
       isLastPage: false,
     });
-    expect(controller.getFormFilter()).toEqual({
+    expect(controller.getState().formFilter).toEqual({
       season: 1,
       queue: "LOTV_1V1",
       teamType: "ARRANGED",
@@ -186,7 +186,7 @@ describe("createLadderController", () => {
 
     expect(requests).toEqual([]);
     expect(calls).toEqual([]);
-    expect(controller.getShown()).toBeNull();
+    expect(controller.getState().shown).toBeNull();
 
     await controller.showUrl(new URLSearchParams("after=p2"));
 
@@ -224,7 +224,7 @@ describe("createLadderController", () => {
       `?${FILTER}&sort=-rating`,
     ]);
     expect(teamIds(controller)).toEqual([1, 2]);
-    expect(controller.getShown()?.meta.page).toBe(1);
+    expect(controller.getState().shown?.meta.page).toBe(1);
     expect(urls).toEqual([
       `push: /ladder?${CANONICAL_FILTER}`,
       `replace: /ladder?${CANONICAL_FILTER}`,
@@ -279,7 +279,7 @@ describe("createLadderController", () => {
     await controller.showPage({ before: "p1" });
 
     expect(teamIds(controller)).toEqual([1, 2]);
-    expect(controller.getShown()?.meta).toEqual({
+    expect(controller.getState().shown?.meta).toEqual({
       page: 1,
       pageDiff: -1,
       isLastPage: false,
@@ -300,7 +300,7 @@ describe("createLadderController", () => {
     await controller.showPage({ after: "p3" });
 
     expect(teamIds(controller)).toEqual([3, 4]);
-    expect(controller.getShown()?.meta).toEqual({
+    expect(controller.getState().shown?.meta).toEqual({
       page: 3,
       pageDiff: 1,
       isLastPage: true,
@@ -317,7 +317,7 @@ describe("createLadderController", () => {
     await controller.showForm(new URLSearchParams(`${FILTER}&league=GOLD`));
 
     expect(teamIds(controller)).toEqual([]);
-    expect(controller.getShown()?.params.filter.leagues).toEqual([
+    expect(controller.getState().shown?.params.filter.leagues).toEqual([
       "MASTER",
       "GOLD",
     ]);
@@ -337,7 +337,7 @@ describe("createLadderController", () => {
 
     expect(requests).toEqual([]);
     expect(showStats).not.toHaveBeenCalled();
-    expect(controller.getFormFilter()).toBeNull();
+    expect(controller.getState().formFilter).toBeNull();
     expect(calls).toEqual(["begin", `error: ${message}`]);
   });
 
@@ -368,7 +368,7 @@ describe("createLadderController", () => {
       gate.open();
       await older;
 
-      expect(controller.getShown()?.params.filter.season).toBe(1);
+      expect(controller.getState().shown?.params.filter.season).toBe(1);
       expect(urls).toEqual([`push: /ladder?${CANONICAL_FILTER}`]);
     });
 
@@ -384,8 +384,8 @@ describe("createLadderController", () => {
         gate.open();
         await older;
 
-        expect(controller.getShown()?.params.filter.season).toBe(1);
-        expect(controller.getFormFilter()?.season).toBe(1);
+        expect(controller.getState().shown?.params.filter.season).toBe(1);
+        expect(controller.getState().formFilter?.season).toBe(1);
         // The stats drop older filters too, so the last call is shown.
         expect(showStats.mock.lastCall?.[0].season).toBe(1);
         expect(urls).toEqual([]);
@@ -402,7 +402,7 @@ describe("createLadderController", () => {
       gate.open();
       await older;
 
-      expect(controller.getShown()?.params.filter.season).toBe(1);
+      expect(controller.getState().shown?.params.filter.season).toBe(1);
       expect(showStats.mock.lastCall?.[0].season).toBe(1);
       expect(urls).toEqual([`push: /ladder?${CANONICAL_FILTER}&after=p2`]);
     });
@@ -426,7 +426,7 @@ describe("createLadderController", () => {
       await controller[show](new URLSearchParams(url));
 
       expect(calls.at(-1)).toMatch(/^error: /);
-      expect(controller.getShown()).toBeNull();
+      expect(controller.getState().shown).toBeNull();
     });
 
     it("shows its page if only the stats fail", async () => {
@@ -434,7 +434,7 @@ describe("createLadderController", () => {
       await controller.showUrl(new URLSearchParams(FILTER));
       showStats.mockImplementation(async () => {
         await expect
-          .poll(() => controller.getShown()?.params.filter.season)
+          .poll(() => controller.getState().shown?.params.filter.season)
           .toBe(2);
         throw new Error("stats failed");
       });
@@ -442,7 +442,7 @@ describe("createLadderController", () => {
       await controller.showUrl(new URLSearchParams(FAILED));
 
       expect(calls.at(-1)).toBe("error: stats failed");
-      expect(controller.getShown()?.params.filter.season).toBe(2);
+      expect(controller.getState().shown?.params.filter.season).toBe(2);
     });
 
     it("keeps the shown page if a form fails", async () => {
@@ -454,7 +454,7 @@ describe("createLadderController", () => {
 
       await controller.showForm(new URLSearchParams(FAILED));
 
-      expect(controller.getShown()?.params.filter.season).toBe(1);
+      expect(controller.getState().shown?.params.filter.season).toBe(1);
     });
   });
 });
@@ -479,9 +479,9 @@ describe("createFollowingLadderController", () => {
     await controller.showForm(new URLSearchParams(FILTER));
 
     expect(requests).toEqual([`?${FILTER}`]);
-    expect(controller.getShown()?.teams.map((shown) => shown.id)).toEqual([
-      5, 6,
-    ]);
+    expect(controller.getState().shown?.teams.map((shown) => shown.id)).toEqual(
+      [5, 6],
+    );
     expect(calls).toEqual(["begin", "success"]);
     expect(urls).toEqual([`push: /personal/ladder?${CANONICAL_FILTER}`]);
   });
@@ -535,7 +535,7 @@ describe("createFollowingLadderController", () => {
       gate.open();
       await older;
 
-      expect(controller.getShown()?.filter.season).toBe(1);
+      expect(controller.getState().shown?.filter.season).toBe(1);
       expect(urls).toEqual([`push: /personal/ladder?${CANONICAL_FILTER}`]);
     });
 
@@ -549,8 +549,8 @@ describe("createFollowingLadderController", () => {
       gate.open();
       await older;
 
-      expect(controller.getShown()?.filter.season).toBe(1);
-      expect(controller.getFormFilter()?.season).toBe(1);
+      expect(controller.getState().shown?.filter.season).toBe(1);
+      expect(controller.getState().formFilter?.season).toBe(1);
       expect(urls).toEqual([]);
     });
   });
@@ -570,7 +570,7 @@ describe("createFollowingLadderController", () => {
       await controller.showUrl(new URLSearchParams(url));
 
       expect(calls.at(-1)).toMatch(/^error: /);
-      expect(controller.getShown()).toBeNull();
+      expect(controller.getState().shown).toBeNull();
     },
   );
 });

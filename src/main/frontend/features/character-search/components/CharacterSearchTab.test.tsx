@@ -90,7 +90,7 @@ function renderTab(
     showForm: vi.fn<CharacterSearchController["showForm"]>(() =>
       Promise.resolve(),
     ),
-    getShown: () => shown,
+    getState: () => ({ shown }),
     subscribe: () => () => undefined,
   };
   const account = myAccount();

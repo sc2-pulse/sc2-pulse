@@ -74,7 +74,7 @@ function renderTab(
   const shown = { filter, shownAt: 0 };
   const controller: StatsController = {
     showFilter: () => Promise.resolve(),
-    getShown: () => shown,
+    getState: () => ({ shown }),
     subscribe: () => () => undefined,
   };
   const wrapper = ({ children }: { children: ReactNode }) => (

@@ -1,8 +1,10 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { vodMatchesQuery, type LadderMatch } from "../../core/queries/matches";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import { checkTeamStates } from "../matches";
 import {
   isBareVodSearch,
@@ -23,11 +25,15 @@ export interface VodSearchResult {
   readonly next: string | null;
 }
 
+export interface VodSearchState {
+  readonly shown: VodSearchResult | null;
+}
+
 /**
  * The shown VOD search, from the route's URL or the form. Invalid parameters
  * are shown as an error, without a request.
  */
-export interface VodSearchController {
+export interface VodSearchController extends ReadonlyStore<VodSearchState> {
   /** The form's fields (the URL's parameters), then their URL. */
   readonly show: (fields: URLSearchParams) => Promise<void>;
   /**
@@ -38,8 +44,6 @@ export interface VodSearchController {
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** Appends the next page ("More matches"); no history entry. */
   readonly showMore: () => Promise<void>;
-  readonly getShown: () => VodSearchResult | null;
-  readonly subscribe: (listener: () => void) => () => void;
 }
 
 export interface VodSearchControllerOptions {
@@ -58,15 +62,9 @@ export function createVodSearchController({
   runRequest,
   navigation,
 }: VodSearchControllerOptions): VodSearchController {
-  let shown: VodSearchResult | null = null;
+  const store = createStore<VodSearchState>(() => ({ shown: null }));
   // Searches started; a result of an older one is dropped.
   let searches = 0;
-  const listeners = new Set<() => void>();
-
-  function update(next: VodSearchResult | null): void {
-    shown = next;
-    for (const listener of listeners) listener();
-  }
 
   // Loads and shows a page; false if it was superseded.
   async function load(
@@ -85,10 +83,12 @@ export function createVodSearchController({
     if (!isCurrent()) return false;
     // The server sends a next cursor for full pages only (legacy hid "More
     // matches" after a page shorter than a batch).
-    update({
-      params,
-      matches: [...previous, ...matches],
-      next: page.navigation.after ?? null,
+    store.setState({
+      shown: {
+        params,
+        matches: [...previous, ...matches],
+        next: page.navigation.after ?? null,
+      },
     });
     return true;
   }
@@ -113,31 +113,28 @@ export function createVodSearchController({
       searches++;
       const request = runRequest(async () => {
         const params = parseVodSearchParams(search);
+        const { shown } = store.getState();
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await loadSearch(params);
       });
       const current = searches;
       // A failed URL shows no result, not the previous one's.
-      if (!(await request) && current === searches) update(null);
+      if (!(await request) && current === searches)
+        store.setState({ shown: null });
     },
     showMore: async () => {
-      const current = shown;
+      const current = store.getState().shown;
       if (current?.next == null) return;
       await runRequest(async () => {
         await load(
           current.params,
           current.matches,
           current.next,
-          () => shown === current,
+          () => store.getState().shown === current,
         );
       });
     },
-    getShown: () => shown,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
 }

@@ -1,3 +1,4 @@
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { ApiError } from "../../core/api/errors";
 import type { MyAccount } from "../../core/auth/myAccount";
@@ -12,6 +13,7 @@ import {
 import { CHARACTER_REPORT_ONLY_UNREVIEWED } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import { unreviewedReports, withEvidenceVotes } from "./model";
 
 export interface ReportsState {
@@ -29,9 +31,7 @@ export interface ReportForm {
  * tab, moderation votes and the report form of the shown character. Requests
  * run as user requests: the loading status, the error dialog on failures.
  */
-export interface ReportsController {
-  readonly getState: () => ReportsState;
-  readonly subscribe: (listener: () => void) => () => void;
+export interface ReportsController extends ReadonlyStore<ReportsState> {
   /** The reports tab's first load (legacy startup), once. */
   readonly start: () => Promise<void>;
   /** Legacy "Refresh": every report or the unreviewed evidence only. */
@@ -76,21 +76,15 @@ export function createReportsController({
   closeReportForm,
   showMessage,
 }: ReportsControllerOptions): ReportsController {
-  let state: ReportsState = { reports: [] };
+  const store = createStore<ReportsState>(() => ({ reports: [] }));
   let started: Promise<void> | null = null;
-  const listeners = new Set<() => void>();
-
-  function update(changes: Partial<ReportsState>): void {
-    state = { ...state, ...changes };
-    for (const listener of listeners) listener();
-  }
 
   // Legacy `CharacterUtil.updateAllCharacterReports`.
   async function load(onlyUnreviewed: boolean): Promise<void> {
     await runRequest(async () => {
       const reports = await fetchAllReports(client);
       const accountId = account.getState().data?.account.id;
-      update({
+      store.setState({
         reports:
           onlyUnreviewed && accountId != null
             ? unreviewedReports(reports, accountId)
@@ -100,13 +94,8 @@ export function createReportsController({
   }
 
   return {
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     start: () => {
       started ??= load(settings.get(CHARACTER_REPORT_ONLY_UNREVIEWED));
       return started;
@@ -115,12 +104,16 @@ export function createReportsController({
     vote: async (evidenceId, vote) => {
       await runRequest(async () => {
         const votes = await voteOnEvidence(client, evidenceId, vote);
-        update({ reports: withEvidenceVotes(state.reports, votes) });
+        store.setState({
+          reports: withEvidenceVotes(store.getState().reports, votes),
+        });
         onEvidenceVotes(votes);
       });
     },
     updateEvidenceVotes: (votes) => {
-      update({ reports: withEvidenceVotes(state.reports, votes) });
+      store.setState({
+        reports: withEvidenceVotes(store.getState().reports, votes),
+      });
     },
     report: async ({ type, evidence }) => {
       await runRequest(async () => {

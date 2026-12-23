@@ -70,7 +70,7 @@ describe("online controller", () => {
     await online.showUrl(URL_PARAMS);
 
     expect(requested).toEqual(["1578009600000/WEEK"]);
-    expect(online.getShown()).toEqual(PARAMS);
+    expect(online.getState().shown).toEqual(PARAMS);
     expect(notified).toBe(1);
     expect(requests).toEqual(["begin", "success"]);
     expect(urls).toEqual([]);
@@ -95,7 +95,7 @@ describe("online controller", () => {
 
     expect(requested).toEqual([]);
     expect(requests).toEqual([]);
-    expect(online.getShown()).toBeNull();
+    expect(online.getState().shown).toBeNull();
   });
 
   it("reports invalid URL parameters without a request, showing no period", async () => {
@@ -113,7 +113,7 @@ describe("online controller", () => {
       "begin",
       "error: Invalid parameters: period (missing)",
     ]);
-    expect(online.getShown()).toBeNull();
+    expect(online.getState().shown).toBeNull();
   });
 
   it("loads the submitted form, then records its URL; a resubmission refetches and replaces it", async () => {
@@ -125,7 +125,7 @@ describe("online controller", () => {
     await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
 
     expect(requested).toEqual([`${String(to)}/DAY`, `${String(to)}/DAY`]);
-    expect(online.getShown()).toEqual({ to, period: "DAY" });
+    expect(online.getState().shown).toEqual({ to, period: "DAY" });
     expect(urls).toEqual([
       `push: /stats/online?to=${String(to)}&period=DAY`,
       `replace: /stats/online?to=${String(to)}&period=DAY`,
@@ -158,7 +158,7 @@ describe("online controller", () => {
 
     await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
 
-    expect(online.getShown()).toBeNull();
+    expect(online.getState().shown).toBeNull();
     expect(requests).toEqual(["begin", "error: 500 Server Error"]);
     expect(urls).toEqual([]);
   });
@@ -186,7 +186,7 @@ describe("online controller", () => {
       gate.open();
       await older;
 
-      expect(online.getShown()?.period).toBe("WEEK");
+      expect(online.getState().shown?.period).toBe("WEEK");
       expect(urls).toHaveLength(1);
       expect(urls[0]).toContain("period=WEEK");
     });
@@ -201,7 +201,7 @@ describe("online controller", () => {
       gate.open();
       await older;
 
-      expect(online.getShown()).toEqual(PARAMS);
+      expect(online.getState().shown).toEqual(PARAMS);
       expect(urls).toEqual([]);
     });
   });
@@ -215,9 +215,9 @@ describe("online controller", () => {
     );
 
     await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
-    expect(online.getShown()).toEqual(PARAMS);
+    expect(online.getState().shown).toEqual(PARAMS);
 
     await online.showUrl(new URLSearchParams("to=1578009600000&period=DAY"));
-    expect(online.getShown()).toBeNull();
+    expect(online.getState().shown).toBeNull();
   });
 });

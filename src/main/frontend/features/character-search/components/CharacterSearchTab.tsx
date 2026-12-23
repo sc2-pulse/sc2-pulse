@@ -1,6 +1,7 @@
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import { formDataParams } from "../../../core/domain/urls";
 import { useScrollIntoView } from "../../../ui/useScrollIntoView";
+import { useStoreState } from "../../../ui/useStoreState";
 import type { CharacterSearchController } from "../controller";
 import { CharacterTable } from "./CharacterTable";
 
@@ -12,11 +13,7 @@ export interface CharacterSearchTabProps {
 
 // Legacy `fragments/search :: search` player tab (`#search`).
 export function CharacterSearchTab({ controller }: CharacterSearchTabProps) {
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   const resultRef = useRef<HTMLDivElement>(null);
   useScrollIntoView(resultRef, shown);
   return (

@@ -1,13 +1,9 @@
-import {
-  useCallback,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import type { MmrHistorySettings } from "../../../core/settings/keys";
 import { FullscreenToggle } from "../../../ui/FullscreenToggle";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useFormats } from "../../../ui/formats";
+import { useStoreState } from "../../../ui/useStoreState";
 import type { Formats } from "../../../core/domain/format";
 import type {
   LoadedHistory,
@@ -59,11 +55,7 @@ export function MmrHistorySection({
   queueSelect,
   renderTeamName,
 }: MmrHistorySectionProps) {
-  const state = useSyncExternalStore(
-    controller.subscribe,
-    controller.getState,
-    controller.getState,
-  );
+  const state = useStoreState(controller);
   const names = state.parameters?.queueData.teamNames;
   // The controller fails loads with unnamed teams; the uid is never shown.
   const teamName = useCallback(

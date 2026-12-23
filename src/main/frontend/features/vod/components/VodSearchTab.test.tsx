@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type {
@@ -16,7 +17,11 @@ import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type { VodSearchController, VodSearchResult } from "../controller";
+import type {
+  VodSearchController,
+  VodSearchResult,
+  VodSearchState,
+} from "../controller";
 import { VodSearchTab } from "./VodSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -124,17 +129,13 @@ function result(next: string | null): VodSearchResult {
 }
 
 function renderTab(storage = new MemoryStorage()) {
-  let shown: VodSearchResult | null = null;
-  const listeners = new Set<() => void>();
+  const store = createStore<VodSearchState>(() => ({ shown: null }));
   const controller = {
     show: vi.fn<VodSearchController["show"]>(() => Promise.resolve()),
     showUrl: vi.fn<VodSearchController["showUrl"]>(() => Promise.resolve()),
     showMore: vi.fn<VodSearchController["showMore"]>(() => Promise.resolve()),
-    getShown: () => shown,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
   const requests: string[] = [];
   const client = createApiClient({
@@ -169,8 +170,7 @@ function renderTab(storage = new MemoryStorage()) {
   render(<VodSearchTab controller={controller} />, { wrapper });
   const showResult = (next: VodSearchResult) => {
     act(() => {
-      shown = next;
-      for (const listener of listeners) listener();
+      store.setState({ shown: next });
     });
   };
   const activate = () => {

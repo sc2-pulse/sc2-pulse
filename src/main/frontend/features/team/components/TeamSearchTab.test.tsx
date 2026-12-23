@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { createStore } from "zustand/vanilla";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import type { LadderTeam } from "../../../core/queries/teams";
@@ -10,7 +11,11 @@ import { MemoryStorage } from "../../../core/settings/storage";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type { TeamSearchController, TeamSearchResult } from "../controller";
+import type {
+  TeamSearchController,
+  TeamSearchResult,
+  TeamSearchState,
+} from "../controller";
 import { TeamSearchTab } from "./TeamSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -91,16 +96,12 @@ function renderTab(
   initial: TeamSearchResult | null,
   storage = new MemoryStorage(),
 ) {
-  let shown = initial;
-  const listeners = new Set<() => void>();
+  const store = createStore<TeamSearchState>(() => ({ shown: initial }));
   const controller = {
     showUrl: vi.fn<TeamSearchController["showUrl"]>(() => Promise.resolve()),
     showForm: vi.fn<TeamSearchController["showForm"]>(() => Promise.resolve()),
-    getShown: () => shown,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
   const buffer = createEntityBuffer(() => LOADED_AT);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -113,8 +114,7 @@ function renderTab(
   render(<TeamSearchTab controller={controller} />, { wrapper });
   const showResult = (next: TeamSearchResult) => {
     act(() => {
-      shown = next;
-      for (const listener of listeners) listener();
+      store.setState({ shown: next });
     });
   };
   return { controller, showResult, buffer };

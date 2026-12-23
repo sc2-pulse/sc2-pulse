@@ -1,7 +1,8 @@
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useRef, useState } from "react";
 import { VOD_MATCHES_HISTORICAL_MMR } from "../../../core/settings/keys";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
+import { useStoreState } from "../../../ui/useStoreState";
 import { MatchesSection, type IsMainParticipant } from "../../matches";
 import type { VodSearchController } from "../controller";
 import { VodSearchForm } from "./VodSearchForm";
@@ -18,11 +19,7 @@ export interface VodSearchTabProps {
 // Legacy `fragments/search :: search` VOD tab (`#search-vod`).
 export function VodSearchTab({ controller }: VodSearchTabProps) {
   const { contextPath } = useRuntimeConfig();
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   const headerRef = useRef<HTMLElement>(null);
   const active = useIsActiveTabPane(headerRef);
   // The map list loads when the tab is first shown and stays.

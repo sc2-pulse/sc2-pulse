@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import type { MyAccount } from "../../core/auth/myAccount";
 import {
@@ -28,6 +29,7 @@ import { seededStaleTime } from "../../core/queries/seeds";
 import { mmrHistorySettings } from "../../core/settings/keys";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import {
   createMmrHistoryController,
@@ -93,7 +95,7 @@ const NO_REPORTS: CharacterReports = Object.freeze({
  * previous one's. A missing character shows its route with the not-found
  * view.
  */
-export interface CharacterController {
+export interface CharacterController extends ReadonlyStore<CharacterState> {
   /**
    * Loads the character, then shows its route: the given tab segment, else
    * the shown character tab (legacy kept the active tab). Never rejects.
@@ -104,8 +106,6 @@ export interface CharacterController {
    * character. An invalid id is shown as an error.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  readonly getState: () => CharacterState;
-  readonly subscribe: (listener: () => void) => () => void;
   readonly toggleReports: () => void;
   /** The signed-in account follows the shown character's account. */
   readonly follow: () => Promise<void>;
@@ -162,21 +162,15 @@ export function createCharacterController({
   reportError,
   showError,
 }: CharacterControllerOptions): CharacterController {
-  let state: CharacterState = {
+  const store = createStore<CharacterState>(() => ({
     shown: null,
     reports: NO_REPORTS,
     reportsExpanded: false,
     mmrQueue: TEAM_FORMAT._1V1,
     missingId: null,
-  };
+  }));
   // Loads started; a result of an older one is dropped.
   let opens = 0;
-  const listeners = new Set<() => void>();
-
-  function update(changes: Partial<CharacterState>): void {
-    state = { ...state, ...changes };
-    for (const listener of listeners) listener();
-  }
 
   const mmrHistory = createMmrHistoryController({
     queryClient,
@@ -203,7 +197,7 @@ export function createCharacterController({
   // Legacy `updateCharacterReports`: reports of the linked characters. Failures
   // only mark the section (legacy `Session.load`); the query client reports them.
   async function loadReports(shown: CharacterShown): Promise<void> {
-    const current = () => state.shown?.openId === shown.openId;
+    const current = () => store.getState().shown?.openId === shown.openId;
     try {
       const linked = await queryClient.query({
         ...linkedCharactersQuery(client, shown.character.members),
@@ -219,10 +213,14 @@ export function createCharacterController({
         staleTime: 0,
       });
       if (current())
-        update({ reports: { status: LOADING_STATUS.COMPLETE, reports } });
+        store.setState({
+          reports: { status: LOADING_STATUS.COMPLETE, reports },
+        });
     } catch {
       if (current())
-        update({ reports: { status: LOADING_STATUS.ERROR, reports: [] } });
+        store.setState({
+          reports: { status: LOADING_STATUS.ERROR, reports: [] },
+        });
     }
   }
 
@@ -238,12 +236,12 @@ export function createCharacterController({
       });
       if (openId !== opens) return;
       if (character === null) {
-        update({ missingId: characterId });
+        store.setState({ missingId: characterId });
         result = "missing";
         return;
       }
       const shown = { character, openId, loadedAt: now() };
-      update({
+      store.setState({
         shown,
         missingId: null,
         reports: { status: LOADING_STATUS.IN_PROGRESS, reports: [] },
@@ -259,15 +257,19 @@ export function createCharacterController({
   // view's actions (report, follow) must not apply to it.
   function clearShown(): void {
     mmrHistory.reset();
-    update({ shown: null, reports: NO_REPORTS, reportsExpanded: false });
+    store.setState({
+      shown: null,
+      reports: NO_REPORTS,
+      reportsExpanded: false,
+    });
   }
 
   function shownAccountId(): number | null {
-    return state.shown?.character.members.account.id ?? null;
+    return store.getState().shown?.character.members.account.id ?? null;
   }
 
   function shownCharacterId(): number | null {
-    return state.shown?.character.members.character.id ?? null;
+    return store.getState().shown?.character.members.character.id ?? null;
   }
 
   return {
@@ -297,7 +299,7 @@ export function createCharacterController({
       }
       if (
         characterId === shownCharacterId() ||
-        characterId === state.missingId
+        characterId === store.getState().missingId
       ) {
         // Drops an older load that would replace the shown character.
         opens++;
@@ -307,15 +309,10 @@ export function createCharacterController({
       const openId = opens;
       if ((await loading) === null && openId === opens) clearShown();
     },
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     toggleReports: () => {
-      update({ reportsExpanded: !state.reportsExpanded });
+      store.setState({ reportsExpanded: !store.getState().reportsExpanded });
     },
     follow: async () => {
       await runRequest(async () => {
@@ -336,35 +333,36 @@ export function createCharacterController({
     vote: async (evidenceId, vote) => {
       await runRequest(async () => {
         const votes = await voteOnEvidence(client, evidenceId, vote);
-        update({
+        store.setState({
           reports: {
-            ...state.reports,
-            reports: withEvidenceVotes(state.reports.reports, votes),
+            ...store.getState().reports,
+            reports: withEvidenceVotes(store.getState().reports.reports, votes),
           },
         });
         onEvidenceVotes(votes);
       });
     },
     updateEvidenceVotes: (votes) => {
-      update({
+      store.setState({
         reports: {
-          ...state.reports,
-          reports: withEvidenceVotes(state.reports.reports, votes),
+          ...store.getState().reports,
+          reports: withEvidenceVotes(store.getState().reports.reports, votes),
         },
       });
     },
     changeMmrQueue: (queue) => {
-      update({ mmrQueue: queue });
-      const member = state.shown?.character.members;
+      store.setState({ mmrQueue: queue });
+      const member = store.getState().shown?.character.members;
       if (member !== undefined)
         void mmrHistory.changeQueue(characterMmrQueueData(member, queue));
     },
     mmrHistory,
-    isMissing: (characterId) => state.missingId === characterId,
+    isMissing: (characterId) => store.getState().missingId === characterId,
     head: (characterId, tabTitle) => {
-      if (state.missingId === characterId) return viewHead("not-found");
-      return state.shown !== null && shownCharacterId() === characterId
-        ? characterHead(state.shown.character.members, tabTitle)
+      const { shown, missingId } = store.getState();
+      if (missingId === characterId) return viewHead("not-found");
+      return shown !== null && shownCharacterId() === characterId
+        ? characterHead(shown.character.members, tabTitle)
         : null;
     },
   };

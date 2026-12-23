@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { NAVIGATION_DIRECTION } from "../../core/domain/enums";
 import {
@@ -14,6 +15,7 @@ import {
 } from "../../core/queries/clans";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import {
   clanCursorQuery,
   clanSearchText,
@@ -40,8 +42,12 @@ export interface ClanSearchResult {
   readonly pages: ClanSearchPages | null;
 }
 
+export interface ClanSearchState {
+  readonly shown: ClanSearchResult | null;
+}
+
 /** The shown search, from the route's URL, the form and the pagination. */
-export interface ClanSearchController {
+export interface ClanSearchController extends ReadonlyStore<ClanSearchState> {
   /** Searches and shows the result, then records its URL. */
   readonly show: (params: ClanSearchParams) => Promise<void>;
   /**
@@ -50,8 +56,6 @@ export interface ClanSearchController {
    * and failures are shown as an error, without a result.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  readonly getShown: () => ClanSearchResult | null;
-  readonly subscribe: (listener: () => void) => () => void;
 }
 
 export interface ClanSearchControllerOptions {
@@ -70,10 +74,9 @@ export function createClanSearchController({
   runRequest,
   navigation,
 }: ClanSearchControllerOptions): ClanSearchController {
-  let shown: ClanSearchResult | null = null;
+  const store = createStore<ClanSearchState>(() => ({ shown: null }));
   // Loads started; a result of an older one is dropped.
   let loads = 0;
-  const listeners = new Set<() => void>();
 
   async function search(params: ClanSearchParams): Promise<ClanSearchResult> {
     // Validated for tag or name searches too: their URL keeps the sort.
@@ -89,6 +92,7 @@ export function createClanSearchController({
     );
     const clans = page.result ?? [];
     const direction = params.cursor?.direction ?? NAVIGATION_DIRECTION.FORWARD;
+    const { shown } = store.getState();
     // Past the last page: the current page stays, its next buttons disabled.
     if (clans.length === 0 && params.cursor !== null && shown?.pages != null)
       return {
@@ -112,17 +116,12 @@ export function createClanSearchController({
     };
   }
 
-  function update(next: ClanSearchResult | null): void {
-    shown = next;
-    for (const listener of listeners) listener();
-  }
-
   // Searches and shows the result; false if it was superseded.
   async function load(params: ClanSearchParams): Promise<boolean> {
     const current = ++loads;
     const result = await search(params);
     if (current !== loads) return false;
-    update(result);
+    store.setState({ shown: result });
     return true;
   }
 
@@ -131,6 +130,7 @@ export function createClanSearchController({
       const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const isShown = await load(params);
+        const { shown } = store.getState();
         // The shown search: an empty page keeps the current one.
         if (isShown && shown !== null)
           recordUrl(CLAN_SEARCH_PATH, clanSearchUrlParams(shown.params));
@@ -142,19 +142,16 @@ export function createClanSearchController({
       loads++;
       const request = runRequest(async () => {
         const params = parseClanSearchParams(urlParams);
+        const { shown } = store.getState();
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await load(params);
       });
       const current = loads;
       // A failed URL shows no result, not the previous one's.
-      if (!(await request) && current === loads) update(null);
+      if (!(await request) && current === loads)
+        store.setState({ shown: null });
     },
-    getShown: () => shown,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
 }

@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import {
   GROUP_PATH,
@@ -15,6 +16,7 @@ import {
 import { seededStaleTime } from "../../core/queries/seeds";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import type { CursorPage } from "../../ui/useCursorPages";
 import {
   clanHistoryRows,
@@ -43,7 +45,7 @@ export interface GroupState {
  * opened by group links (`open`) and its route (`showUrl`). Failed opens show
  * the error dialog and keep the shown group and URL.
  */
-export interface GroupController {
+export interface GroupController extends ReadonlyStore<GroupState> {
   /**
    * Loads the group, then shows its route, the Group tab like legacy. Never
    * rejects.
@@ -54,8 +56,6 @@ export interface GroupController {
    * are shown as an error.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  readonly getState: () => GroupState;
-  readonly subscribe: (listener: () => void) => () => void;
   /**
    * The page's title (legacy `GroupUtil.generatePageTitle`) and description
    * of the URL's group, the not-found texts if it has no entities; null
@@ -101,15 +101,9 @@ export function createGroupController({
   runRequest,
   navigation,
 }: GroupControllerOptions): GroupController {
-  let state: GroupState = { shown: null };
+  const store = createStore<GroupState>(() => ({ shown: null }));
   // Loads started; a result of an older one is dropped.
   let opens = 0;
-  const listeners = new Set<() => void>();
-
-  function update(changes: Partial<GroupState>): void {
-    state = { ...state, ...changes };
-    for (const listener of listeners) listener();
-  }
 
   // Legacy `loadAndShowGroup`; false if it failed or was superseded.
   async function load(ids: GroupIds): Promise<boolean> {
@@ -120,16 +114,17 @@ export function createGroupController({
         ...query,
         staleTime: seededStaleTime(queryClient, query.queryKey),
       });
-      if (openId === opens) update({ shown: { ids, entities, openId } });
+      if (openId === opens)
+        store.setState({ shown: { ids, entities, openId } });
     });
-    return state.shown?.openId === openId;
+    return store.getState().shown?.openId === openId;
   }
 
   const idsUrl = (ids: GroupIds) => groupSearchParams(ids).toString();
 
   // The shown group if it's the route's.
   function shownFor(search: URLSearchParams): GroupShown | null {
-    const shown = state.shown;
+    const shown = store.getState().shown;
     if (shown === null) return null;
     try {
       return idsUrl(parseGroupParams(search)) === idsUrl(shown.ids)
@@ -151,7 +146,7 @@ export function createGroupController({
         ids = parseGroupParams(search);
       } catch (error) {
         opens++;
-        update({ shown: null });
+        store.setState({ shown: null });
         await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
@@ -159,7 +154,7 @@ export function createGroupController({
         );
         return;
       }
-      const shown = state.shown;
+      const shown = store.getState().shown;
       if (shown !== null && idsUrl(ids) === idsUrl(shown.ids)) {
         // Drops an older load that would replace the shown group.
         opens++;
@@ -168,15 +163,10 @@ export function createGroupController({
       const loading = load(ids);
       const openId = opens;
       // The URL isn't the shown group's.
-      if (!(await loading) && openId === opens) update({ shown: null });
+      if (!(await loading) && openId === opens) store.setState({ shown: null });
     },
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     isMissing: (search) => {
       const shown = shownFor(search);
       return shown !== null && isEmptyGroupEntities(shown.entities);

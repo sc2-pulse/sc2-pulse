@@ -95,7 +95,7 @@ function controller() {
 }
 
 function matchIds(vod: ReturnType<typeof controller>) {
-  return vod.getShown()?.matches.map((shown) => shown.match.id);
+  return vod.getState().shown?.matches.map((shown) => shown.match.id);
 }
 
 describe("createVodSearchController", () => {
@@ -147,7 +147,7 @@ describe("createVodSearchController", () => {
     expect(requests[1]?.get("after")).toBe("page2");
     expect(requests[1]?.get("ratingMin")).toBe("3000");
     expect(matchIds(vod)).toEqual([1, 2, 3]);
-    expect(vod.getShown()?.next).toBeNull();
+    expect(vod.getState().shown?.next).toBeNull();
     expect(calls).toEqual(["begin", "success"]);
   });
 
@@ -159,7 +159,7 @@ describe("createVodSearchController", () => {
 
     await Promise.all([more, search]);
 
-    expect(vod.getShown()?.params.race).toBe("TERRAN");
+    expect(vod.getState().shown?.params.race).toBe("TERRAN");
     expect(matchIds(vod)).toEqual([1, 2]);
   });
 
@@ -244,7 +244,7 @@ describe("createVodSearchController", () => {
       gate.open();
       await older;
 
-      expect(vod.getShown()?.params.race).toBe("TERRAN");
+      expect(vod.getState().shown?.params.race).toBe("TERRAN");
       expect(urls).toEqual(["push: /search/vods?race=TERRAN"]);
     });
 
@@ -258,7 +258,7 @@ describe("createVodSearchController", () => {
       gate.open();
       await older;
 
-      expect(vod.getShown()?.params.race).toBe("TERRAN");
+      expect(vod.getState().shown?.params.race).toBe("TERRAN");
       expect(urls).toEqual([]);
     });
   });
@@ -275,7 +275,7 @@ describe("createVodSearchController", () => {
       await vod.showUrl(new URLSearchParams(url));
 
       expect(calls.at(-1)).toMatch(/^error: /);
-      expect(vod.getShown()).toBeNull();
+      expect(vod.getState().shown).toBeNull();
     },
   );
 });

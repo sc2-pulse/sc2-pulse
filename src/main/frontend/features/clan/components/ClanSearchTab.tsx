@@ -1,8 +1,9 @@
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { paginationButtons } from "../../../core/domain/pagination";
 import { Pagination } from "../../../ui/Pagination";
 import { useScrollIntoView } from "../../../ui/useScrollIntoView";
+import { useStoreState } from "../../../ui/useStoreState";
 import type { ClanSearchController } from "../controller";
 import { pageCursor } from "../model";
 import { ClanSearchForm } from "./ClanSearchForm";
@@ -19,11 +20,7 @@ export interface ClanSearchTabProps {
 
 // Legacy `fragments/search :: search` clan tab (`#search-clan`).
 export function ClanSearchTab({ controller }: ClanSearchTabProps) {
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   const resultRef = useRef<HTMLDivElement>(null);
   useScrollIntoView(resultRef, shown);
   // Hidden for tag/name results and empty pages, like legacy.

@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useStoreState } from "../../../ui/useStoreState";
 import type { OnlineController } from "../controller";
 import { OnlineData } from "./OnlineData";
 import { OnlineForm } from "./OnlineForm";
@@ -9,11 +9,7 @@ export interface OnlineTabProps {
 
 // Legacy `fragments/main-section :: online`.
 export function OnlineTab({ controller }: OnlineTabProps) {
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   return (
     <>
       <header>

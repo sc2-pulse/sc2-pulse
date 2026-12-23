@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import {
   characterSearchQuery,
@@ -6,6 +7,7 @@ import {
 } from "../../core/queries/characters";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import {
   characterSearchParams,
   normalizeSearchName,
@@ -21,8 +23,12 @@ export interface CharacterSearchResult {
   readonly characters: readonly LadderDistinctCharacter[];
 }
 
+export interface CharacterSearchState {
+  readonly shown: CharacterSearchResult | null;
+}
+
 /** The shown search, from the route's URL or the form. */
-export interface CharacterSearchController {
+export interface CharacterSearchController extends ReadonlyStore<CharacterSearchState> {
   /**
    * The route's URL: searches its name, unless it's the shown search or the
    * URL has none (the bare route shows the form only). Invalid parameters
@@ -31,8 +37,6 @@ export interface CharacterSearchController {
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The submitted form fields: searches, then records the URL. */
   readonly showForm: (fields: URLSearchParams) => Promise<void>;
-  readonly getShown: () => CharacterSearchResult | null;
-  readonly subscribe: (listener: () => void) => () => void;
 }
 
 export interface CharacterSearchControllerOptions {
@@ -48,15 +52,9 @@ export function createCharacterSearchController({
   runRequest,
   navigation,
 }: CharacterSearchControllerOptions): CharacterSearchController {
-  let shown: CharacterSearchResult | null = null;
+  const store = createStore<CharacterSearchState>(() => ({ shown: null }));
   // Loads started; a result of an older one is dropped.
   let loads = 0;
-  const listeners = new Set<() => void>();
-
-  function update(next: CharacterSearchResult | null): void {
-    shown = next;
-    for (const listener of listeners) listener();
-  }
 
   // Searches and shows the result; false if it was superseded.
   async function load(name: string): Promise<boolean> {
@@ -66,7 +64,7 @@ export function createCharacterSearchController({
       characterSearchQuery(client, name),
     );
     if (current !== loads) return false;
-    update({ name, characters });
+    store.setState({ shown: { name, characters } });
     return true;
   }
 
@@ -80,11 +78,12 @@ export function createCharacterSearchController({
       loads++;
       const request = runRequest(async () => {
         const name = parseName(search);
-        if (name !== shown?.name) await load(name);
+        if (name !== store.getState().shown?.name) await load(name);
       });
       const current = loads;
       // A failed URL shows no result, not the previous one's.
-      if (!(await request) && current === loads) update(null);
+      if (!(await request) && current === loads)
+        store.setState({ shown: null });
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();
@@ -94,12 +93,7 @@ export function createCharacterSearchController({
           recordUrl(CHARACTER_SEARCH_PATH, characterSearchParams(name));
       });
     },
-    getShown: () => shown,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
 }

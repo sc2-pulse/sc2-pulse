@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from "react";
 import { scrollIntoViewById } from "../../../core/browser/legacyDom";
 import { paginationButtons } from "../../../core/domain/pagination";
 import { classNames } from "../../../ui/classNames";
 import { Pagination } from "../../../ui/Pagination";
+import { useStoreState } from "../../../ui/useStoreState";
 import { TeamTable } from "../../team";
 import type { LadderController } from "../controller";
 import { LadderForm } from "./LadderForm";
@@ -16,11 +16,7 @@ export interface LadderControllerProps {
 
 // Legacy `#form-ladder` (the stats section's filters).
 export function LadderFilters({ controller }: LadderControllerProps) {
-  const filter = useSyncExternalStore(
-    controller.subscribe,
-    controller.getFormFilter,
-    controller.getFormFilter,
-  );
+  const filter = useStoreState(controller, (state) => state.formFilter);
   return (
     <LadderForm
       idPrefix="form-ladder"
@@ -37,11 +33,7 @@ export function LadderFilters({ controller }: LadderControllerProps) {
 
 // Legacy `#ladder-top` tab pane: the ladder page between two paginations.
 export function LadderTab({ controller }: LadderControllerProps) {
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   const buttons =
     shown === null
       ? []

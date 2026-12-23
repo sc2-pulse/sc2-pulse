@@ -1,6 +1,7 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import { TEAM_SEARCH_SORT } from "../../../core/settings/keys";
 import { useSetting } from "../../../ui/settings";
+import { useStoreState } from "../../../ui/useStoreState";
 import type { TeamSearchController } from "../controller";
 import { sortTeams } from "../model";
 import { TeamSearchForm } from "./TeamSearchForm";
@@ -12,11 +13,7 @@ export interface TeamSearchTabProps {
 
 // Legacy `fragments/search :: search` team tab (`#search-team`).
 export function TeamSearchTab({ controller }: TeamSearchTabProps) {
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   // Changing the sort reorders the shown teams, like legacy.
   const sort = useSetting(TEAM_SEARCH_SORT);
   const teams = useMemo(

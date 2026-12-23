@@ -71,7 +71,7 @@ describe("character search controller", () => {
     await search.showForm(nameParams(" [clan "));
 
     expect(queries).toEqual(["[clan]"]);
-    expect(search.getShown()).toEqual({ name: "[clan]", characters: [] });
+    expect(search.getState().shown).toEqual({ name: "[clan]", characters: [] });
     expect(notified).toBe(1);
     expect(requests).toEqual(["begin", "success"]);
     expect(urls).toEqual(["push: /search/players?name=%5Bclan%5D"]);
@@ -101,7 +101,7 @@ describe("character search controller", () => {
 
     expect(queries).toEqual(["Serral"]);
     expect(urls).toEqual([]);
-    expect(search.getShown()?.name).toBe("Serral");
+    expect(search.getState().shown?.name).toBe("Serral");
   });
 
   it("reports an invalid name without a request, showing no result", async () => {
@@ -116,7 +116,7 @@ describe("character search controller", () => {
       "begin",
       "error: Invalid parameters: name= ",
     ]);
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
   });
 
   it("reports a failed search and shows nothing", async () => {
@@ -131,7 +131,7 @@ describe("character search controller", () => {
 
     await search.showForm(nameParams("Serral"));
 
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
     expect(requests).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(urls).toEqual([]);
   });
@@ -158,7 +158,7 @@ describe("character search controller", () => {
       gate.open();
       await older;
 
-      expect(search.getShown()?.name).toBe("Serral");
+      expect(search.getState().shown?.name).toBe("Serral");
       expect(urls).toEqual(["push: /search/players?name=Serral"]);
     });
 
@@ -172,7 +172,7 @@ describe("character search controller", () => {
       gate.open();
       await older;
 
-      expect(search.getShown()?.name).toBe("Serral");
+      expect(search.getState().shown?.name).toBe("Serral");
       expect(urls).toEqual([]);
     });
   });
@@ -186,9 +186,9 @@ describe("character search controller", () => {
     );
 
     await search.showForm(nameParams("Maru"));
-    expect(search.getShown()?.name).toBe("Serral");
+    expect(search.getState().shown?.name).toBe("Serral");
 
     await search.showUrl(nameParams("Maru"));
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
   });
 });

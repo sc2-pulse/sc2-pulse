@@ -21,7 +21,10 @@ import type { LadderDistinctCharacter } from "../../core/queries/characters";
 import type { Clan } from "../../core/queries/clans";
 import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
-import type { CharacterSearchController } from "../../features/character-search";
+import {
+  createCharacterSearchController,
+  type CharacterSearchController,
+} from "../../features/character-search";
 import type { ClanSearchController } from "../../features/clan";
 import type {
   FollowingLadderController,
@@ -221,34 +224,40 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   // Stats render only once shown; shown in every context.
   const stats: StatsController = {
     showFilter: () => Promise.resolve(),
-    getShown: () => ({ filter: STATS_FILTER, shownAt: 1578009600000 }),
+    getState: () => ({
+      shown: { filter: STATS_FILTER, shownAt: 1578009600000 },
+    }),
     subscribe: () => () => undefined,
   };
   const online: OnlineController = {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
-    getShown: () => shown,
+    getState: () => ({ shown }),
     subscribe: () => () => undefined,
   };
   const characterSearch: CharacterSearchController = {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
-    getShown: () => ({ name: "Serral", characters: [SEARCH_CHARACTER] }),
+    getState: () => ({
+      shown: { name: "Serral", characters: [SEARCH_CHARACTER] },
+    }),
     subscribe: () => () => undefined,
   };
   const clanSearch: ClanSearchController = {
     show: () => Promise.resolve(),
     showUrl: () => Promise.resolve(),
-    getShown: () => ({
-      params: {
-        formParams: "region=EU",
-        sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
-        cursor: null,
-      },
-      clans: [SEARCH_CLAN],
-      pages: {
-        navigation: { after: "token" },
-        meta: { page: 1, pageDiff: 1, isLastPage: false },
+    getState: () => ({
+      shown: {
+        params: {
+          formParams: "region=EU",
+          sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
+          cursor: null,
+        },
+        clans: [SEARCH_CLAN],
+        pages: {
+          navigation: { after: "token" },
+          meta: { page: 1, pageDiff: 1, isLastPage: false },
+        },
       },
     }),
     subscribe: () => () => undefined,
@@ -256,19 +265,21 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   const teamSearch: TeamSearchController = {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
-    getShown: () => ({
-      params: {
-        queue: "LOTV_1V1",
-        league: "BRONZE",
-        race: null,
-        region: null,
-        ratingMin: null,
-        ratingMax: null,
-        winsMin: null,
-        winsMax: null,
+    getState: () => ({
+      shown: {
+        params: {
+          queue: "LOTV_1V1",
+          league: "BRONZE",
+          race: null,
+          region: null,
+          ratingMin: null,
+          ratingMax: null,
+          winsMin: null,
+          winsMax: null,
+        },
+        teams: [SEARCH_TEAM],
+        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
       },
-      teams: [SEARCH_TEAM],
-      loadedAt: Date.parse("2020-01-02T00:00:00Z"),
     }),
     subscribe: () => () => undefined,
   };
@@ -276,19 +287,21 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     show: () => Promise.resolve(),
     showUrl: () => Promise.resolve(),
     showMore: () => Promise.resolve(),
-    getShown: () => ({
-      params: {
-        race: null,
-        raceVersus: null,
-        ratingMin: null,
-        ratingMax: null,
-        durationMin: null,
-        durationMax: null,
-        mapId: null,
-        includeSubOnly: false,
+    getState: () => ({
+      shown: {
+        params: {
+          race: null,
+          raceVersus: null,
+          ratingMin: null,
+          ratingMax: null,
+          durationMin: null,
+          durationMax: null,
+          mapId: null,
+          includeSubOnly: false,
+        },
+        matches: [VOD_MATCH],
+        next: "token",
       },
-      matches: [VOD_MATCH],
-      next: "token",
     }),
     subscribe: () => () => undefined,
   };
@@ -297,25 +310,29 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     showFilterUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
     showPage: () => Promise.resolve(),
-    getShown: () => ({
-      params: { filter: STATS_FILTER, cursor: {}, sort: "-rating" },
-      teams: [SEARCH_TEAM],
-      navigation: { before: null, after: "token" },
-      meta: { page: 1, pageDiff: 1, isLastPage: false },
-      loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+    getState: () => ({
+      shown: {
+        params: { filter: STATS_FILTER, cursor: {}, sort: "-rating" },
+        teams: [SEARCH_TEAM],
+        navigation: { before: null, after: "token" },
+        meta: { page: 1, pageDiff: 1, isLastPage: false },
+        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+      },
+      formFilter: STATS_FILTER,
     }),
-    getFormFilter: () => STATS_FILTER,
     subscribe: () => () => undefined,
   };
   const followingLadder: FollowingLadderController = {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
-    getShown: () => ({
-      filter: STATS_FILTER,
-      teams: [SEARCH_TEAM],
-      loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+    getState: () => ({
+      shown: {
+        filter: STATS_FILTER,
+        teams: [SEARCH_TEAM],
+        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+      },
+      formFilter: STATS_FILTER,
     }),
-    getFormFilter: () => STATS_FILTER,
     subscribe: () => () => undefined,
   };
   const settings = new SettingsStore(new MemoryStorage());
@@ -569,6 +586,27 @@ describe("route SSR smoke", () => {
     expect(await renderRoute("/stats/online", context(SHOWN_PERIOD))).toContain(
       'id="online-players-chart"',
     );
+  });
+
+  it("renders what a controller loaded before rendering", async () => {
+    const ctx = context(null);
+    const characterSearch = createCharacterSearchController({
+      queryClient: createAppQueryClient(),
+      client: createApiClient({
+        // Node requests need absolute URLs.
+        contextPath: "https://localhost",
+        applicationVersion: "1",
+        getCsrfToken: () => undefined,
+        fetch: () => Promise.resolve(Response.json([SEARCH_CHARACTER])),
+      }),
+      runRequest: ctx.requestStatus.run,
+      navigation: ctx.navigation,
+    });
+    await characterSearch.showUrl(new URLSearchParams("name=Serral"));
+
+    expect(
+      await renderRoute("/search/players", { ...ctx, characterSearch }),
+    ).toContain("Serral#456");
   });
 
   it("renders the entity buffer empty on the server (page memory)", async () => {

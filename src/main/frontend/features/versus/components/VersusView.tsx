@@ -1,4 +1,4 @@
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo } from "react";
 import {
   VERSUS_MATCH_TYPE,
   VERSUS_MATCHES_HISTORICAL_MMR,
@@ -6,6 +6,7 @@ import {
 import type { Clan } from "../../../core/queries/clans";
 import type { LadderTeam } from "../../../core/queries/teams";
 import { useSetting } from "../../../ui/settings";
+import { useStoreState } from "../../../ui/useStoreState";
 import { ClanTable } from "../../clan";
 import { MatchesHeader, MatchTable } from "../../matches";
 import { TeamTable } from "../../team";
@@ -17,11 +18,7 @@ export interface VersusViewProps {
 }
 
 function useVersusState(controller: VersusController): VersusState {
-  return useSyncExternalStore(
-    controller.subscribe,
-    controller.getState,
-    controller.getState,
-  );
+  return useStoreState(controller);
 }
 
 const NO_CLANS: readonly Clan[] = [];

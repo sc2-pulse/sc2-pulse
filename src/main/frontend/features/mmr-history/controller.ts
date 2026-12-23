@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import {
   LOADING_STATUS,
@@ -7,6 +8,7 @@ import {
   type TeamHistoryHistoryColumn,
 } from "../../core/domain/enums";
 import type { LadderPatch } from "../../core/domain/patches";
+import type { ReadonlyStore } from "../../core/services/store";
 import type { MmrHistorySettings } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import { DAY_MILLIS } from "../../core/time/clock";
@@ -130,7 +132,7 @@ export interface MmrHistoryControllerOptions {
  * refiltering like legacy. Failures set their part's status and are
  * reported; failed queries by the query client.
  */
-export interface MmrHistoryController {
+export interface MmrHistoryController extends ReadonlyStore<MmrHistoryState> {
   /** Loads the teams with new parameters; never rejects. */
   readonly load: (queueData: MmrQueueData) => Promise<void>;
   /** The character tab's team format filter. */
@@ -139,15 +141,13 @@ export interface MmrHistoryController {
   readonly reset: () => void;
   /** A hovered point; incomplete ones are completed after a delay. */
   readonly hoverPoint: (point: HistoryPoint | null) => void;
-  readonly getState: () => MmrHistoryState;
-  readonly subscribe: (listener: () => void) => () => void;
 }
 
 export function createMmrHistoryController(
   options: MmrHistoryControllerOptions,
 ): MmrHistoryController {
   const { queryClient, client, settings, keys, now } = options;
-  let state = INITIAL_STATE;
+  const store = createStore<MmrHistoryState>(() => INITIAL_STATE);
   // Only the latest load of each part may write its results.
   let allGeneration = 0;
   let historyGeneration = 0;
@@ -155,12 +155,6 @@ export function createMmrHistoryController(
   let depthTimeout: ReturnType<typeof setTimeout> | undefined;
   let completeTimeout: ReturnType<typeof setTimeout> | undefined;
   const loadedCompleteYears = new Set<number>();
-  const listeners = new Set<() => void>();
-
-  function update(changes: Partial<MmrHistoryState>): void {
-    state = { ...state, ...changes };
-    for (const listener of listeners) listener();
-  }
 
   function filters(): HistoryFilters {
     return {
@@ -201,7 +195,7 @@ export function createMmrHistoryController(
   async function loadHistory(parameters: MmrHistoryParameters): Promise<void> {
     const generation = ++historyGeneration;
     loadedCompleteYears.clear();
-    update({
+    store.setState({
       historyStatus: LOADING_STATUS.IN_PROGRESS,
       history: null,
       complete: new Map(),
@@ -226,24 +220,30 @@ export function createMmrHistoryController(
         original.map((history) => history.legacyUid),
         parameters.queueData,
       );
-      update({
+      store.setState({
         historyStatus: LOADING_STATUS.COMPLETE,
         history: {
           columns: new Set(columns),
           original,
-          shown: filterHistories(original, state.parameters ?? parameters),
+          shown: filterHistories(
+            original,
+            store.getState().parameters ?? parameters,
+          ),
         },
       });
     } catch (error) {
       if (generation === historyGeneration)
-        update({ historyStatus: LOADING_STATUS.ERROR });
+        store.setState({ historyStatus: LOADING_STATUS.ERROR });
       throw error;
     }
   }
 
   async function loadSummary(parameters: MmrHistoryParameters): Promise<void> {
     const generation = ++summaryGeneration;
-    update({ summaryStatus: LOADING_STATUS.IN_PROGRESS, summary: null });
+    store.setState({
+      summaryStatus: LOADING_STATUS.IN_PROGRESS,
+      summary: null,
+    });
     const range = {
       legacyUids: parameters.queueData.legacyUids,
       from: parameters.from,
@@ -268,10 +268,10 @@ export function createMmrHistoryController(
         rows.map((row) => row.legacyUid),
         parameters.queueData,
       );
-      update({ summaryStatus: LOADING_STATUS.COMPLETE, summary: rows });
+      store.setState({ summaryStatus: LOADING_STATUS.COMPLETE, summary: rows });
     } catch (error) {
       if (generation === summaryGeneration)
-        update({ summaryStatus: LOADING_STATUS.ERROR });
+        store.setState({ summaryStatus: LOADING_STATUS.ERROR });
       throw error;
     }
   }
@@ -279,14 +279,14 @@ export function createMmrHistoryController(
   // Legacy `updateHistoryAll`: both parts, then the overall status.
   async function loadAll(parameters: MmrHistoryParameters): Promise<void> {
     const generation = ++allGeneration;
-    update({ parameters, allStatus: LOADING_STATUS.IN_PROGRESS });
+    store.setState({ parameters, allStatus: LOADING_STATUS.IN_PROGRESS });
     loadPatchesIfShown();
     const results = await Promise.allSettled([
       loadHistory(parameters),
       loadSummary(parameters),
     ]);
     if (generation !== allGeneration) return;
-    update({
+    store.setState({
       allStatus: results.some((result) => result.status === "rejected")
         ? LOADING_STATUS.ERROR
         : LOADING_STATUS.COMPLETE,
@@ -297,13 +297,17 @@ export function createMmrHistoryController(
   // on; a failure shows the error dialog and the next trigger retries.
   let patchesLoading = false;
   function loadPatchesIfShown(): void {
-    if (patchesLoading || state.patches !== null || !settings.get(keys.patches))
+    if (
+      patchesLoading ||
+      store.getState().patches !== null ||
+      !settings.get(keys.patches)
+    )
       return;
     patchesLoading = true;
     options
       .loadPatches()
       .then((patches) => {
-        update({ patches });
+        store.setState({ patches });
       })
       .catch((error: unknown) => {
         options.showError(
@@ -316,13 +320,13 @@ export function createMmrHistoryController(
   }
 
   function reloadHistory(parameters: MmrHistoryParameters): void {
-    update({ parameters });
+    store.setState({ parameters });
     loadHistory(parameters).catch(() => undefined);
   }
 
   function refilter(parameters: MmrHistoryParameters): void {
-    const history = state.history;
-    update({
+    const history = store.getState().history;
+    store.setState({
       parameters,
       ...(history !== null && {
         history: {
@@ -335,10 +339,10 @@ export function createMmrHistoryController(
 
   // Legacy form handlers, now driven by setting changes (also from other tabs).
   function onSettingChange(key: string | undefined): void {
-    const parameters = state.parameters;
+    const parameters = store.getState().parameters;
     if (parameters === null || key === undefined) return;
     const changed = { ...parameters, ...filters() };
-    const loaded = state.history?.columns;
+    const loaded = store.getState().history?.columns;
     const hasColumns = (columns: readonly TeamHistoryHistoryColumn[]) =>
       loaded !== undefined && columns.every((column) => loaded.has(column));
     switch (key) {
@@ -366,7 +370,7 @@ export function createMmrHistoryController(
   settings.subscribe(onSettingChange);
 
   async function completeYear(year: number): Promise<void> {
-    const parameters = state.parameters;
+    const parameters = store.getState().parameters;
     if (parameters === null || loadedCompleteYears.has(year)) return;
     loadedCompleteYears.add(year);
     const generation = historyGeneration;
@@ -382,18 +386,19 @@ export function createMmrHistoryController(
       ),
     );
     if (generation !== historyGeneration) return;
-    update({
+    store.setState({
       complete: mergeCompletePoints(
-        state.complete,
+        store.getState().complete,
         completePoints(toTeamHistoryData(histories)),
       ),
     });
   }
 
   return {
-    load: (queueData) => loadAll(createParameters(queueData, state.parameters)),
+    load: (queueData) =>
+      loadAll(createParameters(queueData, store.getState().parameters)),
     changeQueue: (queueData) => {
-      const parameters = state.parameters;
+      const parameters = store.getState().parameters;
       return parameters === null
         ? Promise.resolve()
         : loadAll({ ...parameters, queueData });
@@ -404,11 +409,12 @@ export function createMmrHistoryController(
       summaryGeneration++;
       clearTimeout(depthTimeout);
       clearTimeout(completeTimeout);
-      update({ ...INITIAL_STATE, patches: state.patches });
+      store.setState({ ...INITIAL_STATE, patches: store.getState().patches });
     },
     hoverPoint: (point) => {
       clearTimeout(completeTimeout);
-      if (point === null || isCompletePoint(point, state.complete)) return;
+      if (point === null || isCompletePoint(point, store.getState().complete))
+        return;
       const year = new Date(
         historyTimestamp(point.history, point.index) * 1000,
       ).getFullYear();
@@ -418,12 +424,7 @@ export function createMmrHistoryController(
         });
       }, COMPLETE_POINT_TIMEOUT_MILLIS);
     },
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
 }

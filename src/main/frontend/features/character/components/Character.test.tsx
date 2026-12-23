@@ -3,6 +3,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
 import type { AccountRole } from "../../../core/auth/auth";
 import { createMyAccount } from "../../../core/auth/myAccount";
@@ -266,8 +267,10 @@ function renderView(
     defaultOptions: { queries: { retry: false } },
   });
   const settings = new SettingsStore(new MemoryStorage());
-  let current: CharacterState = { ...SHOWN_STATE, ...state };
-  const listeners = new Set<() => void>();
+  const store = createStore<CharacterState>(() => ({
+    ...SHOWN_STATE,
+    ...state,
+  }));
   const mmrHistory = createMmrHistoryController({
     queryClient,
     client,
@@ -282,11 +285,8 @@ function renderView(
   const controller: CharacterController = {
     open: vi.fn(() => Promise.resolve()),
     showUrl: vi.fn(() => Promise.resolve()),
-    getState: () => current,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     toggleReports: vi.fn(),
     follow: vi.fn(() => Promise.resolve()),
     unfollow: vi.fn(() => Promise.resolve()),
@@ -321,8 +321,7 @@ function renderView(
   );
   const setState = (changes: Partial<CharacterState>) => {
     act(() => {
-      current = { ...current, ...changes };
-      for (const listener of listeners) listener();
+      store.setState(changes);
     });
   };
   const activate = () => {

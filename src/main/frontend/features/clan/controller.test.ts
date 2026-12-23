@@ -100,7 +100,7 @@ describe("clan search controller", () => {
     await search.show(params(EMPTY_FORM));
 
     expect(requests).toEqual(["?sort=-activeMembers"]);
-    expect(search.getShown()).toEqual({
+    expect(search.getState().shown).toEqual({
       params: params(EMPTY_FORM),
       clans: [CLAN],
       pages: {
@@ -120,8 +120,8 @@ describe("clan search controller", () => {
     await search.show(params("tagOrName=+AURA+"));
 
     expect(requests).toEqual(["?query=AURA"]);
-    expect(search.getShown()?.clans).toEqual([CLAN]);
-    expect(search.getShown()?.pages).toBeNull();
+    expect(search.getState().shown?.clans).toEqual([CLAN]);
+    expect(search.getState().shown?.pages).toBeNull();
   });
 
   it("keeps the current page and disables the next buttons after an empty page", async () => {
@@ -136,7 +136,7 @@ describe("clan search controller", () => {
       params(EMPTY_FORM, new Cursor("next", NAVIGATION_DIRECTION.FORWARD)),
     );
 
-    expect(search.getShown()).toEqual({
+    expect(search.getState().shown).toEqual({
       params: params(EMPTY_FORM),
       clans: [CLAN],
       pages: {
@@ -163,8 +163,8 @@ describe("clan search controller", () => {
 
     await search.show(params("region=KR"));
 
-    expect(search.getShown()?.params.formParams).toBe("region=KR");
-    expect(search.getShown()?.clans).toEqual([]);
+    expect(search.getState().shown?.params.formParams).toBe("region=KR");
+    expect(search.getState().shown?.clans).toEqual([]);
   });
 
   it("searches the URL unless it's shown; the bare route shows the form only", async () => {
@@ -192,7 +192,7 @@ describe("clan search controller", () => {
       "begin",
       "error: Invalid parameters: region=XX",
     ]);
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
   });
 
   it("reports a failed search and shows nothing", async () => {
@@ -207,7 +207,7 @@ describe("clan search controller", () => {
 
     await search.show(params(EMPTY_FORM));
 
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
     expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(urls).toEqual([]);
   });
@@ -234,7 +234,7 @@ describe("clan search controller", () => {
       gate.open();
       await older;
 
-      expect(search.getShown()?.params.formParams).toBe("region=EU");
+      expect(search.getState().shown?.params.formParams).toBe("region=EU");
       expect(urls).toHaveLength(1);
       expect(urls[0]).toContain("region=EU");
     });
@@ -244,14 +244,14 @@ describe("clan search controller", () => {
       const search = controller();
       const shownUrl = new URLSearchParams("region=EU&sort=-activeMembers");
       await search.showUrl(shownUrl);
-      const shown = search.getShown();
+      const shown = search.getState().shown;
 
       const older = search.show(params("region=KR"));
       await search.showUrl(shownUrl);
       gate.open();
       await older;
 
-      expect(search.getShown()).toBe(shown);
+      expect(search.getState().shown).toBe(shown);
       expect(urls).toEqual([]);
     });
   });
@@ -265,9 +265,9 @@ describe("clan search controller", () => {
     );
 
     await search.show(params("region=KR"));
-    expect(search.getShown()?.params.formParams).toBe(EMPTY_FORM);
+    expect(search.getState().shown?.params.formParams).toBe(EMPTY_FORM);
 
     await search.showUrl(new URLSearchParams("region=KR&sort=-activeMembers"));
-    expect(search.getShown()).toBeNull();
+    expect(search.getState().shown).toBeNull();
   });
 });

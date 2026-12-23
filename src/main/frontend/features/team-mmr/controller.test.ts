@@ -120,7 +120,7 @@ describe("team MMR controller", () => {
     await teamMmr.showUrl(
       new URLSearchParams(`teamLegacyUid=${UID_1}&teamLegacyUid=${UID_2}`),
     );
-    expect(teamMmr.getShown()?.teams.map((t) => t.id)).toEqual([2, 1]);
+    expect(teamMmr.getState().shown?.teams.map((t) => t.id)).toEqual([2, 1]);
     expect(requests).toEqual(
       expect.arrayContaining([
         `/api/teams?last=true&teamLegacyUid=${UID_1}&teamLegacyUid=${UID_2}`,
@@ -169,7 +169,7 @@ describe("team MMR controller", () => {
     expect(status.calls).toHaveLength(2);
     expect(status.calls[0]).toBe("begin");
     expect(status.calls[1]).toMatch(/^error: /);
-    expect(teamMmr.getShown()).toBeNull();
+    expect(teamMmr.getState().shown).toBeNull();
   });
 
   describe("with an older, slower request", () => {
@@ -199,7 +199,7 @@ describe("team MMR controller", () => {
       gate.open();
       await older;
 
-      expect(teamMmr.getShown()?.legacyUids).toEqual([UID_2]);
+      expect(teamMmr.getState().shown?.legacyUids).toEqual([UID_2]);
       expect(
         teamMmr.mmrHistory.getState().parameters?.queueData.legacyUids,
       ).toEqual([UID_2]);
@@ -215,7 +215,7 @@ describe("team MMR controller", () => {
       gate.open();
       await older;
 
-      expect(teamMmr.getShown()?.legacyUids).toEqual([UID_2]);
+      expect(teamMmr.getState().shown?.legacyUids).toEqual([UID_2]);
     });
   });
 
@@ -230,7 +230,7 @@ describe("team MMR controller", () => {
       await teamMmr.showUrl(new URLSearchParams(url));
 
       expect(status.calls.at(-1)).toMatch(/^error: /);
-      expect(teamMmr.getShown()).toBeNull();
+      expect(teamMmr.getState().shown).toBeNull();
       expect(teamMmr.mmrHistory.getState().parameters).toBeNull();
     },
   );

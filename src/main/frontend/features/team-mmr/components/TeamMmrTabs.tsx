@@ -1,16 +1,12 @@
-import { useSyncExternalStore } from "react";
 import { teamsRegion } from "../../../core/domain/teams";
 import { TEAM_MMR_HISTORY } from "../../../core/settings/keys";
+import { useStoreState } from "../../../ui/useStoreState";
 import { MmrHistorySection } from "../../mmr-history";
 import { TeamTable } from "../../team";
 import type { TeamMmrController, TeamMmrShown } from "../controller";
 
 function useTeamMmrShown(controller: TeamMmrController): TeamMmrShown | null {
-  return useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  return useStoreState(controller, (state) => state.shown);
 }
 
 export interface TeamMmrTabProps {

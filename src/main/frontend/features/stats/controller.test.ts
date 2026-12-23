@@ -78,7 +78,10 @@ describe("stats controller", () => {
       "/api/stats/player-base?queue=LOTV_1V1&teamType=ARRANGED",
       "/api/tier-thresholds?season=1&queue=LOTV_1V1&teamType=ARRANGED&region=US&region=EU&league=GOLD&league=MASTER",
     ]);
-    expect(stats.getShown()).toEqual({ filter: filter(), shownAt: SHOWN_AT });
+    expect(stats.getState().shown).toEqual({
+      filter: filter(),
+      shownAt: SHOWN_AT,
+    });
     expect(notified).toBe(1);
   });
 
@@ -98,7 +101,7 @@ describe("stats controller", () => {
 
     await expect(stats.showFilter(filter())).rejects.toThrow();
 
-    expect(stats.getShown()?.filter).toEqual(filter());
+    expect(stats.getState().shown?.filter).toEqual(filter());
     expect(
       queryClient.getQueryData(activityQuery(client, filter()).queryKey),
     ).toEqual({ "1": { regionTeamCount: { US: 1 } } });
@@ -124,6 +127,6 @@ describe("stats controller", () => {
     gate.open();
     await older;
 
-    expect(stats.getShown()?.filter.season).toBe(2);
+    expect(stats.getState().shown?.filter.season).toBe(2);
   });
 });

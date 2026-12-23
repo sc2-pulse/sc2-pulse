@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/query-core";
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { viewHead, type PageHead } from "../../core/domain/pageHead";
 import type { LadderPatch } from "../../core/domain/patches";
@@ -8,6 +9,7 @@ import { seasonsQuery } from "../../core/queries/seasons";
 import { seededStaleTime } from "../../core/queries/seeds";
 import { lastTeamsQuery, type LadderTeam } from "../../core/queries/teams";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import {
@@ -29,20 +31,22 @@ export interface TeamMmrShown {
   readonly loadedAt: number;
 }
 
+export interface TeamMmrState {
+  readonly shown: TeamMmrShown | null;
+}
+
 /**
  * The team MMR history (legacy `TeamUtil.updateTeamMmr`), the route
  * `/team/history[/{tab}]`: the teams, then their MMR history. Invalid links
  * and failed team requests show the error dialog and no teams; history
  * failures only mark their sections, like legacy.
  */
-export interface TeamMmrController {
+export interface TeamMmrController extends ReadonlyStore<TeamMmrState> {
   /**
    * The route's teams: loads them unless they are the shown ones. Never
    * rejects.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
-  readonly getShown: () => TeamMmrShown | null;
-  readonly subscribe: (listener: () => void) => () => void;
   readonly mmrHistory: MmrHistoryController;
   /**
    * The page's title (legacy `generateTeamMmrTitle`) and description of
@@ -85,10 +89,9 @@ export function createTeamMmrController({
   showError,
   runRequest,
 }: TeamMmrControllerOptions): TeamMmrController {
-  let shown: TeamMmrShown | null = null;
+  const store = createStore<TeamMmrState>(() => ({ shown: null }));
   // Loads started; a result of an older one is dropped.
   let loads = 0;
-  const listeners = new Set<() => void>();
   const mmrHistory = createMmrHistoryController({
     queryClient,
     client,
@@ -113,9 +116,8 @@ export function createTeamMmrController({
 
   // The route's teams failed to load: the shown ones aren't the URL's.
   function clearShown(): void {
-    shown = null;
     mmrHistory.reset();
-    for (const listener of listeners) listener();
+    store.setState({ shown: null });
   }
 
   const uidsUrl = (legacyUids: readonly string[]) =>
@@ -123,6 +125,7 @@ export function createTeamMmrController({
 
   // The shown teams if they're the route's.
   function shownFor(search: URLSearchParams): TeamMmrShown | null {
+    const { shown } = store.getState();
     if (shown === null) return null;
     try {
       return uidsUrl(parseTeamMmrParams(search)) === uidsUrl(shown.legacyUids)
@@ -149,6 +152,7 @@ export function createTeamMmrController({
         );
         return;
       }
+      const { shown } = store.getState();
       if (shown !== null && uidsUrl(legacyUids) === uidsUrl(shown.legacyUids))
         return;
       const isLoaded = await runRequest(async () => {
@@ -158,23 +162,19 @@ export function createTeamMmrController({
           staleTime: seededStaleTime(queryClient, query.queryKey),
         });
         if (current !== loads) return;
-        shown = {
-          legacyUids,
-          teams: sortTeamsByRating(teams),
-          loadedAt: now(),
-        };
-        for (const listener of listeners) listener();
+        store.setState({
+          shown: {
+            legacyUids,
+            teams: sortTeamsByRating(teams),
+            loadedAt: now(),
+          },
+        });
         await mmrHistory.load({ legacyUids, teamNames: teamNames(teams) });
       });
       if (!isLoaded && current === loads) clearShown();
     },
-    getShown: () => shown,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     mmrHistory,
     isMissing: (search) => shownFor(search)?.teams.length === 0,
     head: (search) => {

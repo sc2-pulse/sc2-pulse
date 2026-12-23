@@ -1,9 +1,10 @@
-import { useCallback, useSyncExternalStore } from "react";
+import type { ReadonlyStore } from "../core/services/store";
 import { CHARACTER_DEFAULT_TAB, CharacterOverlay } from "../features/character";
 import { GROUP_DEFAULT_TAB, GroupOverlay } from "../features/group";
 import { VersusOverlay } from "../features/versus";
 import { NotFoundView } from "../ui/NotFoundView";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
+import { useStoreState } from "../ui/useStoreState";
 import type { AppContext } from "./AppProviders";
 import {
   CHARACTER_TABS,
@@ -39,20 +40,8 @@ export function AppOverlay({ context, overlay, tab }: AppOverlayProps) {
         return context.versus.isMissing(new URLSearchParams(search));
     }
   };
-  const subscribe = useCallback(
-    (listener: () => void) => {
-      const unsubscribers = [
-        context.character.subscribe(listener),
-        context.group.subscribe(listener),
-        context.versus.subscribe(listener),
-      ];
-      return () => {
-        for (const unsubscribe of unsubscribers) unsubscribe();
-      };
-    },
-    [context],
-  );
-  const missing = useSyncExternalStore(subscribe, isMissing, isMissing);
+  const controller: ReadonlyStore<unknown> = context[overlay];
+  const missing = useStoreState(controller, isMissing);
   if (missing) return <NotFoundView />;
   const onClose = navigation.closeOverlay;
   const onBack = navigation.back;

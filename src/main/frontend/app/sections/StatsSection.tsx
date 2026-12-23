@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { scrollIntoViewById } from "../../core/browser/legacyDom";
 import {
   LADDER_PATH,
@@ -21,6 +21,7 @@ import { Collapse, collapseTriggerProps } from "../../ui/Collapse";
 import { useNavigate } from "../../ui/links";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
+import { useStoreState } from "../../ui/useStoreState";
 import type { AppContext } from "../AppProviders";
 import { useSectionTab } from "../routeHooks";
 
@@ -53,11 +54,7 @@ export function StatsSection({ context }: { context: AppContext }) {
   const { contextPath } = useRuntimeConfig();
   const navigate = useNavigate();
   const { tab } = useSectionTab("stats");
-  const shown = useSyncExternalStore(
-    ladder.subscribe,
-    ladder.getShown,
-    ladder.getShown,
-  );
+  const shown = useStoreState(ladder, (state) => state.shown);
   const [formOpen, setFormOpen] = useState(true);
 
   const items: TabNavItem[] = STATS_TABS.map(({ id, label, path }) => {

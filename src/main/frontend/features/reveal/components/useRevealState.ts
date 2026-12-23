@@ -1,10 +1,6 @@
-import { useSyncExternalStore } from "react";
+import { useStoreState } from "../../../ui/useStoreState";
 import type { RevealController, RevealState } from "../controller";
 
 export function useRevealState(controller: RevealController): RevealState {
-  return useSyncExternalStore(
-    controller.subscribe,
-    controller.getState,
-    controller.getState,
-  );
+  return useStoreState(controller);
 }

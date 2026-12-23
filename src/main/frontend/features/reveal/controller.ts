@@ -1,3 +1,4 @@
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { LOADING_STATUS, type LoadingStatus } from "../../core/domain/enums";
 import {
@@ -26,6 +27,7 @@ import {
 } from "../../core/queries/reveal";
 import { unwrap } from "../../core/api/client";
 import type { RunRequest } from "../../core/services/requests";
+import type { ReadonlyStore } from "../../core/services/store";
 import type { CursorPage } from "../../ui/useCursorPages";
 import { draftOf, EMPTY_DRAFT, type ProPlayerDraft } from "./editor";
 import {
@@ -89,9 +91,7 @@ export interface RevealState {
  * player or unlinks it, imports and edits pro players, and shows the
  * revealer log.
  */
-export interface RevealController {
-  readonly getState: () => RevealState;
-  readonly subscribe: (listener: () => void) => () => void;
+export interface RevealController extends ReadonlyStore<RevealState> {
   /** The modal opens (legacy `show.bs.modal`): starts over. */
   readonly open: () => void;
   readonly searchPlayer: (search: string) => void;
@@ -188,7 +188,7 @@ export function createRevealController({
   showError,
   reportError,
 }: RevealControllerOptions): RevealController {
-  let state: RevealState = {
+  const store = createStore<RevealState>(() => ({
     openId: 0,
     character: null,
     players: [],
@@ -197,30 +197,24 @@ export function createRevealController({
     revealers: [],
     logEntities: NO_LOG_ENTITIES,
     editor: CLOSED_EDITOR,
-  };
+  }));
   let playersLoad: Promise<void> | null = null;
   let revealersLoad: Promise<void> | null = null;
-  const listeners = new Set<() => void>();
-
-  function update(changes: Partial<RevealState>): void {
-    state = { ...state, ...changes };
-    for (const listener of listeners) listener();
-  }
 
   function updateEditor(changes: Partial<RevealEditorState>): void {
-    update({ editor: { ...state.editor, ...changes } });
+    store.setState({ editor: { ...store.getState().editor, ...changes } });
   }
 
-  const isUnlink = () => state.character?.proPlayerId != null;
+  const isUnlink = () => store.getState().character?.proPlayerId != null;
 
   // Legacy `renderAndSelectProPlayer`: an imported or saved player.
   function addPlayer(player: ProPlayer): void {
-    const players = withProPlayer(state.players, player);
-    update({
+    const players = withProPlayer(store.getState().players, player);
+    store.setState({
       players,
       player:
         isUnlink() || player.id == null
-          ? state.player
+          ? store.getState().player
           : pickSelection(playerOptions(players), player.id),
     });
   }
@@ -229,7 +223,7 @@ export function createRevealController({
   function loadPlayers(): Promise<void> {
     playersLoad ??= fetchProPlayers(client).then(
       (players) => {
-        update({ players: [...players, ...state.players] });
+        store.setState({ players: [...players, ...store.getState().players] });
       },
       (error: unknown) => {
         playersLoad = null;
@@ -241,7 +235,7 @@ export function createRevealController({
 
   // Legacy entity cache (`GroupUtil.getGroup(…, true)`): only unknown ids.
   async function loadEntities(ids: GroupIds): Promise<void> {
-    const { accounts, proPlayers } = state.logEntities;
+    const { accounts, proPlayers } = store.getState().logEntities;
     const missing = {
       ...ids,
       accountId: ids.accountId.filter((id) => !accounts.has(id)),
@@ -252,7 +246,9 @@ export function createRevealController({
       client.GET("/api/entities", { params: { query: groupQuery(missing) } }),
     );
     if (group !== null)
-      update({ logEntities: withLogEntities(state.logEntities, group) });
+      store.setState({
+        logEntities: withLogEntities(store.getState().logEntities, group),
+      });
   }
 
   function loadLogEntities(entries: readonly RevealLogEntry[]): Promise<void> {
@@ -274,16 +270,18 @@ export function createRevealController({
     const author =
       authorId == null
         ? undefined
-        : state.logEntities.accounts.get(authorId)?.battleTag;
-    if (state.openId === openId)
-      update({ blame: { author: author ?? "System", created: entry.created } });
+        : store.getState().logEntities.accounts.get(authorId)?.battleTag;
+    if (store.getState().openId === openId)
+      store.setState({
+        blame: { author: author ?? "System", created: entry.created },
+      });
   }
 
   function open(): void {
     const member = shownCharacter();
     const character = member === null ? null : revealCharacterOf(member);
-    const openId = state.openId + 1;
-    update({
+    const openId = store.getState().openId + 1;
+    store.setState({
       openId,
       character,
       player: emptySelection(),
@@ -291,10 +289,13 @@ export function createRevealController({
     });
     void loadPlayers()
       .then(() => {
-        const proPlayerId = state.character?.proPlayerId;
-        if (state.openId === openId && proPlayerId != null)
-          update({
-            player: pickSelection(playerOptions(state.players), proPlayerId),
+        const proPlayerId = store.getState().character?.proPlayerId;
+        if (store.getState().openId === openId && proPlayerId != null)
+          store.setState({
+            player: pickSelection(
+              playerOptions(store.getState().players),
+              proPlayerId,
+            ),
           });
       })
       .catch((error: unknown) => {
@@ -303,7 +304,7 @@ export function createRevealController({
     if (character?.proPlayerId != null)
       loadBlame(character, openId).catch(reportError);
     revealersLoad ??= fetchRevealers(client).then((revealers) => {
-      update({
+      store.setState({
         revealers: [...revealers].sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
       });
     });
@@ -311,36 +312,38 @@ export function createRevealController({
   }
 
   return {
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     open,
     searchPlayer: (search) => {
       if (isUnlink()) return;
-      update({
+      store.setState({
         player: searchSelection(
-          state.player,
-          playerOptions(state.players),
+          store.getState().player,
+          playerOptions(store.getState().players),
           search,
         ),
       });
     },
     pickPlayer: (proPlayerId) => {
-      update({
-        player: pickSelection(playerOptions(state.players), proPlayerId),
+      store.setState({
+        player: pickSelection(
+          playerOptions(store.getState().players),
+          proPlayerId,
+        ),
       });
     },
     movePlayer: (down) => {
-      update({
-        player: moveSelection(state.player, playerOptions(state.players), down),
+      store.setState({
+        player: moveSelection(
+          store.getState().player,
+          playerOptions(store.getState().players),
+          down,
+        ),
       });
     },
     submit: async () => {
-      const { character, player } = state;
+      const { character, player } = store.getState();
       if (character === null || player.selected === null) return;
       const proPlayerId = player.selected;
       const revealed = await runRequest(async () => {
@@ -361,9 +364,9 @@ export function createRevealController({
       });
     },
     editPlayer: async () => {
-      const proPlayerId = state.player.selected;
+      const proPlayerId = store.getState().player.selected;
       if (proPlayerId === null) {
-        update({ editor: { ...CLOSED_EDITOR, open: true } });
+        store.setState({ editor: { ...CLOSED_EDITOR, open: true } });
         return;
       }
       updateEditor({ status: LOADING_STATUS.IN_PROGRESS });
@@ -387,13 +390,13 @@ export function createRevealController({
       }
     },
     newPlayer: () => {
-      update({ editor: { ...CLOSED_EDITOR, open: true } });
+      store.setState({ editor: { ...CLOSED_EDITOR, open: true } });
     },
     toggleEditor: () => {
-      updateEditor({ open: !state.editor.open });
+      updateEditor({ open: !store.getState().editor.open });
     },
     updateDraft: (change) => {
-      updateEditor({ draft: change(state.editor.draft) });
+      updateEditor({ draft: change(store.getState().editor.draft) });
     },
     // Legacy `Session.load(…, true)`: the section's indicator, the error dialog.
     savePlayer: async (form) => {

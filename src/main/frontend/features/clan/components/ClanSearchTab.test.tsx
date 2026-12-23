@@ -2,6 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createStore } from "zustand/vanilla";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { Clan } from "../../../core/queries/clans";
 import { SettingsStore } from "../../../core/settings/settingsStore";
@@ -11,7 +12,11 @@ import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { GroupOpenerProvider } from "../../../ui/groupOpener";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type { ClanSearchController, ClanSearchResult } from "../controller";
+import type {
+  ClanSearchController,
+  ClanSearchResult,
+  ClanSearchState,
+} from "../controller";
 import { DEFAULT_CLAN_SORT } from "../model";
 import { ClanSearchTab } from "./ClanSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
@@ -56,16 +61,12 @@ function renderTab(
   initial: ClanSearchResult | null,
   storage = new MemoryStorage(),
 ) {
-  let shown = initial;
-  const listeners = new Set<() => void>();
+  const store = createStore<ClanSearchState>(() => ({ shown: initial }));
   const controller = {
     show: vi.fn<ClanSearchController["show"]>(() => Promise.resolve()),
     showUrl: vi.fn<ClanSearchController["showUrl"]>(() => Promise.resolve()),
-    getShown: () => shown,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
   };
   const buffer = createEntityBuffer(Date.now);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -82,8 +83,7 @@ function renderTab(
   render(<ClanSearchTab controller={controller} />, { wrapper });
   const showResult = (next: ClanSearchResult) => {
     act(() => {
-      shown = next;
-      for (const listener of listeners) listener();
+      store.setState({ shown: next });
     });
   };
   return { controller, showResult, buffer };

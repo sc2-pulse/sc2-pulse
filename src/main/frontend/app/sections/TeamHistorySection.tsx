@@ -1,9 +1,9 @@
-import { useSyncExternalStore } from "react";
 import { TeamMmrHistory, TeamMmrTeams } from "../../features/team-mmr";
 import { useNavigate } from "../../ui/links";
 import { NotFoundView } from "../../ui/NotFoundView";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
+import { useStoreState } from "../../ui/useStoreState";
 import type { AppContext } from "../AppProviders";
 import { tabSegment, TEAM_HISTORY_TABS } from "../routeData";
 import { useSectionSearch, useSectionTab } from "../routeHooks";
@@ -30,7 +30,7 @@ export function TeamHistorySection({ context }: { context: AppContext }) {
   const { teamMmr } = context;
   const isMissing = () =>
     shown && teamMmr.isMissing(new URLSearchParams(search));
-  const missing = useSyncExternalStore(teamMmr.subscribe, isMissing, isMissing);
+  const missing = useStoreState(teamMmr, isMissing);
   if (missing) return <NotFoundView />;
   const items: TabNavItem[] = TABS.map(({ id, label }) => ({
     id,

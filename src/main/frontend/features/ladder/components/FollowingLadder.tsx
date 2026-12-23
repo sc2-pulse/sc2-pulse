@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import { scrollIntoViewById } from "../../../core/browser/legacyDom";
+import { useStoreState } from "../../../ui/useStoreState";
 import { TeamTable } from "../../team";
 import type { FollowingLadderController } from "../controller";
 import { LadderForm } from "./LadderForm";
@@ -14,11 +14,7 @@ export interface FollowingLadderControllerProps {
 export function FollowingLadderFilters({
   controller,
 }: FollowingLadderControllerProps) {
-  const filter = useSyncExternalStore(
-    controller.subscribe,
-    controller.getFormFilter,
-    controller.getFormFilter,
-  );
+  const filter = useStoreState(controller, (state) => state.formFilter);
   return (
     <LadderForm
       idPrefix="form-following-ladder"
@@ -38,11 +34,7 @@ export function FollowingLadderFilters({
 export function FollowingLadderTable({
   controller,
 }: FollowingLadderControllerProps) {
-  const shown = useSyncExternalStore(
-    controller.subscribe,
-    controller.getShown,
-    controller.getShown,
-  );
+  const shown = useStoreState(controller, (state) => state.shown);
   return (
     <TeamTable
       containerId="following-ladder-container"
