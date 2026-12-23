@@ -80,10 +80,11 @@ export function createCharacterSearchController({
       });
     },
     showForm: async (fields) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const name = parseName(fields);
         if (await load(name))
-          navigation.show(CHARACTER_SEARCH_PATH, characterSearchParams(name));
+          recordUrl(CHARACTER_SEARCH_PATH, characterSearchParams(name));
       });
     },
     getShown: () => shown,

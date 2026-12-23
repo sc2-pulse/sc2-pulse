@@ -74,10 +74,11 @@ export function createOnlineController({
       });
     },
     showForm: async (fields) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const params = parseOnlineForm(fields);
         if (await load(params))
-          navigation.show(ONLINE_PATH, onlineSearchParams(params));
+          recordUrl(ONLINE_PATH, onlineSearchParams(params));
       });
     },
     getShown: () => shown,

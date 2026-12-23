@@ -96,10 +96,11 @@ export function createVodSearchController({
 
   return {
     show: async (fields) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const params = parseVodSearchParams(fields);
         if (await loadSearch(params))
-          navigation.show(VOD_SEARCH_PATH, vodSearchUrlParams(params));
+          recordUrl(VOD_SEARCH_PATH, vodSearchUrlParams(params));
       });
     },
     showUrl: async (search) => {

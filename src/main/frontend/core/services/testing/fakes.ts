@@ -42,7 +42,7 @@ export function recordingNavigation(path = "/"): RecordedNavigation {
   return {
     calls,
     currentPath: () => current,
-    show: (target, search) => {
+    prepareShow: () => (target, search) => {
       const query = search.toString();
       const url = query === "" ? target : `${target}?${query}`;
       calls.push(`${url === currentUrl ? "replace" : "push"}: ${url}`);

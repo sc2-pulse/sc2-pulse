@@ -129,8 +129,8 @@ export function createVersusController({
   }
 
   async function open(params: VersusParams): Promise<void> {
-    if (await load(params))
-      navigation.show(VERSUS_PATH, versusSearchParams(params));
+    const recordUrl = navigation.prepareShow();
+    if (await load(params)) recordUrl(VERSUS_PATH, versusSearchParams(params));
   }
 
   const paramsUrl = (params: VersusParams) =>

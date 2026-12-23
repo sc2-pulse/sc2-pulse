@@ -109,7 +109,7 @@ describe("route scroll", () => {
   it("leaves URLs a view recorded to the view", async () => {
     const ctx = await renderApp(at("/settings"));
 
-    ctx.navigation.show(
+    ctx.navigation.prepareShow()(
       "/search/teams",
       new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
     );

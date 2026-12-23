@@ -142,7 +142,8 @@ export function createGroupController({
 
   return {
     open: async (ids) => {
-      if (await load(ids)) navigation.show(GROUP_PATH, groupSearchParams(ids));
+      const recordUrl = navigation.prepareShow();
+      if (await load(ids)) recordUrl(GROUP_PATH, groupSearchParams(ids));
     },
     showUrl: async (search) => {
       let ids: GroupIds;

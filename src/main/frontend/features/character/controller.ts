@@ -264,10 +264,11 @@ export function createCharacterController({
 
   return {
     open: async (characterId, tab) => {
+      const recordUrl = navigation.prepareShow();
       if ((await load(characterId)) === null) return;
       const shownTab =
         CHARACTER_TAB_PATH.exec(navigation.currentPath())?.[1] ?? undefined;
-      navigation.show(
+      recordUrl(
         characterPath(characterId, tab ?? shownTab),
         new URLSearchParams(),
       );

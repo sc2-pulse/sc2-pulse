@@ -30,12 +30,12 @@ export interface RouterNavigation extends AppNavigation {
 const OVERLAY_FROM = "overlayFrom";
 
 /**
- * History state of entries a view recorded with `show` after showing them
+ * History state of entries a view recorded with `prepareShow` after showing them
  * (form results, pages): the view scrolled itself, the route doesn't.
  */
 const SHOWN_BY_VIEW = "shownByView";
 
-/** Whether a view recorded the entry after showing it (`show`). */
+/** Whether a view recorded the entry after showing it (`prepareShow`). */
 export function isShownByView(state: object): boolean {
   return Reflect.get(state, SHOWN_BY_VIEW) === true;
 }
@@ -94,12 +94,17 @@ export function createRouterNavigation(
     },
     navigate,
     currentPath: () => router().currentPath(),
-    show: (path, search) => {
-      const href = contextPath + hrefOf(path, search);
-      const { location } = router().history;
-      record(href, location.pathname + location.search === href, {
-        [SHOWN_BY_VIEW]: true,
-      });
+    prepareShow: () => {
+      const { __TSR_key: startKey } = router().history.location.state;
+      return (path, search) => {
+        const { location } = router().history;
+        // Every navigation has another key, also a replacing one.
+        if (location.state.__TSR_key !== startKey) return;
+        const href = contextPath + hrefOf(path, search);
+        record(href, location.pathname + location.search === href, {
+          [SHOWN_BY_VIEW]: true,
+        });
+      };
     },
     closeOverlay: () => {
       const { history } = router();

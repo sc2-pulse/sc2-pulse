@@ -124,11 +124,12 @@ export function createClanSearchController({
 
   return {
     show: async (params) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const isShown = await load(params);
         // The shown search: an empty page keeps the current one.
         if (isShown && shown !== null)
-          navigation.show(CLAN_SEARCH_PATH, clanSearchUrlParams(shown.params));
+          recordUrl(CLAN_SEARCH_PATH, clanSearchUrlParams(shown.params));
       });
     },
     showUrl: async (urlParams) => {

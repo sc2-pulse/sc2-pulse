@@ -187,11 +187,12 @@ export function createLadderController({
       });
     },
     showForm: async (fields) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const params = firstPage(parseLadderFilter(fields));
         if (!(await load(params))) return;
         const path = formPath();
-        navigation.show(
+        recordUrl(
           path,
           path === LADDER_PATH
             ? ladderUrlParams(params)
@@ -202,13 +203,14 @@ export function createLadderController({
     showPage: async (cursor) => {
       const current = shown;
       if (current === null) return;
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const params = { ...current.params, cursor };
         const isShown = isShownFilterRequested()
           ? await loadPage(params, true)
           : await load(params, true);
         if (isShown && shown !== null)
-          navigation.show(LADDER_PATH, ladderUrlParams(shown.params));
+          recordUrl(LADDER_PATH, ladderUrlParams(shown.params));
       });
     },
     getShown: () => shown,
@@ -297,13 +299,11 @@ export function createFollowingLadderController({
       });
     },
     showForm: async (fields) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const filter = parseLadderFilter(fields);
         if (await load(filter))
-          navigation.show(
-            FOLLOWING_LADDER_PATH,
-            followingLadderUrlParams(filter),
-          );
+          recordUrl(FOLLOWING_LADDER_PATH, followingLadderUrlParams(filter));
       });
     },
     getShown: () => shown,

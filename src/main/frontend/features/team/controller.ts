@@ -86,10 +86,11 @@ export function createTeamSearchController({
       });
     },
     showForm: async (fields) => {
+      const recordUrl = navigation.prepareShow();
       await runRequest(async () => {
         const params = parseTeamSearchForm(fields);
         if (await load(params))
-          navigation.show(TEAM_SEARCH_PATH, teamSearchUrlParams(params));
+          recordUrl(TEAM_SEARCH_PATH, teamSearchUrlParams(params));
       });
     },
     getShown: () => shown,
