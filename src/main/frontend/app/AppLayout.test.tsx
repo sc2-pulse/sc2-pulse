@@ -9,8 +9,14 @@ import { seedRouteData } from "./routeDataSeeds";
 import { createAppRouter } from "./router";
 import { testAccountData, testAppContext } from "./testing/appContext";
 
-async function renderApp(path: string, context: AppContext = testAppContext()) {
-  const history = createMemoryHistory({ initialEntries: [path] });
+async function renderApp(
+  path: string,
+  context: AppContext = testAppContext(),
+  previousPaths: readonly string[] = [],
+) {
+  const history = createMemoryHistory({
+    initialEntries: [...previousPaths, path],
+  });
   const router = createAppRouter(context, history);
   await router.load();
   render(
@@ -286,7 +292,10 @@ function overlayContext(): AppContext {
       );
       const json = (body: unknown) =>
         Promise.resolve(Response.json(body, { status: 200 }));
-      if (url.pathname === "/api/characters") return json([CHARACTER]);
+      if (url.pathname === "/api/characters")
+        return url.searchParams.get("characterId") === "500"
+          ? Promise.resolve(new Response(null, { status: 500 }))
+          : json([CHARACTER]);
       if (url.pathname.startsWith("/api/character/report/list"))
         return json([]);
       if (url.pathname === "/api/user/mods/tags") return json(["Mod#1"]);
@@ -328,6 +337,23 @@ describe("AppLayout overlays", () => {
       expect(document.getElementById("player-info")).toBeNull();
     });
     expect(selectedMainTabs()).toEqual(["settings-tab"]);
+  });
+
+  it("doesn't show the last character under the URL of a failed one", async () => {
+    const context = overlayContext();
+    const history = await renderApp("/character/1", context, [
+      "/character/500",
+    ]);
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+
+    history.back();
+
+    expect(
+      await screen.findByRole("dialog", { name: "Generation error" }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe("/character/500");
+    expect(screen.queryByText("Kestrel")).toBeNull();
+    expect(context.character.getState().shown).toBeNull();
   });
 
   it("closes a directly loaded overlay to the home route", async () => {

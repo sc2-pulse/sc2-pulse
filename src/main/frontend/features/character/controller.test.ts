@@ -379,4 +379,58 @@ describe("createCharacterController", () => {
     expect(controller.getState().shown?.character).toEqual(character(7));
     expect(navigation.calls).toEqual([]);
   });
+
+  it.each(["id=8", "id=x"])(
+    "shows no character, reports or MMR history if the route %s fails",
+    async (route) => {
+      server.use(
+        http.get("*/api/team-histories", () => HttpResponse.json([])),
+        http.get("*/api/team-history-summaries", () => HttpResponse.json([])),
+        http.get("*/api/seasons", () => HttpResponse.json([])),
+      );
+      const controller = characterController();
+      await controller.showUrl(new URLSearchParams("id=7"));
+      await reportsLoaded(controller);
+      await controller.mmrHistory.load(
+        characterMmrQueueData(character(7).members, TEAM_FORMAT._1V1),
+      );
+      server.use(
+        http.get(
+          "*/api/characters",
+          () => new HttpResponse(null, { status: 500 }),
+        ),
+      );
+      requests = [];
+
+      await controller.showUrl(new URLSearchParams(route));
+      await controller.follow();
+
+      expect(calls.calls).toContainEqual(expect.stringMatching(/^error: /));
+      expect(controller.getState().shown).toBeNull();
+      expect(controller.getState().reports.reports).toEqual([]);
+      expect(controller.mmrHistory.getState().parameters).toBeNull();
+      expect(requests).not.toContain("follow/3");
+    },
+  );
+
+  it("keeps the newer character if an older route fails last", async () => {
+    const gate = createGate();
+    server.use(
+      http.get("*/api/characters", async ({ request }) => {
+        const id = new URL(request.url).searchParams.get("characterId");
+        if (id !== "8") return HttpResponse.json([character(7)]);
+        await gate.opened;
+        return new HttpResponse(null, { status: 500 });
+      }),
+    );
+    const controller = characterController();
+
+    const older = controller.showUrl(new URLSearchParams("id=8"));
+    await controller.showUrl(new URLSearchParams("id=7"));
+    gate.open();
+    await older;
+    await reportsLoaded(controller);
+
+    expect(controller.getState().shown?.character).toEqual(character(7));
+  });
 });

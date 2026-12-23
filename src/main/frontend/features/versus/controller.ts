@@ -96,7 +96,7 @@ export function createVersusController({
   let loads = 0;
   const listeners = new Set<() => void>();
 
-  function update(shown: VersusShown): void {
+  function update(shown: VersusShown | null): void {
     state = { shown };
     for (const listener of listeners) listener();
   }
@@ -156,6 +156,8 @@ export function createVersusController({
       try {
         params = parseVersusParams(search);
       } catch (error) {
+        loads++;
+        update(null);
         await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
@@ -164,10 +166,15 @@ export function createVersusController({
         return;
       }
       const shown = state.shown;
-      if (shown === null || paramsUrl(params) !== paramsUrl(shown.params))
-        await load(params);
-      // Drops an older load that would replace the shown versus.
-      else loads++;
+      if (shown !== null && paramsUrl(params) === paramsUrl(shown.params)) {
+        // Drops an older load that would replace the shown versus.
+        loads++;
+        return;
+      }
+      const loading = load(params);
+      const loadId = loads;
+      // The URL isn't the shown versus'.
+      if (!(await loading) && loadId === loads) update(null);
     },
     changeMatchType: async (value) => {
       const shown = state.shown;

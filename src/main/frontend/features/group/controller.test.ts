@@ -149,4 +149,17 @@ describe("createGroupController", () => {
     expect(controller.getState().shown?.ids.clanId).toEqual([1]);
     expect(navigation.calls).toEqual([]);
   });
+
+  it.each(["clanId=500", "clanId=x"])(
+    "shows no group if the route %s fails",
+    async (route) => {
+      const controller = groupController();
+      await controller.showUrl(new URLSearchParams("clanId=1"));
+
+      await controller.showUrl(new URLSearchParams(route));
+
+      expect(calls.calls.at(-1)).toMatch(/^error: /);
+      expect(controller.getState().shown).toBeNull();
+    },
+  );
 });

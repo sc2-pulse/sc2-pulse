@@ -140,6 +140,21 @@ describe("MMR history controller", () => {
     ]);
   });
 
+  it("resets to no teams, dropping a running load", async () => {
+    const { settings, controller } = setup();
+    const initial = controller.getState();
+    await controller.load(QUEUE);
+    const running = controller.load(QUEUE);
+
+    controller.reset();
+    await running;
+
+    expect(controller.getState()).toEqual(initial);
+    const count = requests.length;
+    settings.set(KEYS.endOfSeason, true);
+    expect(requests).toHaveLength(count);
+  });
+
   it("marks failed histories, keeps the summary", async () => {
     failHistories = true;
     const { controller } = setup();

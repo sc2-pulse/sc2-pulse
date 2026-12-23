@@ -135,6 +135,8 @@ export interface MmrHistoryController {
   readonly load: (queueData: MmrQueueData) => Promise<void>;
   /** The character tab's team format filter. */
   readonly changeQueue: (queueData: MmrQueueData) => Promise<void>;
+  /** Shows no teams, like before the first load; drops running loads. */
+  readonly reset: () => void;
   /** A hovered point; incomplete ones are completed after a delay. */
   readonly hoverPoint: (point: HistoryPoint | null) => void;
   readonly getState: () => MmrHistoryState;
@@ -395,6 +397,14 @@ export function createMmrHistoryController(
       return parameters === null
         ? Promise.resolve()
         : loadAll({ ...parameters, queueData });
+    },
+    reset: () => {
+      allGeneration++;
+      historyGeneration++;
+      summaryGeneration++;
+      clearTimeout(depthTimeout);
+      clearTimeout(completeTimeout);
+      update({ ...INITIAL_STATE, patches: state.patches });
     },
     hoverPoint: (point) => {
       clearTimeout(completeTimeout);

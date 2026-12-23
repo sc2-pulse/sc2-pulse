@@ -89,7 +89,8 @@ const NO_REPORTS: CharacterReports = Object.freeze({
  * The character view (legacy `CharacterUtil`), the overlay route
  * `/character/{id}[/{tab}]`: opened by player links (`open`) and its route
  * (`showUrl`). Failed opens show the error dialog and keep the shown
- * character and URL; a missing character shows its route with the not-found
+ * character and URL; a failed route shows no character, the URL isn't the
+ * previous one's. A missing character shows its route with the not-found
  * view.
  */
 export interface CharacterController {
@@ -254,6 +255,13 @@ export function createCharacterController({
     return result;
   }
 
+  // The route's character failed to load: the shown one isn't the URL's, the
+  // view's actions (report, follow) must not apply to it.
+  function clearShown(): void {
+    mmrHistory.reset();
+    update({ shown: null, reports: NO_REPORTS, reportsExpanded: false });
+  }
+
   function shownAccountId(): number | null {
     return state.shown?.character.members.account.id ?? null;
   }
@@ -278,6 +286,8 @@ export function createCharacterController({
       try {
         characterId = parseCharacterParams(search);
       } catch (error) {
+        opens++;
+        clearShown();
         await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
@@ -285,10 +295,17 @@ export function createCharacterController({
         );
         return;
       }
-      if (characterId !== shownCharacterId() && characterId !== state.missingId)
-        await load(characterId);
-      // Drops an older load that would replace the shown character.
-      else opens++;
+      if (
+        characterId === shownCharacterId() ||
+        characterId === state.missingId
+      ) {
+        // Drops an older load that would replace the shown character.
+        opens++;
+        return;
+      }
+      const loading = load(characterId);
+      const openId = opens;
+      if ((await loading) === null && openId === opens) clearShown();
     },
     getState: () => state,
     subscribe: (listener) => {

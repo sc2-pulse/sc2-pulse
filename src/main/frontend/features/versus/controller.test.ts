@@ -247,4 +247,17 @@ describe("createVersusController", () => {
     expect(controller.getState().shown?.params).toEqual(PARAMS);
     expect(navigation.calls).toEqual([]);
   });
+
+  it.each(["clan1=1&clan2=500", "clan1=x&clan2=2"])(
+    "shows no versus if the route %s fails",
+    async (route) => {
+      const controller = versusController();
+      await controller.showUrl(new URLSearchParams("clan1=1&clan2=2"));
+
+      await controller.showUrl(new URLSearchParams(route));
+
+      expect(calls.calls.at(-1)).toMatch(/^error: /);
+      expect(controller.getState().shown).toBeNull();
+    },
+  );
 });

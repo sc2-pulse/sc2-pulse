@@ -150,6 +150,8 @@ export function createGroupController({
       try {
         ids = parseGroupParams(search);
       } catch (error) {
+        opens++;
+        update({ shown: null });
         await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
@@ -158,9 +160,15 @@ export function createGroupController({
         return;
       }
       const shown = state.shown;
-      if (shown === null || idsUrl(ids) !== idsUrl(shown.ids)) await load(ids);
-      // Drops an older load that would replace the shown group.
-      else opens++;
+      if (shown !== null && idsUrl(ids) === idsUrl(shown.ids)) {
+        // Drops an older load that would replace the shown group.
+        opens++;
+        return;
+      }
+      const loading = load(ids);
+      const openId = opens;
+      // The URL isn't the shown group's.
+      if (!(await loading) && openId === opens) update({ shown: null });
     },
     getState: () => state,
     subscribe: (listener) => {
