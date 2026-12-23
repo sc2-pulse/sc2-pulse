@@ -4,11 +4,20 @@ export function getCookie(
   cookies: string = document.cookie,
 ): string | undefined {
   const prefix = name + "=";
-  return decodeURIComponent(cookies)
+  return cookies
     .split(";")
-    .map((cookie) => cookie.trimStart())
+    .map((cookie) => decodeCookie(cookie.trimStart()))
     .find((cookie) => cookie.startsWith(prefix))
     ?.substring(prefix.length);
+}
+
+// A malformed cookie stays as it is: it must not break reading the others.
+function decodeCookie(cookie: string): string {
+  try {
+    return decodeURIComponent(cookie);
+  } catch {
+    return cookie;
+  }
 }
 
 export const CSRF_COOKIE = "XSRF-TOKEN";
