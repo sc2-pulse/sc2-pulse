@@ -8,7 +8,7 @@ import { teamName } from "../../core/domain/teams";
 import { seasonsQuery } from "../../core/queries/seasons";
 import { seededStaleTime } from "../../core/queries/seeds";
 import { lastTeamsQuery, type LadderTeam } from "../../core/queries/teams";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import type { SettingsStore } from "../../core/settings/settingsStore";
@@ -157,11 +157,14 @@ export function createTeamMmrController({
         return;
       const isLoaded = await runRequest(async () => {
         const query = lastTeamsQuery(client, legacyUids);
-        const teams = await queryClient.query({
-          ...query,
-          staleTime: seededStaleTime(queryClient, query.queryKey),
-        });
-        if (current !== loads) return;
+        const teams = await ifCurrent(
+          queryClient.query({
+            ...query,
+            staleTime: seededStaleTime(queryClient, query.queryKey),
+          }),
+          () => current === loads,
+        );
+        if (teams === undefined) return;
         store.setState({
           shown: {
             legacyUids,

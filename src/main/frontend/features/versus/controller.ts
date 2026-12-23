@@ -18,7 +18,7 @@ import {
 } from "../../core/queries/versus";
 import { VERSUS_MATCH_TYPE } from "../../core/settings/keys";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import { checkTeamStates } from "../matches";
@@ -100,10 +100,14 @@ export function createVersusController({
     const loadId = ++loads;
     const loaded: { shown: VersusShown | null } = { shown: null };
     await runRequest(async () => {
-      const versus = await queryClient.query({
-        ...versusQuery(client, params),
-        staleTime: 0,
-      });
+      const versus = await ifCurrent(
+        queryClient.query({
+          ...versusQuery(client, params),
+          staleTime: 0,
+        }),
+        () => loadId === loads,
+      );
+      if (versus === undefined) return;
       const matches = versus.matches.result ?? [];
       // A broken response fails the request, before anything renders.
       checkTeamStates(matches);
@@ -180,13 +184,16 @@ export function createVersusController({
       const last = shown?.matches.at(-1);
       if (shown === null || last === undefined) return;
       await runRequest(async () => {
-        const page = await queryClient.query({
-          ...versusMatchesQuery(client, shown.params, last),
-          staleTime: 0,
-        });
+        const page = await ifCurrent(
+          queryClient.query({
+            ...versusMatchesQuery(client, shown.params, last),
+            staleTime: 0,
+          }),
+          () => store.getState().shown === shown,
+        );
+        if (page === undefined) return;
         const matches = page.result ?? [];
         checkTeamStates(matches);
-        if (store.getState().shown !== shown) return;
         store.setState({
           shown: {
             ...shown,

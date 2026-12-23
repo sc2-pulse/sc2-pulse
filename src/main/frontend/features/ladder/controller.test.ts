@@ -406,6 +406,28 @@ describe("createLadderController", () => {
       expect(showStats.mock.lastCall?.[0].season).toBe(1);
       expect(urls).toEqual([`push: /ladder?${CANONICAL_FILTER}&after=p2`]);
     });
+
+    it.each([
+      ["shows", "a newer page of the filter", FILTER, "error: stats failed"],
+      ["drops", "a newer filter", OLDER, "success"],
+    ])("%s failed stats after %s", async (_, __, newer, lastCall) => {
+      const { controller, showStats, calls } = ladderController("/ladder");
+      const gate = createGate();
+      showStats.mockImplementationOnce(async () => {
+        await gate.opened;
+        throw new Error("stats failed");
+      });
+
+      const older = controller.showUrl(new URLSearchParams(FILTER));
+      await expect.poll(() => controller.getState().shown).not.toBeNull();
+      await (newer === FILTER
+        ? controller.showPage({ after: "p2" })
+        : controller.showForm(new URLSearchParams(newer)));
+      gate.open();
+      await older;
+
+      expect(calls.at(-1)).toBe(lastCall);
+    });
   });
 
   describe("with a failed URL", () => {

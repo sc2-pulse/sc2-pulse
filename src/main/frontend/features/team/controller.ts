@@ -3,7 +3,7 @@ import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { recentTeamsQuery, type LadderTeam } from "../../core/queries/teams";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import {
   parseTeamSearchForm,
@@ -69,10 +69,11 @@ export function createTeamSearchController({
   async function load(params: TeamSearchParams): Promise<boolean> {
     const current = ++loads;
     // staleTime 0: every search refetches, like legacy.
-    const teams = await queryClient.query(
-      recentTeamsQuery(client, recentTeamsRequest(params)),
+    const teams = await ifCurrent(
+      queryClient.query(recentTeamsQuery(client, recentTeamsRequest(params))),
+      () => current === loads,
     );
-    if (current !== loads) return false;
+    if (teams === undefined) return false;
     store.setState({ shown: { params, teams, loadedAt: now() } });
     return true;
   }

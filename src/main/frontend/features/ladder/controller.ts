@@ -9,7 +9,7 @@ import {
   type LadderTeam,
 } from "../../core/queries/teams";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import {
   LADDER_FILTER_PARAMS,
@@ -105,10 +105,11 @@ export function createLadderController({
   ): Promise<boolean> {
     const current = ++loads;
     // staleTime 0: every page refetches, like legacy.
-    const page = await queryClient.query(
-      ladderQuery(client, ladderRequest(params)),
+    const page = await ifCurrent(
+      queryClient.query(ladderQuery(client, ladderRequest(params))),
+      () => current === loads,
     );
-    if (current !== loads) return false;
+    if (page === undefined) return false;
     const { shown } = store.getState();
     store.setState({
       shown: showLadderPage(shown, params, page, now(), navigating),
@@ -124,7 +125,11 @@ export function createLadderController({
     store.setState({ formFilter: params.filter });
     const page = loadPage(params, navigating);
     const current = loads;
-    await Promise.all([page, showStats(params.filter)]);
+    // The stats are another request: a newer page of the filter keeps them.
+    const stats = ifCurrent(showStats(params.filter), () =>
+      sameFilter(params.filter, store.getState().formFilter),
+    );
+    await Promise.all([page, stats]);
     return current === loads;
   }
 
@@ -276,14 +281,17 @@ export function createFollowingLadderController({
     const current = ++loads;
     const { regions, leagues, ...rest } = filter;
     // staleTime 0: every search refetches, like legacy.
-    const teams = await queryClient.query(
-      followingLadderQuery(client, {
-        ...rest,
-        region: [...regions],
-        league: [...leagues],
-      }),
+    const teams = await ifCurrent(
+      queryClient.query(
+        followingLadderQuery(client, {
+          ...rest,
+          region: [...regions],
+          league: [...leagues],
+        }),
+      ),
+      () => current === loads,
     );
-    if (current !== loads) return false;
+    if (teams === undefined) return false;
     store.setState({ shown: { filter, teams, loadedAt: now() } });
     return true;
   }

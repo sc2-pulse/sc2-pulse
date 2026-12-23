@@ -15,7 +15,7 @@ import {
 } from "../../core/queries/group";
 import { seededStaleTime } from "../../core/queries/seeds";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import type { CursorPage } from "../../ui/useCursorPages";
 import {
@@ -110,11 +110,14 @@ export function createGroupController({
     const openId = ++opens;
     await runRequest(async () => {
       const query = groupEntitiesQuery(client, ids);
-      const entities = await queryClient.query({
-        ...query,
-        staleTime: seededStaleTime(queryClient, query.queryKey),
-      });
-      if (openId === opens)
+      const entities = await ifCurrent(
+        queryClient.query({
+          ...query,
+          staleTime: seededStaleTime(queryClient, query.queryKey),
+        }),
+        () => openId === opens,
+      );
+      if (entities !== undefined)
         store.setState({ shown: { ids, entities, openId } });
     });
     return store.getState().shown?.openId === openId;

@@ -14,7 +14,7 @@ import {
   type Clan,
 } from "../../core/queries/clans";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import {
   clanCursorQuery,
@@ -119,8 +119,8 @@ export function createClanSearchController({
   // Searches and shows the result; false if it was superseded.
   async function load(params: ClanSearchParams): Promise<boolean> {
     const current = ++loads;
-    const result = await search(params);
-    if (current !== loads) return false;
+    const result = await ifCurrent(search(params), () => current === loads);
+    if (result === undefined) return false;
     store.setState({ shown: result });
     return true;
   }

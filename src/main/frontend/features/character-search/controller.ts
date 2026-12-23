@@ -6,7 +6,7 @@ import {
   type LadderDistinctCharacter,
 } from "../../core/queries/characters";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import {
   characterSearchParams,
@@ -60,10 +60,11 @@ export function createCharacterSearchController({
   async function load(name: string): Promise<boolean> {
     const current = ++loads;
     // staleTime 0: every search refetches, like legacy.
-    const characters = await queryClient.query(
-      characterSearchQuery(client, name),
+    const characters = await ifCurrent(
+      queryClient.query(characterSearchQuery(client, name)),
+      () => current === loads,
     );
-    if (current !== loads) return false;
+    if (characters === undefined) return false;
     store.setState({ shown: { name, characters } });
     return true;
   }

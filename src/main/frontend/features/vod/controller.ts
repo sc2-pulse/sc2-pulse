@@ -3,7 +3,7 @@ import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { vodMatchesQuery, type LadderMatch } from "../../core/queries/matches";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import { checkTeamStates } from "../matches";
 import {
@@ -74,13 +74,16 @@ export function createVodSearchController({
     isCurrent: () => boolean,
   ): Promise<boolean> {
     // staleTime 0: every search refetches, like legacy.
-    const page = await queryClient.query(
-      vodMatchesQuery(client, vodMatchesRequest(params, after)),
+    const page = await ifCurrent(
+      queryClient.query(
+        vodMatchesQuery(client, vodMatchesRequest(params, after)),
+      ),
+      isCurrent,
     );
+    if (page === undefined) return false;
     const matches = page.result ?? [];
     // A broken response fails the request, before anything renders.
     checkTeamStates(matches);
-    if (!isCurrent()) return false;
     // The server sends a next cursor for full pages only (legacy hid "More
     // matches" after a page shorter than a batch).
     store.setState({

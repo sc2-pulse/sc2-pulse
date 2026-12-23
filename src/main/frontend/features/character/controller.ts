@@ -28,7 +28,7 @@ import { seasonsQuery } from "../../core/queries/seasons";
 import { seededStaleTime } from "../../core/queries/seeds";
 import { mmrHistorySettings } from "../../core/settings/keys";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import type { SettingsStore } from "../../core/settings/settingsStore";
 import {
@@ -230,11 +230,14 @@ export function createCharacterController({
     let result: LoadResult | null = null;
     await runRequest(async () => {
       const query = characterQuery(client, characterId);
-      const character = await queryClient.query({
-        ...query,
-        staleTime: seededStaleTime(queryClient, query.queryKey),
-      });
-      if (openId !== opens) return;
+      const character = await ifCurrent(
+        queryClient.query({
+          ...query,
+          staleTime: seededStaleTime(queryClient, query.queryKey),
+        }),
+        () => openId === opens,
+      );
+      if (character === undefined) return;
       if (character === null) {
         store.setState({ missingId: characterId });
         result = "missing";

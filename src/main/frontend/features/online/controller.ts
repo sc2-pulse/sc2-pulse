@@ -3,7 +3,7 @@ import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
 import { seasonStateQuery } from "../../core/queries/seasonState";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
+import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 import {
   onlineSearchParams,
@@ -59,8 +59,11 @@ export function createOnlineController({
   async function load(params: OnlineParams): Promise<boolean> {
     const current = ++loads;
     // staleTime 0: every request refetches, like legacy.
-    await queryClient.query(seasonStateQuery(client, params.to, params.period));
-    if (current !== loads) return false;
+    const season = await ifCurrent(
+      queryClient.query(seasonStateQuery(client, params.to, params.period)),
+      () => current === loads,
+    );
+    if (season === undefined) return false;
     store.setState({ shown: params });
     return true;
   }
