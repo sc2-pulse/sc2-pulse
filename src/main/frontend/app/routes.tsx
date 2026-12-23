@@ -24,6 +24,7 @@ import {
   clanSearchRedirect,
   clanSearchUrlQuery,
 } from "../features/clan";
+import { TEAM_SEARCH_RESOURCE, teamSearchUrlQuery } from "../features/team";
 import { AppLayout } from "./AppLayout";
 import { normalizedSearch, type CanonicalRoute } from "./canonicalSearch";
 import { legacyHashPath } from "./legacyHashes";
@@ -223,7 +224,9 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
     canonical: "clans",
   },
   teams: {
-    show: (context, search) => context.teamSearch.showUrl(search),
+    show: showUrlQuery(TEAM_SEARCH_RESOURCE, teamSearchUrlQuery, {
+      run: "runInView",
+    }),
     canonical: "teams",
   },
   vods: {

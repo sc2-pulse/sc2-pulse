@@ -1,7 +1,7 @@
 import { CharacterSearchTab } from "../../features/character-search";
 import { ClanSearchTab, useSavedClanSearch } from "../../features/clan";
 import { StreamSearchTab } from "../../features/community";
-import { TeamSearchTab } from "../../features/team";
+import { TeamSearchTab, useSavedTeamSearch } from "../../features/team";
 import { VodSearchTab } from "../../features/vod";
 import { useNavigate } from "../../ui/links";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
@@ -38,12 +38,16 @@ export function SearchSection({ context }: { context: AppContext }) {
   const tab = isSearchTab(routeTab) ? routeTab : undefined;
   const characterSearch = useSectionSearch(shown && tab === "search");
   const clanSearch = useSectionSearch(shown && tab === "search-clan");
-  // The clan tab opens the last chosen filters.
-  const savedClanSearch = useSavedClanSearch().toString();
-  const defaultPath = (id: SearchTab, path: string) =>
-    id === "search-clan" && savedClanSearch !== ""
-      ? `${path}?${savedClanSearch}`
-      : path;
+  const teamSearch = useSectionSearch(shown && tab === "search-team");
+  // These tabs open the last chosen filters.
+  const savedSearches: Partial<Record<SearchTab, string>> = {
+    "search-clan": useSavedClanSearch().toString(),
+    "search-team": useSavedTeamSearch().toString(),
+  };
+  const defaultPath = (id: SearchTab, path: string) => {
+    const saved = savedSearches[id] ?? "";
+    return saved === "" ? path : `${path}?${saved}`;
+  };
   // Every tool remembers its own search (legacy root panes).
   const tabHref = useRememberedHrefs(shown ? tab : undefined, useCurrentHref());
   const items: TabNavItem[] = SEARCH_TABS.map(({ id, path, label }) => ({
@@ -87,8 +91,12 @@ export function SearchSection({ context }: { context: AppContext }) {
           },
           {
             id: "search-team",
-            className: "container-loading loading-none",
-            content: <TeamSearchTab controller={context.teamSearch} />,
+            content: (
+              <TeamSearchTab
+                search={teamSearch}
+                showError={context.requestStatus.showError}
+              />
+            ),
           },
           { id: "search-stream", content: <StreamSearchTab /> },
           {

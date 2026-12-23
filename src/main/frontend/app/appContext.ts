@@ -27,7 +27,6 @@ import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
 import { createStatsController } from "../features/stats";
-import { createTeamSearchController } from "../features/team";
 import { createTeamMmrController } from "../features/team-mmr";
 import { createVersusController } from "../features/versus";
 import { createVodSearchController } from "../features/vod";
@@ -116,13 +115,6 @@ export function createAppContextFrom({
     showStats: (filter) => stats.showFilter(filter),
   });
   const followingLadder = createFollowingLadderController({
-    queryClient,
-    client,
-    now,
-    runRequest,
-    navigation,
-  });
-  const teamSearch = createTeamSearchController({
     queryClient,
     client,
     now,
@@ -227,7 +219,6 @@ export function createAppContextFrom({
     reports,
     reveal,
     stats,
-    teamSearch,
     teamMmr,
     versus,
     vodSearch,

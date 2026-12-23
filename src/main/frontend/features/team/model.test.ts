@@ -5,6 +5,8 @@ import {
   parseTeamSearchForm,
   parseTeamSearchParams,
   sortTeams,
+  submittedTeamSearch,
+  teamSearchFields,
   teamSearchUrlParams,
   teamWinRate,
   type TeamSearchParams,
@@ -154,6 +156,36 @@ describe("teamSearchUrlParams", () => {
     };
 
     expect(parseTeamSearchParams(teamSearchUrlParams(params))).toEqual(params);
+  });
+});
+
+describe("teamSearchFields", () => {
+  it.each([
+    ["1250", "30"],
+    ["30", "1"],
+    ["", ""],
+  ])("shows the submitted MMR %j and wins %j again", (rating, wins) => {
+    const fields = {
+      queue: "LOTV_1V1",
+      league: "GOLD",
+      race: "ZERG",
+      region: "KR",
+      rating,
+      wins,
+    };
+
+    expect(teamSearchFields(submittedTeamSearch(fields))).toEqual(fields);
+  });
+
+  it("leaves out ranges the form can't have submitted", () => {
+    expect(
+      teamSearchFields({
+        ...NO_FILTERS,
+        ratingMin: 1000,
+        ratingMax: 2000,
+        winsMax: 5,
+      }),
+    ).toMatchObject({ rating: "", wins: "" });
   });
 });
 

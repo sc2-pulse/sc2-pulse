@@ -34,10 +34,7 @@ import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
 import type { StatsController } from "../../features/stats";
-import {
-  createTeamSearchController,
-  type TeamSearchController,
-} from "../../features/team";
+import { teamSearchUrlQuery } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
 import {
   createCharacterController,
@@ -219,6 +216,14 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
       meta: { page: 1, pageDiff: 1, isLastPage: false },
     },
   });
+  const teamSearch = teamSearchUrlQuery(
+    api,
+    new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
+  );
+  queryClient.setQueryData(teamSearch.queryKey, {
+    teams: [SEARCH_TEAM],
+    loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+  });
   // The stream search, whatever its filters.
   queryClient.setQueryDefaults(["streams"], {
     initialData: {
@@ -251,27 +256,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
     getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
-  const teamSearch: TeamSearchController = {
-    showUrl: () => Promise.resolve(),
-    showForm: () => Promise.resolve(),
-    getState: () => ({
-      shown: {
-        params: {
-          queue: "LOTV_1V1",
-          league: "BRONZE",
-          race: null,
-          region: null,
-          ratingMin: null,
-          ratingMax: null,
-          winsMin: null,
-          winsMax: null,
-        },
-        teams: [SEARCH_TEAM],
-        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
-      },
-    }),
     subscribe: () => () => undefined,
   };
   const vodSearch: VodSearchController = {
@@ -521,7 +505,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     ladder,
     online,
     stats,
-    teamSearch,
     teamMmr,
     vodSearch,
   };
@@ -575,30 +558,6 @@ describe("route SSR smoke", () => {
     expect(await renderRoute("/stats/online", context(SHOWN_PERIOD))).toContain(
       'id="online-players-chart"',
     );
-  });
-
-  it("renders what a controller loaded before rendering", async () => {
-    const ctx = context(null);
-    const teamSearch = createTeamSearchController({
-      now: () => Date.parse("2020-01-02T00:00:00Z"),
-      queryClient: createAppQueryClient(),
-      client: createApiClient({
-        // Node requests need absolute URLs.
-        contextPath: "https://localhost",
-        applicationVersion: "1",
-        getCsrfToken: () => undefined,
-        fetch: () => Promise.resolve(Response.json([SEARCH_TEAM])),
-      }),
-      runRequest: ctx.requestStatus.run,
-      navigation: ctx.navigation,
-    });
-    await teamSearch.showUrl(
-      new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
-    );
-
-    expect(
-      await renderRoute("/search/teams", { ...ctx, teamSearch }),
-    ).toContain("1 day");
   });
 
   it("renders the entity buffer empty on the server (page memory)", async () => {

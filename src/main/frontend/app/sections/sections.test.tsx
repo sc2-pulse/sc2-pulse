@@ -143,7 +143,6 @@ describe("Search section", () => {
       "/search/players?name=Serral",
     );
     expect(byId("search-clan")).toHaveClass("active");
-    expect(byId("search-team")).toHaveClass("container-loading");
   });
 });
 
@@ -533,6 +532,139 @@ describe("Clan search", () => {
     ).toHaveTextContent("Invalid parameters: region=XX");
     expect(api.requests).toEqual([]);
     expect(byId("search-result-clan-all")).toHaveClass("d-none");
+  });
+});
+
+describe("Team search", () => {
+  /** Answers with a team rated by the league. */
+  function teamApi() {
+    const requests: string[] = [];
+    const gates = new Map<string, Gate>();
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname !== "/api/teams") return Response.json([]);
+      requests.push(url.search);
+      const league = url.searchParams.get("league") ?? "";
+      await gates.get(league)?.opened;
+      return Response.json([
+        {
+          id: 1,
+          rating: league === "GOLD" ? 2500 : 1250,
+          wins: 30,
+          losses: 20,
+          ties: 0,
+          divisionId: 1,
+          league: { type: 0, queueType: 201, teamType: 0 },
+          legacyId: "1.1.1",
+          primaryDataUpdated: "2020-01-01T00:00:00Z",
+          region: "EU",
+          season: 1,
+        },
+      ]);
+    };
+    return { requests, gates, fetch };
+  }
+
+  const table = () => byId("team-search-teams");
+
+  it("loads the saved filters when the tab is shown", async () => {
+    const user = userEvent.setup();
+    const api = teamApi();
+    const history = await renderApp(
+      "/search/players",
+      testAppContext({
+        fetch: api.fetch,
+        settings: new SettingsStore(
+          new MemoryStorage({
+            "search-team-league": "GOLD",
+            "search-team-region": "KR",
+          }),
+        ),
+      }),
+    );
+    expect(api.requests).toEqual([]);
+
+    await user.click(
+      within(byId("search-tabs")).getByRole("tab", { name: "Team" }),
+    );
+
+    expect(await within(table()).findByText("2500")).toBeInTheDocument();
+    const search = "?queue=LOTV_1V1&league=GOLD&region=KR";
+    expect(history.location.href).toBe(`/search/teams${search}`);
+    expect(api.requests).toEqual([`${search}&recent=true`]);
+    expect(screen.getByLabelText("League")).toHaveValue("GOLD");
+  });
+
+  it("shows the URL's search in the form, the default one on the bare route", async () => {
+    const user = userEvent.setup();
+    const api = teamApi();
+    const storage = new MemoryStorage({ "search-team-league": "MASTER" });
+    const history = await renderApp(
+      "/search/teams",
+      testAppContext({
+        fetch: api.fetch,
+        settings: new SettingsStore(storage),
+      }),
+    );
+    expect(await within(table()).findByText("1250")).toBeInTheDocument();
+    expect(screen.getByLabelText("League")).toHaveValue("BRONZE");
+    expect(storage.getItem("search-team-league")).toBe("MASTER");
+
+    await user.selectOptions(screen.getByLabelText("League"), "GOLD");
+    await user.type(screen.getByLabelText("Wins"), "30");
+    expect(api.requests).toHaveLength(1);
+    await user.click(
+      within(byId("form-search-team")).getByRole("button", { name: "Find" }),
+    );
+
+    expect(await within(table()).findByText("2500")).toBeInTheDocument();
+    expect(history.location.href).toBe(
+      "/search/teams?queue=LOTV_1V1&league=GOLD&winsMin=28&winsMax=30",
+    );
+    expect(screen.getByLabelText("Wins")).toHaveValue(30);
+
+    history.back();
+
+    expect(await within(table()).findByText("1250")).toBeInTheDocument();
+    expect(screen.getByLabelText("League")).toHaveValue("BRONZE");
+    expect(screen.getByLabelText("Wins")).toHaveValue(null);
+  });
+
+  it("shows its own loading status over the previous result", async () => {
+    const api = teamApi();
+    const history = await renderApp(
+      "/search/teams?queue=LOTV_1V1&league=BRONZE",
+      testAppContext({ fetch: api.fetch }),
+    );
+    await within(table()).findByText("1250");
+    const pane = byId("search-team");
+    const gate = createGate();
+    api.gates.set("GOLD", gate);
+
+    history.push("/search/teams?queue=LOTV_1V1&league=GOLD");
+
+    expect(
+      await within(pane).findByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    expect(within(table()).getByText("1250")).toBeInTheDocument();
+    gate.open();
+    expect(await within(table()).findByText("2500")).toBeInTheDocument();
+    expect(within(pane).queryByRole("status")).toBeNull();
+  });
+
+  it("reports an invalid URL without a request", async () => {
+    const api = teamApi();
+    await renderApp(
+      "/search/teams?queue=LOTV_1V1&league=WOOD",
+      testAppContext({ fetch: api.fetch }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Generation error" }),
+    ).toHaveTextContent("Invalid parameters: league=WOOD");
+    expect(api.requests).toEqual([]);
+    expect(table()).toHaveClass("d-none");
   });
 });
 

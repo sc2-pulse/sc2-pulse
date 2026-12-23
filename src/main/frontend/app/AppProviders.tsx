@@ -16,7 +16,6 @@ import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
 import type { StatsController } from "../features/stats";
-import type { TeamSearchController } from "../features/team";
 import type { TeamMmrController } from "../features/team-mmr";
 import type { VersusController } from "../features/versus";
 import type { VodSearchController } from "../features/vod";
@@ -55,7 +54,6 @@ export interface AppContext {
   readonly reports: ReportsController;
   readonly reveal: RevealController;
   readonly stats: StatsController;
-  readonly teamSearch: TeamSearchController;
   readonly teamMmr: TeamMmrController;
   readonly versus: VersusController;
   readonly vodSearch: VodSearchController;

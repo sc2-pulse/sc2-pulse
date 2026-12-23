@@ -6,6 +6,10 @@ import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
 import { LEAGUE, RACE, REGION, TEAM_FORMAT } from "../../core/domain/enums";
 import { integerParam, parseUrlParams } from "../../core/domain/urlParams";
 import type { LadderTeam, RecentTeamsQuery } from "../../core/queries/teams";
+import {
+  TEAM_SEARCH_LEAGUE,
+  TEAM_SEARCH_QUEUE,
+} from "../../core/settings/keys";
 
 type Queue = RecentTeamsQuery["queue"];
 type League = RecentTeamsQuery["league"];
@@ -164,6 +168,11 @@ export const TEAM_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
   URL_SCHEMA.shape,
 );
 
+/** Whether a URL has no search: the bare route shows the default one. */
+function isBareTeamSearch(search: URLSearchParams): boolean {
+  return !search.has("queue") && !search.has("league");
+}
+
 /**
  * The team search route's URL in canonical form; empty for the bare route
  * (no queue or league).
@@ -171,9 +180,88 @@ export const TEAM_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
  * @throws InvalidUrlParamsError
  */
 export function canonicalTeamSearch(search: URLSearchParams): URLSearchParams {
-  return search.has("queue") || search.has("league")
-    ? teamSearchUrlParams(parseTeamSearchParams(search))
-    : new URLSearchParams();
+  return isBareTeamSearch(search)
+    ? new URLSearchParams()
+    : teamSearchUrlParams(parseTeamSearchParams(search));
+}
+
+/** The bare route's search, the form's defaults. */
+const DEFAULT_TEAM_SEARCH: TeamSearchParams = {
+  queue: TEAM_SEARCH_QUEUE.defaultValue,
+  league: TEAM_SEARCH_LEAGUE.defaultValue,
+  race: null,
+  region: null,
+  ratingMin: null,
+  ratingMax: null,
+  winsMin: null,
+  winsMax: null,
+};
+
+/**
+ * The search of the route's URL; the default one for the bare route.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function teamSearchOfUrl(search: URLSearchParams): TeamSearchParams {
+  return isBareTeamSearch(search)
+    ? DEFAULT_TEAM_SEARCH
+    : parseTeamSearchParams(search);
+}
+
+/** The form's fields as typed; empty: not set. */
+export type TeamSearchFields = Readonly<
+  Record<"queue" | "league" | "race" | "region" | "rating" | "wins", string>
+>;
+
+/** Race filters apply to 1v1 only (legacy `data-state-link-values`). */
+export function hasRaceFilter({ queue }: Pick<TeamSearchFields, "queue">) {
+  return queue === TEAM_FORMAT._1V1.fullName;
+}
+
+/**
+ * The search of the form's fields.
+ *
+ * @throws InvalidUrlParamsError for invalid values
+ */
+export function submittedTeamSearch(
+  fields: TeamSearchFields,
+): TeamSearchParams {
+  const submitted = new URLSearchParams(fields);
+  if (!hasRaceFilter(fields)) submitted.delete("race");
+  return parseTeamSearchForm(submitted);
+}
+
+/**
+ * The form's fields of a search; without one, the default search's. The MMR
+ * and wins of a link that the form can't have made are left out.
+ */
+export function teamSearchFields(
+  params: TeamSearchParams | null,
+): TeamSearchFields {
+  const {
+    queue,
+    league,
+    race,
+    region,
+    ratingMin,
+    ratingMax,
+    winsMin,
+    winsMax,
+  } = params ?? DEFAULT_TEAM_SEARCH;
+  const rating = (ratingMax ?? 0) - TEAM_SEARCH_MMR_OFFSET;
+  const wins = winsMax ?? 0;
+  const isFormRating =
+    rating > 0 && ratingMin === Math.max(rating - TEAM_SEARCH_MMR_OFFSET, 1);
+  const isFormWins =
+    wins > 0 && winsMin === Math.max(wins - TEAM_SEARCH_GAMES_OFFSET, 0);
+  return {
+    queue,
+    league,
+    race: race ?? ANY,
+    region: region ?? ANY,
+    rating: isFormRating ? String(rating) : "",
+    wins: isFormWins ? String(wins) : "",
+  };
 }
 
 export type TeamSearchSort = "lastPlayedTimestamp" | "rating";

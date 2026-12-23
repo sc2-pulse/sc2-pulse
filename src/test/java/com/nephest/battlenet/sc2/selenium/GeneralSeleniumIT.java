@@ -1043,7 +1043,7 @@ public class GeneralSeleniumIT
                         driver,
                         wait,
                         "#search-team button[type=\"submit\"]",
-                        "#team-search-teams *[data-team-id]"
+                        "#search-team .loading-complete *[data-team-id]"
                     );
                     toggleSelects(driver.findElements(By.cssSelector("#search-team-sort")));
                 }
@@ -1065,7 +1065,7 @@ public class GeneralSeleniumIT
             driver,
             wait,
             "#search-team button[type=\"submit\"]",
-            "#team-search-teams *[data-team-id]"
+            "#search-team .loading-complete *[data-team-id]"
         );
         toggleSelects(driver.findElements(By.cssSelector("#search-team-sort")));
         checkJsErrors();
@@ -1080,7 +1080,7 @@ public class GeneralSeleniumIT
             driver,
             wait,
             "#search-team button[type=\"submit\"]",
-            "#team-search-teams *[data-team-id]"
+            "#search-team .loading-complete *[data-team-id]"
         );
         toggleSelects(driver.findElements(By.cssSelector("#search-team-sort")));
         checkJsErrors();

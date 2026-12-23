@@ -440,7 +440,7 @@ export const VIEWS: readonly View[] = [
     url: "/ladder/nope",
   },
   {
-    // Opening the tab searches.
+    // Opening the clan and the team tab searches.
     name: "search-clan",
     url: "/",
     data: [{ pathname: "/api/clans", empty: EMPTY_PAGE }],
@@ -456,7 +456,6 @@ export const VIEWS: readonly View[] = [
     steps: async (page) => {
       await click(page, "#search-all-tab");
       await click(page, "#search-team-tab");
-      await submit(page, "#search-team");
     },
   },
   {

@@ -1,21 +1,20 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
-import { createStore } from "zustand/vanilla";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import type { LadderTeam } from "../../../core/queries/teams";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
+import { NavigatorProvider } from "../../../ui/links";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type {
-  TeamSearchController,
-  TeamSearchResult,
-  TeamSearchState,
-} from "../controller";
+import { teamSearchUrlQuery } from "../urlQuery";
 import { TeamSearchTab } from "./TeamSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -75,55 +74,63 @@ const OLD_TEAM: LadderTeam = {
   members: [member(20, true)],
 };
 
-function result(teams: readonly LadderTeam[]): TeamSearchResult {
-  return {
-    params: {
-      queue: "LOTV_1V1",
-      league: "BRONZE",
-      race: null,
-      region: null,
-      ratingMin: null,
-      ratingMax: null,
-      winsMin: null,
-      winsMax: null,
-    },
-    teams,
-    loadedAt: LOADED_AT,
-  };
-}
+const CLIENT = createApiClient({
+  contextPath: "",
+  applicationVersion: "1",
+  getCsrfToken: () => undefined,
+  fetch: () => Promise.reject(new Error("no requests")),
+});
 
+let submitted: string[];
+let errors: unknown[];
+
+beforeEach(() => {
+  submitted = [];
+  errors = [];
+});
+
+/** The tab at the bare route with its teams; null: they aren't loaded. */
 function renderTab(
-  initial: TeamSearchResult | null,
+  teams: readonly LadderTeam[] | null,
   storage = new MemoryStorage(),
 ) {
-  const store = createStore<TeamSearchState>(() => ({ shown: initial }));
-  const controller = {
-    showUrl: vi.fn<TeamSearchController["showUrl"]>(() => Promise.resolve()),
-    showForm: vi.fn<TeamSearchController["showForm"]>(() => Promise.resolve()),
-    getState: store.getState,
-    subscribe: store.subscribe,
-  };
+  const queryClient = new QueryClient();
+  if (teams !== null)
+    queryClient.setQueryData(
+      teamSearchUrlQuery(CLIENT, new URLSearchParams()).queryKey,
+      { teams, loadedAt: LOADED_AT },
+    );
+  const settings = new SettingsStore(storage);
   const buffer = createEntityBuffer(() => LOADED_AT);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
-      <SettingsProvider store={new SettingsStore(storage)}>
-        <EntityBufferProvider buffer={buffer}>{children}</EntityBufferProvider>
+      <SettingsProvider store={settings}>
+        <QueryClientProvider client={queryClient}>
+          <ApiClientProvider client={CLIENT}>
+            <NavigatorProvider
+              navigate={(href, options) => {
+                if (options?.submitted === true) submitted.push(href);
+              }}
+            >
+              <EntityBufferProvider buffer={buffer}>
+                {children}
+              </EntityBufferProvider>
+            </NavigatorProvider>
+          </ApiClientProvider>
+        </QueryClientProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
-  render(<TeamSearchTab controller={controller} />, { wrapper });
-  const showResult = (next: TeamSearchResult) => {
-    act(() => {
-      store.setState({ shown: next });
-    });
-  };
-  return { controller, showResult, buffer };
-}
-
-function submittedFields(
-  controller: ReturnType<typeof renderTab>["controller"],
-) {
-  return controller.showForm.mock.lastCall?.[0].toString();
+  render(
+    <TeamSearchTab
+      search=""
+      showError={(error) => {
+        errors.push(error);
+      }}
+    />,
+    { wrapper },
+  );
+  return { buffer };
 }
 
 function rowIds(): (string | null)[] {
@@ -134,49 +141,58 @@ function rowIds(): (string | null)[] {
 }
 
 describe("TeamSearchTab", () => {
-  it("submits the form's fields with the saved selects and hides the table until a result is shown", async () => {
+  it("submits the URL of the fuzzy search, hiding the table until one is loaded", async () => {
     const user = userEvent.setup();
-    const { controller, showResult } = renderTab(
-      null,
-      new MemoryStorage({
-        "search-team-league": "GOLD",
-        "search-team-region": "KR",
-      }),
-    );
+    renderTab(null);
     expect(document.getElementById("team-search-teams")).toHaveClass("d-none");
 
+    await user.selectOptions(screen.getByLabelText("League"), "GOLD");
+    await user.selectOptions(screen.getByLabelText("Region"), "KR");
     await user.selectOptions(screen.getByLabelText("Race"), "ZERG");
     await user.type(screen.getByLabelText("MMR"), "1250");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
-    expect(submittedFields(controller)).toBe(
-      "queue=LOTV_1V1&league=GOLD&race=ZERG&region=KR&rating=1250&wins=",
-    );
-    showResult(result([]));
-    expect(document.getElementById("team-search-teams")).not.toHaveClass(
-      "d-none",
-    );
+    expect(submitted).toEqual([
+      "/sc2/search/teams?queue=LOTV_1V1&league=GOLD&region=KR&race=ZERG" +
+        "&ratingMin=1200&ratingMax=1300",
+    ]);
   });
 
   it("filters by race in 1v1 only and saves the format", async () => {
     const user = userEvent.setup();
     const storage = new MemoryStorage();
-    const { controller } = renderTab(null, storage);
+    renderTab(null, storage);
 
+    await user.selectOptions(screen.getByLabelText("Race"), "ZERG");
     await user.selectOptions(screen.getByLabelText("Format"), "LOTV_2V2");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
     expect(screen.getByLabelText("Race")).toBeDisabled();
-    expect(submittedFields(controller)).toBe(
-      "queue=LOTV_2V2&league=BRONZE&region=&rating=&wins=",
-    );
+    expect(submitted).toEqual([
+      "/sc2/search/teams?queue=LOTV_2V2&league=BRONZE",
+    ]);
     expect(storage.getItem("search-team-queue")).toBe("LOTV_2V2");
+  });
+
+  it("reports an invalid form without changing the URL", () => {
+    renderTab([TEAM]);
+    const mmr = screen.getByLabelText<HTMLInputElement>("MMR");
+    if (mmr.form === null) throw new Error("no form");
+
+    fireEvent.change(mmr, { target: { value: "1.5" } });
+    fireEvent.submit(mmr.form);
+
+    expect(errors.map(String)).toEqual([
+      expect.stringContaining("Invalid parameters: rating=1.5"),
+    ]);
+    expect(submitted).toEqual([]);
+    expect(rowIds()).toEqual(["1"]);
   });
 
   it("orders the shown teams by the saved sort and reorders them when it changes", async () => {
     const user = userEvent.setup();
     const storage = new MemoryStorage({ "search-team-sort": "rating" });
-    renderTab(result([TEAM, OLD_TEAM]), storage);
+    renderTab([TEAM, OLD_TEAM], storage);
     expect(rowIds()).toEqual(["2", "1"]);
 
     await user.selectOptions(
@@ -189,7 +205,7 @@ describe("TeamSearchTab", () => {
   });
 
   it("shows the team rows", () => {
-    renderTab(result([TEAM, OLD_TEAM]));
+    renderTab([TEAM, OLD_TEAM]);
     const [row, cheaterRow] = document.querySelectorAll<HTMLTableRowElement>(
       "#team-search-teams tbody tr",
     );
@@ -227,7 +243,7 @@ describe("TeamSearchTab", () => {
     ["41", "TypeCountwins30losses10ties1"],
   ])("details the cell %s on hover", async (cell, details) => {
     const user = userEvent.setup();
-    renderTab(result([TEAM]));
+    renderTab([TEAM]);
 
     await user.hover(
       within(screen.getByRole("table")).getByText(cell, {
@@ -240,7 +256,7 @@ describe("TeamSearchTab", () => {
 
   it("toggles the team in the entity buffer", async () => {
     const user = userEvent.setup();
-    const { buffer } = renderTab(result([TEAM]));
+    const { buffer } = renderTab([TEAM]);
 
     await user.click(screen.getByRole("button", { name: "Add to buffer" }));
     expect(buffer.getState().teams.get(1)?.item).toBe(TEAM);
