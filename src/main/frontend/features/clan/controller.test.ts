@@ -15,6 +15,7 @@ import { Cursor } from "../../core/domain/cursor";
 import { NAVIGATION_DIRECTION } from "../../core/domain/enums";
 import type { Clan } from "../../core/queries/clans";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
 } from "../../core/services/testing/fakes";
@@ -209,5 +210,49 @@ describe("clan search controller", () => {
     expect(search.getShown()).toBeNull();
     expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(urls).toEqual([]);
+  });
+
+  describe("with an older, slower search", () => {
+    function slowKorea() {
+      const gate = createGate();
+      server.use(
+        http.get(CLANS_URL, async ({ request }) => {
+          if (new URL(request.url).searchParams.get("region") === "KR")
+            await gate.opened;
+          return HttpResponse.json({ navigation: {}, result: [CLAN] });
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer result and URL", async () => {
+      const gate = slowKorea();
+      const search = controller();
+
+      const older = search.show(params("region=KR"));
+      await search.show(params("region=EU"));
+      gate.open();
+      await older;
+
+      expect(search.getShown()?.params.formParams).toBe("region=EU");
+      expect(urls).toHaveLength(1);
+      expect(urls[0]).toContain("region=EU");
+    });
+
+    it("keeps the shown result after returning to its URL", async () => {
+      const gate = slowKorea();
+      const search = controller();
+      const shownUrl = new URLSearchParams("region=EU&sort=-activeMembers");
+      await search.showUrl(shownUrl);
+      const shown = search.getShown();
+
+      const older = search.show(params("region=KR"));
+      await search.showUrl(shownUrl);
+      gate.open();
+      await older;
+
+      expect(search.getShown()).toBe(shown);
+      expect(urls).toEqual([]);
+    });
   });
 });

@@ -22,7 +22,8 @@ export interface StatsShown {
 export interface StatsController {
   /**
    * Loads the stats of a filter, then shows them. Stats that failed to load
-   * are shown empty, like legacy; the first failure rejects after that.
+   * are shown empty, like legacy; the first failure rejects after that. The
+   * stats of an older filter that load after a newer one are dropped.
    */
   readonly showFilter: (filter: LadderFilter) => Promise<void>;
   readonly getShown: () => StatsShown | null;
@@ -36,9 +37,12 @@ export function createStatsController(
   now: () => number,
 ): StatsController {
   let shown: StatsShown | null = null;
+  // Loads started; a result of an older one is dropped.
+  let loads = 0;
   const listeners = new Set<() => void>();
 
   async function showFilter(filter: LadderFilter): Promise<void> {
+    const current = ++loads;
     // staleTime 0: every request refetches, like legacy; seasons are
     // loaded once per page, like legacy.
     const results = await Promise.allSettled([
@@ -51,8 +55,10 @@ export function createStatsController(
       queryClient.query(leagueStatsQuery(client, filter)),
       queryClient.query(tierThresholdsQuery(client, filter)),
     ]);
-    shown = { filter, shownAt: now() };
-    for (const listener of listeners) listener();
+    if (current === loads) {
+      shown = { filter, shownAt: now() };
+      for (const listener of listeners) listener();
+    }
     const failure = results.find((result) => result.status === "rejected");
     if (failure !== undefined) throw failure.reason;
   }

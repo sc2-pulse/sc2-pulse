@@ -71,6 +71,8 @@ export function createClanSearchController({
   navigation,
 }: ClanSearchControllerOptions): ClanSearchController {
   let shown: ClanSearchResult | null = null;
+  // Loads started; a result of an older one is dropped.
+  let loads = 0;
   const listeners = new Set<() => void>();
 
   async function search(params: ClanSearchParams): Promise<ClanSearchResult> {
@@ -110,17 +112,22 @@ export function createClanSearchController({
     };
   }
 
-  async function load(params: ClanSearchParams): Promise<void> {
-    shown = await search(params);
+  // Searches and shows the result; false if it was superseded.
+  async function load(params: ClanSearchParams): Promise<boolean> {
+    const current = ++loads;
+    const result = await search(params);
+    if (current !== loads) return false;
+    shown = result;
     for (const listener of listeners) listener();
+    return true;
   }
 
   return {
     show: async (params) => {
       await runRequest(async () => {
-        await load(params);
+        const isShown = await load(params);
         // The shown search: an empty page keeps the current one.
-        if (shown !== null)
+        if (isShown && shown !== null)
           navigation.show(CLAN_SEARCH_PATH, clanSearchUrlParams(shown.params));
       });
     },
@@ -130,6 +137,8 @@ export function createClanSearchController({
         const params = parseClanSearchParams(urlParams);
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await load(params);
+        // Drops an older load that would replace the shown search.
+        else loads++;
       });
     },
     getShown: () => shown,

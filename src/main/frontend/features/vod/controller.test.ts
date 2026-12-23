@@ -13,6 +13,7 @@ import {
 import { createApiClient } from "../../core/api/client";
 import type { LadderMatch } from "../../core/queries/matches";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
 } from "../../core/services/testing/fakes";
@@ -219,5 +220,46 @@ describe("createVodSearchController", () => {
       "error: No team state of character 7 in match 4",
     ]);
     expect(matchIds(vod)).toEqual([1, 2]);
+  });
+
+  describe("with an older, slower search", () => {
+    function slowZerg() {
+      const gate = createGate();
+      server.use(
+        http.get(MATCHES_URL, async ({ request }) => {
+          const search = new URL(request.url).searchParams;
+          if (search.get("race") === "ZERG") await gate.opened;
+          return HttpResponse.json({ result: [match(1)], navigation: {} });
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer result and URL", async () => {
+      const gate = slowZerg();
+      const vod = controller();
+
+      const older = vod.show(new URLSearchParams("race=ZERG"));
+      await vod.show(new URLSearchParams("race=TERRAN"));
+      gate.open();
+      await older;
+
+      expect(vod.getShown()?.params.race).toBe("TERRAN");
+      expect(urls).toEqual(["push: /search/vods?race=TERRAN"]);
+    });
+
+    it("keeps the shown result after returning to its URL", async () => {
+      const gate = slowZerg();
+      const vod = controller();
+      await vod.showUrl(new URLSearchParams("race=TERRAN"));
+
+      const older = vod.show(new URLSearchParams("race=ZERG"));
+      await vod.showUrl(new URLSearchParams("race=TERRAN"));
+      gate.open();
+      await older;
+
+      expect(vod.getShown()?.params.race).toBe("TERRAN");
+      expect(urls).toEqual([]);
+    });
   });
 });

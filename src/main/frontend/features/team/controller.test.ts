@@ -13,6 +13,7 @@ import {
 import { createApiClient } from "../../core/api/client";
 import type { LadderTeam } from "../../core/queries/teams";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
 } from "../../core/services/testing/fakes";
@@ -181,5 +182,51 @@ describe("team search controller", () => {
     expect(search.getShown()).toBeNull();
     expect(calls).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(urls).toEqual([]);
+  });
+
+  describe("with an older, slower search", () => {
+    const SLOW = new URLSearchParams("queue=LOTV_1V1&league=GOLD");
+    const NEWER = new URLSearchParams("queue=LOTV_1V1&league=BRONZE");
+
+    function slowGold() {
+      const gate = createGate();
+      server.use(
+        http.get(TEAMS_URL, async ({ request }) => {
+          if (new URL(request.url).searchParams.get("league") === "GOLD")
+            await gate.opened;
+          return HttpResponse.json([TEAM]);
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer result and URL", async () => {
+      const gate = slowGold();
+      const search = controller();
+
+      const older = search.showForm(SLOW);
+      await search.showForm(NEWER);
+      gate.open();
+      await older;
+
+      expect(search.getShown()?.params.league).toBe("BRONZE");
+      expect(urls).toEqual([
+        "push: /search/teams?queue=LOTV_1V1&league=BRONZE",
+      ]);
+    });
+
+    it("keeps the shown result after returning to its URL", async () => {
+      const gate = slowGold();
+      const search = controller();
+      await search.showUrl(NEWER);
+
+      const older = search.showForm(SLOW);
+      await search.showUrl(NEWER);
+      gate.open();
+      await older;
+
+      expect(search.getShown()?.params.league).toBe("BRONZE");
+      expect(urls).toEqual([]);
+    });
   });
 });

@@ -59,16 +59,17 @@ export function createVodSearchController({
   navigation,
 }: VodSearchControllerOptions): VodSearchController {
   let shown: VodSearchResult | null = null;
-  // Searches started; a page of an older search is dropped.
+  // Searches started; a result of an older one is dropped.
   let searches = 0;
   const listeners = new Set<() => void>();
 
+  // Loads and shows a page; false if it was superseded.
   async function load(
     params: VodSearchParams,
     previous: readonly LadderMatch[],
     after: string | null,
-    search: number,
-  ): Promise<void> {
+    isCurrent: () => boolean,
+  ): Promise<boolean> {
     // staleTime 0: every search refetches, like legacy.
     const page = await queryClient.query(
       vodMatchesQuery(client, vodMatchesRequest(params, after)),
@@ -76,23 +77,29 @@ export function createVodSearchController({
     const matches = page.result ?? [];
     // A broken response fails the request, before anything renders.
     checkTeamStates(matches);
+    if (!isCurrent()) return false;
     // The server sends a next cursor for full pages only (legacy hid "More
     // matches" after a page shorter than a batch).
-    if (search !== searches) return;
     shown = {
       params,
       matches: [...previous, ...matches],
       next: page.navigation.after ?? null,
     };
     for (const listener of listeners) listener();
+    return true;
+  }
+
+  function loadSearch(params: VodSearchParams): Promise<boolean> {
+    const search = ++searches;
+    return load(params, [], null, () => search === searches);
   }
 
   return {
     show: async (fields) => {
       await runRequest(async () => {
         const params = parseVodSearchParams(fields);
-        await load(params, [], null, ++searches);
-        navigation.show(VOD_SEARCH_PATH, vodSearchUrlParams(params));
+        if (await loadSearch(params))
+          navigation.show(VOD_SEARCH_PATH, vodSearchUrlParams(params));
       });
     },
     showUrl: async (search) => {
@@ -100,15 +107,22 @@ export function createVodSearchController({
       await runRequest(async () => {
         const params = parseVodSearchParams(search);
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
-          await load(params, [], null, ++searches);
+          await loadSearch(params);
+        // Drops an older load that would replace the shown search.
+        else searches++;
       });
     },
     showMore: async () => {
       const current = shown;
       if (current?.next == null) return;
-      await runRequest(() =>
-        load(current.params, current.matches, current.next, searches),
-      );
+      await runRequest(async () => {
+        await load(
+          current.params,
+          current.matches,
+          current.next,
+          () => shown === current,
+        );
+      });
     },
     getShown: () => shown,
     subscribe: (listener) => {

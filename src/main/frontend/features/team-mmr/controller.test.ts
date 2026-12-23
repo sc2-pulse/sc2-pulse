@@ -12,7 +12,10 @@ import {
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import type { LadderTeam } from "../../core/queries/teams";
-import { recordingRequests } from "../../core/services/testing/fakes";
+import {
+  createGate,
+  recordingRequests,
+} from "../../core/services/testing/fakes";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import { createTeamMmrController } from "./controller";
@@ -167,5 +170,52 @@ describe("team MMR controller", () => {
     expect(status.calls[0]).toBe("begin");
     expect(status.calls[1]).toMatch(/^error: /);
     expect(teamMmr.getShown()).toBeNull();
+  });
+
+  describe("with an older, slower request", () => {
+    const uidUrl = (uid: string) =>
+      new URLSearchParams([["teamLegacyUid", uid]]);
+
+    function slowFirstTeam() {
+      const gate = createGate();
+      server.use(
+        http.get("*/api/teams", async ({ request }) => {
+          const search = new URL(request.url).searchParams;
+          if (!search.has("last")) return HttpResponse.json([]);
+          const uid = search.get("teamLegacyUid") ?? "";
+          if (uid === UID_1) await gate.opened;
+          return HttpResponse.json([team(1, uid, 100)]);
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer teams and their history", async () => {
+      const gate = slowFirstTeam();
+      const teamMmr = controller();
+
+      const older = teamMmr.showUrl(uidUrl(UID_1));
+      await teamMmr.showUrl(uidUrl(UID_2));
+      gate.open();
+      await older;
+
+      expect(teamMmr.getShown()?.legacyUids).toEqual([UID_2]);
+      expect(
+        teamMmr.mmrHistory.getState().parameters?.queueData.legacyUids,
+      ).toEqual([UID_2]);
+    });
+
+    it("keeps the shown teams after returning to their URL", async () => {
+      const gate = slowFirstTeam();
+      const teamMmr = controller();
+      await teamMmr.showUrl(uidUrl(UID_2));
+
+      const older = teamMmr.showUrl(uidUrl(UID_1));
+      await teamMmr.showUrl(uidUrl(UID_2));
+      gate.open();
+      await older;
+
+      expect(teamMmr.getShown()?.legacyUids).toEqual([UID_2]);
+    });
   });
 });

@@ -49,15 +49,21 @@ export function createCharacterSearchController({
   navigation,
 }: CharacterSearchControllerOptions): CharacterSearchController {
   let shown: CharacterSearchResult | null = null;
+  // Loads started; a result of an older one is dropped.
+  let loads = 0;
   const listeners = new Set<() => void>();
 
-  async function load(name: string): Promise<void> {
+  // Searches and shows the result; false if it was superseded.
+  async function load(name: string): Promise<boolean> {
+    const current = ++loads;
     // staleTime 0: every search refetches, like legacy.
     const characters = await queryClient.query(
       characterSearchQuery(client, name),
     );
+    if (current !== loads) return false;
     shown = { name, characters };
     for (const listener of listeners) listener();
+    return true;
   }
 
   const parseName = (params: URLSearchParams) =>
@@ -68,14 +74,16 @@ export function createCharacterSearchController({
       if (!search.has("name")) return;
       await runRequest(async () => {
         const name = parseName(search);
-        if (name !== shown?.name) await load(name);
+        // Drops an older load that would replace the shown search.
+        if (name === shown?.name) loads++;
+        else await load(name);
       });
     },
     showForm: async (fields) => {
       await runRequest(async () => {
         const name = parseName(fields);
-        await load(name);
-        navigation.show(CHARACTER_SEARCH_PATH, characterSearchParams(name));
+        if (await load(name))
+          navigation.show(CHARACTER_SEARCH_PATH, characterSearchParams(name));
       });
     },
     getShown: () => shown,

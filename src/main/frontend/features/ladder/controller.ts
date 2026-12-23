@@ -51,8 +51,8 @@ function createStore(): Store {
   };
 }
 
-const sameFilter = (a: LadderFilter, b: LadderFilter | undefined) =>
-  b !== undefined &&
+const sameFilter = (a: LadderFilter, b: LadderFilter | null | undefined) =>
+  b != null &&
   ladderFilterUrlParams(a).toString() === ladderFilterUrlParams(b).toString();
 
 /** Whether the URL has any filter parameter (a bare route has none). */
@@ -112,25 +112,39 @@ export function createLadderController({
   let loads = 0;
   const store = createStore();
 
+  // Loads and shows the page; false if it was superseded.
   async function loadPage(
     params: LadderParams,
     navigating: boolean,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const current = ++loads;
     // staleTime 0: every page refetches, like legacy.
     const page = await queryClient.query(
       ladderQuery(client, ladderRequest(params)),
     );
-    if (current !== loads) return;
+    if (current !== loads) return false;
     shown = showLadderPage(shown, params, page, now(), navigating);
     store.notify();
+    return true;
   }
 
-  async function load(params: LadderParams): Promise<void> {
+  // Loads and shows the page and the stats; false if it was superseded.
+  async function load(
+    params: LadderParams,
+    navigating = false,
+  ): Promise<boolean> {
     formFilter = params.filter;
     store.notify();
-    await Promise.all([loadPage(params, false), showStats(params.filter)]);
+    const page = loadPage(params, navigating);
+    const current = loads;
+    await Promise.all([page, showStats(params.filter)]);
+    return current === loads;
   }
+
+  // Whether the shown page's filter is the last requested one. Otherwise the
+  // stats may be another filter's, or still loading: they load again.
+  const isShownFilterRequested = () =>
+    shown !== null && sameFilter(shown.params.filter, formFilter);
 
   const firstPage = (filter: LadderFilter): LadderParams => ({
     filter,
@@ -150,21 +164,32 @@ export function createLadderController({
       await runRequest(async () => {
         const params = parseLadderParams(search);
         const shownUrl = shown && ladderUrlParams(shown.params).toString();
-        if (ladderUrlParams(params).toString() !== shownUrl) await load(params);
+        // Drops an older load that would replace the shown page.
+        if (
+          ladderUrlParams(params).toString() === shownUrl &&
+          isShownFilterRequested()
+        )
+          loads++;
+        else await load(params);
       });
     },
     showFilterUrl: async (search) => {
       if (!hasFilter(search)) return;
       await runRequest(async () => {
         const filter = parseLadderFilter(search);
-        if (!sameFilter(filter, shown?.params.filter))
-          await load(firstPage(filter));
+        // Drops an older load that would replace the shown page.
+        if (
+          sameFilter(filter, shown?.params.filter) &&
+          isShownFilterRequested()
+        )
+          loads++;
+        else await load(firstPage(filter));
       });
     },
     showForm: async (fields) => {
       await runRequest(async () => {
         const params = firstPage(parseLadderFilter(fields));
-        await load(params);
+        if (!(await load(params))) return;
         const path = formPath();
         navigation.show(
           path,
@@ -178,8 +203,11 @@ export function createLadderController({
       const current = shown;
       if (current === null) return;
       await runRequest(async () => {
-        await loadPage({ ...current.params, cursor }, true);
-        if (shown !== null)
+        const params = { ...current.params, cursor };
+        const isShown = isShownFilterRequested()
+          ? await loadPage(params, true)
+          : await load(params, true);
+        if (isShown && shown !== null)
           navigation.show(LADDER_PATH, ladderUrlParams(shown.params));
       });
     },
@@ -229,10 +257,12 @@ export function createFollowingLadderController({
 }: FollowingLadderControllerOptions): FollowingLadderController {
   let shown: FollowingLadderShown | null = null;
   let formFilter: LadderFilter | null = null;
+  // Loads started; a result of an older one is dropped.
   let loads = 0;
   const store = createStore();
 
-  async function load(filter: LadderFilter): Promise<void> {
+  // Loads and shows the teams; false if it was superseded.
+  async function load(filter: LadderFilter): Promise<boolean> {
     formFilter = filter;
     store.notify();
     const current = ++loads;
@@ -245,9 +275,10 @@ export function createFollowingLadderController({
         league: [...leagues],
       }),
     );
-    if (current !== loads) return;
+    if (current !== loads) return false;
     shown = { filter, teams, loadedAt: now() };
     store.notify();
+    return true;
   }
 
   return {
@@ -255,17 +286,24 @@ export function createFollowingLadderController({
       if (!hasFilter(search)) return;
       await runRequest(async () => {
         const filter = parseLadderFilter(search);
-        if (!sameFilter(filter, shown?.filter)) await load(filter);
+        if (!sameFilter(filter, shown?.filter)) {
+          await load(filter);
+          return;
+        }
+        // Drops an older load that would replace the shown teams.
+        loads++;
+        formFilter = filter;
+        store.notify();
       });
     },
     showForm: async (fields) => {
       await runRequest(async () => {
         const filter = parseLadderFilter(fields);
-        await load(filter);
-        navigation.show(
-          FOLLOWING_LADDER_PATH,
-          followingLadderUrlParams(filter),
-        );
+        if (await load(filter))
+          navigation.show(
+            FOLLOWING_LADDER_PATH,
+            followingLadderUrlParams(filter),
+          );
       });
     },
     getShown: () => shown,

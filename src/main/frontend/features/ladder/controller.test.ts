@@ -15,6 +15,7 @@ import { createApiClient } from "../../core/api/client";
 import type { LadderFilter } from "../../core/queries/stats";
 import type { LadderTeam } from "../../core/queries/teams";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
 } from "../../core/services/testing/fakes";
@@ -339,6 +340,73 @@ describe("createLadderController", () => {
     expect(controller.getFormFilter()).toBeNull();
     expect(calls).toEqual(["begin", `error: ${message}`]);
   });
+
+  describe("with an older, slower request", () => {
+    const OLDER = FILTER.replace("season=1", "season=2");
+
+    function slowSeason() {
+      const gate = createGate();
+      server.use(
+        http.get("*/api/teams", async ({ request }) => {
+          const search = new URL(request.url).searchParams;
+          if (search.get("season") === "2") await gate.opened;
+          return HttpResponse.json({
+            result: [team(1)],
+            navigation: { before: null, after: null },
+          });
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer page and URL", async () => {
+      const gate = slowSeason();
+      const { controller, urls } = ladderController();
+
+      const older = controller.showForm(new URLSearchParams(OLDER));
+      await controller.showForm(new URLSearchParams(FILTER));
+      gate.open();
+      await older;
+
+      expect(controller.getShown()?.params.filter.season).toBe(1);
+      expect(urls).toEqual([`push: /ladder?${CANONICAL_FILTER}`]);
+    });
+
+    it.each(["showUrl", "showFilterUrl"] as const)(
+      "keeps the shown page, its stats and form after returning to it (%s)",
+      async (show) => {
+        const gate = slowSeason();
+        const { controller, showStats, urls } = ladderController("/ladder");
+        await controller[show](new URLSearchParams(FILTER));
+
+        const older = controller.showForm(new URLSearchParams(OLDER));
+        await controller[show](new URLSearchParams(FILTER));
+        gate.open();
+        await older;
+
+        expect(controller.getShown()?.params.filter.season).toBe(1);
+        expect(controller.getFormFilter()?.season).toBe(1);
+        // The stats drop older filters too, so the last call is shown.
+        expect(showStats.mock.lastCall?.[0].season).toBe(1);
+        expect(urls).toEqual([]);
+      },
+    );
+
+    it("keeps a newer page of the shown ladder and its stats", async () => {
+      const gate = slowSeason();
+      const { controller, showStats, urls } = ladderController("/ladder");
+      await controller.showUrl(new URLSearchParams(FILTER));
+
+      const older = controller.showForm(new URLSearchParams(OLDER));
+      await controller.showPage({ after: "p2" });
+      gate.open();
+      await older;
+
+      expect(controller.getShown()?.params.filter.season).toBe(1);
+      expect(showStats.mock.lastCall?.[0].season).toBe(1);
+      expect(urls).toEqual([`push: /ladder?${CANONICAL_FILTER}&after=p2`]);
+    });
+  });
 });
 
 describe("createFollowingLadderController", () => {
@@ -391,5 +459,49 @@ describe("createFollowingLadderController", () => {
       "begin",
       "error: Invalid parameters: season (missing)",
     ]);
+  });
+
+  describe("with an older, slower request", () => {
+    const OLDER = FILTER.replace("season=1", "season=2");
+
+    function slowSeason() {
+      const gate = createGate();
+      server.use(
+        http.get("*/api/my/following/ladder", async ({ request }) => {
+          const search = new URL(request.url).searchParams;
+          if (search.get("season") === "2") await gate.opened;
+          return HttpResponse.json([team(5)]);
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer teams and URL", async () => {
+      const gate = slowSeason();
+      const { controller, urls } = followingController();
+
+      const older = controller.showForm(new URLSearchParams(OLDER));
+      await controller.showForm(new URLSearchParams(FILTER));
+      gate.open();
+      await older;
+
+      expect(controller.getShown()?.filter.season).toBe(1);
+      expect(urls).toEqual([`push: /personal/ladder?${CANONICAL_FILTER}`]);
+    });
+
+    it("keeps the shown teams and form after returning to their URL", async () => {
+      const gate = slowSeason();
+      const { controller, urls } = followingController();
+      await controller.showUrl(new URLSearchParams(FILTER));
+
+      const older = controller.showForm(new URLSearchParams(OLDER));
+      await controller.showUrl(new URLSearchParams(FILTER));
+      gate.open();
+      await older;
+
+      expect(controller.getShown()?.filter.season).toBe(1);
+      expect(controller.getFormFilter()?.season).toBe(1);
+      expect(urls).toEqual([]);
+    });
   });
 });

@@ -57,15 +57,21 @@ export function createTeamSearchController({
   navigation,
 }: TeamSearchControllerOptions): TeamSearchController {
   let shown: TeamSearchResult | null = null;
+  // Loads started; a result of an older one is dropped.
+  let loads = 0;
   const listeners = new Set<() => void>();
 
-  async function load(params: TeamSearchParams): Promise<void> {
+  // Searches and shows the result; false if it was superseded.
+  async function load(params: TeamSearchParams): Promise<boolean> {
+    const current = ++loads;
     // staleTime 0: every search refetches, like legacy.
     const teams = await queryClient.query(
       recentTeamsQuery(client, recentTeamsRequest(params)),
     );
+    if (current !== loads) return false;
     shown = { params, teams, loadedAt: now() };
     for (const listener of listeners) listener();
+    return true;
   }
 
   return {
@@ -75,13 +81,15 @@ export function createTeamSearchController({
         const params = parseTeamSearchParams(search);
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await load(params);
+        // Drops an older load that would replace the shown search.
+        else loads++;
       });
     },
     showForm: async (fields) => {
       await runRequest(async () => {
         const params = parseTeamSearchForm(fields);
-        await load(params);
-        navigation.show(TEAM_SEARCH_PATH, teamSearchUrlParams(params));
+        if (await load(params))
+          navigation.show(TEAM_SEARCH_PATH, teamSearchUrlParams(params));
       });
     },
     getShown: () => shown,

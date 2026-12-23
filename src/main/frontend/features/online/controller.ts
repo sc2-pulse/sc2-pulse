@@ -48,13 +48,19 @@ export function createOnlineController({
   navigation,
 }: OnlineControllerOptions): OnlineController {
   let shown: OnlineParams | null = null;
+  // Loads started; a result of an older one is dropped.
+  let loads = 0;
   const listeners = new Set<() => void>();
 
-  async function load(params: OnlineParams): Promise<void> {
+  // Loads and shows the period; false if it was superseded.
+  async function load(params: OnlineParams): Promise<boolean> {
+    const current = ++loads;
     // staleTime 0: every request refetches, like legacy.
     await queryClient.query(seasonStateQuery(client, params.to, params.period));
+    if (current !== loads) return false;
     shown = params;
     for (const listener of listeners) listener();
+    return true;
   }
 
   return {
@@ -62,14 +68,16 @@ export function createOnlineController({
       if (!search.has("to") && !search.has("period")) return;
       await runRequest(async () => {
         const params = parseOnlineParams(search);
-        if (!sameParams(params, shown)) await load(params);
+        // Drops an older load that would replace the shown period.
+        if (sameParams(params, shown)) loads++;
+        else await load(params);
       });
     },
     showForm: async (fields) => {
       await runRequest(async () => {
         const params = parseOnlineForm(fields);
-        await load(params);
-        navigation.show(ONLINE_PATH, onlineSearchParams(params));
+        if (await load(params))
+          navigation.show(ONLINE_PATH, onlineSearchParams(params));
       });
     },
     getShown: () => shown,

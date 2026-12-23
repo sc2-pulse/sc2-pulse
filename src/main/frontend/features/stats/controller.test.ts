@@ -4,6 +4,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import { activityQuery } from "../../core/queries/stats";
+import { createGate } from "../../core/services/testing/fakes";
 import { createStatsController } from "./controller";
 import { parseLadderFilter } from "../ladder";
 
@@ -101,5 +102,28 @@ describe("stats controller", () => {
     expect(
       queryClient.getQueryData(activityQuery(client, filter()).queryKey),
     ).toEqual({ "1": { regionTeamCount: { US: 1 } } });
+  });
+
+  it("drops the stats of an older filter that load last", async () => {
+    const gate = createGate();
+    server.use(
+      http.get("*/api/seasons", () => HttpResponse.json([])),
+      http.get("*/api/stats/player-base", () => HttpResponse.json([])),
+      http.get("*/api/stats/activity", () => HttpResponse.json({})),
+      http.get("*/api/ladder/stats/league/*", () => HttpResponse.json([])),
+      http.get("*/api/tier-thresholds", async ({ request }) => {
+        if (new URL(request.url).searchParams.get("season") === "1")
+          await gate.opened;
+        return HttpResponse.json({});
+      }),
+    );
+    const { stats } = setup();
+
+    const older = stats.showFilter(filter());
+    await stats.showFilter({ ...filter(), season: 2 });
+    gate.open();
+    await older;
+
+    expect(stats.getShown()?.filter.season).toBe(2);
   });
 });

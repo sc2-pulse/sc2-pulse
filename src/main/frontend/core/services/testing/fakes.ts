@@ -51,3 +51,23 @@ export function recordingNavigation(path = "/"): RecordedNavigation {
     },
   };
 }
+
+export interface Gate {
+  /** Resolves once the gate is opened. */
+  readonly opened: Promise<void>;
+  readonly open: () => void;
+}
+
+/** Holds a response back until the test opens it. */
+export function createGate(): Gate {
+  let open: () => void = () => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return {
+    opened,
+    open: () => {
+      open();
+    },
+  };
+}

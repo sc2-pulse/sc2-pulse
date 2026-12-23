@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { createApiClient } from "../../core/api/client";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
 } from "../../core/services/testing/fakes";
@@ -160,5 +161,48 @@ describe("online controller", () => {
     expect(online.getShown()).toBeNull();
     expect(requests).toEqual(["begin", "error: 500 Server Error"]);
     expect(urls).toEqual([]);
+  });
+
+  describe("with an older, slower request", () => {
+    const SLOW = new URLSearchParams("to=2020-01-02&period=DAY");
+
+    function slowDay() {
+      const gate = createGate();
+      server.use(
+        http.get(SEASON_STATE_URL, async ({ params }) => {
+          if (params["period"] === "DAY") await gate.opened;
+          return HttpResponse.json([]);
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer period and URL", async () => {
+      const gate = slowDay();
+      const { online, urls } = controller();
+
+      const older = online.showForm(SLOW);
+      await online.showForm(new URLSearchParams("to=2020-01-02&period=WEEK"));
+      gate.open();
+      await older;
+
+      expect(online.getShown()?.period).toBe("WEEK");
+      expect(urls).toHaveLength(1);
+      expect(urls[0]).toContain("period=WEEK");
+    });
+
+    it("keeps the shown period after returning to its URL", async () => {
+      const gate = slowDay();
+      const { online, urls } = controller();
+      await online.showUrl(URL_PARAMS);
+
+      const older = online.showForm(SLOW);
+      await online.showUrl(URL_PARAMS);
+      gate.open();
+      await older;
+
+      expect(online.getShown()).toEqual(PARAMS);
+      expect(urls).toEqual([]);
+    });
   });
 });

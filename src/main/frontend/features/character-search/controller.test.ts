@@ -4,6 +4,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
 } from "../../core/services/testing/fakes";
@@ -133,5 +134,46 @@ describe("character search controller", () => {
     expect(search.getShown()).toBeNull();
     expect(requests).toEqual(["begin", expect.stringMatching(/^error: /)]);
     expect(urls).toEqual([]);
+  });
+
+  describe("with an older, slower search", () => {
+    function slowSearch() {
+      const gate = createGate();
+      server.use(
+        http.get(CHARACTERS_URL, async ({ request }) => {
+          if (new URL(request.url).searchParams.get("query") === "Slow")
+            await gate.opened;
+          return HttpResponse.json([]);
+        }),
+      );
+      return gate;
+    }
+
+    it("keeps the newer result and URL", async () => {
+      const gate = slowSearch();
+      const { search, urls } = controller();
+
+      const older = search.showForm(nameParams("Slow"));
+      await search.showForm(nameParams("Serral"));
+      gate.open();
+      await older;
+
+      expect(search.getShown()?.name).toBe("Serral");
+      expect(urls).toEqual(["push: /search/players?name=Serral"]);
+    });
+
+    it("keeps the shown result after returning to its URL", async () => {
+      const gate = slowSearch();
+      const { search, urls } = controller();
+      await search.showUrl(nameParams("Serral"));
+
+      const older = search.showForm(nameParams("Slow"));
+      await search.showUrl(nameParams("Serral"));
+      gate.open();
+      await older;
+
+      expect(search.getShown()?.name).toBe("Serral");
+      expect(urls).toEqual([]);
+    });
   });
 });

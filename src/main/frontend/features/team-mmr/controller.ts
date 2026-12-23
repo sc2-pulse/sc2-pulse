@@ -86,6 +86,8 @@ export function createTeamMmrController({
   runRequest,
 }: TeamMmrControllerOptions): TeamMmrController {
   let shown: TeamMmrShown | null = null;
+  // Loads started; a result of an older one is dropped.
+  let loads = 0;
   const listeners = new Set<() => void>();
   const mmrHistory = createMmrHistoryController({
     queryClient,
@@ -137,6 +139,7 @@ export function createTeamMmrController({
         );
         return;
       }
+      const current = ++loads;
       if (shown !== null && uidsUrl(legacyUids) === uidsUrl(shown.legacyUids))
         return;
       await runRequest(async () => {
@@ -145,6 +148,7 @@ export function createTeamMmrController({
           ...query,
           staleTime: seededStaleTime(queryClient, query.queryKey),
         });
+        if (current !== loads) return;
         shown = {
           legacyUids,
           teams: sortTeamsByRating(teams),
