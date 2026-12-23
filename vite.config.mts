@@ -59,7 +59,7 @@ export default defineConfig(({ command, mode }) =>
                     // Libraries change less often than the app: browsers keep
                     // this file cached across most deployments.
                     name: "vendor",
-                    test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack|zod|luxon|openapi-fetch|@floating-ui)[\\/]/,
+                    test: /[\\/]node_modules[\\/](react|react-dom|scheduler|use-sync-external-store|@tanstack|zod|luxon|openapi-fetch|@floating-ui|zustand)[\\/]/,
                   },
                 ],
               },

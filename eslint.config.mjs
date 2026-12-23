@@ -68,6 +68,11 @@ const REACT_LIBS = {
     "core/ is framework-agnostic; React belongs in ui/, features/ or app/.",
 };
 
+const ZUSTAND_BINDINGS = {
+  regex: "^zustand(?!/vanilla$)",
+  message: "Use zustand/vanilla; components read stores with ui/useStoreState.",
+};
+
 const element = (type) => ({ element: { type } });
 const featureApi = {
   element: { type: "feature", fileInternalPath: "index.ts" },
@@ -175,7 +180,10 @@ export default defineConfig(
         ...NON_DETERMINISTIC_SYNTAX,
         ...NEXTJS_HABITS_SYNTAX,
       ],
-      "no-restricted-imports": ["error", { patterns: [BROWSER_ONLY_LIBS] }],
+      "no-restricted-imports": [
+        "error",
+        { patterns: [BROWSER_ONLY_LIBS, ZUSTAND_BINDINGS] },
+      ],
       "no-restricted-exports": [
         "error",
         {
@@ -197,7 +205,7 @@ export default defineConfig(
     rules: {
       "no-restricted-imports": [
         "error",
-        { patterns: [BROWSER_ONLY_LIBS, REACT_LIBS] },
+        { patterns: [BROWSER_ONLY_LIBS, REACT_LIBS, ZUSTAND_BINDINGS] },
       ],
     },
   },
@@ -209,7 +217,9 @@ export default defineConfig(
   },
   {
     files: [`${FE}/ui/**`],
-    rules: { "no-restricted-imports": "off" },
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [ZUSTAND_BINDINGS] }],
+    },
   },
   {
     files: [`${FE}/core/settings/**`],

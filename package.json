@@ -32,7 +32,8 @@
     "openapi-fetch": "0.16.0",
     "react": "19.2.9",
     "react-dom": "19.2.9",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "zustand": "5.0.16"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
