@@ -258,6 +258,7 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
       run: "runInView",
     }),
     canonical: "players",
+    rememberedSearch: () => new URLSearchParams(),
   },
   clans: {
     show: showUrlQuery(CLAN_SEARCH_RESOURCE, clanSearchUrlQuery, {

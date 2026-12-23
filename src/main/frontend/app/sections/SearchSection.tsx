@@ -50,7 +50,7 @@ export function SearchSection({ context }: { context: AppContext }) {
     const saved = savedSearches[id] ?? "";
     return saved === "" ? path : `${path}?${saved}`;
   };
-  // Every tool remembers its own search (legacy root panes).
+  // Every tool but the player search remembers its search.
   const tabHref = useRememberedHrefs(shown ? tab : undefined);
   const items: TabNavItem[] = SEARCH_TABS.map(({ id, path, label }) => ({
     id,

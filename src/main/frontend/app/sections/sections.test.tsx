@@ -335,6 +335,30 @@ describe("Player search", () => {
   });
 });
 
+describe("Player search tab", () => {
+  it("doesn't link to a searched name; back shows its result", async () => {
+    const user = userEvent.setup();
+    const api = playerApi();
+    const history = await renderApp(
+      "/search/players",
+      testAppContext({ fetch: api.fetch }),
+    );
+    await user.type(screen.getByRole("searchbox"), "Serral{Enter}");
+    await screen.findByText("Serral#2");
+
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("tab", { name: "Search" }));
+
+    expect(history.location.href).toBe("/search/players");
+    expect(screen.getByRole("searchbox")).toHaveValue("Serral");
+
+    history.go(-2);
+
+    expect(await screen.findByText("Serral#2")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/players?name=Serral");
+  });
+});
+
 describe("Clan search", () => {
   /** Answers with one page of a clan named like the region. */
   function clanApi() {
