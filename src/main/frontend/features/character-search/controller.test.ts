@@ -104,7 +104,7 @@ describe("character search controller", () => {
     expect(search.getShown()?.name).toBe("Serral");
   });
 
-  it("reports an invalid name without a request, keeping the result", async () => {
+  it("reports an invalid name without a request, showing no result", async () => {
     const queries = recordQueries();
     const { search, requests } = controller();
     await search.showUrl(nameParams("Serral"));
@@ -116,7 +116,7 @@ describe("character search controller", () => {
       "begin",
       "error: Invalid parameters: name= ",
     ]);
-    expect(search.getShown()?.name).toBe("Serral");
+    expect(search.getShown()).toBeNull();
   });
 
   it("reports a failed search and shows nothing", async () => {
@@ -175,5 +175,20 @@ describe("character search controller", () => {
       expect(search.getShown()?.name).toBe("Serral");
       expect(urls).toEqual([]);
     });
+  });
+
+  it("shows no result if the URL's search fails, the shown one if a form fails", async () => {
+    recordQueries();
+    const { search } = controller();
+    await search.showUrl(nameParams("Serral"));
+    server.use(
+      http.get(CHARACTERS_URL, () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await search.showForm(nameParams("Maru"));
+    expect(search.getShown()?.name).toBe("Serral");
+
+    await search.showUrl(nameParams("Maru"));
+    expect(search.getShown()).toBeNull();
   });
 });

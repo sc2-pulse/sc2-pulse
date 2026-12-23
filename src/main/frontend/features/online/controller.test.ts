@@ -98,7 +98,7 @@ describe("online controller", () => {
     expect(online.getShown()).toBeNull();
   });
 
-  it("reports invalid URL parameters without a request, keeping the shown period", async () => {
+  it("reports invalid URL parameters without a request, showing no period", async () => {
     const requested = countRequests();
     const { online, requests } = controller();
     await online.showUrl(URL_PARAMS);
@@ -113,7 +113,7 @@ describe("online controller", () => {
       "begin",
       "error: Invalid parameters: period (missing)",
     ]);
-    expect(online.getShown()).toEqual(PARAMS);
+    expect(online.getShown()).toBeNull();
   });
 
   it("loads the submitted form, then records its URL; a resubmission refetches and replaces it", async () => {
@@ -204,5 +204,20 @@ describe("online controller", () => {
       expect(online.getShown()).toEqual(PARAMS);
       expect(urls).toEqual([]);
     });
+  });
+
+  it("shows no period if the URL's one fails, the shown one if a form fails", async () => {
+    countRequests();
+    const { online } = controller();
+    await online.showUrl(URL_PARAMS);
+    server.use(
+      http.get(SEASON_STATE_URL, () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await online.showForm(new URLSearchParams("to=2020-01-02&period=DAY"));
+    expect(online.getShown()).toEqual(PARAMS);
+
+    await online.showUrl(new URLSearchParams("to=1578009600000&period=DAY"));
+    expect(online.getShown()).toBeNull();
   });
 });

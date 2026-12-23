@@ -143,6 +143,7 @@ describe("team search controller", () => {
       (search: ReturnType<typeof controller>) =>
         search.showUrl(new URLSearchParams("queue=LOTV_1V1&league=WOOD")),
       "error: Invalid parameters: league=WOOD",
+      false,
     ],
     [
       "form",
@@ -151,10 +152,11 @@ describe("team search controller", () => {
           new URLSearchParams("queue=LOTV_1V1&league=BRONZE&rating=1e5"),
         ),
       "error: Invalid parameters: rating=1e5",
+      true,
     ],
   ])(
-    "reports an invalid %s without a request and keeps the shown search",
-    async (_, show, error) => {
+    "reports an invalid %s without a request, only a form keeps the shown search",
+    async (_, show, error, isKept) => {
       const search = controller();
       await search.showForm(
         new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
@@ -166,7 +168,7 @@ describe("team search controller", () => {
       await show(search);
 
       expect(requests).toEqual([]);
-      expect(search.getShown()).toBe(shown);
+      expect(search.getShown()).toBe(isKept ? shown : null);
       expect(calls).toEqual(["begin", error]);
     },
   );
@@ -228,5 +230,17 @@ describe("team search controller", () => {
       expect(search.getShown()?.params.league).toBe("BRONZE");
       expect(urls).toEqual([]);
     });
+  });
+
+  it("shows no result if the URL's search fails", async () => {
+    const search = controller();
+    await search.showUrl(new URLSearchParams("queue=LOTV_1V1&league=BRONZE"));
+    server.use(
+      http.get(TEAMS_URL, () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await search.showUrl(new URLSearchParams("queue=LOTV_1V1&league=GOLD"));
+
+    expect(search.getShown()).toBeNull();
   });
 });

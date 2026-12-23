@@ -262,4 +262,20 @@ describe("createVodSearchController", () => {
       expect(urls).toEqual([]);
     });
   });
+
+  it.each(["race=TERRAN", "durationMin=10&durationMax=5"])(
+    "shows no result if the URL %s fails",
+    async (url) => {
+      const vod = controller();
+      await vod.showUrl(new URLSearchParams("race=ZERG"));
+      server.use(
+        http.get(MATCHES_URL, () => new HttpResponse(null, { status: 500 })),
+      );
+
+      await vod.showUrl(new URLSearchParams(url));
+
+      expect(calls.at(-1)).toMatch(/^error: /);
+      expect(vod.getShown()).toBeNull();
+    },
+  );
 });

@@ -29,7 +29,8 @@ export interface TeamSearchResult {
 export interface TeamSearchController {
   /**
    * The route's URL: searches it, unless it's the shown search or the URL
-   * has no search (the bare route shows the form only).
+   * has no search (the bare route shows the form only). A failed URL shows
+   * no result.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The form's fields, then their URL. */
@@ -61,6 +62,11 @@ export function createTeamSearchController({
   let loads = 0;
   const listeners = new Set<() => void>();
 
+  function update(next: TeamSearchResult | null): void {
+    shown = next;
+    for (const listener of listeners) listener();
+  }
+
   // Searches and shows the result; false if it was superseded.
   async function load(params: TeamSearchParams): Promise<boolean> {
     const current = ++loads;
@@ -69,21 +75,23 @@ export function createTeamSearchController({
       recentTeamsQuery(client, recentTeamsRequest(params)),
     );
     if (current !== loads) return false;
-    shown = { params, teams, loadedAt: now() };
-    for (const listener of listeners) listener();
+    update({ params, teams, loadedAt: now() });
     return true;
   }
 
   return {
     showUrl: async (search) => {
       if (!search.has("queue") && !search.has("league")) return;
-      await runRequest(async () => {
+      // Drops older loads: the URL is the newest request.
+      loads++;
+      const request = runRequest(async () => {
         const params = parseTeamSearchParams(search);
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await load(params);
-        // Drops an older load that would replace the shown search.
-        else loads++;
       });
+      const current = loads;
+      // A failed URL shows no result, not the previous one's.
+      if (!(await request) && current === loads) update(null);
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();

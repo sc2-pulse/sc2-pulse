@@ -179,7 +179,7 @@ describe("clan search controller", () => {
     expect(urls).toEqual([]);
   });
 
-  it("reports invalid URL parameters without a request, keeping the result", async () => {
+  it("reports invalid URL parameters without a request, showing no result", async () => {
     servePages({ "": { navigation: { after: "next" }, result: [CLAN] } });
     const search = controller();
     await search.show(params(EMPTY_FORM));
@@ -192,7 +192,7 @@ describe("clan search controller", () => {
       "begin",
       "error: Invalid parameters: region=XX",
     ]);
-    expect(search.getShown()?.params.formParams).toBe(EMPTY_FORM);
+    expect(search.getShown()).toBeNull();
   });
 
   it("reports a failed search and shows nothing", async () => {
@@ -254,5 +254,20 @@ describe("clan search controller", () => {
       expect(search.getShown()).toBe(shown);
       expect(urls).toEqual([]);
     });
+  });
+
+  it("shows no result if the URL's search fails, the shown one if a form fails", async () => {
+    servePages({ "": { navigation: {}, result: [CLAN] } });
+    const search = controller();
+    await search.show(params(EMPTY_FORM));
+    server.use(
+      http.get(CLANS_URL, () => new HttpResponse(null, { status: 500 })),
+    );
+
+    await search.show(params("region=KR"));
+    expect(search.getShown()?.params.formParams).toBe(EMPTY_FORM);
+
+    await search.showUrl(new URLSearchParams("region=KR&sort=-activeMembers"));
+    expect(search.getShown()).toBeNull();
   });
 });

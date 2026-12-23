@@ -33,7 +33,7 @@ export interface VodSearchController {
   /**
    * The route's URL: searches it, unless it's the shown search or the URL
    * has no filter (the bare route shows the form only, also for a search
-   * without filters).
+   * without filters). A failed URL shows no result.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** Appends the next page ("More matches"); no history entry. */
@@ -63,6 +63,11 @@ export function createVodSearchController({
   let searches = 0;
   const listeners = new Set<() => void>();
 
+  function update(next: VodSearchResult | null): void {
+    shown = next;
+    for (const listener of listeners) listener();
+  }
+
   // Loads and shows a page; false if it was superseded.
   async function load(
     params: VodSearchParams,
@@ -80,12 +85,11 @@ export function createVodSearchController({
     if (!isCurrent()) return false;
     // The server sends a next cursor for full pages only (legacy hid "More
     // matches" after a page shorter than a batch).
-    shown = {
+    update({
       params,
       matches: [...previous, ...matches],
       next: page.navigation.after ?? null,
-    };
-    for (const listener of listeners) listener();
+    });
     return true;
   }
 
@@ -105,13 +109,16 @@ export function createVodSearchController({
     },
     showUrl: async (search) => {
       if (isBareVodSearch(search)) return;
-      await runRequest(async () => {
+      // Drops older loads: the URL is the newest request.
+      searches++;
+      const request = runRequest(async () => {
         const params = parseVodSearchParams(search);
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await loadSearch(params);
-        // Drops an older load that would replace the shown search.
-        else searches++;
       });
+      const current = searches;
+      // A failed URL shows no result, not the previous one's.
+      if (!(await request) && current === searches) update(null);
     },
     showMore: async () => {
       const current = shown;

@@ -26,7 +26,7 @@ export interface CharacterSearchController {
   /**
    * The route's URL: searches its name, unless it's the shown search or the
    * URL has none (the bare route shows the form only). Invalid parameters
-   * are shown as an error, the shown result stays.
+   * and failures are shown as an error, without a result.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The submitted form fields: searches, then records the URL. */
@@ -53,6 +53,11 @@ export function createCharacterSearchController({
   let loads = 0;
   const listeners = new Set<() => void>();
 
+  function update(next: CharacterSearchResult | null): void {
+    shown = next;
+    for (const listener of listeners) listener();
+  }
+
   // Searches and shows the result; false if it was superseded.
   async function load(name: string): Promise<boolean> {
     const current = ++loads;
@@ -61,8 +66,7 @@ export function createCharacterSearchController({
       characterSearchQuery(client, name),
     );
     if (current !== loads) return false;
-    shown = { name, characters };
-    for (const listener of listeners) listener();
+    update({ name, characters });
     return true;
   }
 
@@ -72,12 +76,15 @@ export function createCharacterSearchController({
   return {
     showUrl: async (search) => {
       if (!search.has("name")) return;
-      await runRequest(async () => {
+      // Drops older loads: the URL is the newest request.
+      loads++;
+      const request = runRequest(async () => {
         const name = parseName(search);
-        // Drops an older load that would replace the shown search.
-        if (name === shown?.name) loads++;
-        else await load(name);
+        if (name !== shown?.name) await load(name);
       });
+      const current = loads;
+      // A failed URL shows no result, not the previous one's.
+      if (!(await request) && current === loads) update(null);
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();

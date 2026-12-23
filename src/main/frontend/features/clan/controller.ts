@@ -47,7 +47,7 @@ export interface ClanSearchController {
   /**
    * The route's URL: searches it, unless it's the shown search or the URL
    * has no search (the bare route shows the form only). Invalid parameters
-   * are shown as an error, the shown result stays.
+   * and failures are shown as an error, without a result.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   readonly getShown: () => ClanSearchResult | null;
@@ -112,13 +112,17 @@ export function createClanSearchController({
     };
   }
 
+  function update(next: ClanSearchResult | null): void {
+    shown = next;
+    for (const listener of listeners) listener();
+  }
+
   // Searches and shows the result; false if it was superseded.
   async function load(params: ClanSearchParams): Promise<boolean> {
     const current = ++loads;
     const result = await search(params);
     if (current !== loads) return false;
-    shown = result;
-    for (const listener of listeners) listener();
+    update(result);
     return true;
   }
 
@@ -134,13 +138,16 @@ export function createClanSearchController({
     },
     showUrl: async (urlParams) => {
       if (isBareClanSearch(urlParams)) return;
-      await runRequest(async () => {
+      // Drops older loads: the URL is the newest request.
+      loads++;
+      const request = runRequest(async () => {
         const params = parseClanSearchParams(urlParams);
         if (shown === null || searchUrl(params) !== searchUrl(shown.params))
           await load(params);
-        // Drops an older load that would replace the shown search.
-        else loads++;
       });
+      const current = loads;
+      // A failed URL shows no result, not the previous one's.
+      if (!(await request) && current === loads) update(null);
     },
     getShown: () => shown,
     subscribe: (listener) => {

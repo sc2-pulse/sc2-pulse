@@ -66,13 +66,14 @@ const hasFilter = (search: URLSearchParams) =>
 export interface LadderController {
   /**
    * The ladder route's URL (filter, cursor, sort): loads and shows its page
-   * and the stats, unless it's the shown page. Invalid parameters are shown
-   * as an error, the shown page stays. The bare route shows the form only.
+   * and the stats, unless it's the shown page. Invalid parameters and
+   * failures are shown as an error, without a page. The bare route shows the
+   * form only.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /**
    * A stats tab's URL (the filter only): the filter's first page and stats,
-   * unless the filter is shown (its page stays).
+   * unless the filter is shown (its page stays). A failed URL shows no page.
    */
   readonly showFilterUrl: (search: URLSearchParams) => Promise<void>;
   /**
@@ -152,6 +153,26 @@ export function createLadderController({
     sort: DEFAULT_LADDER_SORT,
   });
 
+  // Shows a URL's page unless it's shown. A failed URL shows no page, not the
+  // previous one's; its own page stays if only the stats failed.
+  async function showRoute(
+    parse: () => LadderParams,
+    isShown: (params: LadderParams) => boolean,
+  ): Promise<void> {
+    // Drops older loads: the URL is the newest request.
+    loads++;
+    let isRouteShown = () => false;
+    const request = runRequest(async () => {
+      const params = parse();
+      isRouteShown = () => isShown(params);
+      if (!isRouteShown() || !isShownFilterRequested()) await load(params);
+    });
+    const current = loads;
+    if ((await request) || current !== loads || isRouteShown()) return;
+    shown = null;
+    store.notify();
+  }
+
   // The form keeps the shown tab: the stats tabs' URLs have the filter only.
   function formPath(): string {
     const path = navigation.currentPath();
@@ -161,30 +182,20 @@ export function createLadderController({
   return {
     showUrl: async (search) => {
       if (isBareLadderSearch(search)) return;
-      await runRequest(async () => {
-        const params = parseLadderParams(search);
-        const shownUrl = shown && ladderUrlParams(shown.params).toString();
-        // Drops an older load that would replace the shown page.
-        if (
-          ladderUrlParams(params).toString() === shownUrl &&
-          isShownFilterRequested()
-        )
-          loads++;
-        else await load(params);
-      });
+      await showRoute(
+        () => parseLadderParams(search),
+        (params) =>
+          shown !== null &&
+          ladderUrlParams(params).toString() ===
+            ladderUrlParams(shown.params).toString(),
+      );
     },
     showFilterUrl: async (search) => {
       if (!hasFilter(search)) return;
-      await runRequest(async () => {
-        const filter = parseLadderFilter(search);
-        // Drops an older load that would replace the shown page.
-        if (
-          sameFilter(filter, shown?.params.filter) &&
-          isShownFilterRequested()
-        )
-          loads++;
-        else await load(firstPage(filter));
-      });
+      await showRoute(
+        () => firstPage(parseLadderFilter(search)),
+        (params) => sameFilter(params.filter, shown?.params.filter),
+      );
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();
@@ -231,7 +242,8 @@ export interface FollowingLadderShown {
 export interface FollowingLadderController {
   /**
    * The route's URL: loads and shows its filter, unless it's shown or the
-   * URL has none (the bare route shows the form only).
+   * URL has none (the bare route shows the form only). A failed URL shows no
+   * teams.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The form's fields, then their URL. */
@@ -286,17 +298,22 @@ export function createFollowingLadderController({
   return {
     showUrl: async (search) => {
       if (!hasFilter(search)) return;
-      await runRequest(async () => {
+      // Drops older loads: the URL is the newest request.
+      loads++;
+      const request = runRequest(async () => {
         const filter = parseLadderFilter(search);
         if (!sameFilter(filter, shown?.filter)) {
           await load(filter);
           return;
         }
-        // Drops an older load that would replace the shown teams.
-        loads++;
         formFilter = filter;
         store.notify();
       });
+      const current = loads;
+      // A failed URL shows no teams, not the previous one's.
+      if ((await request) || current !== loads) return;
+      shown = null;
+      store.notify();
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();

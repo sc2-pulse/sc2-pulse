@@ -218,4 +218,20 @@ describe("team MMR controller", () => {
       expect(teamMmr.getShown()?.legacyUids).toEqual([UID_2]);
     });
   });
+
+  it.each([`teamLegacyUid=${UID_2}`, "type=team-mmr"])(
+    "shows no teams or history if the URL %s fails",
+    async (url) => {
+      const status = recordingRequests();
+      const teamMmr = controller(status);
+      await teamMmr.showUrl(new URLSearchParams(`teamLegacyUid=${UID_1}`));
+      failTeams = true;
+
+      await teamMmr.showUrl(new URLSearchParams(url));
+
+      expect(status.calls.at(-1)).toMatch(/^error: /);
+      expect(teamMmr.getShown()).toBeNull();
+      expect(teamMmr.mmrHistory.getState().parameters).toBeNull();
+    },
+  );
 });

@@ -32,8 +32,8 @@ export interface TeamMmrShown {
 /**
  * The team MMR history (legacy `TeamUtil.updateTeamMmr`), the route
  * `/team/history[/{tab}]`: the teams, then their MMR history. Invalid links
- * and failed team requests show the error dialog; history failures only mark
- * their sections, like legacy.
+ * and failed team requests show the error dialog and no teams; history
+ * failures only mark their sections, like legacy.
  */
 export interface TeamMmrController {
   /**
@@ -111,6 +111,13 @@ export function createTeamMmrController({
     showError,
   });
 
+  // The route's teams failed to load: the shown ones aren't the URL's.
+  function clearShown(): void {
+    shown = null;
+    mmrHistory.reset();
+    for (const listener of listeners) listener();
+  }
+
   const uidsUrl = (legacyUids: readonly string[]) =>
     teamMmrUrlParams(legacyUids).toString();
 
@@ -128,10 +135,13 @@ export function createTeamMmrController({
 
   return {
     showUrl: async (search) => {
+      // Drops older loads: the URL is the newest request.
+      const current = ++loads;
       let legacyUids: string[];
       try {
         legacyUids = parseTeamMmrParams(search);
       } catch (error) {
+        clearShown();
         await runRequest(() =>
           Promise.reject(
             error instanceof Error ? error : new Error(String(error)),
@@ -139,10 +149,9 @@ export function createTeamMmrController({
         );
         return;
       }
-      const current = ++loads;
       if (shown !== null && uidsUrl(legacyUids) === uidsUrl(shown.legacyUids))
         return;
-      await runRequest(async () => {
+      const isLoaded = await runRequest(async () => {
         const query = lastTeamsQuery(client, legacyUids);
         const teams = await queryClient.query({
           ...query,
@@ -157,6 +166,7 @@ export function createTeamMmrController({
         for (const listener of listeners) listener();
         await mmrHistory.load({ legacyUids, teamNames: teamNames(teams) });
       });
+      if (!isLoaded && current === loads) clearShown();
     },
     getShown: () => shown,
     subscribe: (listener) => {

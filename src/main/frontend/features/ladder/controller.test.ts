@@ -407,6 +407,56 @@ describe("createLadderController", () => {
       expect(urls).toEqual([`push: /ladder?${CANONICAL_FILTER}&after=p2`]);
     });
   });
+
+  describe("with a failed URL", () => {
+    const FAILED = FILTER.replace("season=1", "season=2");
+
+    it.each([
+      ["showUrl", FAILED],
+      ["showUrl", `${FILTER}&sort=wins`],
+      ["showFilterUrl", FAILED],
+      ["showFilterUrl", "season=x"],
+    ] as const)("shows no page (%s, %s)", async (show, url) => {
+      const { controller, calls } = ladderController("/ladder");
+      await controller.showUrl(new URLSearchParams(FILTER));
+      server.use(
+        http.get("*/api/teams", () => new HttpResponse(null, { status: 500 })),
+      );
+
+      await controller[show](new URLSearchParams(url));
+
+      expect(calls.at(-1)).toMatch(/^error: /);
+      expect(controller.getShown()).toBeNull();
+    });
+
+    it("shows its page if only the stats fail", async () => {
+      const { controller, showStats, calls } = ladderController("/ladder");
+      await controller.showUrl(new URLSearchParams(FILTER));
+      showStats.mockImplementation(async () => {
+        await expect
+          .poll(() => controller.getShown()?.params.filter.season)
+          .toBe(2);
+        throw new Error("stats failed");
+      });
+
+      await controller.showUrl(new URLSearchParams(FAILED));
+
+      expect(calls.at(-1)).toBe("error: stats failed");
+      expect(controller.getShown()?.params.filter.season).toBe(2);
+    });
+
+    it("keeps the shown page if a form fails", async () => {
+      const { controller } = ladderController("/ladder");
+      await controller.showUrl(new URLSearchParams(FILTER));
+      server.use(
+        http.get("*/api/teams", () => new HttpResponse(null, { status: 500 })),
+      );
+
+      await controller.showForm(new URLSearchParams(FAILED));
+
+      expect(controller.getShown()?.params.filter.season).toBe(1);
+    });
+  });
 });
 
 describe("createFollowingLadderController", () => {
@@ -504,4 +554,23 @@ describe("createFollowingLadderController", () => {
       expect(urls).toEqual([]);
     });
   });
+
+  it.each([FILTER.replace("season=1", "season=2"), "season=x"])(
+    "shows no teams if the URL %s fails",
+    async (url) => {
+      const { controller, calls } = followingController();
+      await controller.showUrl(new URLSearchParams(FILTER));
+      server.use(
+        http.get(
+          "*/api/my/following/ladder",
+          () => new HttpResponse(null, { status: 500 }),
+        ),
+      );
+
+      await controller.showUrl(new URLSearchParams(url));
+
+      expect(calls.at(-1)).toMatch(/^error: /);
+      expect(controller.getShown()).toBeNull();
+    },
+  );
 });

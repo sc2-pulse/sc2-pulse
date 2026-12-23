@@ -18,7 +18,7 @@ export interface OnlineController {
   /**
    * The route's URL: loads and shows its period, unless it's the shown one
    * or the URL has none (the bare route shows the form only). Invalid
-   * parameters are shown as an error, the shown period stays.
+   * parameters and failures are shown as an error, without a period.
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /** The submitted form fields: loads and shows them, then records the URL. */
@@ -52,26 +52,33 @@ export function createOnlineController({
   let loads = 0;
   const listeners = new Set<() => void>();
 
+  function update(next: OnlineParams | null): void {
+    shown = next;
+    for (const listener of listeners) listener();
+  }
+
   // Loads and shows the period; false if it was superseded.
   async function load(params: OnlineParams): Promise<boolean> {
     const current = ++loads;
     // staleTime 0: every request refetches, like legacy.
     await queryClient.query(seasonStateQuery(client, params.to, params.period));
     if (current !== loads) return false;
-    shown = params;
-    for (const listener of listeners) listener();
+    update(params);
     return true;
   }
 
   return {
     showUrl: async (search) => {
       if (!search.has("to") && !search.has("period")) return;
-      await runRequest(async () => {
+      // Drops older loads: the URL is the newest request.
+      loads++;
+      const request = runRequest(async () => {
         const params = parseOnlineParams(search);
-        // Drops an older load that would replace the shown period.
-        if (sameParams(params, shown)) loads++;
-        else await load(params);
+        if (!sameParams(params, shown)) await load(params);
       });
+      const current = loads;
+      // A failed URL shows no result, not the previous one's.
+      if (!(await request) && current === loads) update(null);
     },
     showForm: async (fields) => {
       const recordUrl = navigation.prepareShow();
