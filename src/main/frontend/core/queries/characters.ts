@@ -6,6 +6,9 @@ export type LadderDistinctCharacter =
   components["schemas"]["LadderDistinctCharacter"];
 export type LadderTeamMember = components["schemas"]["LadderTeamMember"];
 
+/** The first element of the player search's query keys. */
+export const CHARACTER_SEARCH_RESOURCE = "character-search";
+
 /**
  * Characters found by name, BattleTag, [clan tag] or profile link: the player
  * search.
@@ -15,7 +18,7 @@ export function characterSearchQuery(
   query: string,
 ): QueryDefinition<readonly LadderDistinctCharacter[]> {
   return {
-    queryKey: ["character-search", query],
+    queryKey: [CHARACTER_SEARCH_RESOURCE, query],
     queryFn: async () =>
       (await unwrap(
         client.GET("/api/characters?query", {

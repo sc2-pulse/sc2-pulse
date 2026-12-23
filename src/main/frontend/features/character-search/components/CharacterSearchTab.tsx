@@ -1,21 +1,56 @@
-import { useRef } from "react";
 import { formDataParams } from "../../../core/domain/urls";
-import { useScrollIntoView } from "../../../ui/useScrollIntoView";
-import { useStoreState } from "../../../ui/useStoreState";
-import type { CharacterSearchController } from "../controller";
+import { characterSearchQuery } from "../../../core/queries/characters";
+import { useApiClient } from "../../../ui/api";
+import { classNames } from "../../../ui/classNames";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
+import { useUrlForm } from "../../../ui/useUrlForm";
+import { useUrlQuery } from "../../../ui/useUrlQuery";
+import {
+  characterSearchParams,
+  normalizeSearchName,
+  parseCharacterSearchParams,
+} from "../model";
+import { CHARACTER_SEARCH_PATH, characterSearchUrlQuery } from "../urlQuery";
 import { CharacterTable } from "./CharacterTable";
 
 const PLACEHOLDER = "name, btag#123, [cLaN], link";
 
 export interface CharacterSearchTabProps {
-  controller: CharacterSearchController;
+  /** The query of the route's URL (its last one while hidden). */
+  search: string;
+  /** Shows a submitted form's invalid parameters. */
+  showError: (error: unknown) => void;
 }
 
-// Legacy `fragments/search :: search` player tab (`#search`).
-export function CharacterSearchTab({ controller }: CharacterSearchTabProps) {
-  const shown = useStoreState(controller, (state) => state.shown);
-  const resultRef = useRef<HTMLDivElement>(null);
-  useScrollIntoView(resultRef, shown);
+// Legacy `fragments/search :: search` player tab (`#search`). The route's
+// loader requests the URL's search; a submit only changes the URL.
+export function CharacterSearchTab({
+  search,
+  showError,
+}: CharacterSearchTabProps) {
+  const client = useApiClient();
+  const form = useUrlForm(CHARACTER_SEARCH_PATH);
+  const { data: characters, status } = useUrlQuery(() =>
+    characterSearchUrlQuery(client, new URLSearchParams(search)),
+  );
+
+  const submit = (fields: URLSearchParams) => {
+    let name: string;
+    try {
+      name = normalizeSearchName(parseCharacterSearchParams(fields));
+    } catch (error) {
+      showError(error);
+      return;
+    }
+    form.submit(
+      characterSearchParams(name),
+      characterSearchQuery(client, name),
+    );
+  };
+
   return (
     <>
       <header>
@@ -32,9 +67,7 @@ export function CharacterSearchTab({ controller }: CharacterSearchTabProps) {
           className="form-inline justify-content-center"
           onSubmit={(event) => {
             event.preventDefault();
-            void controller.showForm(
-              formDataParams(new FormData(event.currentTarget)),
-            );
+            submit(formDataParams(new FormData(event.currentTarget)));
           }}
         >
           <label className="sr-only" htmlFor="search-player-name">
@@ -62,17 +95,27 @@ export function CharacterSearchTab({ controller }: CharacterSearchTabProps) {
         </form>
       </header>
       <div
-        ref={resultRef}
-        id="search-result-all"
-        className={shown === null ? "d-none" : undefined}
-      >
-        {shown !== null && (
-          <CharacterTable
-            id="search-table"
-            caption="Players"
-            characters={shown.characters}
-          />
+        className={classNames(
+          "container-loading position-relative",
+          status.className,
         )}
+      >
+        {characters === undefined && <LoadingIndicator status={status} />}
+        <div
+          id="search-result-all"
+          className={characters === undefined ? "d-none" : undefined}
+        >
+          {characters !== undefined && (
+            <>
+              <FloatingLoadingIndicator status={status} />
+              <CharacterTable
+                id="search-table"
+                caption="Players"
+                characters={characters}
+              />
+            </>
+          )}
+        </div>
       </div>
     </>
   );

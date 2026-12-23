@@ -17,15 +17,17 @@ import {
 } from "../../core/queries/seasonState";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
-import type { LadderDistinctCharacter } from "../../core/queries/characters";
+import {
+  characterSearchQuery,
+  type LadderDistinctCharacter,
+} from "../../core/queries/characters";
 import type { Clan } from "../../core/queries/clans";
 import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import {
-  createCharacterSearchController,
-  type CharacterSearchController,
-} from "../../features/character-search";
-import type { ClanSearchController } from "../../features/clan";
+  createClanSearchController,
+  type ClanSearchController,
+} from "../../features/clan";
 import type {
   FollowingLadderController,
   LadderController,
@@ -201,6 +203,9 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   queryClient.setQueryData(tierThresholdsQuery(api, STATS_FILTER).queryKey, {
     EU: { "2": { "0": [1, 2] } },
   });
+  queryClient.setQueryData(characterSearchQuery(api, "Serral").queryKey, [
+    SEARCH_CHARACTER,
+  ]);
   // The stream search, whatever its filters.
   queryClient.setQueryDefaults(["streams"], {
     initialData: {
@@ -233,14 +238,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
     getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
-  const characterSearch: CharacterSearchController = {
-    showUrl: () => Promise.resolve(),
-    showForm: () => Promise.resolve(),
-    getState: () => ({
-      shown: { name: "Serral", characters: [SEARCH_CHARACTER] },
-    }),
     subscribe: () => () => undefined,
   };
   const clanSearch: ClanSearchController = {
@@ -524,7 +521,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     reveal,
     buffer: createEntityBuffer(() => 0),
     character,
-    characterSearch,
     clanSearch,
     followingLadder,
     group,
@@ -564,7 +560,7 @@ describe("route SSR smoke", () => {
     ["/ladder/tier", "1-2"],
     ["/stats/match-up", 'id="stats-match-up"'],
     ["/stats/online", 'id="online"'],
-    ["/search/players", "Serral#456"],
+    ["/search/players?name=Serral", "Serral#456"],
     ["/search/clans", "Clan search navigation top"],
     ["/search/teams", "1 day"],
     ["/search/streams", "Ladder grind"],
@@ -590,23 +586,23 @@ describe("route SSR smoke", () => {
 
   it("renders what a controller loaded before rendering", async () => {
     const ctx = context(null);
-    const characterSearch = createCharacterSearchController({
+    const clanSearch = createClanSearchController({
       queryClient: createAppQueryClient(),
       client: createApiClient({
         // Node requests need absolute URLs.
         contextPath: "https://localhost",
         applicationVersion: "1",
         getCsrfToken: () => undefined,
-        fetch: () => Promise.resolve(Response.json([SEARCH_CHARACTER])),
+        fetch: () => Promise.resolve(Response.json([SEARCH_CLAN])),
       }),
       runRequest: ctx.requestStatus.run,
       navigation: ctx.navigation,
     });
-    await characterSearch.showUrl(new URLSearchParams("name=Serral"));
+    await clanSearch.showUrl(new URLSearchParams("tagOrName=AURA"));
 
     expect(
-      await renderRoute("/search/players", { ...ctx, characterSearch }),
-    ).toContain("Serral#456");
+      await renderRoute("/search/clans", { ...ctx, clanSearch }),
+    ).toContain(">AURA</a>");
   });
 
   it("renders the entity buffer empty on the server (page memory)", async () => {

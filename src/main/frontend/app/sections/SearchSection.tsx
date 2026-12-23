@@ -7,7 +7,7 @@ import { useNavigate } from "../../ui/links";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
 import type { AppContext } from "../AppProviders";
-import { useSectionTab } from "../routeHooks";
+import { useSectionSearch, useSectionTab } from "../routeHooks";
 import { useCurrentHref, useRememberedHrefs } from "../sectionHrefs";
 
 type SearchTab =
@@ -36,6 +36,7 @@ export function SearchSection({ context }: { context: AppContext }) {
   const navigate = useNavigate();
   const { tab: routeTab, shown } = useSectionTab("search-all");
   const tab = isSearchTab(routeTab) ? routeTab : undefined;
+  const characterSearch = useSectionSearch(shown && tab === "search");
   // Every tool remembers its own search (legacy root panes).
   const tabHref = useRememberedHrefs(shown ? tab : undefined, useCurrentHref());
   const items: TabNavItem[] = SEARCH_TABS.map(({ id, path, label }) => ({
@@ -62,7 +63,10 @@ export function SearchSection({ context }: { context: AppContext }) {
           {
             id: "search",
             content: (
-              <CharacterSearchTab controller={context.characterSearch} />
+              <CharacterSearchTab
+                search={characterSearch}
+                showError={context.requestStatus.showError}
+              />
             ),
           },
           {

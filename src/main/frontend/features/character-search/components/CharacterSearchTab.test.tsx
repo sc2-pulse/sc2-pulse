@@ -1,20 +1,22 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import { createMyAccount } from "../../../core/auth/myAccount";
-import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import {
+  characterSearchQuery,
+  type LadderDistinctCharacter,
+} from "../../../core/queries/characters";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { ApiClientProvider } from "../../../ui/api";
 import { CharacterOpenerProvider } from "../../../ui/characterOpener";
+import { NavigatorProvider } from "../../../ui/links";
 import { MyAccountProvider } from "../../../ui/myAccount";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type {
-  CharacterSearchController,
-  CharacterSearchResult,
-} from "../controller";
 import { CharacterSearchTab } from "./CharacterSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -47,23 +49,28 @@ function character(
 }
 
 let openedCharacters: number[];
+let submitted: string[];
+let errors: unknown[];
 // Accounts the signed-in account follows; null if signed out.
 let following: readonly number[] | null;
 
 beforeEach(() => {
   openedCharacters = [];
+  submitted = [];
+  errors = [];
   following = null;
 });
 
+const CLIENT = createApiClient({
+  contextPath: "",
+  applicationVersion: "1",
+  getCsrfToken: () => undefined,
+  fetch: () => Promise.reject(new Error("no requests")),
+});
+
 function myAccount() {
-  const client = createApiClient({
-    contextPath: "",
-    applicationVersion: "1",
-    getCsrfToken: () => undefined,
-    fetch: () => Promise.reject(new Error("no requests")),
-  });
   return createMyAccount(
-    client,
+    CLIENT,
     following === null
       ? null
       : {
@@ -79,38 +86,52 @@ function myAccount() {
   );
 }
 
+/** The tab at `?name=Name` with its characters loaded; null: the bare route. */
 function renderTab(
-  shown: CharacterSearchResult | null,
+  characters: readonly LadderDistinctCharacter[] | null,
   storage = new MemoryStorage(),
 ) {
-  const controller: CharacterSearchController = {
-    showUrl: vi.fn<CharacterSearchController["showUrl"]>(() =>
-      Promise.resolve(),
-    ),
-    showForm: vi.fn<CharacterSearchController["showForm"]>(() =>
-      Promise.resolve(),
-    ),
-    getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
+  const queryClient = new QueryClient();
+  if (characters !== null)
+    queryClient.setQueryData(
+      characterSearchQuery(CLIENT, "Name").queryKey,
+      characters,
+    );
   const account = myAccount();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
-      <SettingsProvider store={new SettingsStore(storage)}>
-        <MyAccountProvider account={account}>
-          <CharacterOpenerProvider
-            open={(characterId) => {
-              openedCharacters.push(characterId);
+      <QueryClientProvider client={queryClient}>
+        <ApiClientProvider client={CLIENT}>
+          <NavigatorProvider
+            navigate={(href, options) => {
+              if (options?.submitted === true) submitted.push(href);
             }}
           >
-            {children}
-          </CharacterOpenerProvider>
-        </MyAccountProvider>
-      </SettingsProvider>
+            <SettingsProvider store={new SettingsStore(storage)}>
+              <MyAccountProvider account={account}>
+                <CharacterOpenerProvider
+                  open={(characterId) => {
+                    openedCharacters.push(characterId);
+                  }}
+                >
+                  {children}
+                </CharacterOpenerProvider>
+              </MyAccountProvider>
+            </SettingsProvider>
+          </NavigatorProvider>
+        </ApiClientProvider>
+      </QueryClientProvider>
     </RuntimeConfigProvider>
   );
-  render(<CharacterSearchTab controller={controller} />, { wrapper });
-  return controller;
+  render(
+    <CharacterSearchTab
+      search={characters === null ? "" : "?name=Name"}
+      showError={(error) => {
+        errors.push(error);
+      }}
+    />,
+    { wrapper },
+  );
 }
 
 function rows() {
@@ -118,27 +139,33 @@ function rows() {
 }
 
 describe("CharacterSearchTab", () => {
-  it("searches the typed name and hides the result until one is shown", async () => {
+  it("submits the typed name's URL and shows no result on the bare route", async () => {
     const user = userEvent.setup();
-    const controller = renderTab(null);
+    renderTab(null);
 
-    await user.type(screen.getByRole("searchbox"), "Serral");
+    await user.type(screen.getByRole("searchbox"), " [[clan ");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
-    expect(
-      vi
-        .mocked(controller.showForm)
-        .mock.calls.map(([params]) => params.toString()),
-    ).toEqual(["name=Serral"]);
+    expect(submitted).toEqual(["/sc2/search/players?name=%5Bclan%5D"]);
     expect(document.getElementById("search-result-all")).toHaveClass("d-none");
     expect(screen.queryByRole("table")).toBeNull();
   });
 
+  it("reports a blank name without changing the URL", async () => {
+    const user = userEvent.setup();
+    renderTab([character(1, "Tag#1", 4500)]);
+
+    await user.type(screen.getByRole("searchbox"), " {Enter}");
+
+    expect(errors.map(String)).toEqual([
+      expect.stringContaining("Invalid parameters: name= "),
+    ]);
+    expect(submitted).toEqual([]);
+    expect(rows()).toHaveLength(1);
+  });
+
   it("shows characters with previous season stats grayed out", () => {
-    renderTab({
-      name: "Name",
-      characters: [character(1, "Tag#1", null), character(2, "Tag#2", 4500)],
-    });
+    renderTab([character(1, "Tag#1", null), character(2, "Tag#2", 4500)]);
 
     expect(document.getElementById("search-result-all")).not.toHaveClass(
       "d-none",
@@ -157,10 +184,7 @@ describe("CharacterSearchTab", () => {
 
   it("shows current stats only, by current rating, when previous stats are excluded", () => {
     renderTab(
-      {
-        name: "Name",
-        characters: [character(1, "Tag#1", null), character(2, "Tag#2", 4500)],
-      },
+      [character(1, "Tag#1", null), character(2, "Tag#2", 4500)],
       new MemoryStorage({ "player-search-stats-include-previous": "false" }),
     );
 
@@ -170,7 +194,7 @@ describe("CharacterSearchTab", () => {
   });
 
   it("hides fake BattleTags", () => {
-    renderTab({ name: "f", characters: [character(1, "f#1", 4500)] });
+    renderTab([character(1, "f#1", 4500)]);
 
     expect(screen.getByText("f#1")).toHaveClass("d-none");
   });
@@ -178,10 +202,7 @@ describe("CharacterSearchTab", () => {
   it("opens the character view and highlights followed players", async () => {
     const user = userEvent.setup();
     following = [2];
-    renderTab({
-      name: "Name",
-      characters: [character(1, "Tag#1", 4500), character(2, "Tag#2", 4000)],
-    });
+    renderTab([character(1, "Tag#1", 4500), character(2, "Tag#2", 4000)]);
 
     const [notFollowed, followed] = screen.getAllByRole("link");
     if (notFollowed === undefined || followed === undefined)

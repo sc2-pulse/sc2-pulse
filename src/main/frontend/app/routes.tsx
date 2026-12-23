@@ -14,6 +14,11 @@ import {
   urlSearchParamsOf,
   type UrlSearch,
 } from "../core/domain/urlSearch";
+import type { ApiClient } from "../core/api/client";
+import { CHARACTER_SEARCH_RESOURCE } from "../core/queries/characters";
+import type { QueryDefinition } from "../core/queries/query";
+import { loadUrlQuery } from "../core/queries/urlQuery";
+import { characterSearchUrlQuery } from "../features/character-search";
 import { AppLayout } from "./AppLayout";
 import { normalizedSearch, type CanonicalRoute } from "./canonicalSearch";
 import { legacyHashPath } from "./legacyHashes";
@@ -47,14 +52,49 @@ export const rootRoute = createRootRouteWithContext<AppContext>()({
 });
 
 /**
- * Shows a route's URL: a feature controller validates and loads it, reporting
- * invalid parameters itself.
+ * Shows a route's URL: validates and loads it, reporting invalid parameters. A
+ * feature controller does it, or {@link showUrlQuery}.
  */
 type ShowUrl = (
   context: AppContext,
   search: URLSearchParams,
   params: Readonly<Record<string, string>>,
 ) => Promise<void>;
+
+interface UrlQueryOptions<T> {
+  /**
+   * `runInView` if the view shows the query's loading status; the loading
+   * overlay covers the page otherwise.
+   */
+  readonly run?: "run" | "runInView";
+  /** The search to show instead of the loaded one; null to stay. */
+  readonly redirect?: (data: T) => URLSearchParams | null;
+}
+
+/**
+ * Loads the query of the route's URL; the view reads it with `useUrlQuery`.
+ *
+ * @param resource the first element of the resource's query keys
+ */
+function showUrlQuery<T>(
+  resource: string,
+  urlQuery: (
+    client: ApiClient,
+    search: URLSearchParams,
+  ) => QueryDefinition<T> | null,
+  { run = "run", redirect = () => null }: UrlQueryOptions<T> = {},
+): ShowUrl {
+  return async ({ requestStatus, queryClient, api, navigation }, search) => {
+    const redirectTo = navigation.prepareRedirect();
+    await requestStatus[run](async () => {
+      const data = await loadUrlQuery(queryClient, resource, () =>
+        urlQuery(api, search),
+      );
+      const target = data === undefined ? null : redirect(data);
+      if (target !== null) redirectTo(target);
+    });
+  };
+}
 
 /** A route's URL: how it's shown and its canonical form. */
 interface RouteUrl {
@@ -165,7 +205,9 @@ const ladderFilterUrl: RouteUrl = {
 };
 const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
   players: {
-    show: (context, search) => context.characterSearch.showUrl(search),
+    show: showUrlQuery(CHARACTER_SEARCH_RESOURCE, characterSearchUrlQuery, {
+      run: "runInView",
+    }),
     canonical: "players",
   },
   clans: {

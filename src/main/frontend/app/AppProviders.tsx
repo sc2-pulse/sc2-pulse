@@ -6,7 +6,6 @@ import type { EntityBuffer } from "../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterController } from "../features/character";
-import type { CharacterSearchController } from "../features/character-search";
 import type { ClanSearchController } from "../features/clan";
 import type { GroupController } from "../features/group";
 import type {
@@ -49,7 +48,6 @@ export interface AppContext {
   readonly account: MyAccount;
   readonly buffer: EntityBuffer;
   readonly character: CharacterController;
-  readonly characterSearch: CharacterSearchController;
   readonly clanSearch: ClanSearchController;
   readonly followingLadder: FollowingLadderController;
   readonly group: GroupController;

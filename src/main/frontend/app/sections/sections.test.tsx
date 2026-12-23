@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
+import { createGate, type Gate } from "../../core/services/testing/fakes";
 import { AppProviders, type AppContext } from "../AppProviders";
 import { createAppRouter } from "../router";
 import { testAccountData, testAppContext } from "../testing/appContext";
@@ -141,6 +142,193 @@ describe("Search section", () => {
     );
     expect(byId("search-clan")).toHaveClass("active");
     expect(byId("search-team")).toHaveClass("container-loading");
+  });
+});
+
+/** A player search API whose answers name the searched player. */
+function playerApi() {
+  const names: string[] = [];
+  const gates = new Map<string, Gate>();
+  const failing = new Set<string>();
+  const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+    const url = new URL(input instanceof Request ? input.url : String(input));
+    const name = url.searchParams.get("query") ?? "";
+    names.push(name);
+    const isFailing = failing.has(name);
+    await gates.get(name)?.opened;
+    if (isFailing) return new Response(null, { status: 500 });
+    return Response.json([
+      {
+        leagueMax: 5,
+        ratingMax: 5000,
+        totalGamesPlayed: 300,
+        currentStats: { rating: 4500, gamesPlayed: 30 },
+        previousStats: {},
+        members: {
+          character: {
+            id: names.length,
+            accountId: 1,
+            battlenetId: 1,
+            realm: 1,
+            region: "EU",
+            name: `${name}#1`,
+          },
+          account: { id: 1, partition: "GLOBAL", battleTag: `${name}#2` },
+          raceGames: { ZERG: 10 },
+        },
+      },
+    ]);
+  };
+  return { names, gates, failing, fetch };
+}
+
+describe("Player search", () => {
+  async function renderSearch(path = "/search/players?name=Serral") {
+    const api = playerApi();
+    const context = testAppContext({ fetch: api.fetch });
+    const history = await renderApp(path, context);
+    const user = userEvent.setup();
+    return {
+      api,
+      history,
+      context,
+      submit: async (name: string) => {
+        const input = screen.getByRole("searchbox");
+        await user.clear(input);
+        await user.type(input, `${name}{Enter}`);
+      },
+    };
+  }
+
+  const settled = (context: AppContext) =>
+    waitFor(() => {
+      expect(context.requestStatus.getState().pending).toBe(0);
+    });
+  const result = () => byId("search-result-all");
+
+  it("keeps the shown result until the submitted search is loaded", async () => {
+    const { api, history, submit } = await renderSearch();
+    await screen.findByText("Serral#2");
+    const gate = createGate();
+    api.gates.set("Maru", gate);
+
+    await submit("Maru");
+
+    await waitFor(() => {
+      expect(history.location.href).toBe("/search/players?name=Maru");
+    });
+    expect(result()).toHaveTextContent("Serral#2");
+    expect(
+      within(result()).getByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    gate.open();
+    expect(await screen.findByText("Maru#2")).toBeInTheDocument();
+    expect(result()).not.toHaveTextContent("Serral#2");
+  });
+
+  it.each([false, true])(
+    "ignores a slower older search (failing: %s)",
+    async (isFailing) => {
+      const { api, context, submit } = await renderSearch();
+      await screen.findByText("Serral#2");
+      const gate = createGate();
+      api.gates.set("Slow", gate);
+      if (isFailing) api.failing.add("Slow");
+
+      await submit("Slow");
+      await waitFor(() => {
+        expect(api.names).toContain("Slow");
+      });
+      await submit("Maru");
+      await screen.findByText("Maru#2");
+      gate.open();
+      await settled(context);
+
+      expect(result()).toHaveTextContent("Maru#2");
+      expect(result()).not.toHaveTextContent("Slow#2");
+      expect(context.requestStatus.getState().error).toBeNull();
+    },
+  );
+
+  it("shows the previous search on back, without waiting for a slower one", async () => {
+    const { api, context, history, submit } = await renderSearch();
+    await screen.findByText("Serral#2");
+    const gate = createGate();
+    api.gates.set("Slow", gate);
+    await submit("Slow");
+    await waitFor(() => {
+      expect(api.names).toContain("Slow");
+    });
+
+    history.back();
+    await settled(context);
+    gate.open();
+
+    expect(history.location.href).toBe("/search/players?name=Serral");
+    expect(result()).toHaveTextContent("Serral#2");
+  });
+
+  it("searches a resubmitted name again in the same history entry", async () => {
+    const { api, history, submit } = await renderSearch();
+    await screen.findByText("Serral#2");
+
+    await submit("Serral");
+
+    await waitFor(() => {
+      expect(api.names).toEqual(["Serral", "Serral"]);
+    });
+    expect(history.length).toBe(1);
+  });
+
+  it("shows a failure without a result; submitting again retries", async () => {
+    const { api, context, submit } = await renderSearch();
+    await screen.findByText("Serral#2");
+    api.failing.add("Maru");
+
+    await submit("Maru");
+
+    await waitFor(() => {
+      expect(context.requestStatus.getState().error).toMatch(/^500/);
+    });
+    expect(result()).toHaveClass("d-none");
+    context.requestStatus.dismissError();
+    // The dialog holds the focus while it closes.
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    api.failing.clear();
+    await submit("Maru");
+    expect(await screen.findByText("Maru#2")).toBeInTheDocument();
+  });
+
+  it("reports an invalid URL without a request", async () => {
+    const { api } = await renderSearch("/search/players?name=%20");
+
+    expect(
+      await screen.findByRole("dialog", { name: "Generation error" }),
+    ).toHaveTextContent("Invalid parameters: name=");
+    expect(api.names).toEqual([]);
+    expect(result()).toHaveClass("d-none");
+  });
+
+  it("doesn't search again when the tab is shown again; the bare URL shows the form only", async () => {
+    const { api, context, history } = await renderSearch();
+    await screen.findByText("Serral#2");
+
+    context.navigation.navigate("/settings");
+    await waitFor(() => {
+      expect(byId("settings")).toHaveClass("active");
+    });
+    expect(result()).toHaveTextContent("Serral#2");
+    history.back();
+    await settled(context);
+    expect(api.names).toEqual(["Serral"]);
+
+    context.navigation.navigate("/search/players");
+    await waitFor(() => {
+      expect(result()).toHaveClass("d-none");
+    });
   });
 });
 
