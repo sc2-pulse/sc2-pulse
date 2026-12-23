@@ -189,6 +189,28 @@ describe("createRevealController", () => {
     expect(controller.getState().openId).toBe(2);
   });
 
+  it("loads the revealers again after a failure", async () => {
+    server.use(
+      http.get(
+        "*/api/user/role/REVEALER",
+        () => new HttpResponse(null, { status: 500 }),
+        { once: true },
+      ),
+    );
+    const { controller, reportError } = revealController();
+    controller.open();
+    await vi.waitFor(() => {
+      expect(reportError).toHaveBeenCalledOnce();
+    });
+
+    controller.open();
+
+    await vi.waitFor(() => {
+      expect(controller.getState().revealers).toHaveLength(2);
+    });
+    expect(reportError).toHaveBeenCalledOnce();
+  });
+
   it("reveals the account, opens the character's links again", async () => {
     server.use(
       http.post("*/api/reveal/:accountId/:proPlayerId", ({ request }) => {

@@ -179,6 +179,18 @@ function decodeCursor(after: string): RevealLogCursor {
   throw new Error(`Invalid log cursor: ${after}`);
 }
 
+// Loads once; the next call after a failure loads again.
+function loadOnce(load: () => Promise<void>): () => Promise<void> {
+  let loading: Promise<void> | null = null;
+  return () => {
+    loading ??= load().catch((error: unknown) => {
+      loading = null;
+      throw error;
+    });
+    return loading;
+  };
+}
+
 export function createRevealController({
   client,
   shownCharacter,
@@ -198,8 +210,6 @@ export function createRevealController({
     logEntities: NO_LOG_ENTITIES,
     editor: CLOSED_EDITOR,
   }));
-  let playersLoad: Promise<void> | null = null;
-  let revealersLoad: Promise<void> | null = null;
 
   function updateEditor(changes: Partial<RevealEditorState>): void {
     store.setState({ editor: { ...store.getState().editor, ...changes } });
@@ -220,18 +230,17 @@ export function createRevealController({
   }
 
   // Legacy: the page rendered every pro player; loaded once here.
-  function loadPlayers(): Promise<void> {
-    playersLoad ??= fetchProPlayers(client).then(
-      (players) => {
-        store.setState({ players: [...players, ...store.getState().players] });
-      },
-      (error: unknown) => {
-        playersLoad = null;
-        throw error;
-      },
-    );
-    return playersLoad;
-  }
+  const loadPlayers = loadOnce(async () => {
+    const players = await fetchProPlayers(client);
+    store.setState({ players: [...players, ...store.getState().players] });
+  });
+
+  const loadRevealers = loadOnce(async () => {
+    const revealers = await fetchRevealers(client);
+    store.setState({
+      revealers: [...revealers].sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
+    });
+  });
 
   // Legacy entity cache (`GroupUtil.getGroup(…, true)`): only unknown ids.
   async function loadEntities(ids: GroupIds): Promise<void> {
@@ -303,12 +312,7 @@ export function createRevealController({
       });
     if (character?.proPlayerId != null)
       loadBlame(character, openId).catch(reportError);
-    revealersLoad ??= fetchRevealers(client).then((revealers) => {
-      store.setState({
-        revealers: [...revealers].sort((a, b) => (a.id ?? 0) - (b.id ?? 0)),
-      });
-    });
-    revealersLoad.catch(reportError);
+    loadRevealers().catch(reportError);
   }
 
   return {
