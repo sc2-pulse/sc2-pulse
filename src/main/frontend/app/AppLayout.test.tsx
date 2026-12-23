@@ -671,8 +671,15 @@ describe("AppLayout heads", () => {
     expect(await within(teams).findByText("1234")).toBeInTheDocument();
     expect(teams).toHaveTextContent("1 day");
     expect(requests.filter((request) => request.includes("last="))).toEqual([]);
-    expect(
-      requests.some((request) => request.startsWith("/api/team-histories")),
-    ).toBe(true);
+    // Its tab loads the MMR history.
+    const isHistoryRequested = () =>
+      requests.some((request) => request.startsWith("/api/team-histories"));
+    expect(isHistoryRequested()).toBe(false);
+    await userEvent.click(
+      within(pane("team-mmr-tabs")).getByRole("tab", { name: "History" }),
+    );
+    await waitFor(() => {
+      expect(isHistoryRequested()).toBe(true);
+    });
   });
 });

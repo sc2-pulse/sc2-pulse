@@ -9,7 +9,6 @@ import { NotFoundView } from "../../ui/NotFoundView";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
 import { useUrlData } from "../../ui/useUrlQuery";
-import type { AppContext } from "../AppProviders";
 import { tabSegment, TEAM_HISTORY_TABS } from "../routeData";
 import { useSectionSearch, useSectionTab } from "../routeHooks";
 
@@ -25,7 +24,7 @@ const TABS: readonly { readonly id: string; readonly label: string }[] = [
  * teams' MMR history and the teams, tabs linking `/team/history[/teams]`
  * with the shown teams. Teams that don't exist show the not-found view.
  */
-export function TeamHistorySection({ context }: { context: AppContext }) {
+export function TeamHistorySection() {
   const { contextPath } = useRuntimeConfig();
   const client = useApiClient();
   const navigate = useNavigate();
@@ -67,12 +66,7 @@ export function TeamHistorySection({ context }: { context: AppContext }) {
         panes={[
           {
             id: "team-mmr-history",
-            content: (
-              <TeamMmrHistory
-                search={search}
-                mmrHistory={context.teamMmrHistory}
-              />
-            ),
+            content: <TeamMmrHistory search={search} />,
           },
           {
             id: "team-mmr-teams",

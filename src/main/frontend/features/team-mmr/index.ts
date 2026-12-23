@@ -7,9 +7,4 @@ export {
   TEAM_MMR_URL_PARAMS,
   teamMmrHead,
 } from "./model";
-export {
-  loadTeamMmrHistory,
-  TEAM_MMR_RESOURCE,
-  teamMmrShown,
-  teamMmrUrlQuery,
-} from "./urlQuery";
+export { TEAM_MMR_RESOURCE, teamMmrShown, teamMmrUrlQuery } from "./urlQuery";

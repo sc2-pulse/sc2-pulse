@@ -10,7 +10,6 @@ import {
   LEAGUE,
   TEAM_HISTORY_HISTORY_COLUMN as COLUMN,
 } from "../../../core/domain/enums";
-import type { LadderPatch } from "../../../core/domain/patches";
 import { indexSeasons } from "../../../core/domain/seasons";
 import { seasonsQuery } from "../../../core/queries/seasons";
 import {
@@ -28,19 +27,21 @@ import {
 } from "../../../ui/chart/ChartTooltip";
 import { LeagueIcons } from "../../../ui/LeagueIcons";
 import { useFormats } from "../../../ui/formats";
+import { usePatches } from "../../../ui/patches";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
 import type { Formats } from "../../../core/domain/format";
-import type { LoadedHistory, MmrHistoryParameters } from "../controller";
 import {
   isCompletePoint,
   leaguePoints,
   mmrChartData,
   pointValue,
   type CompletePoints,
+  type HistoryFilters,
   type HistoryPoint,
   type MmrChartData,
 } from "../model/history";
+import type { MmrHistories } from "../queries";
 import {
   mmrAnnotations,
   PATCH_ANNOTATION_BUILD_MIN,
@@ -54,11 +55,11 @@ export interface MmrHistoryChartProps {
   keys: MmrHistorySettings;
   teamNameHeader: string;
   /** Null before the first load and while reloading. */
-  history: LoadedHistory | null;
-  parameters: MmrHistoryParameters | null;
+  history: MmrHistories | null;
+  /** A history was requested. */
+  isLoadStarted: boolean;
+  filters: HistoryFilters;
   complete: CompletePoints;
-  /** Loaded patches (the controller loads them while shown). */
-  patches: readonly LadderPatch[] | null;
   teamName: (legacyUid: string) => string;
   /** Region of the season and patch marks. */
   region: string;
@@ -69,7 +70,7 @@ export interface MmrHistoryChartProps {
 // ChartUtil MMR options): created with the first history, hidden while
 // reloading.
 export function MmrHistoryChart(props: MmrHistoryChartProps) {
-  const { prefix, history, parameters } = props;
+  const { prefix, history, isLoadStarted } = props;
   // Legacy created the chart (and its zoom control) with the first history.
   const [created, setCreated] = useState(false);
   if (history !== null && !created) setCreated(true);
@@ -82,10 +83,7 @@ export function MmrHistoryChart(props: MmrHistoryChartProps) {
             that legacy startup puts in the URL. */}
         <div
           id={`${prefix}-chart-container`}
-          className={classNames(
-            "container-chart",
-            parameters !== null && "d-none",
-          )}
+          className={classNames("container-chart", isLoadStarted && "d-none")}
         >
           <canvas id={`${prefix}-chart`} className="c-chart" />
         </div>
@@ -99,9 +97,8 @@ function LoadedMmrHistoryChart({
   keys,
   teamNameHeader,
   history,
-  parameters,
+  filters: { yAxis, showLeagues },
   complete,
-  patches: loadedPatches,
   teamName,
   region,
   onHoverPoint,
@@ -113,7 +110,6 @@ function LoadedMmrHistoryChart({
   const seasonsSetting = useSetting(keys.seasons);
   const patchesSetting = useSetting(keys.patches);
   const tooltipLayout = useSetting(CHART_MMR_TOOLTIP_LAYOUT);
-  const yAxis = parameters?.yAxis ?? "mmr";
   const topPercent = yAxis === "percent-region";
   const tierThresholds = tierThresholdsSetting && topPercent;
 
@@ -121,7 +117,7 @@ function LoadedMmrHistoryChart({
     () =>
       history === null
         ? null
-        : mmrChartData<number | string>(history.shown, {
+        : mmrChartData<number | string>(history.histories, {
             yAxis,
             teamName,
             rowHeader: timeAxis
@@ -131,17 +127,14 @@ function LoadedMmrHistoryChart({
     [history, yAxis, teamName, timeAxis, formats],
   );
   const seasons = useSeasonMarks(region, seasonsSetting && timeAxis);
+  // Every shown history retries failed patches.
   const patchMarks = usePatchMarks(
-    loadedPatches,
     region,
-    patchesSetting && timeAxis,
+    patchesSetting && timeAxis && history !== null,
   );
   const points = useMemo(
-    () =>
-      data !== null && parameters?.showLeagues === true
-        ? leaguePoints(data)
-        : [],
-    [data, parameters?.showLeagues],
+    () => (data !== null && showLeagues ? leaguePoints(data) : []),
+    [data, showLeagues],
   );
   const annotations = useCallback(
     (chart: Parameters<typeof mmrAnnotations>[0]) =>
@@ -256,13 +249,10 @@ function useSeasonMarks(region: string, enabled: boolean): TimeMark[] {
   }, [enabled, data, region]);
 }
 
-function usePatchMarks(
-  patches: readonly LadderPatch[] | null,
-  region: string,
-  enabled: boolean,
-): TimeMark[] {
+function usePatchMarks(region: string, enabled: boolean): TimeMark[] {
+  const patches = usePatches(enabled);
   return useMemo(() => {
-    if (!enabled || patches === null) return [];
+    if (!enabled || patches === undefined) return [];
     return patches
       .flatMap(({ patch, releases }) => {
         if (

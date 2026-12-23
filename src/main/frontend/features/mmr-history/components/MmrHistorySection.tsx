@@ -1,20 +1,20 @@
 import { useCallback, useState, type ReactNode } from "react";
-import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
+import {
+  LOADING_STATUS,
+  type LoadingStatus,
+  type TeamFormat,
+} from "../../../core/domain/enums";
 import type { MmrHistorySettings } from "../../../core/settings/keys";
 import { FullscreenToggle } from "../../../ui/FullscreenToggle";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useFormats } from "../../../ui/formats";
-import { useStoreState } from "../../../ui/useStoreState";
 import type { Formats } from "../../../core/domain/format";
-import type {
-  LoadedHistory,
-  MmrHistoryController,
-  MmrHistoryParameters,
-} from "../controller";
 import { historyEntryCount } from "../model/history";
+import type { MmrHistories, MmrQueueData } from "../queries";
 import { MmrHistoryChart } from "./MmrHistoryChart";
 import { MmrHistoryForm, type MmrQueueSelect } from "./MmrHistoryForm";
 import { MmrSummaryTables } from "./MmrSummaryTables";
+import { useMmrHistory } from "./useMmrHistory";
 
 // Complete class names: a scan of the sources finds them.
 const SIZE_CLASS_NAMES = {
@@ -26,7 +26,10 @@ export interface MmrHistorySectionProps {
   /** Element ids and setting keys derive from it ("team-mmr"). */
   prefix: string;
   keys: MmrHistorySettings;
-  controller: MmrHistoryController;
+  /** Null without teams, e.g. while they load; memoized. */
+  teams: MmrQueueData | null;
+  /** False while nothing should be loaded, e.g. the tab isn't shown. */
+  enabled?: boolean | undefined;
   /**
    * The request of the teams, if the history waits for it: its parts show it
    * while it runs or if it failed.
@@ -52,7 +55,8 @@ export interface MmrHistorySectionProps {
 export function MmrHistorySection({
   prefix,
   keys,
-  controller,
+  teams,
+  enabled = true,
   teamsStatus = LOADING_STATUS.COMPLETE,
   teamNameHeader,
   size,
@@ -62,15 +66,15 @@ export function MmrHistorySection({
   queueSelect,
   renderTeamName,
 }: MmrHistorySectionProps) {
-  const state = useStoreState(controller);
+  const state = useMmrHistory(keys, teams, enabled);
   const statusOf = (status: LoadingStatus) =>
     teamsStatus === LOADING_STATUS.IN_PROGRESS ||
     teamsStatus === LOADING_STATUS.ERROR
       ? teamsStatus
       : status;
   const historyStatus = statusOf(state.historyStatus);
-  const names = state.parameters?.queueData.teamNames;
-  // The controller fails loads with unnamed teams; the uid is never shown.
+  const names = teams?.teamNames;
+  // Loads with unnamed teams fail; the uid is never shown.
   const teamName = useCallback(
     (legacyUid: string) => names?.get(legacyUid) ?? legacyUid,
     [names],
@@ -79,9 +83,9 @@ export function MmrHistorySection({
   // Legacy kept the last shown history's text while reloading.
   const [filterText, setFilterText] = useState("");
   const currentFilterText =
-    state.history === null || state.parameters === null
+    state.history === null
       ? null
-      : createFilterText(state.parameters, state.history, formats);
+      : createFilterText(teams?.queue, state.history, formats);
   if (currentFilterText !== null && currentFilterText !== filterText)
     setFilterText(currentFilterText);
   return (
@@ -89,10 +93,6 @@ export function MmrHistorySection({
       <h3>
         MMR history <FullscreenToggle targetId={fullscreenTargetId} />
       </h3>
-      <div
-        id={`${prefix}-history-all-loading`}
-        className={`mmr-history-all-loading container-loading ${statusOf(state.allStatus).className}`}
-      />
       <div
         id={`${prefix}-history-info-panel`}
         className="mmr-history-info-panel flex-col-adaptive adaptive-border-color-splitter"
@@ -122,12 +122,12 @@ export function MmrHistorySection({
         keys={keys}
         teamNameHeader={teamNameHeader}
         history={state.history}
-        parameters={state.parameters}
+        isLoadStarted={state.historyStatus !== LOADING_STATUS.NONE}
+        filters={state.filters}
         complete={state.complete}
-        patches={state.patches}
         teamName={teamName}
         region={region}
-        onHoverPoint={controller.hoverPoint}
+        onHoverPoint={state.hoverPoint}
       />
       <div
         id={`${prefix}-history-loading`}
@@ -141,17 +141,16 @@ export function MmrHistorySection({
 
 /** Legacy `createFilterText`: "(1V1, from - to, 10 entries)". */
 function createFilterText(
-  parameters: MmrHistoryParameters,
-  history: LoadedHistory,
+  queue: TeamFormat | undefined,
+  history: MmrHistories,
   formats: Formats,
 ): string {
   const parts: string[] = [];
-  if (parameters.queueData.queue !== undefined)
-    parts.push(parameters.queueData.queue.name);
-  if (parameters.from !== null && parameters.to !== null)
+  if (queue !== undefined) parts.push(queue.name);
+  if (history.from !== null && history.to !== null)
     parts.push(
-      `${formats.dateTime.format(parameters.from)} - ${formats.dateTime.format(parameters.to)}`,
+      `${formats.dateTime.format(history.from)} - ${formats.dateTime.format(history.to)}`,
     );
-  parts.push(`${String(historyEntryCount(history.shown))} entries`);
+  parts.push(`${String(historyEntryCount(history.histories))} entries`);
   return `(${parts.join(", ")})`;
 }

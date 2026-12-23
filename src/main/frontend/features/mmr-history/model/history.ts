@@ -108,6 +108,16 @@ export interface HistoryFilters {
   readonly bestRaceOnly: boolean;
 }
 
+const DEPTH_MAX = 10000;
+
+/** "" or a day count 1-10000 (the input's range); null for others. */
+export function parseDepth(raw: string): number | "" | null {
+  if (raw === "") return "";
+  if (!/^\d+$/.test(raw)) return null;
+  const days = Number(raw);
+  return days >= 1 && days <= DEPTH_MAX ? days : null;
+}
+
 /** History columns the filters need (legacy `updateHistory`). */
 export function requiredHistoryColumns(
   filters: Pick<HistoryFilters, "yAxis" | "showLeagues" | "endOfSeason">,

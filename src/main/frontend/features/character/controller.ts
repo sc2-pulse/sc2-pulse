@@ -10,8 +10,6 @@ import {
 } from "../../core/domain/enums";
 import { characterPath } from "../../core/domain/character";
 import { viewHead, type PageHead } from "../../core/domain/pageHead";
-import type { LadderPatch } from "../../core/domain/patches";
-import { indexSeasons } from "../../core/domain/seasons";
 import {
   characterQuery,
   linkedCharactersQuery,
@@ -24,23 +22,13 @@ import {
   type LadderEvidenceVote,
   type LadderPlayerCharacterReport,
 } from "../../core/queries/reports";
-import { seasonsQuery } from "../../core/queries/seasons";
 import { seededStaleTime } from "../../core/queries/seeds";
 import { mmrHistorySettings } from "../../core/settings/keys";
 import type { AppNavigation } from "../../core/services/navigation";
 import { ifCurrent, type RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
-import type { SettingsStore } from "../../core/settings/settingsStore";
-import {
-  createMmrHistoryController,
-  type MmrHistoryController,
-} from "../mmr-history";
 import { withEvidenceVotes } from "../reports";
-import {
-  characterHead,
-  characterMmrQueueData,
-  parseCharacterParams,
-} from "./model";
+import { characterHead, parseCharacterParams } from "./model";
 
 /** The view's overlay id (legacy modal `#player-info`). */
 export const CHARACTER_MODAL_ID = "player-info";
@@ -115,7 +103,6 @@ export interface CharacterController extends ReadonlyStore<CharacterState> {
   /** Votes of an evidence changed elsewhere (the reports tab). */
   readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   readonly changeMmrQueue: (queue: TeamFormat) => void;
-  readonly mmrHistory: MmrHistoryController;
   /**
    * The page's title (legacy `generateCharacterTitle`) and description of
    * the character, the not-found texts if it's missing; null until it's
@@ -133,34 +120,21 @@ export interface CharacterControllerOptions {
   readonly client: ApiClient;
   /** The signed-in account; reloaded after follow changes. */
   readonly account: MyAccount;
-  readonly settings: SettingsStore;
-  readonly applicationVersion: string;
   readonly now: () => number;
-  /** Game patches (a `PatchCache`) for the MMR chart marks. */
-  readonly loadPatches: () => Promise<readonly LadderPatch[]>;
   /** A vote here changed the evidence's votes (other views show it too). */
   readonly onEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   readonly runRequest: RunRequest;
   readonly navigation: AppNavigation;
-  /** Failures with a place on the page (a section's ×); marks the page. */
-  readonly reportError: (error: unknown) => void;
-  /** Failures outside a request, shown in the error dialog. */
-  readonly showError: (error: unknown) => void;
 }
 
 export function createCharacterController({
   queryClient,
   client,
   account,
-  settings,
-  applicationVersion,
   now,
-  loadPatches,
   onEvidenceVotes,
   runRequest,
   navigation,
-  reportError,
-  showError,
 }: CharacterControllerOptions): CharacterController {
   const store = createStore<CharacterState>(() => ({
     shown: null,
@@ -171,28 +145,6 @@ export function createCharacterController({
   }));
   // Loads started; a result of an older one is dropped.
   let opens = 0;
-
-  const mmrHistory = createMmrHistoryController({
-    queryClient,
-    client,
-    settings,
-    keys: CHARACTER_MMR_HISTORY,
-    now,
-    currentSeason: async () => {
-      const seasons = await queryClient.query({
-        ...seasonsQuery(client, applicationVersion),
-        staleTime: Infinity,
-      });
-      const season = indexSeasons(seasons).seasons[0]?.pulseSeasonId;
-      if (season != null) return season;
-      const error = new Error("No current season");
-      reportError(error);
-      throw error;
-    },
-    reportError,
-    loadPatches,
-    showError,
-  });
 
   // Legacy `updateCharacterReports`: reports of the linked characters. Failures
   // only mark the section (legacy `Session.load`); the query client reports them.
@@ -259,7 +211,6 @@ export function createCharacterController({
   // The route's character failed to load: the shown one isn't the URL's, the
   // view's actions (report, follow) must not apply to it.
   function clearShown(): void {
-    mmrHistory.reset();
     store.setState({
       shown: null,
       reports: NO_REPORTS,
@@ -355,11 +306,7 @@ export function createCharacterController({
     },
     changeMmrQueue: (queue) => {
       store.setState({ mmrQueue: queue });
-      const member = store.getState().shown?.character.members;
-      if (member !== undefined)
-        void mmrHistory.changeQueue(characterMmrQueueData(member, queue));
     },
-    mmrHistory,
     isMissing: (characterId) => store.getState().missingId === characterId,
     head: (characterId, tabTitle) => {
       const { shown, missingId } = store.getState();

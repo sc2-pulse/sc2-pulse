@@ -53,11 +53,7 @@ import {
   TEAM_SEARCH_RESOURCE,
   teamSearchUrlQuery,
 } from "../features/team";
-import {
-  loadTeamMmrHistory,
-  TEAM_MMR_RESOURCE,
-  teamMmrUrlQuery,
-} from "../features/team-mmr";
+import { TEAM_MMR_RESOURCE, teamMmrUrlQuery } from "../features/team-mmr";
 import { VOD_SEARCH_RESOURCE, vodSearchUrlQuery } from "../features/vod";
 import { AppLayout } from "./AppLayout";
 import {
@@ -342,23 +338,8 @@ const groupUrl: RouteUrl = {
   show: (context, search) => context.group.showUrl(search),
   canonical: "group",
 };
-/** The URL's teams, then their MMR history; it shows none without the teams. */
-const loadTeamHistory: LoadUrl = async (
-  { queryClient, api, teamMmrHistory },
-  search,
-) => {
-  try {
-    const teams = await loadUrlQuery(queryClient, TEAM_MMR_RESOURCE, () =>
-      teamMmrUrlQuery(api, search),
-    );
-    if (teams !== undefined) await loadTeamMmrHistory(teamMmrHistory, teams);
-  } catch (error) {
-    teamMmrHistory.reset();
-    throw error;
-  }
-};
 const teamHistoryUrl: RouteUrl = {
-  show: showUrlLoads("runInView", [loadTeamHistory]),
+  show: showUrlQuery(TEAM_MMR_RESOURCE, teamMmrUrlQuery, { run: "runInView" }),
   canonical: "teamHistory",
 };
 

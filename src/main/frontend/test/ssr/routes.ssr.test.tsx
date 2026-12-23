@@ -15,7 +15,6 @@ import {
   seasonStateQuery,
   type LadderSeasonState,
 } from "../../core/queries/seasonState";
-import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import {
@@ -27,7 +26,6 @@ import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
 import { ladderUrlQuery } from "../../features/ladder";
-import { createMmrHistoryController } from "../../features/mmr-history";
 import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
@@ -271,18 +269,6 @@ function context(): AppContext {
       .queryKey,
     teamMmrShown([TEAM_UID], [SEARCH_TEAM], Date.parse("2020-01-02T00:00:00Z")),
   );
-  // Nothing shown: the route loads it in the browser.
-  const teamMmrHistory = createMmrHistoryController({
-    queryClient,
-    client: api,
-    settings,
-    keys: TEAM_MMR_HISTORY,
-    now: () => 0,
-    currentSeason: () => Promise.resolve(1),
-    reportError: () => undefined,
-    loadPatches: () => Promise.resolve([]),
-    showError: () => undefined,
-  });
   // Signed in in the browser only: the server renders signed out.
   const account = createMyAccount(api, null);
   // The search result's character is shown.
@@ -290,15 +276,10 @@ function context(): AppContext {
     queryClient,
     client: api,
     account,
-    settings,
-    applicationVersion: "1",
     now: () => 0,
-    loadPatches: () => Promise.resolve([]),
     onEvidenceVotes: () => undefined,
     runRequest: () => Promise.resolve(true),
     navigation: createRouterNavigation(""),
-    reportError: () => undefined,
-    showError: () => undefined,
   });
   const characterState: CharacterState = {
     ...characterController.getState(),
@@ -461,7 +442,7 @@ function context(): AppContext {
     character,
     group,
     versus,
-    teamMmrHistory,
+    patches: { queryKey: ["patches"], queryFn: () => Promise.resolve([]) },
   };
 }
 

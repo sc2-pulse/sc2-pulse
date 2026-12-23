@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { teamsRegion } from "../../../core/domain/teams";
 import { TEAM_MMR_HISTORY } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
@@ -7,21 +8,13 @@ import {
   LoadingIndicator,
 } from "../../../ui/LoadingIndicator";
 import { useUrlQuery } from "../../../ui/useUrlQuery";
-import {
-  MmrHistorySection,
-  type MmrHistoryController,
-} from "../../mmr-history";
+import { MmrHistorySection } from "../../mmr-history";
 import { TeamTable } from "../../team";
-import { teamMmrUrlQuery } from "../urlQuery";
+import { teamMmrQueueData, teamMmrUrlQuery } from "../urlQuery";
 
-export interface TeamMmrTeamsProps {
+export interface TeamMmrTabProps {
   /** The query of the route's URL (its last one while hidden). */
   search: string;
-}
-
-export interface TeamMmrHistoryProps extends TeamMmrTeamsProps {
-  /** Shows the URL's teams; the route's loader loads them. */
-  mmrHistory: MmrHistoryController;
 }
 
 function useTeams(search: string) {
@@ -32,24 +25,33 @@ function useTeams(search: string) {
 }
 
 // The "History" tab (legacy `fragments/main-section :: team-mmr`).
-export function TeamMmrHistory({ search, mmrHistory }: TeamMmrHistoryProps) {
+export function TeamMmrHistory({ search }: TeamMmrTabProps) {
   const { data: shown, status } = useTeams(search);
+  const legacyUids = shown?.legacyUids;
+  const teams = shown?.teams;
+  const queueData = useMemo(
+    () =>
+      legacyUids === undefined || teams === undefined || teams.length === 0
+        ? null
+        : teamMmrQueueData(legacyUids, teams),
+    [legacyUids, teams],
+  );
   return (
     <MmrHistorySection
       prefix="team-mmr"
       keys={TEAM_MMR_HISTORY}
-      controller={mmrHistory}
+      teams={queueData}
       teamsStatus={status}
       teamNameHeader="Team"
       size="l"
-      region={teamsRegion(shown?.teams ?? [])}
+      region={teamsRegion(teams ?? [])}
       fullscreenTargetId="team-mmr-history"
     />
   );
 }
 
 // The "Teams" tab.
-export function TeamMmrTeams({ search }: TeamMmrTeamsProps) {
+export function TeamMmrTeams({ search }: TeamMmrTabProps) {
   const { data: shown, status } = useTeams(search);
   return (
     <>

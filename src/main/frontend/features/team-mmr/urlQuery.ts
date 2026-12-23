@@ -3,7 +3,7 @@ import { teamName } from "../../core/domain/teams";
 import type { QueryDefinition } from "../../core/queries/query";
 import { lastTeamsQuery, type LadderTeam } from "../../core/queries/teams";
 import { SYSTEM_CLOCK } from "../../core/time/clock";
-import type { MmrHistoryController } from "../mmr-history";
+import type { MmrQueueData } from "../mmr-history";
 import {
   parseTeamMmrParams,
   sortTeamsByRating,
@@ -47,28 +47,21 @@ export function teamMmrUrlQuery(
   };
 }
 
-/**
- * Loads the teams' MMR history, unless it's the shown one (another tab of the
- * same teams). Never rejects: failures only mark their sections, like legacy.
- */
-export async function loadTeamMmrHistory(
-  mmrHistory: MmrHistoryController,
-  { legacyUids, teams }: TeamMmrShown,
-): Promise<void> {
-  const shown = mmrHistory.getState().parameters?.queueData.legacyUids;
-  if (shown !== undefined && uidsKey(shown) === uidsKey(legacyUids)) return;
-  await mmrHistory.load({ legacyUids, teamNames: teamNames(teams) });
-}
-
 function uidsKey(legacyUids: readonly string[]): string {
   return teamMmrUrlParams(legacyUids).toString();
 }
 
-/** Legacy `TeamUtil.generateTeamName` by the teams' legacy uids. */
-function teamNames(teams: readonly LadderTeam[]): Map<string, string> {
-  return new Map(
-    teams.flatMap((team) =>
-      team.legacyUid == null ? [] : [[team.legacyUid, teamName(team)]],
+/** The shown teams' MMR history; named like legacy `TeamUtil.generateTeamName`. */
+export function teamMmrQueueData(
+  legacyUids: readonly string[],
+  teams: readonly LadderTeam[],
+): MmrQueueData {
+  return {
+    legacyUids,
+    teamNames: new Map(
+      teams.flatMap((team) =>
+        team.legacyUid == null ? [] : [[team.legacyUid, teamName(team)]],
+      ),
     ),
-  );
+  };
 }

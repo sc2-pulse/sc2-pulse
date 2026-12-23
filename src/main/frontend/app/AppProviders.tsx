@@ -4,10 +4,11 @@ import type { ApiClient } from "../core/api/client";
 import type { MyAccount } from "../core/auth/myAccount";
 import type { EntityBuffer } from "../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
+import type { LadderPatch } from "../core/domain/patches";
+import type { QueryDefinition } from "../core/queries/query";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterController } from "../features/character";
 import type { GroupController } from "../features/group";
-import type { MmrHistoryController } from "../features/mmr-history";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
@@ -17,6 +18,7 @@ import { CharacterOpenerProvider } from "../ui/characterOpener";
 import { EntityBufferProvider } from "../ui/entityBuffer";
 import { GroupOpenerProvider } from "../ui/groupOpener";
 import { MyAccountProvider } from "../ui/myAccount";
+import { PatchesProvider } from "../ui/patches";
 import { RuntimeConfigProvider } from "../ui/runtimeConfig";
 import { SettingsProvider } from "../ui/settings";
 import { VersusOpenerProvider } from "../ui/versusOpener";
@@ -40,11 +42,11 @@ export interface AppContext {
   readonly buffer: EntityBuffer;
   readonly character: CharacterController;
   readonly group: GroupController;
+  /** The game patches; failures open the error dialog. */
+  readonly patches: QueryDefinition<readonly LadderPatch[]>;
   readonly personal: PersonalController;
   readonly reports: ReportsController;
   readonly reveal: RevealController;
-  /** The MMR history of the team history route's teams. */
-  readonly teamMmrHistory: MmrHistoryController;
   readonly versus: VersusController;
 }
 
@@ -76,7 +78,9 @@ export function AppProviders({ context, children }: AppProvidersProps) {
                         void context.versus.open(params);
                       }}
                     >
-                      {children}
+                      <PatchesProvider query={context.patches}>
+                        {children}
+                      </PatchesProvider>
                     </VersusOpenerProvider>
                   </GroupOpenerProvider>
                 </CharacterOpenerProvider>

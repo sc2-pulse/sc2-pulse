@@ -7,11 +7,9 @@ import { hasLocationSearchParam } from "../core/browser/environment";
 import { browserRateLimiterApis } from "../core/browser/rateLimiterApis";
 import { readRuntimeConfig } from "../core/browser/runtimeConfig";
 import { createEntityBuffer } from "../core/buffer/entityBuffer";
-import { indexSeasons } from "../core/domain/seasons";
 import { createPatchCache, patchesQuery } from "../core/queries/patches";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import { createBrowserSettingsStore } from "../core/settings/browserSettings";
-import { TEAM_MMR_HISTORY } from "../core/settings/keys";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import {
   browserLocalStorage,
@@ -20,14 +18,12 @@ import {
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterController } from "../features/character";
 import { createGroupController } from "../features/group";
-import { createMmrHistoryController } from "../features/mmr-history";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
 import { createVersusController } from "../features/versus";
 import type { AppContext } from "./AppProviders";
 import { createAppQueryClient } from "./queryClient";
-import { loadSeasons } from "./loadedSeasons";
 import { createDialogs } from "./services/dialogs";
 import { isOverlayPath } from "./routeData";
 import { createRouterNavigation } from "./services/navigation";
@@ -90,47 +86,31 @@ export function createAppContextFrom({
     runRequest,
     showError: requestStatus.showError,
   });
-  const patches = createPatchCache(
-    client,
-    storage,
-    SYSTEM_CLOCK,
-    config.patchLastBuild,
+  const loadPatches = patchesQuery(
+    createPatchCache(client, storage, SYSTEM_CLOCK, config.patchLastBuild),
   );
-  const loadPatches = () =>
-    queryClient.query({ ...patchesQuery(patches), staleTime: Infinity });
-  const teamMmrHistory = createMmrHistoryController({
-    queryClient,
-    client,
-    settings,
-    keys: TEAM_MMR_HISTORY,
-    now,
-    currentSeason: async () => {
-      const seasons = await loadSeasons({ api: client, config, queryClient });
-      const season = indexSeasons(seasons).seasons[0]?.pulseSeasonId;
-      if (season != null) return season;
-      const error = new Error("No current season");
-      reportError(error);
-      throw error;
+  const patches: AppContext["patches"] = {
+    ...loadPatches,
+    // The charts have no place for the failure.
+    queryFn: async () => {
+      try {
+        return await loadPatches.queryFn();
+      } catch (error) {
+        requestStatus.showError(error);
+        throw error;
+      }
     },
-    reportError,
-    loadPatches,
-    showError: requestStatus.showError,
-  });
+  };
   const character = createCharacterController({
     queryClient,
     client,
     account,
-    settings,
-    applicationVersion: config.applicationVersion,
     now,
-    loadPatches,
     onEvidenceVotes: (votes) => {
       reports.updateEvidenceVotes(votes);
     },
     runRequest,
     navigation,
-    reportError,
-    showError: requestStatus.showError,
   });
   const reports = createReportsController({
     client,
@@ -182,10 +162,10 @@ export function createAppContextFrom({
     buffer: createEntityBuffer(now),
     character,
     group,
+    patches,
     personal,
     reports,
     reveal,
-    teamMmrHistory,
     versus,
   };
 }

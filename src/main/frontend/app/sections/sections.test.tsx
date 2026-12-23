@@ -4,6 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
 import { currentIsoDateString } from "../../core/time/clock";
+import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import { createGate, type Gate } from "../../core/services/testing/fakes";
@@ -2033,6 +2034,34 @@ describe("Team history", () => {
     expect(
       api.requests.filter((request) => request.startsWith("summaries")),
     ).toEqual([`summaries ${UID_1}`]);
+  });
+
+  it("shows failed patches in the error dialog, retries them with other teams", async () => {
+    const api = teamApi();
+    let patchLoads = 0;
+    const settings = new SettingsStore(new MemoryStorage());
+    settings.set(TEAM_MMR_HISTORY.patches, true);
+    const context = testAppContext({
+      settings,
+      config: testRuntimeConfig({ patchLastBuild: 1 }),
+      fetch: (input) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (new URL(url).pathname !== "/api/patches") return api.fetch(input);
+        patchLoads++;
+        return Promise.resolve(new Response(null, { status: 500 }));
+      },
+    });
+    const history = await renderApp(url(UID_1), context);
+    await waitFor(() => {
+      expect(context.requestStatus.getState().error).toMatch(/^500/);
+    });
+    expect(patchLoads).toBe(1);
+
+    history.push(url(UID_2));
+
+    await waitFor(() => {
+      expect(patchLoads).toBe(2);
+    });
   });
 
   it("shows teams that don't exist as not found, no error dialog", async () => {

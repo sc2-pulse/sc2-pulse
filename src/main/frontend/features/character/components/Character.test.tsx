@@ -18,14 +18,10 @@ import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { MyAccountProvider } from "../../../ui/myAccount";
+import { PatchesProvider } from "../../../ui/patches";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import { createMmrHistoryController } from "../../mmr-history";
-import {
-  CHARACTER_MMR_HISTORY,
-  type CharacterController,
-  type CharacterState,
-} from "../controller";
+import { type CharacterController, type CharacterState } from "../controller";
 import { CharacterFooter } from "./CharacterFooter";
 import { CharacterLinksTab } from "./CharacterLinksTab";
 import { CharacterMmrTab } from "./CharacterMmrTab";
@@ -225,6 +221,9 @@ function respond(request: Request): Response {
     case "/api/characters":
       return Response.json([character(7), character(8)]);
     case "/api/character-teams":
+    case "/api/team-histories":
+    case "/api/team-history-summaries":
+    case "/api/teams":
       return Response.json([]);
     case "/api/character-matches":
       return Response.json({
@@ -271,17 +270,6 @@ function renderView(
     ...SHOWN_STATE,
     ...state,
   }));
-  const mmrHistory = createMmrHistoryController({
-    queryClient,
-    client,
-    settings,
-    keys: CHARACTER_MMR_HISTORY,
-    now: () => 0,
-    currentSeason: () => Promise.resolve(2),
-    reportError: () => undefined,
-    loadPatches: () => Promise.resolve([]),
-    showError: () => undefined,
-  });
   const controller: CharacterController = {
     open: vi.fn(() => Promise.resolve()),
     showUrl: vi.fn(() => Promise.resolve()),
@@ -292,8 +280,9 @@ function renderView(
     unfollow: vi.fn(() => Promise.resolve()),
     vote: vi.fn(() => Promise.resolve()),
     updateEvidenceVotes: vi.fn(),
-    changeMmrQueue: vi.fn(),
-    mmrHistory: { ...mmrHistory, load: vi.fn(() => Promise.resolve()) },
+    changeMmrQueue: (mmrQueue) => {
+      store.setState({ mmrQueue });
+    },
     head: () => null,
     isMissing: () => false,
   };
@@ -309,7 +298,14 @@ function renderView(
                   account={createMyAccount(client, accountData)}
                 >
                   <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-                    {children}
+                    <PatchesProvider
+                      query={{
+                        queryKey: ["patches"],
+                        queryFn: () => Promise.resolve([]),
+                      }}
+                    >
+                      {children}
+                    </PatchesProvider>
                   </EntityBufferProvider>
                 </MyAccountProvider>
               </SettingsProvider>
@@ -690,20 +686,28 @@ describe("character tab panes", () => {
   });
 
   it("loads the MMR history of every race once per open, when the tab is shown", async () => {
-    const { controller, activate, setState } = renderView((c) => (
+    const user = userEvent.setup();
+    const { activate, setState } = renderView((c) => (
       <CharacterMmrTab controller={c} />
     ));
-    expect(controller.mmrHistory.load).not.toHaveBeenCalled();
+    const histories = () =>
+      requests
+        .filter((request) => request.startsWith("/api/team-histories?"))
+        .map((request) =>
+          new URLSearchParams(request.split("?")[1]).getAll("teamLegacyUid"),
+        );
+    const races = [1, 2, 3, 4].map((race) => `201-0-2-2.11.${String(race)}`);
+    expect(requests).toEqual([]);
 
     activate();
     await vi.waitFor(() => {
-      expect(controller.mmrHistory.load).toHaveBeenCalledOnce();
+      expect(histories()).toEqual([races]);
     });
     setState({ reportsExpanded: true });
 
-    expect(controller.mmrHistory.load).toHaveBeenCalledOnce();
-    expect(
-      vi.mocked(controller.mmrHistory.load).mock.calls[0]?.[0].legacyUids,
-    ).toHaveLength(4);
+    await user.selectOptions(screen.getByLabelText("Team format"), "2V2");
+    await vi.waitFor(() => {
+      expect(histories()).toEqual([races, ["202-1-2-2.11."]]);
+    });
   });
 });

@@ -107,7 +107,7 @@ function sectionContent(id: SectionId, context: AppContext): ReactNode {
     case "settings":
       return <SettingsTab />;
     case "team-mmr":
-      return <TeamHistorySection context={context} />;
+      return <TeamHistorySection />;
   }
 }
 

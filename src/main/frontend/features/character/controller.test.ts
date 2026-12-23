@@ -12,7 +12,7 @@ import {
 } from "vitest";
 import { createApiClient } from "../../core/api/client";
 import { SIGNED_OUT_ACCOUNT } from "../../core/auth/myAccount";
-import { LOADING_STATUS, TEAM_FORMAT } from "../../core/domain/enums";
+import { LOADING_STATUS } from "../../core/domain/enums";
 import type { LadderDistinctCharacter } from "../../core/queries/characters";
 import type {
   LadderEvidenceVote,
@@ -25,10 +25,7 @@ import {
   type RecordedNavigation,
   type RecordedRequests,
 } from "../../core/services/testing/fakes";
-import { SettingsStore } from "../../core/settings/settingsStore";
-import { MemoryStorage } from "../../core/settings/storage";
 import { createCharacterController } from "./controller";
-import { characterMmrQueueData } from "./model";
 
 function character(id: number, accountId = 3): LadderDistinctCharacter {
   return {
@@ -88,7 +85,6 @@ const server = setupServer();
 let requests: string[];
 let calls: RecordedRequests;
 let navigation: RecordedNavigation;
-let errors: string[];
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -102,7 +98,6 @@ afterAll(() => {
 
 beforeEach(() => {
   requests = [];
-  errors = [];
   calls = recordingRequests();
   navigation = recordingNavigation();
   server.use(
@@ -153,21 +148,12 @@ function characterController() {
         return Promise.resolve();
       },
     },
-    settings: new SettingsStore(new MemoryStorage()),
-    applicationVersion: "1",
     now: () => 1000,
-    loadPatches: () => Promise.resolve([]),
     onEvidenceVotes: (votes) => {
       requests.push(`evidence votes: ${String(votes.length)}`);
     },
     runRequest: calls.run,
     navigation,
-    reportError: (error) => {
-      errors.push(String(error));
-    },
-    showError: (error) => {
-      errors.push(String(error));
-    },
   });
 }
 
@@ -312,53 +298,6 @@ describe("createCharacterController", () => {
     expect(requests).toContain("evidence votes: 1");
   });
 
-  it("reloads the MMR history with the random team of another format", async () => {
-    const historyUids: string[][] = [];
-    server.use(
-      http.get("*/api/team-histories", ({ request }) => {
-        historyUids.push(
-          new URL(request.url).searchParams.getAll("teamLegacyUid"),
-        );
-        return HttpResponse.json([]);
-      }),
-      http.get("*/api/team-history-summaries", () => HttpResponse.json([])),
-      http.get("*/api/teams", () => HttpResponse.json([])),
-      http.get("*/api/seasons", () =>
-        HttpResponse.json([
-          {
-            region: "EU",
-            pulseSeasonId: 2,
-            battlenetId: 2,
-            year: 2020,
-            number: 2,
-            start: "2020-02-01",
-            end: "2020-03-01",
-          },
-        ]),
-      ),
-    );
-    const controller = characterController();
-    await controller.open(7);
-    await reportsLoaded(controller);
-    await controller.mmrHistory.load(
-      characterMmrQueueData(character(7).members, TEAM_FORMAT._1V1),
-    );
-
-    controller.changeMmrQueue(TEAM_FORMAT._2V2);
-
-    expect(controller.getState().mmrQueue).toBe(TEAM_FORMAT._2V2);
-    await expect
-      .poll(() => controller.mmrHistory.getState().allStatus)
-      .toBe(LOADING_STATUS.COMPLETE);
-    expect(historyUids).toEqual([
-      ["201-0-2-1.7.1", "201-0-2-1.7.2", "201-0-2-1.7.3", "201-0-2-1.7.4"],
-      ["202-1-2-1.7."],
-    ]);
-    expect(
-      controller.mmrHistory.getState().parameters?.queueData.teamNames,
-    ).toEqual(new Map([["202-1-2-1.7.", "all"]]));
-  });
-
   it("keeps the shown character after returning to its URL during a slower open", async () => {
     const gate = createGate();
     const controller = characterController();
@@ -381,19 +320,11 @@ describe("createCharacterController", () => {
   });
 
   it.each(["id=8", "id=x"])(
-    "shows no character, reports or MMR history if the route %s fails",
+    "shows no character or reports if the route %s fails",
     async (route) => {
-      server.use(
-        http.get("*/api/team-histories", () => HttpResponse.json([])),
-        http.get("*/api/team-history-summaries", () => HttpResponse.json([])),
-        http.get("*/api/seasons", () => HttpResponse.json([])),
-      );
       const controller = characterController();
       await controller.showUrl(new URLSearchParams("id=7"));
       await reportsLoaded(controller);
-      await controller.mmrHistory.load(
-        characterMmrQueueData(character(7).members, TEAM_FORMAT._1V1),
-      );
       server.use(
         http.get(
           "*/api/characters",
@@ -408,7 +339,6 @@ describe("createCharacterController", () => {
       expect(calls.calls).toContainEqual(expect.stringMatching(/^error: /));
       expect(controller.getState().shown).toBeNull();
       expect(controller.getState().reports.reports).toEqual([]);
-      expect(controller.mmrHistory.getState().parameters).toBeNull();
       expect(requests).not.toContain("follow/3");
     },
   );

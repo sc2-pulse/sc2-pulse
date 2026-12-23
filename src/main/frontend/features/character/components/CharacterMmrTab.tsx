@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { RaceChartIcon } from "../../../ui/ChartIcons";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { MmrHistorySection } from "../../mmr-history";
@@ -24,25 +24,24 @@ export function CharacterMmrTab({ controller }: CharacterMmrTabProps) {
   const active = useIsActiveTabPane(ref);
   const state = useCharacterState(controller);
   const { shown } = state;
-  const loadedOpenId = useRef<number | null>(null);
-  useEffect(() => {
-    if (!active || shown === null || loadedOpenId.current === shown.openId)
-      return;
-    loadedOpenId.current = shown.openId;
-    void controller.mmrHistory.load(
-      characterMmrQueueData(
-        shown.character.members,
-        controller.getState().mmrQueue,
-      ),
-    );
-  }, [active, shown, controller]);
+  const teams = useMemo(
+    () =>
+      shown === null
+        ? null
+        : {
+            ...characterMmrQueueData(shown.character.members, state.mmrQueue),
+            openId: shown.openId,
+          },
+    [shown, state.mmrQueue],
+  );
   return (
     <div ref={ref}>
       <MmrHistorySection
         id="mmr-history"
         prefix="mmr"
         keys={CHARACTER_MMR_HISTORY}
-        controller={controller.mmrHistory}
+        teams={teams}
+        enabled={active}
         teamNameHeader="Race"
         size="s"
         region={shown?.character.members.character.region ?? ""}
