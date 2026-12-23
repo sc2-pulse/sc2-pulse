@@ -536,6 +536,8 @@ public class AppShellControllerIT
 
     @ValueSource(strings = {
         "/ladder?season=x&queue=LOTV_1V1&teamType=ARRANGED",
+        "/ladder?season=2147483648&queue=LOTV_1V1&teamType=ARRANGED",
+        "/ladder/race?season=2147483648&queue=LOTV_1V1&teamType=ARRANGED",
         "/ladder/race?season=1",
         "/ladder?sort=rating",
         "/ladder?after=abc",
@@ -544,8 +546,11 @@ public class AppShellControllerIT
         "/personal/ladder?season=1",
         "/group",
         "/group?characterId=x",
+        "/group?clanId=2147483648",
         "/versus",
         "/versus?clan1=1",
+        "/versus?clan1=2147483648&clan2=1",
+        "/versus?clan1=1&clan2=2147483648",
         "/team/history",
         "/team/history?teamLegacyUid=x.y"
     })

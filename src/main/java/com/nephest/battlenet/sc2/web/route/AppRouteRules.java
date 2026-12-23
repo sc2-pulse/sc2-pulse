@@ -151,6 +151,14 @@ final class AppRouteRules
         return number.toString();
     }
 
+    /** The frontend's {@code int32Param}: an id stored as a Java int. */
+    private static String int32(String name, String value)
+    {
+        String number = integer(name, value);
+        if(Long.parseLong(number) > Integer.MAX_VALUE) throw invalid(name);
+        return number;
+    }
+
     /** One of the names, exact case. */
     private static String exact(String name, String value, List<String> names)
     {
@@ -262,7 +270,7 @@ final class AppRouteRules
     private static UrlQuery.Builder ladderFilterBuilder(UrlQuery query)
     {
         UrlQuery.Builder builder = new UrlQuery.Builder()
-            .add("season", integer("season", required(query, "season")))
+            .add("season", int32("season", required(query, "season")))
             .add
             (
                 "queue",
@@ -506,7 +514,7 @@ final class AppRouteRules
         for(String group : VERSUS_GROUPS)
         {
             List<String> clans =
-                all(query, "clan" + group, v->integer("clan" + group, v));
+                all(query, "clan" + group, v->int32("clan" + group, v));
             List<String> teams =
                 all(query, "team" + group, v->teamLegacyUid("team" + group, v));
             if(clans.isEmpty() && teams.isEmpty())
@@ -535,7 +543,13 @@ final class AppRouteRules
     {
         UrlQuery.Builder builder = new UrlQuery.Builder();
         for(String name : GROUP_ID_PARAMETERS)
-            builder.addAll(name, all(query, name, v->integer(name, v)));
+            builder.addAll
+            (
+                name,
+                all(query, name, v->name.equals("clanId")
+                    ? int32(name, v)
+                    : integer(name, v))
+            );
         builder.addAll
         (
             "toonHandle",

@@ -80,6 +80,9 @@ export const integerParam = z
   .transform(Number)
   .refine(Number.isSafeInteger);
 
+/** A non-negative integer the server stores as a Java int. */
+export const int32Param = integerParam.refine((value) => value <= 2147483647);
+
 const DECIMAL = /^(-?)(\d*)(?:\.(\d*))?(?:[eE]([-+]?\d+))?$/;
 /** Zeros an exponent may add; more keeps the value as given. */
 const DECIMAL_ZEROS_MAX = 100;

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 import {
   InvalidUrlParamsError,
+  int32Param,
   integerParam,
   parseUrlParams,
 } from "./urlParams";
@@ -43,7 +44,7 @@ export function groupIds(ids: Partial<GroupIds>): GroupIds {
 
 const GROUP_SCHEMA = z.object({
   characterId: z.array(integerParam),
-  clanId: z.array(integerParam),
+  clanId: z.array(int32Param),
   proPlayerId: z.array(integerParam),
   accountId: z.array(integerParam),
   toonHandle: z.array(

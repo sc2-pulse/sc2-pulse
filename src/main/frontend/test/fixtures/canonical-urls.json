@@ -9,6 +9,8 @@
     { "route": "ladder", "query": "before=abc&season=1&queue=LOTV_ARCHON&teamType=ARRANGED", "canonical": "season=1&queue=LOTV_ARCHON&teamType=ARRANGED&before=abc" },
     { "route": "ladder", "query": "foo=1&season=1&queue=lotv_1v1&teamType=ARRANGED&m=1", "canonical": "season=1&queue=LOTV_1V1&teamType=ARRANGED", "normalized": "season=1&queue=LOTV_1V1&teamType=ARRANGED&foo=1&m=1" },
     { "route": "ladder", "query": "season=x&queue=LOTV_1V1&teamType=ARRANGED&foo=1", "canonical": null },
+    { "route": "ladder", "query": "season=2147483647&queue=LOTV_1V1&teamType=ARRANGED", "canonical": "season=2147483647&queue=LOTV_1V1&teamType=ARRANGED" },
+    { "route": "ladder", "query": "season=2147483648&queue=LOTV_1V1&teamType=ARRANGED", "canonical": null },
     { "route": "ladder", "query": "season=9007199254740992&queue=LOTV_1V1&teamType=ARRANGED", "canonical": null },
     { "route": "ladder", "query": "season=1&teamType=ARRANGED", "canonical": null },
     { "route": "ladder", "query": "season=1&season=2&queue=LOTV_1V1&teamType=ARRANGED", "canonical": null },
@@ -26,6 +28,7 @@
     { "route": "ladderFilter", "query": "foo=bar", "canonical": "", "normalized": "foo=bar" },
     { "route": "ladderFilter", "query": "league=gold&season=1&queue=LOTV_1V1&teamType=ARRANGED&sort=-rating&after=x", "canonical": "season=1&queue=LOTV_1V1&teamType=ARRANGED&league=GOLD", "normalized": "season=1&queue=LOTV_1V1&teamType=ARRANGED&league=GOLD&sort=-rating&after=x" },
     { "route": "ladderFilter", "query": "season=1&queue=LOTV_1V1&teamType=ARRANGED&league=BRONZE&league=SILVER&league=GOLD&league=PLATINUM&league=DIAMOND&league=MASTER&league=GRANDMASTER", "canonical": "season=1&queue=LOTV_1V1&teamType=ARRANGED" },
+    { "route": "ladderFilter", "query": "season=2147483648&queue=LOTV_1V1&teamType=ARRANGED", "canonical": null },
     { "route": "ladderFilter", "query": "season=1", "canonical": null },
 
     { "route": "players", "query": "name=Serral", "canonical": "name=Serral" },
@@ -80,6 +83,9 @@
     { "route": "online", "query": "to=1&period=HOUR", "canonical": null },
 
     { "route": "versus", "query": "team2=201-0-2-1.1.1&clan1=01&type=versus&matchType=_1V1&clan1=2", "canonical": "clan1=1&clan1=2&team2=201-0-2-1.1.1&matchType=_1V1", "normalized": "clan1=1&clan1=2&team2=201-0-2-1.1.1&matchType=_1V1&type=versus" },
+    { "route": "versus", "query": "clan1=2147483647&clan2=2147483647", "canonical": "clan1=2147483647&clan2=2147483647" },
+    { "route": "versus", "query": "clan1=2147483648&clan2=2", "canonical": null },
+    { "route": "versus", "query": "clan1=1&clan2=2147483648", "canonical": null },
     { "route": "versus", "query": "clan1=1", "canonical": null },
     { "route": "versus", "query": "clan1=1&clan2=x", "canonical": null },
     { "route": "versus", "query": "clan1=1&team2=201-2-1-1.1.1", "canonical": null },
@@ -88,6 +94,8 @@
     { "route": "group", "query": "toonHandle=2-S2-1-123&clanId=1&characterId=03&characterId=2", "canonical": "characterId=3&characterId=2&clanId=1&toonHandle=2-S2-1-123" },
     { "route": "group", "query": "proPlayerId=1&accountId=2", "canonical": "proPlayerId=1&accountId=2" },
     { "route": "group", "query": "", "canonical": null },
+    { "route": "group", "query": "characterId=2147483648&clanId=2147483647&proPlayerId=2147483648&accountId=2147483648", "canonical": "characterId=2147483648&clanId=2147483647&proPlayerId=2147483648&accountId=2147483648" },
+    { "route": "group", "query": "clanId=2147483648", "canonical": null },
     { "route": "group", "query": "characterId=-1", "canonical": null },
     { "route": "group", "query": "toonHandle=4-S2-1-1", "canonical": null },
 

@@ -2,11 +2,7 @@
 // other (server `VersusController`, legacy `VersusUtil`).
 
 import { z } from "zod";
-import {
-  InvalidUrlParamsError,
-  integerParam,
-  parseUrlParams,
-} from "./urlParams";
+import { InvalidUrlParamsError, int32Param, parseUrlParams } from "./urlParams";
 
 /** `BaseMatch.MatchType` names, in the server's order. */
 export const MATCH_TYPES = [
@@ -44,9 +40,9 @@ const VERSUS_PARAMETERS = [
 const TEAM_LEGACY_UID = /^(201|202|203|204|206)-(0|1)-(1|2|3|5)-.+$/;
 
 const VERSUS_SCHEMA = z.object({
-  clan1: z.array(integerParam),
+  clan1: z.array(int32Param),
   team1: z.array(z.string().regex(TEAM_LEGACY_UID)),
-  clan2: z.array(integerParam),
+  clan2: z.array(int32Param),
   team2: z.array(z.string().regex(TEAM_LEGACY_UID)),
   matchType: z.array(z.enum(MATCH_TYPES)),
 });

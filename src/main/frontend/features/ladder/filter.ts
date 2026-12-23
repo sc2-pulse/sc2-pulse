@@ -10,13 +10,13 @@ import {
 } from "../../core/domain/enums";
 import {
   fullNameParam,
-  integerParam,
+  int32Param,
   parseUrlParams,
 } from "../../core/domain/urlParams";
 import type { LadderFilter } from "../../core/queries/stats";
 
 export const LADDER_FILTER_SHAPE = {
-  season: integerParam,
+  season: int32Param,
   queue: fullNameParam(TEAM_FORMAT),
   teamType: fullNameParam(TEAM_TYPE),
   region: z.array(fullNameParam(REGION)),
