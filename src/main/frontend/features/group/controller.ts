@@ -57,6 +57,13 @@ export interface GroupController extends ReadonlyStore<GroupState> {
    */
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /**
+   * The route's group was loaded and none of its entities exist (the
+   * not-found view, plan §11.4 D3).
+   *
+   * @param search the route's search
+   */
+  readonly isMissing: (search: URLSearchParams) => boolean;
+  /**
    * The page's title (legacy `GroupUtil.generatePageTitle`) and description
    * of the URL's group, the not-found texts if it has no entities; null
    * until it's loaded.
@@ -64,13 +71,6 @@ export interface GroupController extends ReadonlyStore<GroupState> {
    * @param search the route's search
    * @param tabTitle the shown tab's title
    */
-  /**
-   * The route's group was loaded and none of its entities exist (the
-   * not-found view, plan §11.4 D3).
-   *
-   * @param search the route's search
-   */
-  readonly isMissing: (search: URLSearchParams) => boolean;
   readonly head: (search: URLSearchParams, tabTitle: string) => PageHead | null;
   /**
    * A page of the group's clan membership events (the "Clan" tab). A page
