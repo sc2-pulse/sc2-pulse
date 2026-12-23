@@ -21,15 +21,17 @@ export interface TeamSearchResult {
 }
 
 /**
- * The search of the route's URL. The bare route is the default search.
+ * The search of the route's URL; null for the bare route, which opens the
+ * default search's URL.
  *
  * @throws InvalidUrlParamsError
  */
 export function teamSearchUrlQuery(
   client: ApiClient,
   search: URLSearchParams,
-): QueryDefinition<TeamSearchResult> {
-  return teamSearchQuery(client, teamSearchOfUrl(search));
+): QueryDefinition<TeamSearchResult> | null {
+  const params = teamSearchOfUrl(search);
+  return params === null ? null : teamSearchQuery(client, params);
 }
 
 export function teamSearchQuery(

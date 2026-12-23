@@ -32,7 +32,7 @@ export interface TeamSearchTabProps {
   showError: (error: unknown) => void;
 }
 
-/** The search of the URL; null if it's invalid (the loader reports it). */
+/** The search of the URL; null for the bare route or an invalid one. */
 function urlSearch(search: string): TeamSearchParams | null {
   try {
     return teamSearchOfUrl(new URLSearchParams(search));

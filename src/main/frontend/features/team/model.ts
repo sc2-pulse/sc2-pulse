@@ -168,14 +168,13 @@ export const TEAM_SEARCH_URL_PARAMS: readonly string[] = Object.keys(
   URL_SCHEMA.shape,
 );
 
-/** Whether a URL has no search: the bare route shows the default one. */
+/** Whether a URL has no search parameter: the bare route. */
 function isBareTeamSearch(search: URLSearchParams): boolean {
-  return !search.has("queue") && !search.has("league");
+  return !TEAM_SEARCH_URL_PARAMS.some((name) => search.has(name));
 }
 
 /**
- * The team search route's URL in canonical form; empty for the bare route
- * (no queue or league).
+ * The team search route's URL in canonical form; empty for the bare route.
  *
  * @throws InvalidUrlParamsError
  */
@@ -185,7 +184,7 @@ export function canonicalTeamSearch(search: URLSearchParams): URLSearchParams {
     : teamSearchUrlParams(parseTeamSearchParams(search));
 }
 
-/** The bare route's search, the form's defaults. */
+/** The form's defaults. */
 const DEFAULT_TEAM_SEARCH: TeamSearchParams = {
   queue: TEAM_SEARCH_QUEUE.defaultValue,
   league: TEAM_SEARCH_LEAGUE.defaultValue,
@@ -197,15 +196,20 @@ const DEFAULT_TEAM_SEARCH: TeamSearchParams = {
   winsMax: null,
 };
 
+/** The search that the bare route opens. */
+export function defaultTeamSearch(): URLSearchParams {
+  return teamSearchUrlParams(DEFAULT_TEAM_SEARCH);
+}
+
 /**
- * The search of the route's URL; the default one for the bare route.
+ * The search of the route's URL; null for the bare route.
  *
  * @throws InvalidUrlParamsError
  */
-export function teamSearchOfUrl(search: URLSearchParams): TeamSearchParams {
-  return isBareTeamSearch(search)
-    ? DEFAULT_TEAM_SEARCH
-    : parseTeamSearchParams(search);
+export function teamSearchOfUrl(
+  search: URLSearchParams,
+): TeamSearchParams | null {
+  return isBareTeamSearch(search) ? null : parseTeamSearchParams(search);
 }
 
 /** The form's fields as typed; empty: not set. */

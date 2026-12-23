@@ -43,6 +43,8 @@ describe("canonical routes", () => {
       "/search/teams?league=GOLD&queue=LOTV_1V1&wins=",
       "/search/teams?queue=LOTV_1V1&league=GOLD&wins=",
     ],
+    // required parameters: the bare route opens the default search
+    ["/search/teams?foo=1", "/search/teams?queue=LOTV_1V1&league=BRONZE&foo=1"],
     ["/search/vods?mapId=07", "/search/vods?mapId=7"],
     // only empty fields: the bare route
     ["/search/vods?race=&mapId=", "/search/vods"],
@@ -76,6 +78,7 @@ describe("canonical routes", () => {
     // invalid: the route reports it
     "/ladder?season=x&queue=lotv_1v1&teamType=ARRANGED",
     "/versus?clan1=1",
+    "/search/teams?league=GOLD",
     "/search/players",
     "/settings?foo=1",
   ])("keeps %s", async (path) => {

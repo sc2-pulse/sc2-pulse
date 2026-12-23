@@ -1,5 +1,5 @@
 {
-  "description": "Canonical URL parameters per app route, run by both the frontend (test/canonicalUrls.test.ts) and the server (AppRouteTest). query: a route's query; canonical: the route's parameters in canonical form, null if invalid; normalized: what the app shows and the legacy redirects write (canonical parameters, then the others), when it differs from canonical (or from query for invalid ones).",
+  "description": "Canonical URL parameters per app route, run by both the frontend (test/canonicalUrls.test.ts) and the server (AppRouteTest). query: a route's query; canonical: the route's parameters in canonical form, null if invalid; normalized: what the app shows and the legacy redirects write (canonical parameters, then the others), when it differs from canonical (or from query for invalid ones). The app then opens the default search of a bare route that has one (app/routes.tsx defaultSearch).",
   "cases": [
     { "route": "ladder", "query": "season=1&queue=LOTV_1V1&teamType=ARRANGED", "canonical": "season=1&queue=LOTV_1V1&teamType=ARRANGED" },
     { "route": "ladder", "query": "teamType=arranged&queue=lotv_1v1&season=01", "canonical": "season=1&queue=LOTV_1V1&teamType=ARRANGED" },
@@ -59,8 +59,11 @@
     { "route": "teams", "query": "queue=LOTV_1V1&league=GOLD", "canonical": "queue=LOTV_1V1&league=GOLD" },
     { "route": "teams", "query": "ratingMax=0100&league=GOLD&race=&region=EU&queue=LOTV_1V1&recent=true&wins=", "canonical": "queue=LOTV_1V1&league=GOLD&region=EU&ratingMax=100", "normalized": "queue=LOTV_1V1&league=GOLD&region=EU&ratingMax=100&recent=true&wins=" },
     { "route": "teams", "query": "race=ZERG&queue=LOTV_1V1&league=MASTER&winsMin=1&winsMax=2&ratingMin=0", "canonical": "queue=LOTV_1V1&league=MASTER&race=ZERG&ratingMin=0&winsMin=1&winsMax=2" },
-    { "route": "teams", "query": "ratingMin=5", "canonical": "" },
+    { "route": "teams", "query": "ratingMin=5", "canonical": null },
     { "route": "teams", "query": "", "canonical": "" },
+    { "route": "teams", "query": "recent=true", "canonical": "", "normalized": "recent=true" },
+    { "route": "teams", "query": "queue=LOTV_1V1&league=BRONZE", "canonical": "queue=LOTV_1V1&league=BRONZE" },
+    { "route": "teams", "query": "queue=LOTV_2V2", "canonical": null },
     { "route": "teams", "query": "queue=lotv_1v1&league=GOLD", "canonical": null },
     { "route": "teams", "query": "league=GOLD", "canonical": null },
     { "route": "teams", "query": "queue=LOTV_1V1&league=GOLD&ratingMin=1.0", "canonical": null },

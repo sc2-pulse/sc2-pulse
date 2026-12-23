@@ -543,6 +543,8 @@ public class AppShellControllerIT
         "/ladder?after=abc",
         "/stats/online?to=1&period=YEAR",
         "/search/players?name=a&name=b",
+        "/search/teams?league=GOLD",
+        "/search/teams?region=EU",
         "/personal/ladder?season=1",
         "/group",
         "/group?characterId=x",

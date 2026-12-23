@@ -33,7 +33,7 @@ function raceName(name: string): string {
 }
 
 export interface TeamSearchFormProps {
-  /** The search of the route's URL; null if it's invalid. */
+  /** The search of the route's URL; null for the bare route or an invalid one. */
   search: TeamSearchParams | null;
   onSubmit: (fields: TeamSearchFields) => void;
 }

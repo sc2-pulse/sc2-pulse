@@ -69,6 +69,15 @@ export const CANONICAL_ROUTE_RULES: Readonly<
   },
 };
 
+/** Whether the URL has none of the route's parameters: the bare route. */
+export function isBareSearch(
+  route: CanonicalRoute,
+  search: URLSearchParams,
+): boolean {
+  const params: readonly string[] = SERVER_CONSTANTS.appRouteParameters[route];
+  return !params.some((name) => search.has(name));
+}
+
 /**
  * The query the route shows for `search` (Java `AppRoute#normalize`): the
  * canonical parameters, then the others (ignored by the routes) in their

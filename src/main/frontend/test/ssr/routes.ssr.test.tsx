@@ -220,6 +220,7 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     api,
     new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
   );
+  if (teamSearch === null) throw new Error("no team search");
   queryClient.setQueryData(teamSearch.queryKey, {
     teams: [SEARCH_TEAM],
     loadedAt: Date.parse("2020-01-02T00:00:00Z"),
@@ -538,7 +539,7 @@ describe("route SSR smoke", () => {
     ["/stats/online", 'id="online"'],
     ["/search/players?name=Serral", "Serral#456"],
     ["/search/clans?region=EU", "Clan search navigation top"],
-    ["/search/teams", "1 day"],
+    ["/search/teams?queue=LOTV_1V1&league=BRONZE", "1 day"],
     ["/search/streams", "Ladder grind"],
     ["/search/vods", "Amber Basin LE"],
     ["/personal", 'id="personal"'],

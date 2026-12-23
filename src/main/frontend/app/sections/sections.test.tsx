@@ -595,7 +595,7 @@ describe("Team search", () => {
     expect(screen.getByLabelText("League")).toHaveValue("GOLD");
   });
 
-  it("shows the URL's search in the form, the default one on the bare route", async () => {
+  it("opens the default search on the bare route; the form shows the URL's search", async () => {
     const user = userEvent.setup();
     const api = teamApi();
     const storage = new MemoryStorage({ "search-team-league": "MASTER" });
@@ -607,6 +607,10 @@ describe("Team search", () => {
       }),
     );
     expect(await within(table()).findByText("1250")).toBeInTheDocument();
+    expect(history.location.href).toBe(
+      "/search/teams?queue=LOTV_1V1&league=BRONZE",
+    );
+    expect(history.length).toBe(1);
     expect(screen.getByLabelText("League")).toHaveValue("BRONZE");
     expect(storage.getItem("search-team-league")).toBe("MASTER");
 

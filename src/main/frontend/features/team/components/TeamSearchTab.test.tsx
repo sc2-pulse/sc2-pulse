@@ -14,7 +14,8 @@ import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { NavigatorProvider } from "../../../ui/links";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import { teamSearchUrlQuery } from "../urlQuery";
+import { parseTeamSearchParams } from "../model";
+import { teamSearchQuery } from "../urlQuery";
 import { TeamSearchTab } from "./TeamSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -81,6 +82,8 @@ const CLIENT = createApiClient({
   fetch: () => Promise.reject(new Error("no requests")),
 });
 
+const URL_SEARCH = "?queue=LOTV_1V1&league=BRONZE";
+
 let submitted: string[];
 let errors: unknown[];
 
@@ -89,7 +92,7 @@ beforeEach(() => {
   errors = [];
 });
 
-/** The tab at the bare route with its teams; null: they aren't loaded. */
+/** The tab at the default search with its teams; null: they aren't loaded. */
 function renderTab(
   teams: readonly LadderTeam[] | null,
   storage = new MemoryStorage(),
@@ -97,7 +100,10 @@ function renderTab(
   const queryClient = new QueryClient();
   if (teams !== null)
     queryClient.setQueryData(
-      teamSearchUrlQuery(CLIENT, new URLSearchParams()).queryKey,
+      teamSearchQuery(
+        CLIENT,
+        parseTeamSearchParams(new URLSearchParams(URL_SEARCH)),
+      ).queryKey,
       { teams, loadedAt: LOADED_AT },
     );
   const settings = new SettingsStore(storage);
@@ -123,7 +129,7 @@ function renderTab(
   );
   render(
     <TeamSearchTab
-      search=""
+      search={URL_SEARCH}
       showError={(error) => {
         errors.push(error);
       }}

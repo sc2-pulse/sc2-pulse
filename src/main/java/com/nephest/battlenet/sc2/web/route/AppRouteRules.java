@@ -383,11 +383,12 @@ final class AppRouteRules
 
     /**
      * Frontend {@code teamSearchUrlParams(parseTeamSearchParams(…))}; none
-     * without a queue and league (the bare search).
+     * without parameters (the bare search).
      */
     static UrlQuery teams(UrlQuery query)
     {
-        if(!query.has("queue") && !query.has("league")) return UrlQuery.EMPTY;
+        if(!query.hasAny(AppRoute.TEAMS.getParameters()))
+            return UrlQuery.EMPTY;
 
         UrlQuery.Builder builder = new UrlQuery.Builder()
             .add

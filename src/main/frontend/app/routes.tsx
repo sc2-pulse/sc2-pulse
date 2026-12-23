@@ -24,11 +24,20 @@ import {
   clanSearchRedirect,
   clanSearchUrlQuery,
 } from "../features/clan";
-import { TEAM_SEARCH_RESOURCE, teamSearchUrlQuery } from "../features/team";
+import {
+  defaultTeamSearch,
+  TEAM_SEARCH_RESOURCE,
+  teamSearchUrlQuery,
+} from "../features/team";
 import { AppLayout } from "./AppLayout";
-import { normalizedSearch, type CanonicalRoute } from "./canonicalSearch";
+import {
+  isBareSearch,
+  normalizedSearch,
+  type CanonicalRoute,
+} from "./canonicalSearch";
 import { legacyHashPath } from "./legacyHashes";
 import type { AppContext } from "./AppProviders";
+import { keepScrollState } from "./services/navigation";
 import {
   CHARACTER_TABS,
   GROUP_TABS,
@@ -107,6 +116,12 @@ interface RouteUrl {
   readonly show: ShowUrl;
   /** Routes with URL parameters; the others have none. */
   readonly canonical?: CanonicalRoute;
+  /**
+   * The search the bare route opens, replacing its URL: required parameters
+   * are always written. Left out if the bare URL is a search itself or shows
+   * the form only.
+   */
+  readonly defaultSearch?: () => URLSearchParams;
 }
 
 /** Every route's search: form-encoded strings. */
@@ -129,7 +144,13 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
       : {
           beforeLoad: ({ location }: { location: ParsedLocation }) => {
             const search = new URLSearchParams(location.searchStr);
-            const normalized = normalizedSearch(canonical, search);
+            const defaults = isBareSearch(canonical, search)
+              ? url?.defaultSearch?.()
+              : undefined;
+            const normalized = normalizedSearch(
+              canonical,
+              new URLSearchParams([...(defaults ?? []), ...search]),
+            );
             if (normalized.toString() === search.toString()) return;
             // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect protocol
             throw redirect({
@@ -137,6 +158,8 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
               search: urlSearchOf(normalized),
               hash: location.hash,
               replace: true,
+              // The bare route stays at its form.
+              ...(defaults === undefined ? {} : { state: keepScrollState() }),
             });
           },
         }),
@@ -228,6 +251,7 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
       run: "runInView",
     }),
     canonical: "teams",
+    defaultSearch: defaultTeamSearch,
   },
   vods: {
     show: (context, search) => context.vodSearch.showUrl(search),

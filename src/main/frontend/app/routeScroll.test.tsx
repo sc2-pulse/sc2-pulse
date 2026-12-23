@@ -57,7 +57,7 @@ async function renderApp(
 ): Promise<AppContext> {
   const router = createAppRouter(ctx, history);
   removals.push(setupRouteScroll(router, ctx.requestStatus, storage));
-  await router.load();
+  // Rendering loads the route, like mountApp: only then are redirects followed.
   render(
     <AppProviders context={ctx}>
       <RouterProvider router={router} />
@@ -86,9 +86,11 @@ describe("route scroll", () => {
     });
   });
 
-  it("doesn't scroll a route without parameters", async () => {
-    await settled(await renderApp(at("/search/teams")));
+  it("doesn't scroll a route without parameters, also if it opens its default search", async () => {
+    const history = at("/search/teams");
+    await settled(await renderApp(history));
 
+    expect(history.location.search).toBe("?queue=LOTV_1V1&league=BRONZE");
     expect(scrolled).toEqual([]);
   });
 
@@ -136,12 +138,12 @@ describe("route scroll", () => {
   });
 
   it("scrolls to a submitted form's result without parameters", async () => {
-    const ctx = await renderApp(at("/search/teams"));
+    const ctx = await renderApp(at("/search/clans"));
 
-    ctx.navigation.submit("/search/teams");
+    ctx.navigation.submit("/search/clans");
 
     await waitFor(() => {
-      expect(scrolled).toEqual(["team-search-container"]);
+      expect(scrolled).toEqual(["search-result-clan-all"]);
     });
   });
 

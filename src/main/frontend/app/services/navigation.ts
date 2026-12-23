@@ -50,9 +50,15 @@ const OVERLAY_FROM = "overlayFrom";
 
 /**
  * History state of entries whose route doesn't scroll: a view recorded them with
- * `prepareShow` after showing and scrolling itself, or a tab was switched.
+ * `prepareShow` after showing and scrolling itself, a tab was switched, or a bare
+ * route opened its default search.
  */
 const KEEPS_SCROLL = "keepsScroll";
+
+/** The state of an entry whose route keeps the scroll position. */
+export function keepScrollState(): object {
+  return { [KEEPS_SCROLL]: true };
+}
 
 /** Whether the entry's route keeps the scroll position. */
 export function keepsScroll(state: object): boolean {
@@ -116,7 +122,7 @@ export function createRouterNavigation(
     else history.push(href, state);
   };
   const navigate = (href: string, replace = false, scroll = true) => {
-    record(href, replace, scroll ? undefined : { [KEEPS_SCROLL]: true });
+    record(href, replace, scroll ? undefined : keepScrollState());
   };
   return {
     bind: (next) => {
