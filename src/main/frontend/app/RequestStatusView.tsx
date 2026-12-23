@@ -1,7 +1,8 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { reloadPage } from "../core/browser/environment";
 import { classNames } from "../ui/classNames";
 import { Modal, ModalCloseButton } from "../ui/Modal";
+import { useStoreState } from "../ui/useStoreState";
 import type { Dialogs } from "./services/dialogs";
 import type { RequestStatus } from "./services/requestStatus";
 
@@ -31,16 +32,8 @@ export function RequestStatusView({
   status: RequestStatus;
   dialogs: Dialogs;
 }) {
-  const { pending, error, versionChanged } = useSyncExternalStore(
-    status.subscribe,
-    status.getState,
-    status.getState,
-  );
-  const { message } = useSyncExternalStore(
-    dialogs.subscribe,
-    dialogs.getState,
-    dialogs.getState,
-  );
+  const { pending, error, versionChanged } = useStoreState(status);
+  const { message } = useStoreState(dialogs);
   useVersionReload(versionChanged, pending);
   return (
     <>

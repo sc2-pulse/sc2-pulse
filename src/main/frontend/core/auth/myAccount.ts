@@ -2,11 +2,13 @@
 // `currentFollowing`, `currentRoles` and the personal tables). The page shell
 // embeds it (no request on load); `/api/my/common` reloads it after changes.
 
+import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../api/client";
 import {
   fetchCommonPersonalData,
   type CommonPersonalData,
 } from "../queries/personal";
+import type { ReadonlyStore } from "../services/store";
 
 /** Element id of the account block rendered by the page shell. */
 export const ACCOUNT_DATA_ELEMENT_ID = "sc2pulse-account";
@@ -18,9 +20,7 @@ export interface MyAccountState {
 
 export const SIGNED_OUT: MyAccountState = Object.freeze({ data: null });
 
-export interface MyAccount {
-  readonly getState: () => MyAccountState;
-  readonly subscribe: (listener: () => void) => () => void;
+export interface MyAccount extends ReadonlyStore<MyAccountState> {
   /** Reloads `/api/my/common`; the state stays if it fails (rejects). */
   readonly reload: () => Promise<void>;
 }
@@ -36,19 +36,14 @@ export function createMyAccount(
   client: ApiClient,
   initial: CommonPersonalData | null,
 ): MyAccount {
-  let state: MyAccountState = initial === null ? SIGNED_OUT : { data: initial };
-  const listeners = new Set<() => void>();
+  const store = createStore<MyAccountState>(() =>
+    initial === null ? SIGNED_OUT : { data: initial },
+  );
   return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     async reload() {
-      state = { data: await fetchCommonPersonalData(client) };
-      for (const listener of listeners) listener();
+      store.setState({ data: await fetchCommonPersonalData(client) });
     },
   };
 }

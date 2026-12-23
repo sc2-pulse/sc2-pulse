@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useStoreState } from "../ui/useStoreState";
 import { ReportDialog } from "../features/reports";
 import { RevealDialog } from "../features/reveal";
 import type { AppContext } from "./AppProviders";
@@ -6,11 +6,7 @@ import type { AppContext } from "./AppProviders";
 /** The dialogs features open (plan §11.3): the report and reveal forms. */
 export function AppDialogs({ context }: { context: AppContext }) {
   const { dialogs } = context;
-  const { reportFormOpen, revealFormOpen } = useSyncExternalStore(
-    dialogs.subscribe,
-    dialogs.getState,
-    dialogs.getState,
-  );
+  const { reportFormOpen, revealFormOpen } = useStoreState(dialogs);
   return (
     <>
       <ReportDialog

@@ -2,6 +2,9 @@
 // the reveal form and the generic message dialog (legacy
 // `#report-character-modal`, `#modal-reveal-player`, `#modal-generic`).
 
+import { createStore } from "zustand/vanilla";
+import type { ReadonlyStore } from "../../core/services/store";
+
 export interface MessageDialog {
   readonly header: string;
   readonly body: string;
@@ -13,9 +16,7 @@ export interface DialogsState {
   readonly message: MessageDialog | null;
 }
 
-export interface Dialogs {
-  readonly getState: () => DialogsState;
-  readonly subscribe: (listener: () => void) => () => void;
+export interface Dialogs extends ReadonlyStore<DialogsState> {
   readonly openReportForm: () => void;
   readonly closeReportForm: () => Promise<void>;
   readonly openRevealForm: () => void;
@@ -26,44 +27,34 @@ export interface Dialogs {
 }
 
 export function createDialogs(): Dialogs {
-  let state: DialogsState = {
+  const store = createStore<DialogsState>(() => ({
     reportFormOpen: false,
     revealFormOpen: false,
     message: null,
-  };
-  const listeners = new Set<() => void>();
-  const update = (next: Partial<DialogsState>) => {
-    state = { ...state, ...next };
-    for (const listener of listeners) listener();
-  };
+  }));
   return {
-    getState: () => state,
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     openReportForm: () => {
-      update({ reportFormOpen: true });
+      store.setState({ reportFormOpen: true });
     },
     closeReportForm: () => {
-      update({ reportFormOpen: false });
+      store.setState({ reportFormOpen: false });
       return Promise.resolve();
     },
     openRevealForm: () => {
-      update({ revealFormOpen: true });
+      store.setState({ revealFormOpen: true });
     },
     closeRevealForm: () => {
-      update({ revealFormOpen: false });
+      store.setState({ revealFormOpen: false });
       return Promise.resolve();
     },
     showMessage: (header, body) => {
-      update({ message: { header, body } });
+      store.setState({ message: { header, body } });
       return Promise.resolve();
     },
     dismissMessage: () => {
-      update({ message: null });
+      store.setState({ message: null });
     },
   };
 }

@@ -2,8 +2,10 @@
 // collected from any table to use together: versus, group and team MMR
 // views, copied ids, tool links. Page memory only, like legacy.
 
+import { createStore } from "zustand/vanilla";
 import type { Clan } from "../queries/clans";
 import type { LadderTeam } from "../queries/teams";
+import type { ReadonlyStore } from "../services/store";
 
 /** The versus side of an item (legacy `bufferGroup`, "G1"/"G2"). */
 export type BufferGroup = 1 | 2;
@@ -30,9 +32,7 @@ export const EMPTY_ENTITY_BUFFER: EntityBufferState = Object.freeze({
   changedAt: 0,
 });
 
-export interface EntityBuffer {
-  readonly getState: () => EntityBufferState;
-  readonly subscribe: (listener: () => void) => () => void;
+export interface EntityBuffer extends ReadonlyStore<EntityBufferState> {
   /** Adds the team (group 1) or removes it. Teams without an id are ignored. */
   readonly toggleTeam: (team: LadderTeam) => void;
   /** Adds the clan (group 1) or removes it. Clans without an id are ignored. */
@@ -64,48 +64,36 @@ function regrouped<T>(
 }
 
 export function createEntityBuffer(now: () => number): EntityBuffer {
-  let state = EMPTY_ENTITY_BUFFER;
-  const listeners = new Set<() => void>();
-  const update = (next: EntityBufferState) => {
-    if (next === state) return;
-    state = next;
-    for (const listener of listeners) listener();
-  };
+  const store = createStore<EntityBufferState>(() => EMPTY_ENTITY_BUFFER);
   return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    getState: store.getState,
+    subscribe: store.subscribe,
     toggleTeam(team) {
       if (team.id == null) return;
-      update({
-        ...state,
-        teams: toggled(state.teams, team.id, team),
+      store.setState({
+        teams: toggled(store.getState().teams, team.id, team),
         changedAt: now(),
       });
     },
     toggleClan(clan) {
       if (clan.id == null) return;
-      update({
-        ...state,
-        clans: toggled(state.clans, clan.id, clan),
+      store.setState({
+        clans: toggled(store.getState().clans, clan.id, clan),
         changedAt: now(),
       });
     },
     setTeamGroup(teamId, group) {
-      const teams = regrouped(state.teams, teamId, group);
-      if (teams !== state.teams) update({ ...state, teams });
+      const teams = regrouped(store.getState().teams, teamId, group);
+      if (teams !== store.getState().teams) store.setState({ teams });
     },
     setClanGroup(clanId, group) {
-      const clans = regrouped(state.clans, clanId, group);
-      if (clans !== state.clans) update({ ...state, clans });
+      const clans = regrouped(store.getState().clans, clanId, group);
+      if (clans !== store.getState().clans) store.setState({ clans });
     },
     clear() {
-      if (state.teams.size === 0 && state.clans.size === 0) return;
-      update({ teams: new Map(), clans: new Map(), changedAt: now() });
+      const { teams, clans } = store.getState();
+      if (teams.size === 0 && clans.size === 0) return;
+      store.setState({ teams: new Map(), clans: new Map(), changedAt: now() });
     },
   };
 }
