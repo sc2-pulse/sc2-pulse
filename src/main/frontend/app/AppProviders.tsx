@@ -7,14 +7,10 @@ import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterController } from "../features/character";
 import type { GroupController } from "../features/group";
-import type {
-  FollowingLadderController,
-  LadderController,
-} from "../features/ladder";
+import type { FollowingLadderController } from "../features/ladder";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
-import type { StatsController } from "../features/stats";
 import type { TeamMmrController } from "../features/team-mmr";
 import type { VersusController } from "../features/versus";
 import { ApiClientProvider } from "../ui/api";
@@ -46,11 +42,9 @@ export interface AppContext {
   readonly character: CharacterController;
   readonly followingLadder: FollowingLadderController;
   readonly group: GroupController;
-  readonly ladder: LadderController;
   readonly personal: PersonalController;
   readonly reports: ReportsController;
   readonly reveal: RevealController;
-  readonly stats: StatsController;
   readonly teamMmr: TeamMmrController;
   readonly versus: VersusController;
 }

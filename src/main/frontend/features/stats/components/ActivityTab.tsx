@@ -3,26 +3,21 @@ import { enumOfFullName } from "../../../core/domain/enumUtil";
 import {
   LADDER_STATS_GLOBAL_VIEW_MODE,
   TEAM_FORMAT,
+  type LoadingStatus,
 } from "../../../core/domain/enums";
-import { activityQuery, playerBaseQuery } from "../../../core/queries/stats";
 import {
   GAMES_PLAYED_NUMBER,
   STATS_GLOBAL_MODE,
   STATS_GLOBAL_REMOVE_ABNORMAL_SEASONS,
   STATS_GLOBAL_REMOVE_CURRENT_SEASON,
 } from "../../../core/settings/keys";
-import { useApiClient } from "../../../ui/api";
 import { FilterIcon, InfoIcon } from "../../../ui/InfoIcon";
 import { useSetting, useSettingState } from "../../../ui/settings";
-import type { StatsController, StatsShown } from "../controller";
 import { ladderStatsTables, queueStatsTables } from "../model/activity";
+import type { LadderStats } from "../urlQuery";
+import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import {
-  useLinkedTabHeight,
-  useLoaded,
-  useStatsSeasons,
-  useStatsShown,
-} from "./statsData";
+import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
 
 const NOT_APPLICABLE_FILTERS =
   "Some filters are not applicable: region, league";
@@ -45,25 +40,27 @@ function FilteredActivity() {
 }
 
 export interface StatsTabProps {
-  controller: StatsController;
+  /** Undefined until a filter's stats are loaded. */
+  stats: LadderStats | undefined;
+  status: LoadingStatus;
+}
+
+export interface LoadedStatsProps extends StatsTabProps {
+  stats: LadderStats;
 }
 
 // Legacy `#stats-global` ("Activity"): population per season.
-export function ActivityTab({ controller }: StatsTabProps) {
-  const shown = useStatsShown(controller);
-  return shown === null ? null : <Activity shown={shown} />;
+export function ActivityTab({ stats, status }: StatsTabProps) {
+  return stats === undefined ? null : (
+    <Activity stats={stats} status={status} />
+  );
 }
 
-function Activity({ shown }: { shown: StatsShown }) {
-  const client = useApiClient();
-  const { filter } = shown;
-  const seasons = useStatsSeasons(shown);
-  const queueStats = useLoaded(
-    playerBaseQuery(client, filter.queue, filter.teamType),
-  );
-  const ladderStats = useLoaded(activityQuery(client, filter));
+function Activity({ stats, status }: LoadedStatsProps) {
+  const { filter, playerBase: queueStats, activity: ladderStats } = stats;
+  const seasons = useStatsSeasons(stats);
   const headingRef = useLinkedTabHeight(
-    shown,
+    stats,
     queueStats !== undefined || ladderStats !== undefined,
   );
   const [mode, setMode] = useSettingState(STATS_GLOBAL_MODE);
@@ -191,7 +188,7 @@ function Activity({ shown }: { shown: StatsShown }) {
           </label>
         </div>
       </form>
-      <div className="row no-gutters">
+      <StatsCharts status={status}>
         {charts.map((chart) => (
           <StatsChartSection
             key={chart.id}
@@ -246,7 +243,7 @@ function Activity({ shown }: { shown: StatsShown }) {
           table={queueTables?.activityTier.total}
           hidden={!sections.has("player-count-daily-activity-tier")}
         />
-      </div>
+      </StatsCharts>
     </>
   );
 }

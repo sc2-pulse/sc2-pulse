@@ -151,6 +151,17 @@ export function indexSeasons<
   };
 }
 
+/**
+ * The current season's id: the newest one of the region with the most seasons,
+ * the first in the season select. Null without seasons.
+ */
+export function currentSeasonId(
+  seasons: readonly Pick<SeasonData, "region" | "pulseSeasonId">[],
+): number | null {
+  if (seasons.length === 0) return null;
+  return indexSeasons(seasons).seasons[0]?.pulseSeasonId ?? null;
+}
+
 /** Legacy `SeasonUtil.isCurrentSeason`: the max season id. */
 export function maxSeasonId(byId: ReadonlyMap<SeasonId, unknown>): number {
   return Math.max(...Array.from(byId.keys(), Number));

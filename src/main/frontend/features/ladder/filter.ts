@@ -51,6 +51,17 @@ export function ladderFilterOf({
   };
 }
 
+/** The form's defaults of a season: 1v1, all regions and leagues. */
+export function defaultLadderFilter(season: number): LadderFilter {
+  return {
+    season,
+    queue: TEAM_FORMAT._1V1.fullName,
+    teamType: TEAM_TYPE.ARRANGED.fullName,
+    regions: ALL_REGIONS,
+    leagues: ALL_LEAGUES,
+  };
+}
+
 /**
  * The selected values in canonical form: enum order without duplicates, none
  * if all are selected.
@@ -96,15 +107,29 @@ export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
 }
 
 /**
- * A filter route's URL in canonical form; empty without filter parameters
- * (the bare stats tab).
+ * The filter of a filter route's URL; null without filter parameters (the bare
+ * stats tab).
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function ladderFilterOfUrl(
+  search: URLSearchParams,
+): LadderFilter | null {
+  return LADDER_FILTER_PARAMS.some((name) => search.has(name))
+    ? parseLadderFilter(search)
+    : null;
+}
+
+/**
+ * A filter route's URL in canonical form; empty for the bare route.
  *
  * @throws InvalidUrlParamsError
  */
 export function canonicalLadderFilterSearch(
   search: URLSearchParams,
 ): URLSearchParams {
-  return LADDER_FILTER_PARAMS.some((name) => search.has(name))
-    ? ladderFilterUrlParams(parseLadderFilter(search))
-    : new URLSearchParams();
+  const filter = ladderFilterOfUrl(search);
+  return filter === null
+    ? new URLSearchParams()
+    : ladderFilterUrlParams(filter);
 }

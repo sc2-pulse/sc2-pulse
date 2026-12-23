@@ -10,6 +10,7 @@ import type { LadderFilter } from "../../../core/queries/stats";
 import { LEAGUE_ICON_URLS } from "../../../ui/leagueIcons";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useSeasonOptions } from "../../../ui/useSeasonOptions";
+import { defaultLadderFilter, ladderFilterUrlParams } from "../filter";
 import { ladderFormErrors } from "../model";
 
 /** Legacy option text. */
@@ -39,17 +40,10 @@ interface FormState {
   readonly leagues: ReadonlySet<string>;
 }
 
-/** Legacy defaults: the newest season, 1v1 teams, everything checked. */
-const DEFAULT_STATE: FormState = {
-  season: "",
-  queue: TEAM_FORMAT._1V1.fullName,
-  teamType: TEAM_TYPE.ARRANGED.fullName,
-  regions: new Set(REGIONS),
-  leagues: new Set(LEAGUES.map((league) => league.fullName)),
-};
-
+/** Without a filter: the newest season's defaults. */
 function stateOf(filter: LadderFilter | null): FormState {
-  if (filter === null) return DEFAULT_STATE;
+  if (filter === null)
+    return { ...stateOf(defaultLadderFilter(0)), season: "" };
   return {
     season: String(filter.season),
     queue: filter.queue,
@@ -93,9 +87,12 @@ export function LadderForm({
   label,
 }: LadderFormProps) {
   const [state, setState] = useState(() => stateOf(filter));
-  const [stateFilter, setStateFilter] = useState(filter);
-  if (filter !== stateFilter) {
-    setStateFilter(filter);
+  // Another filter replaces the fields; its pages keep unsubmitted changes.
+  const filterKey =
+    filter === null ? "" : ladderFilterUrlParams(filter).toString();
+  const [stateKey, setStateKey] = useState(filterKey);
+  if (filterKey !== stateKey) {
+    setStateKey(filterKey);
     setState(stateOf(filter));
   }
   // null: never checked (legacy shows an empty block); "" valid (hidden).

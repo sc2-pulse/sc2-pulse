@@ -63,6 +63,9 @@ function mainTabLabel(id: SectionId, context: AppContext): ReactNode {
   }
 }
 
+/** Sections whose URLs have values of the moment: today's date, the season. */
+const CURRENT_SECTIONS: ReadonlySet<SectionId> = new Set(["stats", "online"]);
+
 /** Where a main tab leads before its section was visited (router href). */
 function sectionDefaultHref(id: SectionId): string {
   const path = SECTION_DEFAULT_PATHS[id];
@@ -123,17 +126,20 @@ export function AppLayout() {
     else context.navigation.navigate(target, options?.replace, options?.scroll);
   };
 
-  const mainTabs: TabNavItem[] = MAIN_SECTIONS.map((id) => ({
-    id,
-    label: mainTabLabel(id, context),
-    // Crawlers don't get another URL every day.
-    ...(id === "online"
-      ? {
-          href: config.contextPath + SECTION_DEFAULT_PATHS[id],
-          currentHref: () => sectionHref(id),
-        }
-      : { href: sectionHref(id) }),
-  }));
+  const mainTabs: TabNavItem[] = MAIN_SECTIONS.map((id) => {
+    const href = sectionHref(id);
+    return {
+      id,
+      label: mainTabLabel(id, context),
+      // Crawlers get the bare route, not another URL every day or season.
+      ...(CURRENT_SECTIONS.has(id)
+        ? {
+            href: href.split("?")[0] ?? href,
+            currentHref: () => sectionHref(id),
+          }
+        : { href }),
+    };
+  });
   // Legacy hid `.no-popup-hide` and deactivated the main tabs while an
   // embedded view was shown; the section stays active underneath.
   const hidden = overlay !== undefined || notFound;

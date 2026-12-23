@@ -12,6 +12,7 @@ import {
 } from "../../../core/domain/enums";
 import {
   balanceReportQuery,
+  type LadderFilter,
   type LadderMapStatsFilm,
 } from "../../../core/queries/stats";
 import {
@@ -41,7 +42,6 @@ import { useSettingState } from "../../../ui/settings";
 import { useResolvedTheme } from "../../../ui/theme";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useIsTouchDevice } from "../../../ui/useIsTouchDevice";
-import type { StatsShown } from "../controller";
 import {
   crossTierValues,
   DEFAULT_GROUP_DURATION,
@@ -58,9 +58,7 @@ import {
   type MatchUpDuration,
 } from "../model/matchUp";
 import { matchUpMatrix, matrixHighlight } from "../model/matrix";
-import type { StatsTabProps } from "./ActivityTab";
 import { MatchUpMatrix } from "./MatchUpMatrix";
-import { useStatsShown } from "./statsData";
 
 const FORM_ID = "stats-match-up-form";
 
@@ -131,14 +129,14 @@ function reportValidity(event: ChangeEvent<HTMLInputElement>): void {
   event.currentTarget.form?.reportValidity();
 }
 
-// Legacy `#stats-match-up`: match-up win rates by map and duration of the
-// selected league tiers, loaded when the tab is shown.
-export function MatchUpTab({ controller }: StatsTabProps) {
-  const shown = useStatsShown(controller);
-  return <MatchUp shown={shown} />;
+export interface MatchUpTabProps {
+  /** The filter of the route's URL; null without one. */
+  filter: LadderFilter | null;
 }
 
-function MatchUp({ shown }: { shown: StatsShown | null }) {
+// Legacy `#stats-match-up`: match-up win rates by map and duration of the
+// selected league tiers, loaded when the tab is shown.
+export function MatchUpTab({ filter }: MatchUpTabProps) {
   const touch = useIsTouchDevice();
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
   // Collapsed on mobile (legacy `data-collapse-on="mobile"`).
@@ -378,7 +376,7 @@ function MatchUp({ shown }: { shown: StatsShown | null }) {
       </Collapse>
       <div>
         <MatchUpData
-          shown={shown}
+          filter={filter}
           leagueAndTiers={leagueAndTiers}
           crossTier={crossTierValues(leagueAndTiers, crossTier)}
           races={races}
@@ -459,7 +457,7 @@ function RaceCheckbox({ raceName, iconClassName, state }: RaceCheckboxProps) {
 }
 
 interface MatchUpDataProps {
-  shown: StatsShown | null;
+  filter: LadderFilter | null;
   leagueAndTiers: ReturnType<typeof parseLeagueAndTiers>;
   crossTier: readonly boolean[];
   races: readonly ("TERRAN" | "PROTOSS" | "ZERG" | "RANDOM")[];
@@ -469,7 +467,7 @@ interface MatchUpDataProps {
 }
 
 function MatchUpData({
-  shown,
+  filter,
   leagueAndTiers,
   crossTier,
   races,
@@ -480,13 +478,12 @@ function MatchUpData({
   const client = useApiClient();
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const filter = shown?.filter;
   const available =
-    filter !== undefined &&
+    filter !== null &&
     matchUpStatsAvailable(enumOfFullName(filter.queue, TEAM_FORMAT));
   const result = useQueries({
     queries:
-      filter === undefined || !available
+      filter === null || !available
         ? []
         : leagueAndTiers.map(({ league, tier }) => ({
             ...balanceReportQuery(client, {
@@ -515,7 +512,7 @@ function MatchUpData({
     }),
   });
   const status: LoadingStatus =
-    filter === undefined
+    filter === null
       ? LOADING_STATUS.NONE
       : !available
         ? LOADING_STATUS.COMPLETE

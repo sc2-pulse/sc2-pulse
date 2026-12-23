@@ -423,8 +423,7 @@ export const VIEWS: readonly View[] = [
     url: "/ladder?season=x&queue=LOTV_1V1&teamType=ARRANGED",
   },
   {
-    // The bare ladder (the Ladder tab before a search): the form only, no
-    // error.
+    // The bare ladder: the current season's, like its link.
     name: "ladder-bare",
     url: "/ladder",
   },

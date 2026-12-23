@@ -8,10 +8,12 @@ export interface UrlForm {
   /**
    * A submitted form: the route's loader requests the search, also if it's
    * the shown one, and scrolls to its result.
+   *
+   * @param queries the search's queries
    */
   readonly submit: (
     search: URLSearchParams,
-    query: QueryDefinition<unknown>,
+    ...queries: readonly QueryDefinition<unknown>[]
   ) => void;
   /** Another page of the shown search: requested unless shown. */
   readonly showPage: (search: URLSearchParams) => void;
@@ -30,8 +32,9 @@ export function useUrlForm(path: string): UrlForm {
     navigate(hrefOf(search), { submitted: true });
   };
   return {
-    submit: (search, { queryKey }) => {
-      void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
+    submit: (search, ...queries) => {
+      for (const { queryKey } of queries)
+        void queryClient.invalidateQueries({ queryKey, refetchType: "none" });
       showPage(search);
     },
     showPage,

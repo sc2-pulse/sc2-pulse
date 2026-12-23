@@ -5,15 +5,15 @@ import { setupServer } from "msw/node";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createApiClient } from "../../../core/api/client";
+import { LOADING_STATUS } from "../../../core/domain/enums";
 import { seasonsQuery } from "../../../core/queries/seasons";
-import { activityQuery, leagueStatsQuery } from "../../../core/queries/stats";
 import type { LadderFilter } from "../../../core/queries/stats";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type { StatsController } from "../controller";
+import type { LadderStats } from "../urlQuery";
 import { MatchUpTab } from "./MatchUpTab";
 import { RaceTab } from "./RaceTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
@@ -60,23 +60,11 @@ afterAll(() => {
   server.close();
 });
 
-function renderTab(
-  tab: (controller: StatsController) => ReactNode,
-  filter: LadderFilter,
-  storage = new MemoryStorage(),
-) {
+function renderTab(tab: ReactNode, storage = new MemoryStorage()) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  queryClient.setQueryData(activityQuery(API, filter).queryKey, {});
-  queryClient.setQueryData(leagueStatsQuery(API, filter).queryKey, []);
   queryClient.setQueryData(seasonsQuery(API, "1").queryKey, []);
-  const shown = { filter, shownAt: 0 };
-  const controller: StatsController = {
-    showFilter: () => Promise.resolve(),
-    getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <SettingsProvider store={new SettingsStore(storage)}>
@@ -86,7 +74,7 @@ function renderTab(
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
-  return render(<section className="tab-pane">{tab(controller)}</section>, {
+  return render(<section className="tab-pane">{tab}</section>, {
     wrapper,
   });
 }
@@ -103,10 +91,7 @@ describe("MatchUpTab", () => {
         return HttpResponse.json(params.get("league") === "MASTER" ? FILM : {});
       }),
     );
-    const { container } = renderTab(
-      (controller) => <MatchUpTab controller={controller} />,
-      FILTER,
-    );
+    const { container } = renderTab(<MatchUpTab filter={FILTER} />);
     const statsContainer = document.getElementById("stats-match-up-container");
     expect(statsContainer).toHaveClass("loading-none");
     expect(requested).toEqual([]);
@@ -132,20 +117,23 @@ describe("MatchUpTab", () => {
   });
 
   it("has no stats outside 1v1", () => {
-    renderTab((controller) => <MatchUpTab controller={controller} />, {
-      ...FILTER,
-      queue: "LOTV_2V2",
-    });
+    renderTab(<MatchUpTab filter={{ ...FILTER, queue: "LOTV_2V2" }} />);
     expect(screen.getByText("Stats not found")).toBeVisible();
   });
 });
 
 describe("RaceTab", () => {
   it("explains that race team counts need 1v1", () => {
-    renderTab((controller) => <RaceTab controller={controller} />, {
-      ...FILTER,
-      queue: "LOTV_2V2",
-    });
+    const stats: LadderStats = {
+      filter: { ...FILTER, queue: "LOTV_2V2" },
+      loadedAt: 0,
+      playerBase: [],
+      activity: {},
+      leagueStats: [],
+      tierThresholds: {},
+      failure: undefined,
+    };
+    renderTab(<RaceTab stats={stats} status={LOADING_STATUS.COMPLETE} />);
 
     expect(
       screen.getByText(/Only in 1v1 mode each race has a separate team/),

@@ -25,14 +25,14 @@ import type { Clan } from "../../core/queries/clans";
 import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
-import type {
-  FollowingLadderController,
-  LadderController,
+import {
+  ladderUrlQuery,
+  type FollowingLadderController,
 } from "../../features/ladder";
 import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
-import type { StatsController } from "../../features/stats";
+import { ladderStatsQuery } from "../../features/stats";
 import { teamSearchUrlQuery } from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
 import {
@@ -47,13 +47,7 @@ import { groupIds } from "../../core/domain/group";
 import type { LadderTeam } from "../../core/queries/teams";
 import type { LadderMatch } from "../../core/queries/matches";
 import { seasonsQuery } from "../../core/queries/seasons";
-import {
-  activityQuery,
-  leagueStatsQuery,
-  playerBaseQuery,
-  tierThresholdsQuery,
-  type LadderFilter,
-} from "../../core/queries/stats";
+import type { LadderFilter } from "../../core/queries/stats";
 import { renderOnServer } from "./renderOnServer";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
 
@@ -86,6 +80,8 @@ const STATS_FILTER: LadderFilter = {
   regions: ["EU"],
   leagues: ["GOLD"],
 };
+const LADDER_SEARCH =
+  "season=1&queue=LOTV_1V1&teamType=ARRANGED&region=EU&league=GOLD";
 const SEASON = SEASON_STATES[0]?.season;
 const SEARCH_CHARACTER: LadderDistinctCharacter = {
   leagueMax: 6,
@@ -175,10 +171,11 @@ const VOD_MATCH: LadderMatch = {
 function context(): AppContext {
   const queryClient = createAppQueryClient();
   const api = createApiClient({
-    contextPath: "",
+    contextPath: "https://localhost",
     applicationVersion: "1",
     getCsrfToken: () => undefined,
-    fetch: () => Promise.reject(new Error("no requests on the server")),
+    // The loaders' requests stay open: the seeded data is rendered.
+    fetch: () => new Promise(() => undefined),
   });
   queryClient.setQueryData(
     seasonStateQuery(api, SHOWN_PERIOD.to, SHOWN_PERIOD.period).queryKey,
@@ -188,16 +185,25 @@ function context(): AppContext {
     queryClient.setQueryData(seasonsQuery(api, "1").queryKey, [
       { ...SEASON, pulseSeasonId: 1 },
     ]);
-  queryClient.setQueryData(
-    playerBaseQuery(api, STATS_FILTER.queue, STATS_FILTER.teamType).queryKey,
-    [],
-  );
-  queryClient.setQueryData(activityQuery(api, STATS_FILTER).queryKey, {
-    "1": { regionTeamCount: { EU: 5 }, regionGamesPlayed: { EU: 10 } },
+  queryClient.setQueryData(ladderStatsQuery(api, STATS_FILTER).queryKey, {
+    filter: STATS_FILTER,
+    loadedAt: 1578009600000,
+    playerBase: [],
+    activity: {
+      "1": { regionTeamCount: { EU: 5 }, regionGamesPlayed: { EU: 10 } },
+    },
+    leagueStats: [],
+    tierThresholds: { EU: { "2": { "0": [1, 2] } } },
+    failure: undefined,
   });
-  queryClient.setQueryData(leagueStatsQuery(api, STATS_FILTER).queryKey, []);
-  queryClient.setQueryData(tierThresholdsQuery(api, STATS_FILTER).queryKey, {
-    EU: { "2": { "0": [1, 2] } },
+  const ladderPage = ladderUrlQuery(api, new URLSearchParams(LADDER_SEARCH));
+  if (ladderPage === null) throw new Error("no ladder page");
+  queryClient.setQueryData(ladderPage.queryKey, {
+    params: { filter: STATS_FILTER, cursor: {}, sort: "-rating" },
+    teams: [SEARCH_TEAM],
+    navigation: { before: null, after: "token" },
+    meta: { page: 1, pageDiff: 1, isLastPage: false },
+    loadedAt: Date.parse("2020-01-02T00:00:00Z"),
   });
   queryClient.setQueryData(characterSearchQuery(api, "Serral").queryKey, [
     SEARCH_CHARACTER,
@@ -259,31 +265,6 @@ function context(): AppContext {
       loadedAt: 1578009600000,
     },
   });
-  // Stats render only once shown; shown in every context.
-  const stats: StatsController = {
-    showFilter: () => Promise.resolve(),
-    getState: () => ({
-      shown: { filter: STATS_FILTER, shownAt: 1578009600000 },
-    }),
-    subscribe: () => () => undefined,
-  };
-  const ladder: LadderController = {
-    showUrl: () => Promise.resolve(),
-    showFilterUrl: () => Promise.resolve(),
-    showForm: () => Promise.resolve(),
-    showPage: () => Promise.resolve(),
-    getState: () => ({
-      shown: {
-        params: { filter: STATS_FILTER, cursor: {}, sort: "-rating" },
-        teams: [SEARCH_TEAM],
-        navigation: { before: null, after: "token" },
-        meta: { page: 1, pageDiff: 1, isLastPage: false },
-        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
-      },
-      formFilter: STATS_FILTER,
-    }),
-    subscribe: () => () => undefined,
-  };
   const followingLadder: FollowingLadderController = {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
@@ -489,8 +470,6 @@ function context(): AppContext {
     followingLadder,
     group,
     versus,
-    ladder,
-    stats,
     teamMmr,
   };
 }
@@ -512,14 +491,14 @@ const TEAM_UID = "201-0-2-1.1.1";
 
 describe("route SSR smoke", () => {
   it.each([
-    ["/", "Serral"],
-    ["/ladder", "Serral"],
-    ["/ladder/activity", 'id="team-count-global-chart"'],
-    ["/ladder/race", 'id="stats-race"'],
-    ["/ladder/league", 'id="stats-league"'],
-    ["/ladder/region", 'id="stats-region"'],
-    ["/ladder/tier", "1-2"],
-    ["/stats/match-up", 'id="stats-match-up"'],
+    ["/", 'id="form-ladder"'],
+    [`/ladder?${LADDER_SEARCH}`, "Serral"],
+    [`/ladder/activity?${LADDER_SEARCH}`, 'id="team-count-global-chart"'],
+    [`/ladder/race?${LADDER_SEARCH}`, 'id="games-played-race"'],
+    [`/ladder/league?${LADDER_SEARCH}`, 'id="team-count-league"'],
+    [`/ladder/region?${LADDER_SEARCH}`, 'id="team-count-region"'],
+    [`/ladder/tier?${LADDER_SEARCH}`, "1-2"],
+    [`/stats/match-up?${LADDER_SEARCH}`, 'id="stats-match-up"'],
     ["/stats/online?to=1578009600000&period=WEEK", 'id="online-players-chart"'],
     ["/search/players?name=Serral", "Serral#456"],
     ["/search/clans?region=EU", "Clan search navigation top"],

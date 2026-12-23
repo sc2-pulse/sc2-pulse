@@ -5,4 +5,8 @@ export { MatchUpTab } from "./components/MatchUpTab";
 export { RaceTab } from "./components/RaceTab";
 export { RegionTab } from "./components/RegionTab";
 export { TierTab } from "./components/TierTab";
-export { createStatsController, type StatsController } from "./controller";
+export {
+  LADDER_STATS_RESOURCE,
+  ladderStatsQuery,
+  type LadderStats,
+} from "./urlQuery";

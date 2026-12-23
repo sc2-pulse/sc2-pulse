@@ -1,32 +1,46 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { scrollIntoViewById } from "../../core/browser/legacyDom";
+import { LOADING_STATUS } from "../../core/domain/enums";
+import type { LadderFilter } from "../../core/queries/stats";
 import {
   LADDER_PATH,
   LADDER_RESULTS_ID,
   LadderFilters,
   LadderTab,
+  ladderFilterOfUrl,
   ladderFilterUrlParams,
+  ladderFirstPage,
+  ladderPageQuery,
+  ladderParamsOfUrl,
   ladderUrlParams,
 } from "../../features/ladder";
 import {
   ActivityTab,
+  ladderStatsQuery,
   LeagueTab,
   MatchUpTab,
   RaceTab,
   RegionTab,
   TierTab,
 } from "../../features/stats";
+import { useApiClient } from "../../ui/api";
 import { classNames } from "../../ui/classNames";
 import { Collapse, collapseTriggerProps } from "../../ui/Collapse";
 import { useNavigate } from "../../ui/links";
+import { LoadingIndicator } from "../../ui/LoadingIndicator";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
-import { useStoreState } from "../../ui/useStoreState";
+import { useSeasonsStatus } from "../../ui/useSeasonOptions";
+import { useUrlForm } from "../../ui/useUrlForm";
+import { useUrlQuery } from "../../ui/useUrlQuery";
 import type { AppContext } from "../AppProviders";
-import { useSectionTab } from "../routeHooks";
+import { isBareSearch } from "../canonicalSearch";
+import { useSectionSearch, useSectionTab } from "../routeHooks";
 
 const FORM_ID = "form-ladder";
 const FORM_TOGGLE_ID = "generator-collapse";
+
+const LADDER_TAB = "ladder-top";
 
 interface StatsTab {
   readonly id: string;
@@ -36,7 +50,7 @@ interface StatsTab {
 }
 
 const STATS_TABS: readonly StatsTab[] = [
-  { id: "ladder-top", label: "Ladder", path: LADDER_PATH },
+  { id: LADDER_TAB, label: "Ladder", path: LADDER_PATH },
   { id: "stats-global", label: "Activity", path: "/ladder/activity" },
   { id: "stats-race", label: "Race", path: "/ladder/race" },
   { id: "stats-match-up", label: "Match-up", path: "/stats/match-up" },
@@ -45,33 +59,90 @@ const STATS_TABS: readonly StatsTab[] = [
   { id: "stats-tier", label: "Tier", path: "/ladder/tier" },
 ];
 
+/** The parsed URL; null for a bare or an invalid one (the loader reports it). */
+function parsed<T>(
+  search: string,
+  parse: (search: URLSearchParams) => T | null,
+): T | null {
+  try {
+    return parse(new URLSearchParams(search));
+  } catch {
+    return null;
+  }
+}
+
+/** The filter of the shown tab's URL; the home route has none. */
+function urlFilter(
+  tab: string | undefined,
+  search: string,
+): LadderFilter | null {
+  if (tab === undefined) return null;
+  return tab === LADDER_TAB
+    ? (parsed(search, ladderParamsOfUrl)?.filter ?? null)
+    : parsed(search, ladderFilterOfUrl);
+}
+
+/** The ladder's URL: the last shown page if it's one of the filter. */
+function ladderSearchOf(
+  filter: LadderFilter,
+  lastSearch: string,
+): URLSearchParams {
+  const search = ladderFilterUrlParams(filter);
+  const last = parsed(lastSearch, ladderParamsOfUrl);
+  return last !== null &&
+    ladderFilterUrlParams(last.filter).toString() === search.toString()
+    ? ladderUrlParams(last)
+    : search;
+}
+
 /**
- * Legacy `#stats` section: the ladder form, and once a ladder is shown, the
- * ladder and the stats of its filter.
+ * Legacy `#stats` section: the ladder form, and the ladder and the stats of the
+ * URL's filter. The routes' loaders request them; a submit only changes the
+ * URL of the shown tab.
  */
 export function StatsSection({ context }: { context: AppContext }) {
-  const { ladder, stats } = context;
   const { contextPath } = useRuntimeConfig();
+  const client = useApiClient();
   const navigate = useNavigate();
-  const { tab } = useSectionTab("stats");
-  const shown = useStoreState(ladder, (state) => state.shown);
+  const { tab, shown } = useSectionTab("stats");
+  const search = useSectionSearch(shown);
+  const ladderSearch = useSectionSearch(shown && tab === LADDER_TAB);
+  const filter = urlFilter(tab, search);
+  const { data: stats, status: queryStatus } = useUrlQuery(() =>
+    filter === null ? null : ladderStatsQuery(client, filter),
+  );
+  const activeId = tab ?? LADDER_TAB;
+  const activePath =
+    STATS_TABS.find(({ id }) => id === activeId)?.path ?? LADDER_PATH;
+  const form = useUrlForm(activePath);
   const [formOpen, setFormOpen] = useState(true);
 
   const items: TabNavItem[] = STATS_TABS.map(({ id, label, path }) => {
-    let search = "";
-    if (shown !== null)
-      search = (
-        path === LADDER_PATH
-          ? ladderUrlParams(shown.params)
-          : ladderFilterUrlParams(shown.params.filter)
-      ).toString();
-    return {
-      id,
-      label,
-      href: contextPath + path + (search === "" ? "" : `?${search}`),
-    };
+    if (filter === null) return { id, label, href: contextPath + path };
+    const target =
+      id === LADDER_TAB
+        ? ladderSearchOf(filter, ladderSearch)
+        : ladderFilterUrlParams(filter);
+    return { id, label, href: `${contextPath}${path}?${target.toString()}` };
   });
-  const activeId = tab ?? "ladder-top";
+  const submit = (submitted: LadderFilter) => {
+    form.submit(
+      ladderFilterUrlParams(submitted),
+      ladderPageQuery(client, ladderFirstPage(submitted)),
+      ladderStatsQuery(client, submitted),
+    );
+  };
+  // Some stats failed: the others are shown.
+  const status =
+    queryStatus === LOADING_STATUS.COMPLETE && stats?.failure !== undefined
+      ? LOADING_STATUS.ERROR
+      : queryStatus;
+  const statsContent = (content: ReactNode) => (
+    <div className={classNames("container-loading", status.className)}>
+      {stats === undefined && <LoadingIndicator status={status} />}
+      {content}
+    </div>
+  );
 
   return (
     <>
@@ -94,12 +165,20 @@ export function StatsSection({ context }: { context: AppContext }) {
           </a>
         </h2>
         <Collapse open={formOpen} id={FORM_ID}>
-          <LadderFilters controller={ladder} />
+          <LadderFilters
+            filter={filter}
+            onSubmit={submit}
+            showError={context.requestStatus.showError}
+          />
         </Collapse>
       </header>
+      {tab !== undefined &&
+        isBareSearch("ladder", new URLSearchParams(search)) && (
+          <CurrentSeasonStatus />
+        )}
       <div
         id={LADDER_RESULTS_ID}
-        className={classNames(shown === null && "d-none")}
+        className={classNames(filter === null && "d-none")}
       >
         <nav aria-label="Statistics">
           <TabNav
@@ -107,7 +186,7 @@ export function StatsSection({ context }: { context: AppContext }) {
             activeId={activeId}
             onSelect={(id) => {
               const target = items.find((item) => item.id === id)?.href;
-              if (target !== undefined) navigate(target);
+              if (target !== undefined) navigate(target, { scroll: false });
             }}
             navId="stats-tabs"
             navClassName="nav-fill mb-3 justify-content-center"
@@ -117,41 +196,60 @@ export function StatsSection({ context }: { context: AppContext }) {
           contentId="ladder-all"
           activeId={activeId}
           panes={[
-            { id: "ladder-top", content: <LadderTab controller={ladder} /> },
+            { id: LADDER_TAB, content: <LadderTab search={ladderSearch} /> },
             {
               id: "stats-global",
               className: "c-height-linked",
               eager: true,
-              content: <ActivityTab controller={stats} />,
+              content: statsContent(
+                <ActivityTab stats={stats} status={status} />,
+              ),
             },
             {
               id: "stats-race",
               className: "c-height-linked",
               eager: true,
-              content: <RaceTab controller={stats} />,
+              content: statsContent(<RaceTab stats={stats} status={status} />),
             },
             {
               id: "stats-match-up",
               className: "c-height-linked",
               eager: true,
-              content: <MatchUpTab controller={stats} />,
+              content: <MatchUpTab filter={filter} />,
             },
             {
               id: "stats-league",
               className: "c-height-linked",
               eager: true,
-              content: <LeagueTab controller={stats} />,
+              content: statsContent(
+                <LeagueTab stats={stats} status={status} />,
+              ),
             },
             {
               id: "stats-region",
               className: "c-height-linked",
               eager: true,
-              content: <RegionTab controller={stats} />,
+              content: statsContent(
+                <RegionTab stats={stats} status={status} />,
+              ),
             },
-            { id: "stats-tier", content: <TierTab controller={stats} /> },
+            {
+              id: "stats-tier",
+              content: statsContent(<TierTab stats={stats} status={status} />),
+            },
           ]}
         />
       </div>
     </>
+  );
+}
+
+/** A bare route waits for the current season, whose ladder it opens. */
+function CurrentSeasonStatus() {
+  const status = useSeasonsStatus();
+  return (
+    <div className={classNames("container-loading", status.className)}>
+      <LoadingIndicator status={status} />
+    </div>
   );
 }

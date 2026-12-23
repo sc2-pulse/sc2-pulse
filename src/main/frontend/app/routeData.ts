@@ -2,6 +2,8 @@
 // decides from the matched route's static data which pane, tab or overlay is
 // active.
 
+import type { AppContext } from "./AppProviders";
+
 /** Pane ids of the app's sections; the main tabs are `<id>-tab`. */
 export type SectionId =
   "stats" | "online" | "search-all" | "personal" | "settings" | "team-mmr";
@@ -32,10 +34,13 @@ export interface AppRouteData {
   readonly scrollTo?: string;
   /**
    * What the route's tab remembers of a URL's search; all of it by default.
-   * Values of the moment (a date, a player's name) are never remembered:
-   * required ones get their current default.
+   * Values of the moment (a date, the season, a player's name) are never
+   * remembered: required ones get their current default.
    */
-  readonly rememberedSearch?: (search: URLSearchParams) => URLSearchParams;
+  readonly rememberedSearch?: (
+    search: URLSearchParams,
+    context: AppContext,
+  ) => URLSearchParams;
   /** No route has the path: the not-found view. */
   readonly notFound?: boolean;
 }

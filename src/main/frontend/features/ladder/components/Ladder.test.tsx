@@ -17,15 +17,13 @@ import { SettingsProvider } from "../../../ui/settings";
 import type {
   FollowingLadderController,
   FollowingLadderState,
-  LadderController,
-  LadderState,
 } from "../controller";
-import type { LadderShown } from "../model";
 import {
   FollowingLadderFilters,
   FollowingLadderTable,
 } from "./FollowingLadder";
-import { LadderFilters, LadderTab } from "./LadderTab";
+import { ladderFilterUrlParams } from "../filter";
+import { LadderFilters } from "./LadderTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 const CONFIG = testRuntimeConfig();
@@ -44,11 +42,6 @@ function season(region: string, id: number) {
 
 // Newest first, like the API; EU has the most seasons.
 const SEASONS = [season("EU", 2), season("EU", 1), season("US", 1)];
-
-const ALL_FIELDS =
-  "region=US&region=EU&region=KR&region=CN&league=BRONZE&league=SILVER" +
-  "&league=GOLD&league=PLATINUM&league=DIAMOND&league=MASTER" +
-  "&league=GRANDMASTER";
 
 function team(id: number, cheater = false): LadderTeam {
   return {
@@ -102,10 +95,7 @@ function wrapper({ children }: { children: ReactNode }) {
         <ApiClientProvider client={client}>
           <SettingsProvider store={new SettingsStore(new MemoryStorage())}>
             <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-              {/* The legacy stats section: hidden until the first page. */}
-              <div id="generated-info-all" className="d-none">
-                {children}
-              </div>
+              {children}
               <div id="following-ladder" />
             </EntityBufferProvider>
           </SettingsProvider>
@@ -113,29 +103,6 @@ function wrapper({ children }: { children: ReactNode }) {
       </QueryClientProvider>
     </RuntimeConfigProvider>
   );
-}
-
-function ladderController() {
-  const store = createStore<LadderState>(() => ({
-    shown: null,
-    formFilter: null,
-  }));
-  const setState = (changes: Partial<LadderState>) => {
-    act(() => {
-      store.setState(changes);
-    });
-  };
-  const controller = {
-    showUrl: vi.fn<LadderController["showUrl"]>(() => Promise.resolve()),
-    showFilterUrl: vi.fn<LadderController["showFilterUrl"]>(() =>
-      Promise.resolve(),
-    ),
-    showForm: vi.fn<LadderController["showForm"]>(() => Promise.resolve()),
-    showPage: vi.fn<LadderController["showPage"]>(() => Promise.resolve()),
-    getState: store.getState,
-    subscribe: store.subscribe,
-  };
-  return { controller, setState };
 }
 
 const FILTER: LadderFilter = {
@@ -146,25 +113,36 @@ const FILTER: LadderFilter = {
   leagues: ["MASTER", "GRANDMASTER"],
 };
 
-function ladderShown(teams: readonly LadderTeam[]): LadderShown {
-  return {
-    params: { filter: FILTER, cursor: {}, sort: "-rating" },
-    teams,
-    navigation: { before: null, after: "p2" },
-    meta: { page: 1, pageDiff: 1, isLastPage: false },
-    loadedAt: 0,
-  };
-}
-
 const select = (name: string) => screen.getByLabelText<HTMLSelectElement>(name);
 const checkbox = (name: string) =>
   screen.getByRole<HTMLInputElement>("checkbox", { name });
 
 describe("LadderFilters", () => {
+  function renderFilters(filter: LadderFilter | null = null) {
+    const submitted: string[] = [];
+    const form = (shown: LadderFilter | null) => (
+      <LadderFilters
+        filter={shown}
+        onSubmit={(fields) => {
+          submitted.push(ladderFilterUrlParams(fields).toString());
+        }}
+        showError={(error) => {
+          throw error;
+        }}
+      />
+    );
+    const { rerender } = render(form(filter), { wrapper });
+    return {
+      submitted,
+      showFilter: (shown: LadderFilter | null) => {
+        rerender(form(shown));
+      },
+    };
+  }
+
   it("lists the seasons newest first and submits the form's fields", async () => {
     const user = userEvent.setup();
-    const { controller } = ladderController();
-    render(<LadderFilters controller={controller} />, { wrapper });
+    const { submitted } = renderFilters();
 
     await waitFor(() => {
       expect(select("Season").options).toHaveLength(2);
@@ -175,15 +153,12 @@ describe("LadderFilters", () => {
     expect(select("Season").options[0]?.text).toMatch(/^2020 season 2 \(2\) /);
     await user.click(screen.getByRole("button", { name: "Show" }));
 
-    expect(controller.showForm.mock.calls.map(([f]) => f.toString())).toEqual([
-      `season=2&queue=LOTV_1V1&teamType=ARRANGED&${ALL_FIELDS}`,
-    ]);
+    expect(submitted).toEqual(["season=2&queue=LOTV_1V1&teamType=ARRANGED"]);
   });
 
   it("offers solo teams for formats with random teams only", async () => {
     const user = userEvent.setup();
-    const { controller } = ladderController();
-    render(<LadderFilters controller={controller} />, { wrapper });
+    renderFilters();
     const solo = () =>
       within(select("Team type")).getByRole<HTMLOptionElement>("option", {
         name: "Solo",
@@ -201,8 +176,7 @@ describe("LadderFilters", () => {
 
   it("reports missing regions and leagues instead of submitting", async () => {
     const user = userEvent.setup();
-    const { controller } = ladderController();
-    render(<LadderFilters controller={controller} />, { wrapper });
+    const { submitted } = renderFilters();
 
     for (const name of ["US", "EU", "KR", "CN", "BRONZE", "SILVER", "GOLD"])
       await user.click(checkbox(name));
@@ -213,17 +187,16 @@ describe("LadderFilters", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "You must select at least one region. You must select at least one league",
     );
-    expect(controller.showForm).not.toHaveBeenCalled();
+    expect(submitted).toEqual([]);
   });
 
-  it("follows the requested filter", async () => {
-    const { controller, setState } = ladderController();
-    render(<LadderFilters controller={controller} />, { wrapper });
+  it("follows the URL's filter", async () => {
+    const { showFilter } = renderFilters();
     await waitFor(() => {
       expect(select("Season").options).toHaveLength(2);
     });
 
-    setState({ formFilter: FILTER });
+    showFilter(FILTER);
 
     expect(select("Season").value).toBe("1");
     expect(select("Format").value).toBe("LOTV_2V2");
@@ -234,45 +207,6 @@ describe("LadderFilters", () => {
         .filter((input) => input.checked)
         .map((input) => input.value),
     ).toEqual(["KR", "MASTER", "GRANDMASTER"]);
-  });
-});
-
-describe("LadderTab", () => {
-  it("shows the page without top%", () => {
-    const { controller, setState } = ladderController();
-    render(<LadderTab controller={controller} />, { wrapper });
-
-    setState({ shown: ladderShown([team(1), team(2)]) });
-
-    const rows = within(
-      document.getElementById("ladder") ?? document.body,
-    ).getAllByRole("row");
-    expect(rows[1]?.querySelector("th")).toHaveTextContent(/^1$/);
-  });
-
-  it("loads the next page of a pagination button", async () => {
-    const user = userEvent.setup();
-    const { controller, setState } = ladderController();
-    render(<LadderTab controller={controller} />, { wrapper });
-    setState({ shown: ladderShown([team(1)]) });
-    const top = screen.getByRole("navigation", {
-      name: "Ladder navigation top",
-    });
-
-    expect(within(top).getByText("<")).toHaveAttribute("aria-disabled", "true");
-    await user.click(within(top).getByText(">"));
-
-    expect(controller.showPage).toHaveBeenCalledWith({ after: "p2" });
-  });
-
-  it("hides the paginations without teams", () => {
-    const { controller, setState } = ladderController();
-    render(<LadderTab controller={controller} />, { wrapper });
-
-    setState({ shown: ladderShown([]) });
-
-    for (const list of document.querySelectorAll(".pagination-ladder"))
-      expect(list).toHaveClass("d-none");
   });
 });
 

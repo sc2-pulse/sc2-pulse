@@ -30,8 +30,12 @@ export interface RouterNavigation extends AppNavigation {
    * Call it when a URL's request starts, the returned function to show another
    * search of its route instead: it replaces the entry and scrolls to the
    * result. Nothing happens if the user navigated since the start.
+   *
+   * @param scroll false keeps the scroll position
    */
-  readonly prepareRedirect: () => (search: URLSearchParams) => void;
+  readonly prepareRedirect: (
+    scroll?: boolean,
+  ) => (search: URLSearchParams) => void;
   /**
    * Closes the shown overlay: back to the history entry it was opened from,
    * or to the home route if it wasn't opened in the app.
@@ -136,12 +140,16 @@ export function createRouterNavigation(
       });
     },
     currentPath: () => router().currentPath(),
-    prepareRedirect: () => {
+    prepareRedirect: (scroll = true) => {
       const { __TSR_key: startKey } = router().history.location.state;
       return (search) => {
         const { location } = router().history;
         if (location.state.__TSR_key !== startKey) return;
-        record(hrefOf(location.pathname, search), true, { [SUBMITTED]: true });
+        record(
+          hrefOf(location.pathname, search),
+          true,
+          scroll ? { [SUBMITTED]: true } : keepScrollState(),
+        );
       };
     },
     prepareShow: () => {

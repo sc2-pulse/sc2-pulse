@@ -1,44 +1,44 @@
 import { useMemo } from "react";
-import { tierThresholdsQuery } from "../../../core/queries/stats";
-import { useApiClient } from "../../../ui/api";
 import { LEAGUE_ICON_URLS, TIER_ICON_URLS } from "../../../ui/leagueIcons";
+import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
-import type { StatsShown } from "../controller";
 import { tierTable } from "../model/tierThresholds";
+import type { LadderStats } from "../urlQuery";
 import type { StatsTabProps } from "./ActivityTab";
-import { useLoaded, useStatsShown } from "./statsData";
 
 // Legacy `#stats-tier`: MMR ranges of league tiers by region.
-export function TierTab({ controller }: StatsTabProps) {
-  const shown = useStatsShown(controller);
-  return <Tiers shown={shown} />;
-}
-
-function Tiers({ shown }: { shown: StatsShown | null }) {
+export function TierTab({ stats, status }: StatsTabProps) {
   return (
-    <div className="table-responsive">
-      <table id="league-bounds-table" className="table table-sm table-hover">
-        <caption>
-          <h3>Tier MMR ranges</h3>
-        </caption>
-        {shown === null ? (
-          <>
-            <thead>
-              <tr />
-            </thead>
-            <tbody />
-          </>
-        ) : (
-          <TierRows shown={shown} />
-        )}
-      </table>
+    <div className="position-relative">
+      {stats !== undefined && (
+        // Below the caption.
+        <div className="position-absolute w-100 pt-4">
+          <LoadingIndicator status={status} />
+        </div>
+      )}
+      <div className="table-responsive">
+        <table id="league-bounds-table" className="table table-sm table-hover">
+          <caption>
+            <h3>Tier MMR ranges</h3>
+          </caption>
+          {stats === undefined ? (
+            <>
+              <thead>
+                <tr />
+              </thead>
+              <tbody />
+            </>
+          ) : (
+            <TierRows stats={stats} />
+          )}
+        </table>
+      </div>
     </div>
   );
 }
 
-function TierRows({ shown }: { shown: StatsShown }) {
-  const client = useApiClient();
-  const thresholds = useLoaded(tierThresholdsQuery(client, shown.filter));
+function TierRows({ stats }: { stats: LadderStats }) {
+  const { tierThresholds: thresholds } = stats;
   const table = useMemo(
     () => (thresholds === undefined ? undefined : tierTable(thresholds)),
     [thresholds],

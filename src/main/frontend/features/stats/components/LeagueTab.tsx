@@ -1,18 +1,11 @@
 import { useMemo } from "react";
-import { activityQuery, leagueStatsQuery } from "../../../core/queries/stats";
-import { useApiClient } from "../../../ui/api";
 import type { ChartSpec } from "../../../ui/chart/chartConfig";
-import type { StatsShown } from "../controller";
 import { leagueDistribution } from "../model/activity";
 import { currentSeasonLabel, leagueRegionTable } from "../model/leagueStats";
-import type { StatsTabProps } from "./ActivityTab";
+import type { LoadedStatsProps, StatsTabProps } from "./ActivityTab";
+import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import {
-  useLinkedTabHeight,
-  useLoaded,
-  useStatsSeasons,
-  useStatsShown,
-} from "./statsData";
+import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
 
 const REGION_BAR_CHART: ChartSpec = {
   kind: "bar",
@@ -24,19 +17,15 @@ const REGION_BAR_CHART: ChartSpec = {
 };
 
 // Legacy `#stats-league`: league distribution by season and by region.
-export function LeagueTab({ controller }: StatsTabProps) {
-  const shown = useStatsShown(controller);
-  return shown === null ? null : <League shown={shown} />;
+export function LeagueTab({ stats, status }: StatsTabProps) {
+  return stats === undefined ? null : <League stats={stats} status={status} />;
 }
 
-function League({ shown }: { shown: StatsShown }) {
-  const client = useApiClient();
-  const { filter } = shown;
-  const seasons = useStatsSeasons(shown);
-  const ladderStats = useLoaded(activityQuery(client, filter));
-  const leagueStats = useLoaded(leagueStatsQuery(client, filter));
+function League({ stats, status }: LoadedStatsProps) {
+  const { activity: ladderStats, leagueStats } = stats;
+  const seasons = useStatsSeasons(stats);
   const headingRef = useLinkedTabHeight(
-    shown,
+    stats,
     ladderStats !== undefined || leagueStats !== undefined,
   );
   const [games, teams] = useMemo(
@@ -59,7 +48,7 @@ function League({ shown }: { shown: StatsShown }) {
   return (
     <>
       <h3 ref={headingRef}>League distribution</h3>
-      <div className="row no-gutters">
+      <StatsCharts status={status}>
         <StatsChartSection
           id="games-played-league"
           title={<h4>Games played by league (%)</h4>}
@@ -83,7 +72,7 @@ function League({ shown }: { shown: StatsShown }) {
           spec={REGION_BAR_CHART}
           table={regions}
         />
-      </div>
+      </StatsCharts>
     </>
   );
 }

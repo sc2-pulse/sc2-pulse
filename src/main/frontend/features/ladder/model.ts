@@ -3,20 +3,10 @@
 import { z } from "zod";
 import { NAVIGATION_DIRECTION } from "../../core/domain/enums";
 import type { NavigationDirection } from "../../core/domain/enums";
-import {
-  createCursorMeta,
-  emptyResultMeta,
-  type CursorMeta,
-  type CursorNavigation,
-  type PageParams,
-} from "../../core/domain/pagination";
+import type { PageParams } from "../../core/domain/pagination";
 import { parseUrlParams } from "../../core/domain/urlParams";
 import type { LadderFilter } from "../../core/queries/stats";
-import type {
-  LadderPage,
-  LadderQuery,
-  LadderTeam,
-} from "../../core/queries/teams";
+import type { LadderQuery } from "../../core/queries/teams";
 import {
   LADDER_FILTER_ARRAYS,
   LADDER_FILTER_SHAPE,
@@ -34,6 +24,11 @@ export interface LadderParams {
   /** The page's cursor; none for the first page. */
   readonly cursor: PageParams;
   readonly sort: LadderSort;
+}
+
+/** What the form shows: the filter's first page, the best teams first. */
+export function ladderFirstPage(filter: LadderFilter): LadderParams {
+  return { filter, cursor: {}, sort: DEFAULT_LADDER_SORT };
 }
 
 const CURSORS = ["before", "after"] as const;
@@ -134,11 +129,17 @@ export const LADDER_URL_PARAMS: readonly string[] = Object.keys(
 );
 
 /**
- * The bare ladder route: no ladder parameter, the form only (like the bare
- * stats tabs). A partial filter, a cursor or a sort alone are invalid.
+ * The page of the ladder route's URL; null for the bare route: no ladder
+ * parameter. A partial filter, a cursor or a sort alone are invalid.
+ *
+ * @throws InvalidUrlParamsError
  */
-export function isBareLadderSearch(search: URLSearchParams): boolean {
-  return !LADDER_URL_PARAMS.some((name) => search.has(name));
+export function ladderParamsOfUrl(
+  search: URLSearchParams,
+): LadderParams | null {
+  return LADDER_URL_PARAMS.some((name) => search.has(name))
+    ? parseLadderParams(search)
+    : null;
 }
 
 /**
@@ -149,8 +150,8 @@ export function isBareLadderSearch(search: URLSearchParams): boolean {
 export function canonicalLadderSearch(
   search: URLSearchParams,
 ): URLSearchParams {
-  if (isBareLadderSearch(search)) return new URLSearchParams();
-  return ladderUrlParams(parseLadderParams(search));
+  const params = ladderParamsOfUrl(search);
+  return params === null ? new URLSearchParams() : ladderUrlParams(params);
 }
 
 /** The following ladder's URL: the form's parameters. */
@@ -158,43 +159,4 @@ export function followingLadderUrlParams(
   filter: LadderFilter,
 ): URLSearchParams {
   return ladderFilterUrlParams(filter);
-}
-
-/** A shown ladder page (legacy `VIEW.LADDER` model). */
-export interface LadderShown {
-  /** The shown page's parameters. */
-  readonly params: LadderParams;
-  readonly teams: readonly LadderTeam[];
-  readonly navigation: CursorNavigation;
-  readonly meta: CursorMeta;
-  /** Epoch millis; "last played" is relative to it. */
-  readonly loadedAt: number;
-}
-
-/**
- * The ladder after loading a page (legacy `LadderUtil.chainLadderPromise`).
- * An empty page of a page navigation keeps the shown page and disables the
- * buttons towards it.
- */
-export function showLadderPage(
-  shown: LadderShown | null,
-  params: LadderParams,
-  page: LadderPage,
-  loadedAt: number,
-  navigating: boolean,
-): LadderShown {
-  const direction = cursorDirection(params.cursor);
-  const teams = page.result ?? [];
-  if (teams.length === 0 && navigating && shown !== null)
-    return { ...shown, meta: emptyResultMeta(shown.meta, direction) };
-  const firstPage =
-    (params.cursor.before === undefined && params.cursor.after === undefined) ||
-    page.navigation.before == null;
-  return {
-    params,
-    teams,
-    navigation: page.navigation,
-    meta: createCursorMeta(page, firstPage, direction),
-    loadedAt,
-  };
 }

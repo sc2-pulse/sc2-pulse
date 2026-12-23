@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
+import { createGate } from "../core/services/testing/fakes";
 import { parseRouteData } from "../core/queries/routeData";
 import { defaultOnlineSearch } from "../features/online";
 import { AppProviders, type AppContext } from "./AppProviders";
@@ -191,20 +192,20 @@ describe("AppLayout", () => {
 
   it("leads a main tab back to its section's last URL", async () => {
     const user = userEvent.setup();
-    const history = await renderApp("/ladder?season=1&queue=LOTV_1V1");
+    const history = await renderApp("/search/clans?region=EU");
 
     await user.click(mainTab("Online"));
 
     expect(history.location.href).toBe(ONLINE_URL);
     expect(selectedMainTabs()).toEqual(["online-tab"]);
-    expect(mainTab("Stats")).toHaveAttribute(
+    expect(mainTab("Search")).toHaveAttribute(
       "href",
-      "/ladder?season=1&queue=LOTV_1V1",
+      "/search/clans?region=EU",
     );
 
-    await user.click(mainTab("Stats"));
+    await user.click(mainTab("Search"));
 
-    expect(history.location.href).toBe("/ladder?season=1&queue=LOTV_1V1");
+    expect(history.location.href).toBe("/search/clans?region=EU");
     expect(history.length).toBe(3);
   });
 
@@ -500,6 +501,49 @@ describe("AppLayout heads", () => {
       expect(document.title).toBe("Clan search - SC2 Pulse");
     });
     expect(shown.titles).toEqual(["Clan search - SC2 Pulse"]);
+  });
+
+  it("doesn't report the bare ladder before it opens the current season", async () => {
+    const shown = recordPagesShown();
+    const gate = createGate();
+    const context = testAppContext({
+      fetch: async (input) => {
+        const { pathname } = new URL(
+          input instanceof Request ? input.url : String(input),
+        );
+        if (pathname === "/api/teams")
+          return Response.json({ result: [], navigation: {} });
+        if (pathname !== "/api/seasons") return Response.json([]);
+        await gate.opened;
+        return Response.json([
+          {
+            region: "EU",
+            pulseSeasonId: 2,
+            battlenetId: 2,
+            year: 2020,
+            number: 1,
+            start: "2020-01-01T00:00:00Z",
+            end: "2020-02-01T00:00:00Z",
+          },
+        ]);
+      },
+    });
+    const history = await renderApp("/settings", context);
+    await waitFor(() => {
+      expect(document.title).toBe("Settings - SC2 Pulse");
+    });
+
+    history.push("/ladder");
+    await waitFor(() => {
+      expect(pane("stats")).toHaveClass("active");
+    });
+    gate.open();
+
+    const title = "1V1 MMR Ladder, 2020 season 1 (2) (02/2020) - SC2 Pulse";
+    await waitFor(() => {
+      expect(document.title).toBe(title);
+    });
+    expect(shown.titles).toEqual([title]);
   });
 
   it("reports a page with data once its title is final", async () => {

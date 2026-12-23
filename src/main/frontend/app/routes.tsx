@@ -15,8 +15,10 @@ import {
   type UrlSearch,
 } from "../core/domain/urlSearch";
 import type { ApiClient } from "../core/api/client";
+import type { LadderFilter } from "../core/queries/stats";
 import { CHARACTER_SEARCH_RESOURCE } from "../core/queries/characters";
 import type { QueryDefinition } from "../core/queries/query";
+import { seasonsQuery, type Season } from "../core/queries/seasons";
 import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
 import { loadUrlQuery } from "../core/queries/urlQuery";
 import { characterSearchUrlQuery } from "../features/character-search";
@@ -26,10 +28,25 @@ import {
   clanSearchUrlQuery,
 } from "../features/clan";
 import {
+  defaultLadderSearch,
+  LADDER_RESOURCE,
+  ladderFilterOfUrl,
+  ladderParamsOfUrl,
+  ladderRedirect,
+  ladderUrlQuery,
+  rememberedLadderFilterSearch,
+  rememberedLadderSearch,
+} from "../features/ladder";
+import {
   defaultOnlineSearch,
   onlineUrlQuery,
   rememberedOnlineSearch,
 } from "../features/online";
+import {
+  LADDER_STATS_RESOURCE,
+  ladderStatsQuery,
+  type LadderStats,
+} from "../features/stats";
 import {
   defaultTeamSearch,
   TEAM_SEARCH_RESOURCE,
@@ -83,14 +100,26 @@ type ShowUrl = (
   params: Readonly<Record<string, string>>,
 ) => Promise<void>;
 
-interface UrlQueryOptions<T> {
+/** Loads a part of the data a URL shows. */
+type LoadUrl = (
+  context: AppContext,
+  search: URLSearchParams,
+  redirectTo: (search: URLSearchParams) => void,
+) => Promise<void>;
+
+interface LoadUrlOptions<T> {
+  /** The search to show instead of the loaded one; null to stay. */
+  readonly redirect?: (data: T) => URLSearchParams | null;
+  /** Why the data is incomplete; it's reported, the next load retries. */
+  readonly failure?: (data: T) => Error | undefined;
+}
+
+interface UrlQueryOptions<T> extends LoadUrlOptions<T> {
   /**
    * `runInView` if the view shows the query's loading status; the loading
    * overlay covers the page otherwise.
    */
   readonly run?: "run" | "runInView";
-  /** The search to show instead of the loaded one; null to stay. */
-  readonly redirect?: (data: T) => URLSearchParams | null;
 }
 
 /**
@@ -98,24 +127,55 @@ interface UrlQueryOptions<T> {
  *
  * @param resource the first element of the resource's query keys
  */
+function urlQueryLoad<T>(
+  resource: string,
+  urlQuery: (
+    client: ApiClient,
+    search: URLSearchParams,
+  ) => QueryDefinition<T> | null,
+  { redirect = () => null, failure = () => undefined }: LoadUrlOptions<T> = {},
+): LoadUrl {
+  return async ({ queryClient, api }, search, redirectTo) => {
+    const data = await loadUrlQuery(queryClient, resource, () =>
+      urlQuery(api, search),
+    );
+    if (data === undefined) return;
+    const reason = failure(data);
+    if (reason !== undefined) {
+      void queryClient.invalidateQueries({
+        queryKey: [resource],
+        refetchType: "none",
+      });
+      throw reason;
+    }
+    const target = redirect(data);
+    if (target !== null) redirectTo(target);
+  };
+}
+
+/** Shows the data of every load as one user request. */
+function showUrlLoads(
+  run: "run" | "runInView",
+  loads: readonly LoadUrl[],
+): ShowUrl {
+  return async (context, search) => {
+    const redirectTo = context.navigation.prepareRedirect();
+    await context.requestStatus[run](async () => {
+      await Promise.all(loads.map((load) => load(context, search, redirectTo)));
+    });
+  };
+}
+
+/** Shows the data of a single query, see {@link urlQueryLoad}. */
 function showUrlQuery<T>(
   resource: string,
   urlQuery: (
     client: ApiClient,
     search: URLSearchParams,
   ) => QueryDefinition<T> | null,
-  { run = "run", redirect = () => null }: UrlQueryOptions<T> = {},
+  { run = "run", ...options }: UrlQueryOptions<T> = {},
 ): ShowUrl {
-  return async ({ requestStatus, queryClient, api, navigation }, search) => {
-    const redirectTo = navigation.prepareRedirect();
-    await requestStatus[run](async () => {
-      const data = await loadUrlQuery(queryClient, resource, () =>
-        urlQuery(api, search),
-      );
-      const target = data === undefined ? null : redirect(data);
-      if (target !== null) redirectTo(target);
-    });
-  };
+  return showUrlLoads(run, [urlQueryLoad(resource, urlQuery, options)]);
 }
 
 /** A route's URL: how it's shown and its canonical form. */
@@ -125,17 +185,47 @@ interface RouteUrl {
   readonly canonical?: CanonicalRoute;
   /**
    * The search the bare route opens, replacing its URL: required parameters
-   * are always written. Left out if the bare URL is a search itself or shows
-   * the form only.
+   * are always written. Null if it isn't known: {@link loadDefaults} loads what
+   * it needs. Left out if the bare URL is a search itself or shows the form
+   * only.
    */
-  readonly defaultSearch?: () => URLSearchParams;
+  readonly defaultSearch?: (context: AppContext) => URLSearchParams | null;
+  /** Loads the data of {@link defaultSearch}, e.g. the current season. */
+  readonly loadDefaults?: (context: AppContext) => Promise<unknown>;
   /** See {@link AppRouteData.rememberedSearch}. */
-  readonly rememberedSearch?: (search: URLSearchParams) => URLSearchParams;
+  readonly rememberedSearch?: AppRouteData["rememberedSearch"];
 }
 
 /** Every route's search: form-encoded strings. */
 function validateSearch(search: Record<string, unknown>): UrlSearch {
   return urlSearchOf(urlSearchParamsOf(search));
+}
+
+/** The bare route's default search; other parameters stay. */
+function openedSearch(
+  route: CanonicalRoute,
+  defaults: URLSearchParams,
+  search: URLSearchParams,
+): URLSearchParams {
+  return normalizedSearch(route, new URLSearchParams([...defaults, ...search]));
+}
+
+/**
+ * Shows the bare route: its default search once the data for it is loaded. The
+ * route stays at its form, also without a default search.
+ */
+async function showBareRoute(
+  context: AppContext,
+  search: URLSearchParams,
+  route: CanonicalRoute,
+  { defaultSearch, loadDefaults }: RouteUrl,
+): Promise<void> {
+  const redirectTo = context.navigation.prepareRedirect(false);
+  await context.requestStatus.runInView(async () => {
+    await loadDefaults?.(context);
+    const defaults = defaultSearch?.(context) ?? null;
+    if (defaults !== null) redirectTo(openedSearch(route, defaults, search));
+  });
 }
 
 function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
@@ -154,15 +244,21 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
     ...(canonical === undefined
       ? {}
       : {
-          beforeLoad: ({ location }: { location: ParsedLocation }) => {
+          beforeLoad: ({
+            context,
+            location,
+          }: {
+            context: AppContext;
+            location: ParsedLocation;
+          }) => {
             const search = new URLSearchParams(location.searchStr);
             const defaults = isBareSearch(canonical, search)
-              ? url?.defaultSearch?.()
-              : undefined;
-            const normalized = normalizedSearch(
-              canonical,
-              new URLSearchParams([...(defaults ?? []), ...search]),
-            );
+              ? (url?.defaultSearch?.(context) ?? null)
+              : null;
+            const normalized =
+              defaults === null
+                ? normalizedSearch(canonical, search)
+                : openedSearch(canonical, defaults, search);
             if (normalized.toString() === search.toString()) return;
             // eslint-disable-next-line @typescript-eslint/only-throw-error -- the router's redirect protocol
             throw redirect({
@@ -171,7 +267,7 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
               hash: location.hash,
               replace: true,
               // The bare route stays at its form.
-              ...(defaults === undefined ? {} : { state: keepScrollState() }),
+              ...(defaults === null ? {} : { state: keepScrollState() }),
             });
           },
         }),
@@ -190,7 +286,14 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
             deps: { search: UrlSearch };
             params: Readonly<Record<string, string>>;
           }) => {
-            void show(context, urlSearchParamsOf(deps.search), params);
+            const search = urlSearchParamsOf(deps.search);
+            if (
+              canonical !== undefined &&
+              url?.loadDefaults !== undefined &&
+              isBareSearch(canonical, search)
+            )
+              void showBareRoute(context, search, canonical, url);
+            else void show(context, search, params);
           },
         }),
   });
@@ -236,13 +339,62 @@ const teamHistoryUrl: RouteUrl = {
   show: (context, search) => context.teamMmr.showUrl(search),
   canonical: "teamHistory",
 };
+
+const loadedSeasonsQuery = ({ api, config }: AppContext) =>
+  seasonsQuery(api, config.applicationVersion);
+/** The seasons, loaded once per page; undefined if they aren't loaded. */
+const loadedSeasons = (context: AppContext) =>
+  context.queryClient.getQueryData<readonly Season[]>(
+    loadedSeasonsQuery(context).queryKey,
+  );
+const loadSeasons = (context: AppContext) =>
+  context.queryClient.query({
+    ...loadedSeasonsQuery(context),
+    staleTime: Infinity,
+  });
+
+/** Loads the stats tabs of the URL's filter; the charts need the seasons. */
+function ladderStatsLoads(
+  filterOf: (search: URLSearchParams) => LadderFilter | null,
+): readonly LoadUrl[] {
+  return [
+    urlQueryLoad<LadderStats>(
+      LADDER_STATS_RESOURCE,
+      (client, search) => {
+        const filter = filterOf(search);
+        return filter === null ? null : ladderStatsQuery(client, filter);
+      },
+      { failure: (stats) => stats.failure },
+    ),
+    async (context) => {
+      await loadSeasons(context);
+    },
+  ];
+}
+
+const ladderDefaults: Pick<RouteUrl, "defaultSearch" | "loadDefaults"> = {
+  defaultSearch: (context) => defaultLadderSearch(loadedSeasons(context)),
+  loadDefaults: loadSeasons,
+};
 const ladderUrl: RouteUrl = {
-  show: (context, search) => context.ladder.showUrl(search),
+  show: showUrlLoads("runInView", [
+    urlQueryLoad(LADDER_RESOURCE, ladderUrlQuery, {
+      redirect: ladderRedirect,
+    }),
+    // Loaded with the ladder: its tabs show them at once.
+    ...ladderStatsLoads((search) => ladderParamsOfUrl(search)?.filter ?? null),
+  ]),
   canonical: "ladder",
+  ...ladderDefaults,
+  rememberedSearch: (search, context) =>
+    rememberedLadderSearch(search, loadedSeasons(context)),
 };
 const ladderFilterUrl: RouteUrl = {
-  show: (context, search) => context.ladder.showFilterUrl(search),
+  show: showUrlLoads("runInView", ladderStatsLoads(ladderFilterOfUrl)),
   canonical: "ladderFilter",
+  ...ladderDefaults,
+  rememberedSearch: (search, context) =>
+    rememberedLadderFilterSearch(search, loadedSeasons(context)),
 };
 const onlineUrl: RouteUrl = {
   show: showUrlQuery(SEASON_STATE_RESOURCE, onlineUrlQuery, {

@@ -4,19 +4,16 @@ import {
   LADDER_RACE_STATS_TYPE,
   TEAM_FORMAT,
 } from "../../../core/domain/enums";
-import { activityQuery, leagueStatsQuery } from "../../../core/queries/stats";
 import {
   STATS_RACE_DEVIATION,
   STATS_RACE_NORMALIZE,
   STATS_RACE_TYPE,
 } from "../../../core/settings/keys";
-import { useApiClient } from "../../../ui/api";
 import type { ChartSpec } from "../../../ui/chart/chartConfig";
 import { classNames } from "../../../ui/classNames";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useSettingState } from "../../../ui/settings";
 import { Tooltip } from "../../../ui/Tooltip";
-import type { StatsShown } from "../controller";
 import { raceDistribution } from "../model/activity";
 import {
   currentSeasonLabel,
@@ -24,14 +21,10 @@ import {
   raceLeagueTables,
   raceStatsAvailable,
 } from "../model/leagueStats";
-import type { StatsTabProps } from "./ActivityTab";
+import type { LoadedStatsProps, StatsTabProps } from "./ActivityTab";
+import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import {
-  useLinkedTabHeight,
-  useLoaded,
-  useStatsSeasons,
-  useStatsShown,
-} from "./statsData";
+import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
 
 export const LEAGUE_BAR_CHART: ChartSpec = {
   kind: "bar",
@@ -45,19 +38,15 @@ export const LEAGUE_BAR_CHART: ChartSpec = {
 const REGIONS = ["us", "eu", "kr", "cn"] as const;
 
 // Legacy `#stats-race`: race distribution by season and by league.
-export function RaceTab({ controller }: StatsTabProps) {
-  const shown = useStatsShown(controller);
-  return shown === null ? null : <Race shown={shown} />;
+export function RaceTab({ stats, status }: StatsTabProps) {
+  return stats === undefined ? null : <Race stats={stats} status={status} />;
 }
 
-function Race({ shown }: { shown: StatsShown }) {
-  const client = useApiClient();
-  const { filter } = shown;
-  const seasons = useStatsSeasons(shown);
-  const ladderStats = useLoaded(activityQuery(client, filter));
-  const leagueStats = useLoaded(leagueStatsQuery(client, filter));
+function Race({ stats, status }: LoadedStatsProps) {
+  const { filter, activity: ladderStats, leagueStats } = stats;
+  const seasons = useStatsSeasons(stats);
   const headingRef = useLinkedTabHeight(
-    shown,
+    stats,
     ladderStats !== undefined || leagueStats !== undefined,
   );
   const [typeName, setTypeName] = useSettingState(STATS_RACE_TYPE);
@@ -174,7 +163,7 @@ function Race({ shown }: { shown: StatsShown }) {
           </Tooltip>
         </div>
       </form>
-      <div className="row no-gutters ml-3">
+      <StatsCharts status={status} className="ml-3">
         <StatsChartSection
           id="games-played-race"
           title={header(" (%)")}
@@ -223,7 +212,7 @@ function Race({ shown }: { shown: StatsShown }) {
             statsSection={false}
           />
         ))}
-      </div>
+      </StatsCharts>
       <p className={classNames("msg-info", available && "d-none")}>
         {available ? "" : RACE_TEAM_COUNT_MESSAGE}
       </p>

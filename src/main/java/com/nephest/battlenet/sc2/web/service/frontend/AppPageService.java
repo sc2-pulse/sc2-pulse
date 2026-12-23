@@ -332,7 +332,7 @@ public class AppPageService
     {
         Optional<UrlQuery> canonical = route.canonical(query);
         if(canonical.isEmpty()) return invalid(tab);
-        // the bare stats tabs (no filter) show the form
+        // the bare routes name themselves, the app opens the current season
         if(canonical.get().isEmpty())
         {
             AppPage page = valid(tab, canonicalPath, canonical.get());

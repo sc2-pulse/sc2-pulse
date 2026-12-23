@@ -18,14 +18,10 @@ import {
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterController } from "../features/character";
 import { createGroupController } from "../features/group";
-import {
-  createFollowingLadderController,
-  createLadderController,
-} from "../features/ladder";
+import { createFollowingLadderController } from "../features/ladder";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
-import { createStatsController } from "../features/stats";
 import { createTeamMmrController } from "../features/team-mmr";
 import { createVersusController } from "../features/versus";
 import type { AppContext } from "./AppProviders";
@@ -91,20 +87,6 @@ export function createAppContextFrom({
     oauthError,
     runRequest,
     showError: requestStatus.showError,
-  });
-  const stats = createStatsController(
-    queryClient,
-    client,
-    config.applicationVersion,
-    now,
-  );
-  const ladder = createLadderController({
-    queryClient,
-    client,
-    now,
-    runRequest,
-    navigation,
-    showStats: (filter) => stats.showFilter(filter),
   });
   const followingLadder = createFollowingLadderController({
     queryClient,
@@ -199,11 +181,9 @@ export function createAppContextFrom({
     character,
     followingLadder,
     group,
-    ladder,
     personal,
     reports,
     reveal,
-    stats,
     teamMmr,
     versus,
   };

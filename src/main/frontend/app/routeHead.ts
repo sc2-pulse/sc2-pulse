@@ -22,6 +22,7 @@ import { SYSTEM_CLOCK } from "../core/time/clock";
 import { ladderHead } from "../features/ladder";
 import { onlineHead } from "../features/online";
 import type { AppContext } from "./AppProviders";
+import { isBareSearch } from "./canonicalSearch";
 import type { AppRouteData } from "./routeData";
 import { useMatchedUrl, useRouteData } from "./routeHooks";
 
@@ -100,7 +101,14 @@ export function useRouteHead(context: AppContext): PageHead | null {
   let shown: PageHead | null;
   if (ladder) {
     if (seasons.isPending) return null;
-    return ladderHead(head, search, view === "ladder-top", seasons.data, now);
+    // The bare route opens the current season: one page view, with its title.
+    const isLadder = view === "ladder-top";
+    if (
+      isBareSearch(isLadder ? "ladder" : "ladderFilter", search) &&
+      (seasons.data ?? []).length > 0
+    )
+      return null;
+    return ladderHead(head, search, isLadder, seasons.data, now);
   } else if (view === "online") return onlineHead(head, search);
   else if (routeData.overlay === "character")
     shown = context.character.head(Number(params["id"]), head.title);
@@ -124,8 +132,10 @@ export function useRouteHead(context: AppContext): PageHead | null {
  */
 export function useDocumentHead(context: AppContext): void {
   const head = useRouteHead(context);
+  // Undefined during a navigation: the head may be the next URL's already.
   const href = useRouterState({
-    select: (state) => state.resolvedLocation?.href,
+    select: ({ location, resolvedLocation }) =>
+      resolvedLocation?.href === location.href ? location.href : undefined,
   });
   const shown = useRef<{ href: string | undefined; location: string } | null>(
     null,

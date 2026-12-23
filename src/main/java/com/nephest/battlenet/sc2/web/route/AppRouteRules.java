@@ -288,7 +288,7 @@ final class AppRouteRules
 
     /**
      * Frontend {@code canonicalLadderSearch}: none for the bare route (no
-     * ladder parameter, the form only), otherwise
+     * ladder parameter, the app opens the current season), otherwise
      * {@code ladderUrlParams(parseLadderParams(…))}.
      */
     static UrlQuery ladder(UrlQuery query)
@@ -306,7 +306,7 @@ final class AppRouteRules
 
     /**
      * Frontend {@code ladderFilterUrlParams(parseLadderFilter(…))}; none
-     * without filter parameters (the bare stats tab).
+     * without filter parameters (the bare stats tab, like the ladder).
      */
     static UrlQuery ladderFilter(UrlQuery query)
     {

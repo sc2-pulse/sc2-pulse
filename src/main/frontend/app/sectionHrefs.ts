@@ -1,6 +1,6 @@
-import { useRouterState } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
-import { useRuntimeConfig } from "../ui/runtimeConfig";
+import type { AppContext } from "./AppProviders";
 import type { AppRouteData } from "./routeData";
 import { useRouteData } from "./routeHooks";
 
@@ -23,10 +23,16 @@ function useShownUrl(): ShownUrl {
   return { href, rememberedSearch };
 }
 
-function rememberedHref({ href, rememberedSearch }: ShownUrl): string {
+function rememberedHref(
+  { href, rememberedSearch }: ShownUrl,
+  context: AppContext,
+): string {
   if (rememberedSearch === undefined) return href;
   const [path = "", query] = href.split("?");
-  const search = rememberedSearch(new URLSearchParams(query)).toString();
+  const search = rememberedSearch(
+    new URLSearchParams(query),
+    context,
+  ).toString();
   return search === "" ? path : `${path}?${search}`;
 }
 
@@ -42,7 +48,7 @@ function rememberedHref({ href, rememberedSearch }: ShownUrl): string {
 export function useRememberedHrefs<K extends string>(
   activeId: K | undefined,
 ): (id: K, fallback: string) => string {
-  const { contextPath } = useRuntimeConfig();
+  const { context } = useRouter().options;
   const shown = useShownUrl();
   const [urls, setUrls] = useState<ReadonlyMap<K, ShownUrl>>(() => new Map());
   if (activeId !== undefined) {
@@ -55,6 +61,8 @@ export function useRememberedHrefs<K extends string>(
   }
   return (id, fallback) => {
     const url = urls.get(id);
-    return url === undefined ? fallback : contextPath + rememberedHref(url);
+    return url === undefined
+      ? fallback
+      : context.config.contextPath + rememberedHref(url, context);
   };
 }

@@ -1,28 +1,19 @@
 import { useMemo } from "react";
-import { activityQuery } from "../../../core/queries/stats";
-import { useApiClient } from "../../../ui/api";
-import type { StatsShown } from "../controller";
 import { regionDistribution } from "../model/activity";
-import type { StatsTabProps } from "./ActivityTab";
+import type { LoadedStatsProps, StatsTabProps } from "./ActivityTab";
+import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import {
-  useLinkedTabHeight,
-  useLoaded,
-  useStatsSeasons,
-  useStatsShown,
-} from "./statsData";
+import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
 
 // Legacy `#stats-region`: region distribution by season.
-export function RegionTab({ controller }: StatsTabProps) {
-  const shown = useStatsShown(controller);
-  return shown === null ? null : <Region shown={shown} />;
+export function RegionTab({ stats, status }: StatsTabProps) {
+  return stats === undefined ? null : <Region stats={stats} status={status} />;
 }
 
-function Region({ shown }: { shown: StatsShown }) {
-  const client = useApiClient();
-  const seasons = useStatsSeasons(shown);
-  const ladderStats = useLoaded(activityQuery(client, shown.filter));
-  const headingRef = useLinkedTabHeight(shown, ladderStats !== undefined);
+function Region({ stats, status }: LoadedStatsProps) {
+  const { activity: ladderStats } = stats;
+  const seasons = useStatsSeasons(stats);
+  const headingRef = useLinkedTabHeight(stats, ladderStats !== undefined);
   const [games, teams] = useMemo(
     () =>
       ladderStats === undefined || seasons === undefined
@@ -36,7 +27,7 @@ function Region({ shown }: { shown: StatsShown }) {
   return (
     <>
       <h3 ref={headingRef}>Region distribution</h3>
-      <div className="row no-gutters">
+      <StatsCharts status={status}>
         <StatsChartSection
           id="games-played-region"
           title={<h4>Games played by region (%)</h4>}
@@ -49,7 +40,7 @@ function Region({ shown }: { shown: StatsShown }) {
           spec={seasonLineChart("%")}
           table={teams}
         />
-      </div>
+      </StatsCharts>
     </>
   );
 }

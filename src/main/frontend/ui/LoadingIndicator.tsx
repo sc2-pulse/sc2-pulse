@@ -54,7 +54,8 @@ export function FloatingLoadingIndicator({
   status,
 }: Pick<LoadingIndicatorProps, "status">) {
   return (
-    <div className="position-absolute w-100">
+    // Positioned data after it would cover it.
+    <div className="position-absolute w-100" style={{ zIndex: 1 }}>
       <LoadingIndicator status={status} />
     </div>
   );
