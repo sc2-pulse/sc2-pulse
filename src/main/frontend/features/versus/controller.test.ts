@@ -13,6 +13,7 @@ import {
 import { createApiClient } from "../../core/api/client";
 import type { LadderMatch } from "../../core/queries/matches";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
   type RecordedNavigation,
@@ -225,5 +226,25 @@ describe("createVersusController", () => {
       matches: [...FIRST_PAGE, ...NEXT_PAGE],
       more: false,
     });
+  });
+
+  it("keeps the shown versus after returning to its URL during a slower open", async () => {
+    const gate = createGate();
+    const controller = versusController();
+    await controller.showUrl(new URLSearchParams("clan1=1&clan2=2"));
+    server.use(
+      http.get("*/api/versus/common", async () => {
+        await gate.opened;
+        return HttpResponse.json({ matches: { navigation: {}, result: [] } });
+      }),
+    );
+
+    const older = controller.open({ ...PARAMS, clan2: [3] });
+    await controller.showUrl(new URLSearchParams("clan1=1&clan2=2"));
+    gate.open();
+    await older;
+
+    expect(controller.getState().shown?.params).toEqual(PARAMS);
+    expect(navigation.calls).toEqual([]);
   });
 });

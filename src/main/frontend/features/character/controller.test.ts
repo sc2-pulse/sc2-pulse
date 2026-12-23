@@ -19,6 +19,7 @@ import type {
   LadderPlayerCharacterReport,
 } from "../../core/queries/reports";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
   type RecordedNavigation,
@@ -356,5 +357,26 @@ describe("createCharacterController", () => {
     expect(
       controller.mmrHistory.getState().parameters?.queueData.teamNames,
     ).toEqual(new Map([["202-1-2-1.7.", "all"]]));
+  });
+
+  it("keeps the shown character after returning to its URL during a slower open", async () => {
+    const gate = createGate();
+    const controller = characterController();
+    await controller.showUrl(new URLSearchParams("id=7"));
+    await reportsLoaded(controller);
+    server.use(
+      http.get("*/api/characters", async () => {
+        await gate.opened;
+        return HttpResponse.json([character(8)]);
+      }),
+    );
+
+    const older = controller.open(8);
+    await controller.showUrl(new URLSearchParams("id=7"));
+    gate.open();
+    await older;
+
+    expect(controller.getState().shown?.character).toEqual(character(7));
+    expect(navigation.calls).toEqual([]);
   });
 });

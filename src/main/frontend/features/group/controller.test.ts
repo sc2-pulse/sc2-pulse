@@ -13,6 +13,7 @@ import {
 import { createApiClient } from "../../core/api/client";
 import { groupIds } from "../../core/domain/group";
 import {
+  createGate,
   recordingNavigation,
   recordingRequests,
   type RecordedNavigation,
@@ -127,5 +128,25 @@ describe("createGroupController", () => {
     expect(calls.calls[3]).toMatch(/^error: /);
     expect(navigation.calls).toEqual(["push: /group?clanId=1"]);
     expect(controller.getState().shown?.ids.clanId).toEqual([1]);
+  });
+
+  it("keeps the shown group after returning to its URL during a slower open", async () => {
+    const gate = createGate();
+    const controller = groupController();
+    await controller.showUrl(new URLSearchParams("clanId=1"));
+    server.use(
+      http.get("*/api/entities", async () => {
+        await gate.opened;
+        return HttpResponse.json({ clans: [CLAN] });
+      }),
+    );
+
+    const older = controller.open(groupIds({ clanId: [2] }));
+    await controller.showUrl(new URLSearchParams("clanId=1"));
+    gate.open();
+    await older;
+
+    expect(controller.getState().shown?.ids.clanId).toEqual([1]);
+    expect(navigation.calls).toEqual([]);
   });
 });

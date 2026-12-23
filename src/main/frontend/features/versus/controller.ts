@@ -166,6 +166,8 @@ export function createVersusController({
       const shown = state.shown;
       if (shown === null || paramsUrl(params) !== paramsUrl(shown.params))
         await load(params);
+      // Drops an older load that would replace the shown versus.
+      else loads++;
     },
     changeMatchType: async (value) => {
       const shown = state.shown;
@@ -176,7 +178,6 @@ export function createVersusController({
       const shown = state.shown;
       const last = shown?.matches.at(-1);
       if (shown === null || last === undefined) return;
-      const loadId = loads;
       await runRequest(async () => {
         const page = await queryClient.query({
           ...versusMatchesQuery(client, shown.params, last),
@@ -184,7 +185,7 @@ export function createVersusController({
         });
         const matches = page.result ?? [];
         checkTeamStates(matches);
-        if (loadId !== loads || state.shown !== shown) return;
+        if (state.shown !== shown) return;
         update({
           ...shown,
           matches: [...shown.matches, ...matches],

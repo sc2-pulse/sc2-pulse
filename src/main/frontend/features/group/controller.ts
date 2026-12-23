@@ -102,6 +102,7 @@ export function createGroupController({
   navigation,
 }: GroupControllerOptions): GroupController {
   let state: GroupState = { shown: null };
+  // Loads started; a result of an older one is dropped.
   let opens = 0;
   const listeners = new Set<() => void>();
 
@@ -157,6 +158,8 @@ export function createGroupController({
       }
       const shown = state.shown;
       if (shown === null || idsUrl(ids) !== idsUrl(shown.ids)) await load(ids);
+      // Drops an older load that would replace the shown group.
+      else opens++;
     },
     getState: () => state,
     subscribe: (listener) => {

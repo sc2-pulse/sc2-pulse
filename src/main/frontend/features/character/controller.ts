@@ -168,6 +168,7 @@ export function createCharacterController({
     mmrQueue: TEAM_FORMAT._1V1,
     missingId: null,
   };
+  // Loads started; a result of an older one is dropped.
   let opens = 0;
   const listeners = new Set<() => void>();
 
@@ -285,6 +286,8 @@ export function createCharacterController({
       }
       if (characterId !== shownCharacterId() && characterId !== state.missingId)
         await load(characterId);
+      // Drops an older load that would replace the shown character.
+      else opens++;
     },
     getState: () => state,
     subscribe: (listener) => {
