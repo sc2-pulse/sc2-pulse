@@ -43,6 +43,7 @@
     <okhttp.version>4.12.0</okhttp.version>
     <skipTests>false</skipTests>
     <frontend.verify.skip>${skipTests}</frontend.verify.skip>
+    <frontend.install.arguments>install --save-exact</frontend.install.arguments>
   </properties>
 
     <dependencyManagement>
@@ -336,6 +337,8 @@
             <id>prod</id>
             <properties>
                 <packaging.type>jar</packaging.type>
+                <!-- Fails if package.json and the lockfile differ -->
+                <frontend.install.arguments>ci</frontend.install.arguments>
             </properties>
             <build>
                 <plugins>
@@ -438,7 +441,7 @@
                         <goal>npm</goal>
                     </goals>
                     <configuration>
-                        <arguments>install --save-exact</arguments>
+                        <arguments>${frontend.install.arguments}</arguments>
                     </configuration>
                 </execution>
                 <execution>
