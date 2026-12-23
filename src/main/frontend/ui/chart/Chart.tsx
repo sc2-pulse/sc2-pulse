@@ -83,7 +83,7 @@ export interface ChartProps {
 
 const ZOOM_HINT = `${ZOOM_MODIFIER_KEY}+mouse wheel/${ZOOM_MODIFIER_KEY}+mouse drag to zoom, mouse drag to pan`;
 // Legacy `fragments/section :: chartjs` plus ChartUtil: owns the Chart.js
-// instance (created once the container is visible, plan §6.6), follows the
+// instance (created once the container is visible), follows the
 // chart settings and the theme, and renders the zoom control and tooltip.
 export function Chart({
   id,

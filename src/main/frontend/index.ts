@@ -1,4 +1,4 @@
-// App entry: the app shell's router (plan §11.3).
+// App entry, loaded by the app shell (`templates/app.html`).
 import { startApp } from "./app/startApp";
 
 startApp();

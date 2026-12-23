@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Schema.org structured data (JSON-LD) of the app's views (frontend migration
- * plan §8). Only facts the page shows: search engines penalize others.
+ * Schema.org structured data (JSON-LD) of the app's views. Only facts the
+ * page shows: search engines penalize others.
  */
 public final class AppStructuredData
 {

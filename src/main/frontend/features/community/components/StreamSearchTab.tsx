@@ -21,7 +21,7 @@ import { useStreamFilterValues } from "./useStreamFilterValues";
 
 const FORM_ID = "stream-filters";
 
-// Complete class names (plan §6.9), by layout.
+// By layout.
 const STREAMS_CLASSES = {
   twitch: "streams twitch d-flex flex-wrap-gap-1-5 justify-content-center",
   compact: "streams compact d-flex flex-wrap-gap-1-5 justify-content-center",

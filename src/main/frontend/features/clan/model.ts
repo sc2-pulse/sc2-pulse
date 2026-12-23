@@ -181,9 +181,9 @@ export function isBareClanSearch(search: URLSearchParams): boolean {
 }
 
 /**
- * The URL params of a valid search in canonical form (decision log
- * 2026-12-21): the filled form fields in form order (numbers normalized, the
- * text trimmed), the cursor, the sort unless it's the default.
+ * The URL params of a valid search in canonical form: the filled form fields
+ * in form order (numbers normalized, the text trimmed), the cursor, the sort
+ * unless it's the default.
  */
 export function clanSearchUrlParams({
   formParams,

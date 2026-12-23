@@ -35,13 +35,12 @@ import org.springframework.core.convert.ConversionService;
 import org.springframework.data.domain.Sort;
 
 /**
- * Redirects legacy app URLs ({@code /?type=…}) permanently to their app route
- * (frontend migration plan §11.1): old parameter names converted, the
- * route's parameters normalized ({@link AppRoute#normalize(UrlQuery)}), the
- * legacy {@code type} and {@code m} left out, in one redirect. Browsers keep
- * the fragment, which the app maps to the legacy tab's route. An unknown
- * {@code type} is a 404, so is any {@code type} but {@code team-mmr} on the
- * team history page.
+ * Redirects legacy app URLs ({@code /?type=…}) permanently to their app
+ * route: old parameter names converted, the route's parameters normalized
+ * ({@link AppRoute#normalize(UrlQuery)}), the legacy {@code type} and
+ * {@code m} left out, in one redirect. Browsers keep the fragment, which the
+ * app maps to the legacy tab's route. An unknown {@code type} is a 404, so is
+ * any {@code type} but {@code team-mmr} on the team history page.
  */
 public class HtmlUrlParameterRedirectFilter
 implements Filter

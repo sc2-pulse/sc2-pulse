@@ -18,7 +18,7 @@ import {
   teamFormatName,
 } from "../model";
 
-// Complete class names (plan §6.9), by Java enum name.
+// By Java enum name.
 const FEATURED_LINK_CLASSES: ReadonlyMap<string, string> = new Map([
   ["POPULAR", "unstyled analytics-featured-popular"],
   ["SKILLED", "unstyled analytics-featured-skilled"],

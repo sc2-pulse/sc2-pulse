@@ -50,7 +50,7 @@ export function describeSeason(
 }
 
 /**
- * A season's name in page titles (plan §11.2), the same on the server (Java
+ * A season's name in page titles, the same on the server (Java
  * `AppHeadTexts.seasonName`) and in every browser: "2025 season 4 (62)
  * (12/2025)", the UTC month of the latest end among the id's regional
  * seasons, today's month if it hasn't ended yet.

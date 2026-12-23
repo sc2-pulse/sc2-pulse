@@ -3,9 +3,8 @@ import { AppLink } from "./links";
 import { useRuntimeConfig } from "./runtimeConfig";
 
 /**
- * The not-found page (plan §11.4): unknown paths and routes of missing
- * entities, which the server answers with a 404. The legacy `error/404.html`
- * look and texts.
+ * The not-found page: unknown paths and routes of missing entities, which the
+ * server answers with a 404. The legacy `error/404.html` look and texts.
  */
 export function NotFoundView() {
   const { contextPath } = useRuntimeConfig();

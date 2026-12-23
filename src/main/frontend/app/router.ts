@@ -4,8 +4,8 @@ import type { AppContext } from "./AppProviders";
 import { routeTree } from "./routes";
 
 /**
- * The app router. Search params are plain form encoding (decision log
- * 2026-12-19), the context path is the router's base path.
+ * The app router. Search params are plain form encoding (`urlSearch.ts`), the
+ * context path is the router's base path.
  */
 export function createAppRouter(context: AppContext, history?: RouterHistory) {
   const router = createRouter({

@@ -36,8 +36,8 @@ type ParsedLadderFilter = z.output<z.ZodObject<typeof LADDER_FILTER_SHAPE>>;
 
 /**
  * The filter of parsed parameters. Missing regions or leagues select all of
- * them (decision log 2026-12-15): the APIs' meaning of none, and the URL
- * leaves them out when all are selected.
+ * them: the APIs' meaning of none, and the URL leaves them out when all are
+ * selected.
  */
 export function ladderFilterOf({
   region,
@@ -53,7 +53,7 @@ export function ladderFilterOf({
 
 /**
  * The selected values in canonical form: enum order without duplicates, none
- * if all are selected (decision log 2026-12-21).
+ * if all are selected.
  */
 function canonicalSelection(
   selected: readonly string[],

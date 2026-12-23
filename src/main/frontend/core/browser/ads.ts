@@ -1,5 +1,5 @@
 // Google AdSense slots inserted after the page loaded (the shell's server
-// slots, plan §11.3). Server-rendered slots carried an inline
+// slots, `ui/ServerSlot`). Server-rendered slots carried an inline
 // `(adsbygoogle = window.adsbygoogle || []).push({})`; cloned templates don't
 // run scripts, so the app pushes once per inserted slot.
 

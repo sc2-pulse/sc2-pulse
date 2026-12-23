@@ -32,7 +32,7 @@ export interface BrowserContainer {
   stop: () => Promise<void>;
 }
 
-// Browser in the official image: same fonts and rendering on every machine (plan O6).
+// Browser in the official image: same fonts and rendering on every machine.
 export async function startBrowserContainer(): Promise<BrowserContainer> {
   const version = playwrightVersion();
   const container = await new GenericContainer(

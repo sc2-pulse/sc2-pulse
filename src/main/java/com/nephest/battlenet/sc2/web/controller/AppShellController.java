@@ -22,10 +22,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
 /**
- * Serves the React app shell for the app routes (frontend migration plan
- * §11.1) with each view's head tags and status (§11.4). The routes are listed
- * explicitly: any other path is a 404 ({@code TokenErrorController} renders
- * the shell's not-found page for HTML requests).
+ * Serves the React app shell for the app routes with each view's head tags
+ * and status. The routes are listed explicitly: any other path is a 404
+ * ({@code TokenErrorController} renders the shell's not-found page for HTML
+ * requests).
  */
 @Hidden @Controller @HtmlController
 public class AppShellController

@@ -1,6 +1,6 @@
-// The page's head on client navigation (plan §11.2, §11.4): the matched
-// route's title and description, the same texts the server rendered for a
-// direct load, and the page views analytics get (decision D1).
+// The page's head on client navigation: the matched route's title and
+// description, the same texts the server rendered for a direct load, and the
+// page views analytics get.
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";

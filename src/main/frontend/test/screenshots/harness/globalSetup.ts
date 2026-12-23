@@ -4,8 +4,8 @@ import { loadFixtures, readShell, VITE_ENTRY_MARKER } from "./fixtures";
 import { startFixtureServer, type PageRenderer } from "./fixtureServer";
 import { viteEntryTags } from "./viteEntry";
 
-// AppShellController's routes: the backend renders one shell for all of them
-// (plan §11.3), recorded at "/".
+// AppShellController's routes: the backend renders one shell for all of them,
+// recorded at "/".
 const APP_PATH =
   /^\/($|ladder|stats|search|personal|settings|character\/|group|versus|team\/history)/;
 

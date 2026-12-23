@@ -1,7 +1,7 @@
-// The routes' canonical URLs (decision log 2026-12-21): one form per route,
-// shared by the features' URL writers, the server's legacy redirects
-// (Java `AppRoute`) and, later, the canonical tags. A direct load with valid
-// but non-canonical parameters replaces its URL with the canonical one.
+// The routes' canonical URLs: one form per route, shared by the features' URL
+// writers and the server's legacy redirects and canonical tags (Java
+// `AppRoute`). A direct load with valid but non-canonical parameters replaces
+// its URL with the canonical one.
 
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
 import {

@@ -83,8 +83,8 @@ export function teamMmrTitle(teams: readonly LadderTeam[]): string {
 }
 
 /**
- * The team count of the shown teams, without the entry count (plan §11.2):
- * the server builds it from the teams only.
+ * The team count of the shown teams, without the entry count: the server
+ * builds it from the teams only.
  */
 export function teamMmrDescription(teamCount: number): string {
   if (teamCount === 0) return viewHead("team-mmr-history").description;
@@ -92,8 +92,7 @@ export function teamMmrDescription(teamCount: number): string {
 }
 
 /**
- * The team history page's head (plan §11.2), shared with the server (Java
- * `AppHeadTexts`).
+ * The team history page's head, shared with the server (Java `AppHeadTexts`).
  *
  * @param teams the shown teams, {@link sortTeamsByRating}
  */

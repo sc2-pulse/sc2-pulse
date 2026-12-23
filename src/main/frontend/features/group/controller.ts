@@ -58,7 +58,7 @@ export interface GroupController extends ReadonlyStore<GroupState> {
   readonly showUrl: (search: URLSearchParams) => Promise<void>;
   /**
    * The route's group was loaded and none of its entities exist (the
-   * not-found view, plan §11.4 D3).
+   * not-found view).
    *
    * @param search the route's search
    */

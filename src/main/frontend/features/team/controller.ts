@@ -13,7 +13,6 @@ import {
   type TeamSearchParams,
 } from "./model";
 
-/** The team search's route (plan §11.1). */
 export const TEAM_SEARCH_PATH = "/search/teams";
 
 export interface TeamSearchResult {

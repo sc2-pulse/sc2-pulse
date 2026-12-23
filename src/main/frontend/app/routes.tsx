@@ -1,6 +1,6 @@
-// The app's route tree (plan §11.1). Routes carry what they show as static
-// data; the layout renders the section panes and overlays (they stay mounted
-// across routes, plan §11.3), so routes have no components of their own.
+// The app's route tree. Routes carry what they show as static data; the layout
+// renders the section panes and overlays (they stay mounted across routes), so
+// routes have no components of their own.
 
 import {
   createRootRouteWithContext,
@@ -47,8 +47,8 @@ export const rootRoute = createRootRouteWithContext<AppContext>()({
 });
 
 /**
- * Shows a route's URL: a feature controller validates and loads it (plan
- * §6.3 URL parameter rule), reporting invalid parameters itself.
+ * Shows a route's URL: a feature controller validates and loads it, reporting
+ * invalid parameters itself.
  */
 type ShowUrl = (
   context: AppContext,
@@ -63,7 +63,7 @@ interface RouteUrl {
   readonly canonical?: CanonicalRoute;
 }
 
-/** Every route's search: form-encoded strings (decision log 2026-12-19). */
+/** Every route's search: form-encoded strings. */
 function validateSearch(search: Record<string, unknown>): UrlSearch {
   return urlSearchOf(urlSearchParamsOf(search));
 }
@@ -77,8 +77,7 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
     staticData,
     validateSearch,
     // A valid non-canonical URL becomes the canonical one before anything
-    // loads (decision log 2026-12-21); invalid parameters stay for the
-    // loader's error.
+    // loads; invalid parameters stay for the loader's error.
     ...(canonical === undefined
       ? {}
       : {
@@ -184,8 +183,8 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
 };
 
 /**
- * A bare path that replaces its URL with its first tool's, keeping the query
- * (independent tools always have a segment, decision log 2026-12-19).
+ * A bare path that replaces its URL with its first tool's, keeping the query:
+ * independent tools always have a segment.
  */
 function replacedRoute(
   path: string,
@@ -311,9 +310,9 @@ export const routeTree = rootRoute.addChildren([
     TEAM_HISTORY_TABS,
     () => teamHistoryUrl,
   ),
-  // Any other path: not found, like the server's 404 (plan §11.4). Without
-  // it, the router would match a path's known prefix (/ladder/nope: /ladder)
-  // and load that route.
+  // Any other path: not found, like the server's 404. Without it, the router
+  // would match a path's known prefix (/ladder/nope: /ladder) and load that
+  // route.
   createRoute({
     getParentRoute: () => rootRoute,
     path: "$",

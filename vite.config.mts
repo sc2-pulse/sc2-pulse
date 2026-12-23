@@ -10,7 +10,7 @@ const outDir = fileURLToPath(
 // Caches go to the root node_modules (git-ignored), not under the Vite root.
 const cacheDir = fileURLToPath(new URL("node_modules/.vite", import.meta.url));
 
-// `vite build --mode util-lib`: the public ESM util bundle (plan §9.4).
+// `vite build --mode util-lib`: the public ESM util bundle.
 const utilLibConfig = {
   root,
   cacheDir,

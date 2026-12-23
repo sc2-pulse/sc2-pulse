@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { z } from "zod";
 import { PROJECT_ROOT } from "./environment";
 
-// Recorded by ScreenshotFixturesIT; local only, like the baselines (plan §9.3).
+// Recorded by ScreenshotFixturesIT; local only, like the baselines.
 export const FIXTURES_ROOT = join(
   PROJECT_ROOT,
   ".screenshot-baselines/fixtures",

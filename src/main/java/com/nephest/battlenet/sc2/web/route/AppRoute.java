@@ -8,11 +8,10 @@ import java.util.Optional;
 import java.util.function.UnaryOperator;
 
 /**
- * The React app's routes that have URL parameters, with their canonical form
- * (frontend migration plan §11.1, decision log 2026-12-21). The parameter
- * lists are exported to the frontend's server constants snapshot
- * ({@code appRouteParameters}), where tests compare them with the routes'
- * schemas.
+ * The React app's routes that have URL parameters, with their canonical form.
+ * The parameter lists are exported to the frontend's server constants
+ * snapshot ({@code appRouteParameters}), where tests compare them with the
+ * routes' schemas.
  */
 public enum AppRoute
 {

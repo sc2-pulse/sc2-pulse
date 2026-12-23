@@ -2,11 +2,11 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 
 <!--/*
-    The React app shell (plan §11.3): every app route renders this page and React
-    renders the center column. No legacy script loads here. Server-built markup
-    inside the React header comes as <template id="slot-…"> elements
-    (ui/ServerSlot); side columns, footer and the footer ad stay server-rendered
-    (fragments/layout :: frame, shared with the server pages).
+    The React app shell: every app route renders this page and React renders the
+    center column. Server-built markup inside the React header comes as
+    <template id="slot-…"> elements (ui/ServerSlot); side columns, footer and
+    the footer ad stay server-rendered (fragments/layout :: frame, shared with
+    the server pages).
 */-->
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml"
@@ -35,9 +35,9 @@
                         {'description': `${e.filename}(${e.lineno}:${e.colno}): ${e.message}`});
                 });
                 /*
-                    Client navigations (plan §11.4 D1): the app reports a page
-                    once its title is final. GA's history-based page views must
-                    be disabled in the property.
+                    Client navigations: the app reports a page once its title is
+                    final. GA's history-based page views must be disabled in the
+                    property.
                 */
                 document.addEventListener(
                     [[${T(com.nephest.battlenet.sc2.web.service.frontend.AppPage).PAGE_SHOWN_EVENT}]],
@@ -53,8 +53,8 @@
                 crossorigin="anonymous"></script>
     </th:block>
     <!--/*
-        Head tags of the view (plan §11.2, §11.4). User data (names, clan tags)
-        only through escaping attributes (th:text, th:content, th:href).
+        Head tags of the view. User data (names, clan tags) only through
+        escaping attributes (th:text, th:content, th:href).
     */-->
     <title th:text="${appPage.documentTitle()}">Stats - SC2 Pulse</title>
     <meta charset="utf-8"/>
@@ -69,7 +69,7 @@
     <meta property="og:image" th:content="${@appRouteUrls.absolute(T(com.nephest.battlenet.sc2.web.service.frontend.AppPage).LOGO_PATH)}"/>
     <meta property="og:site_name" th:content="${T(com.nephest.battlenet.sc2.web.service.frontend.AppHeadTexts).SITE_NAME}"/>
     <meta name="twitter:card" content="summary"/>
-    <!--/* Escaped JSON (FrontendJson), only facts the page shows (plan §8) */-->
+    <!--/* Escaped JSON (FrontendJson), only facts the page shows */-->
     <script type="application/ld+json" th:if="${appPage.structuredDataJson() != null}"
         th:utext="${appPage.structuredDataJson()}"></script>
     <!--/* Changed by core/browser/theme.ts; "device" has a stylesheet per color scheme. */-->
@@ -104,7 +104,7 @@
         th:utext="${@frontendRuntimeConfigService.getConfigJson()}"></script>
     <script type="application/json" id="sc2pulse-account"
         th:if="${accountDataJson != null}" th:utext="${accountDataJson}"></script>
-    <!--/* Escaped JSON (FrontendJson), public data only (plan §11.4) */-->
+    <!--/* Escaped JSON (FrontendJson), public data only */-->
     <script type="application/json" id="sc2pulse-route-data"
         th:if="${appPage.routeDataJson() != null}" th:utext="${appPage.routeDataJson()}"></script>
     <th:block th:replace="~{fragments/vite :: entry('index.ts')}"></th:block>

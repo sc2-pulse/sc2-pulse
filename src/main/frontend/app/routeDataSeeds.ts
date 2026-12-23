@@ -1,5 +1,5 @@
-// Seeds the query cache with the server's route data (plan §11.4) before the
-// first render: the route's first load uses it instead of requesting it.
+// Seeds the query cache with the server's route data before the first render:
+// the route's first load uses it instead of requesting it.
 
 import { parseGroupParams } from "../core/domain/group";
 import { characterQuery } from "../core/queries/characters";

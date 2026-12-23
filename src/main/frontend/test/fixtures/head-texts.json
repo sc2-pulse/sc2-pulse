@@ -1,5 +1,5 @@
 {
-  "description": "Page titles and descriptions of the app's views with data (plan §11.2), run by both the frontend (test/headTexts.test.ts) and the server (AppHeadTextsTest). Inputs are API bodies in their JSON form; tab: the view's AppView id; title without the site name. versus: clans and teams in the URL's order. ladder: regions/leagues empty for all, now in epoch millis.",
+  "description": "Page titles and descriptions of the app's views with data, run by both the frontend (test/headTexts.test.ts) and the server (AppHeadTextsTest). Inputs are API bodies in their JSON form; tab: the view's AppView id; title without the site name. versus: clans and teams in the URL's order. ladder: regions/leagues empty for all, now in epoch millis.",
   "cases": [
     {
       "name": "character with a clan",

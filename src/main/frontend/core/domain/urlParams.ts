@@ -1,6 +1,5 @@
-// URL parameter validation. Rule (decision log 2026-12-11): invalid values of
-// known parameters fail loudly, unknown parameters are ignored, a missing
-// parameter may have a default.
+// URL parameter validation: invalid values of known parameters fail loudly,
+// unknown parameters are ignored, a missing parameter may have a default.
 
 import { z } from "zod";
 import { findEnumOfFullName } from "./enumUtil";

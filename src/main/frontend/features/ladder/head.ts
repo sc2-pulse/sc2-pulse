@@ -1,5 +1,5 @@
-// Titles and descriptions of the ladder and the stats tabs (plan §11.2),
-// shared with the server's head tags (Java `AppHeadTexts`, shared cases in
+// Titles and descriptions of the ladder and the stats tabs, shared with the
+// server's head tags (Java `AppHeadTexts`, shared cases in
 // `test/fixtures/head-texts.json`).
 
 import { enumOfFullName } from "../../core/domain/enumUtil";
@@ -43,9 +43,8 @@ export function ladderTitle(
 }
 
 /**
- * The fixed legacy `generateLadderDescription` (plan §11.2): "MMR Ladder.
- * Regions: US, EU. Leagues: bronze, gold. Team 1V1, 2025 season 4 (62)
- * (12/2025)."
+ * The fixed legacy `generateLadderDescription`: "MMR Ladder. Regions: US, EU.
+ * Leagues: bronze, gold. Team 1V1, 2025 season 4 (62) (12/2025)."
  */
 export function ladderDescription(
   viewTitle: string,

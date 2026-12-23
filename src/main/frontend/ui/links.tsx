@@ -1,6 +1,6 @@
-// In-app navigation for features and ui (plan §11.3). Hrefs are full paths
-// (context path included) built by the features' URL writers; the app
-// provides the router behind {@link NavigatorProvider}.
+// In-app navigation for features and ui. Hrefs are full paths (context path
+// included) built by the features' URL writers; the app provides the router
+// behind {@link NavigatorProvider}.
 
 import {
   createContext,

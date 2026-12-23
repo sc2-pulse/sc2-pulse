@@ -8,7 +8,7 @@ import type { CharacterController } from "../controller";
 import { characterTitle, reportsCheaterFlag } from "../model";
 import { useCharacterState } from "./useCharacterState";
 
-// Complete class names (plan §6.9), legacy `ElementUtil.createCheaterFlag`.
+// Legacy `ElementUtil.createCheaterFlag`.
 const REPORT_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
   CheaterFlag,
   string

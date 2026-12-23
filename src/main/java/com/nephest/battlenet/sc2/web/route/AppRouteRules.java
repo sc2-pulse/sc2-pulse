@@ -30,8 +30,8 @@ import java.util.stream.Stream;
 
 /**
  * The canonical URL parameters of each {@link AppRoute}: a Java copy of the
- * frontend's URL parameter schemas and URL writers (frontend migration plan,
- * decision log 2026-12-21). Shared test cases keep both in sync
+ * frontend's URL parameter schemas and URL writers. Shared test cases keep
+ * both in sync
  * ({@code src/main/frontend/test/fixtures/canonical-urls.json}).
  * <p>
  * Every rule throws {@link IllegalArgumentException} for parameters the

@@ -22,7 +22,7 @@ export interface SettingsProviderProps {
   children?: ReactNode;
 }
 
-/** Provides the app's settings store (plan §6.3). */
+/** Provides the app's settings store. */
 export function SettingsProvider({ store, children }: SettingsProviderProps) {
   return <SettingsContext value={store}>{children}</SettingsContext>;
 }
@@ -55,9 +55,9 @@ function useSettingsSnapshot<T>(
 }
 
 /**
- * The current value of a setting; re-renders when it changes in this tab, in
- * another tab or in legacy code. Settings are read only this way (plan §6.10).
- * The server renders the default (localStorage is browser-only).
+ * The current value of a setting; re-renders when it changes in this tab or in
+ * another one. Components read settings only this way: the server renders the
+ * default (localStorage is browser-only).
  */
 export function useSetting<T>(setting: Setting<T>): T {
   const keys = useMemo(() => [setting.key], [setting]);

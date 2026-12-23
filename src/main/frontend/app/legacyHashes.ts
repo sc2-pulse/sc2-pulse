@@ -1,7 +1,7 @@
-// Legacy tab hashes (plan §11.1): legacy URLs named the shown tab in the
-// fragment (`?type=character&id=1#player-stats-matches`). The server's 301
-// keeps the fragment (browsers carry it over), the app replaces it with the
-// tab's route. Fragments that aren't legacy tabs stay.
+// Legacy tab hashes: legacy URLs named the shown tab in the fragment
+// (`?type=character&id=1#player-stats-matches`). The server's 301 keeps the
+// fragment (browsers carry it over), the app replaces it with the tab's
+// route. Fragments that aren't legacy tabs stay.
 
 /** Hash → route path, for tabs whose route doesn't depend on the path. */
 const SECTION_TABS: Readonly<Record<string, string>> = {

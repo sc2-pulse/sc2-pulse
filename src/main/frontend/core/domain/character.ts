@@ -1,5 +1,3 @@
-// The character view's URLs (plan §11.1).
-
 /** The character view's route prefix: `/character/{id}[/{tab}]`. */
 export const CHARACTER_PATH = "/character";
 

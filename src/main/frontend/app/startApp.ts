@@ -6,8 +6,8 @@ import { mountApp } from "./mountApp";
 import { seedRouteData } from "./routeDataSeeds";
 
 /**
- * Mounts the router into the app shell's `#app-root` (plan §11.3), the only
- * page that loads the app bundle.
+ * Mounts the router into the `#app-root` of the app shell, the only page that
+ * loads the app bundle.
  */
 export function startApp(): void {
   const appRoot = findAppRoot();

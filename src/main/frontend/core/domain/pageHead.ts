@@ -1,5 +1,5 @@
-// Page titles and descriptions (plan §11.2, §11.4): the server renders them
-// into the app shell, the app keeps them up to date on client navigation.
+// Page titles and descriptions: the server renders them into the app shell,
+// the app keeps them up to date on client navigation.
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 

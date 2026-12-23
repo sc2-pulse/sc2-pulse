@@ -8,7 +8,7 @@ import { preloadChartJs } from "../ui/chart/loadChartJs";
 import { setupRouteScroll } from "./routeScroll";
 import { afterRequests } from "./services/requestStatus";
 
-/** Renders the app with its router into the shell's root (plan §11.3). */
+/** Renders the app with its router into the shell's root. */
 export function mountApp(element: Element, context: AppContext): void {
   const router = createAppRouter(context);
   setupRouteScroll(router, context.requestStatus, browserSessionStorage());

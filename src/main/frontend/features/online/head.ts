@@ -1,6 +1,5 @@
-// The online tab's title (plan §11.2), shared with the server's head tags
-// (Java `AppHeadTexts.onlineTitle`, shared cases in
-// `test/fixtures/head-texts.json`).
+// The online tab's title, shared with the server's head tags (Java
+// `AppHeadTexts.onlineTitle`, shared cases in `test/fixtures/head-texts.json`).
 
 import { DateTime } from "luxon";
 import type { SeasonStatePeriod } from "../../core/queries/seasonState";

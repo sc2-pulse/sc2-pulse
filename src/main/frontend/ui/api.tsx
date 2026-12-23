@@ -8,7 +8,7 @@ export interface ApiClientProviderProps {
   children?: ReactNode;
 }
 
-/** The page's API client (plan §6.4) for query functions. */
+/** The page's API client for query functions. */
 export function ApiClientProvider({
   client,
   children,

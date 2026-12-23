@@ -1,5 +1,5 @@
-// The only module that touches Web Storage (plan §6.1). Everything else gets
-// a KeyValueStorage, so tests and a later SSR store can swap it.
+// The only module that touches Web Storage. Everything else gets a
+// KeyValueStorage, so tests and a later SSR store can swap it.
 
 /** The Web Storage subset used by settings. */
 export interface KeyValueStorage {

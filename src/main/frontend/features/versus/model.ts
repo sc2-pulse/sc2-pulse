@@ -30,8 +30,7 @@ export function versusTitle(versus: Versus): string {
 }
 
 /**
- * A side has no clans or teams: the server's 404, the not-found view (plan
- * §11.4 D3).
+ * A side has no clans or teams: the server's 404, the not-found view.
  */
 export function isMissingVersus(versus: Versus): boolean {
   return (
@@ -54,9 +53,9 @@ function inUrlOrder<T, K>(
 }
 
 /**
- * The versus page's head (plan §11.2), shared with the server (Java
- * `AppHeadTexts`): the title lists the clans and teams in the URL's order,
- * like the server, whose lookups don't keep the API's order.
+ * The versus page's head, shared with the server (Java `AppHeadTexts`): the
+ * title lists the clans and teams in the URL's order, like the server, whose
+ * lookups don't keep the API's order.
  */
 export function versusHead(versus: Versus, params: VersusParams): PageHead {
   const title = versusTitle({

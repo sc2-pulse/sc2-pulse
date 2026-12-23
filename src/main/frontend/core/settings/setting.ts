@@ -1,5 +1,5 @@
 // Typed setting definitions. Keys and serialization must stay identical to
-// legacy, users' saved settings must survive the migration (plan §4.2).
+// legacy, or users lose the settings they saved with it.
 
 /** Legacy `Session.multiValueInputSeparator`. */
 export const MULTI_VALUE_SEPARATOR = "\t";

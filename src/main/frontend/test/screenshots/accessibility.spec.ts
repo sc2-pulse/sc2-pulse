@@ -38,7 +38,7 @@ const MAIN_VIEWS: ReadonlySet<string> = new Set([
   "about",
 ]);
 
-// Colors of Bootstrap 4's palette: the style project's job (plan §6.9).
+// Colors of Bootstrap 4's palette, left for a restyle.
 const PALETTE_RULES = ["color-contrast", "link-in-text-block"];
 
 const views = VIEWS.filter((view) => MAIN_VIEWS.has(view.name));

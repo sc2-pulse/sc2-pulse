@@ -1,6 +1,6 @@
-// What each route shows (plan §11.1, §11.3): the layout keeps visited
-// section panes mounted and decides from the matched route's static data
-// which pane, tab or overlay is active.
+// What each route shows: the layout keeps visited section panes mounted and
+// decides from the matched route's static data which pane, tab or overlay is
+// active.
 
 /** Pane ids of the app's sections; the main tabs are `<id>-tab`. */
 export type SectionId =
@@ -30,7 +30,7 @@ export interface AppRouteData {
    * `HistoryUtil.restoreState` targets): the results the URL shows.
    */
   readonly scrollTo?: string;
-  /** No route has the path: the not-found view (plan §11.4). */
+  /** No route has the path: the not-found view. */
   readonly notFound?: boolean;
 }
 
@@ -54,7 +54,7 @@ export function isOverlayPath(path: string): boolean {
   return /^\/(character\/[^/]+|group|versus)(\/[^/]*)?$/.test(path);
 }
 
-/** Overlay tab segments → tab pane ids (plan §11.1 segment names). */
+/** Overlay tab segments → tab pane ids. */
 export const CHARACTER_TABS: Readonly<Record<string, string>> = {
   mmr: "player-stats-mmr",
   teams: "player-stats-history",

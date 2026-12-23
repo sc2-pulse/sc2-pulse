@@ -1,6 +1,6 @@
-// The page's head and page views on client navigation (plan §11.4): the
-// server renders the head tags of the loaded URL, the app keeps the title and
-// description up to date and reports the pages it shows.
+// The page's head and page views on client navigation: the server renders the
+// head tags of the loaded URL, the app keeps the title and description up to
+// date and reports the pages it shows.
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 import { documentTitle, type PageHead } from "../domain/pageHead";
@@ -29,8 +29,8 @@ export function currentLocation(): string {
 }
 
 /**
- * Reports a page shown by a client navigation once its title is final
- * (decision D1). Analytics in the page shell listen to it, the app has none.
+ * Reports a page shown by a client navigation once its title is final.
+ * Analytics in the page shell listen to it, the app has none.
  */
 export function dispatchPageShown(page: PageShown): void {
   document.dispatchEvent(

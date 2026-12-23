@@ -1,5 +1,6 @@
 // Legacy `Util` of the public util bundle: the same members, backed by the
-// core ports. Deviations from legacy are listed in the plan's decision log.
+// core ports. A few differ from legacy on purpose, e.g. `addStringTail` keeps
+// a longer string instead of throwing.
 
 import { STATUS_MESSAGES } from "../core/api/errorMessages";
 import { CSRF_HEADER } from "../core/api/middleware";

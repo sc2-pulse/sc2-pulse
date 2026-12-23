@@ -131,8 +131,8 @@ export function characterDescription(member: LadderTeamMember): string {
 }
 
 /**
- * The character page's head (plan §11.2), shared with the server (Java
- * `AppHeadTexts`): "[CLAN]Name(Name#123) <tab title>".
+ * The character page's head, shared with the server (Java `AppHeadTexts`):
+ * "[CLAN]Name(Name#123) <tab title>".
  */
 export function characterHead(
   member: LadderTeamMember,

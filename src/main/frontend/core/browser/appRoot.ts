@@ -1,4 +1,4 @@
-/** Id of the app shell's React root (`templates/app.html`, plan §11.3). */
+/** Id of the app shell's React root (`templates/app.html`). */
 export const APP_ROOT_ID = "app-root";
 
 /** The app shell's root; null on pages without the app. */

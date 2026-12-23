@@ -430,12 +430,12 @@ export const VIEWS: readonly View[] = [
   },
   {
     // The bare ladder (the Ladder tab before a search): the form only, no
-    // error (human decision 2026-12-21).
+    // error.
     name: "ladder-bare",
     url: "/ladder",
   },
   {
-    // An unknown path: the not-found page (the server's 404, plan §11.4).
+    // An unknown path: the not-found page (the server's 404).
     name: "not-found",
     url: "/ladder/nope",
   },

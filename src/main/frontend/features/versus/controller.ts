@@ -67,7 +67,7 @@ export interface VersusController extends ReadonlyStore<VersusState> {
   readonly head: (search: URLSearchParams) => PageHead | null;
   /**
    * The route's versus was loaded and a side has no clans or teams (the
-   * not-found view, plan §11.4 D3).
+   * not-found view).
    */
   readonly isMissing: (search: URLSearchParams) => boolean;
 }

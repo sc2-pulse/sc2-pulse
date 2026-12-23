@@ -57,8 +57,8 @@ export function isEmptyGroup(ids: GroupIds): boolean {
 }
 
 /**
- * The group of a link's parameters (URL parameter rule, plan §6.3); other
- * parameters (`type`, `m`) are ignored. Size limits are the server's.
+ * The group of a link's parameters; other parameters (`type`, `m`) are
+ * ignored. Size limits are the server's.
  *
  * @throws InvalidUrlParamsError naming invalid ids, or the group parameters
  * if there are none
@@ -110,7 +110,6 @@ export function groupQuery(ids: GroupIds): GroupQuery {
   return query;
 }
 
-/** The group view's route (plan §11.1). */
 export const GROUP_PATH = "/group";
 
 /**

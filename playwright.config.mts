@@ -3,12 +3,12 @@ import { HARNESS_ENV } from "./src/main/frontend/test/screenshots/harness/enviro
 
 const wsEndpoint = process.env[HARNESS_ENV.wsEndpoint];
 
-// Screenshot tests (plan §10.3): fixture-served pages, no backend, browser in a container.
+// Screenshot tests: fixture-served pages, no backend, browser in a container.
 export default defineConfig({
   testDir: "src/main/frontend/test/screenshots",
   testMatch: "**/*.spec.ts",
   globalSetup: "src/main/frontend/test/screenshots/harness/globalSetup.ts",
-  // Baselines are local only, never committed (plan decision log 2026-12-09).
+  // Baselines are local only, never committed.
   snapshotPathTemplate:
     ".screenshot-baselines/{testFilePath}/{arg}{-projectName}{ext}",
   outputDir: "target/playwright/results",

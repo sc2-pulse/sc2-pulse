@@ -43,10 +43,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * Builds the {@link AppPage} of each app view (frontend migration plan
- * §11.4): the head tags, the status, and the route data, i.e. the API bodies
- * the head tags were built from, when the view's first load requests them
- * anyway (character, group entities, team history's last teams).
+ * Builds the {@link AppPage} of each app view: the head tags, the status, and
+ * the route data, i.e. the API bodies the head tags were built from, when the
+ * view's first load requests them anyway (character, group entities, team
+ * history's last teams).
  */
 @Service
 public class AppPageService
@@ -112,7 +112,7 @@ public class AppPageService
      * The page of a valid URL: its view's texts unless given.
      *
      * @param canonical the canonical query; cursor pages get {@code noindex}
-     * and no canonical URL (O9)
+     * and no canonical URL
      */
     private AppPage valid
     (
@@ -157,7 +157,7 @@ public class AppPageService
         );
     }
 
-    /** Invalid parameters (D2): the app shows its error dialog. */
+    /** Invalid parameters: the app shows its error dialog. */
     public static AppPage invalid(AppView view)
     {
         return page

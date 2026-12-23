@@ -9,7 +9,7 @@ import tseslint from "typescript-eslint";
 
 const FE = "src/main/frontend";
 
-// Browser globals that only browser-wrapper layers may touch (plan §6.1, §6.10).
+// Browser globals that only browser-wrapper layers may touch.
 const BROWSER_GLOBALS = [
   "window",
   "document",
@@ -132,7 +132,7 @@ export default defineConfig(
       ],
     },
     rules: {
-      // Layering (plan §6.1). Entry files (index.ts, …) are unclassified and may import anything.
+      // Layering. Entry files (index.ts, …) are unclassified and may import anything.
       "boundaries/dependencies": [
         "error",
         {
@@ -244,7 +244,7 @@ export default defineConfig(
     rules: { "no-restricted-globals": "off", "no-restricted-syntax": "off" },
   },
   {
-    // Playwright config, harness and specs run in Node (screenshot tests, plan §10.3).
+    // Playwright config, harness and specs run in Node (screenshot tests).
     files: ["playwright.config.mts", `${FE}/test/screenshots/**`],
     languageOptions: {
       globals: globals.node,

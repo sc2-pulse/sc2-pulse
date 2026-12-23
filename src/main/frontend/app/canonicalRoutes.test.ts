@@ -11,7 +11,7 @@ async function load(path: string) {
 }
 
 // Every route with URL parameters replaces a valid non-canonical URL before
-// loading (decision log 2026-12-21); the rules are tested by the shared cases.
+// loading; the rules are tested by the shared cases.
 describe("canonical routes", () => {
   it.each([
     [

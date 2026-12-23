@@ -13,7 +13,7 @@ import { useCurrentHref, useRememberedHrefs } from "../sectionHrefs";
 type SearchTab =
   "search" | "search-clan" | "search-team" | "search-stream" | "search-vod";
 
-/** The tools' tab panes and routes, in tab order (plan §11.1). */
+/** The tools' tab panes and routes, in tab order. */
 const SEARCH_TABS: readonly {
   readonly id: SearchTab;
   readonly path: string;

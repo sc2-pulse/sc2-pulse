@@ -29,7 +29,7 @@ import org.springframework.web.servlet.ModelAndView;
 /**
  * This error controller forwards to a proper error page when remember me token is invalidated
  * due to exception, and renders the React app shell's not-found page for
- * unknown HTML paths (frontend migration plan §11.4), it behaves like
+ * unknown HTML paths, it behaves like
  * {@link org.springframework.boot.autoconfigure.web.servlet.error.BasicErrorController}
  * otherwise. These exceptions can't be handled in
  * {@link org.springframework.security.web.AuthenticationEntryPoint} or

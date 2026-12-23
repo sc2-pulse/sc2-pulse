@@ -28,7 +28,7 @@ import {
   type LadderShown,
 } from "./model";
 
-/** The ladder's route; its tabs share the filter (plan §11.1). */
+/** The ladder's route; its tabs share the filter. */
 export const LADDER_PATH = "/ladder";
 /** The following ladder's route. */
 export const FOLLOWING_LADDER_PATH = "/personal/ladder";

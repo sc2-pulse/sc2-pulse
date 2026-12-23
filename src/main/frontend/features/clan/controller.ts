@@ -26,7 +26,6 @@ import {
   type ClanSearchParams,
 } from "./model";
 
-/** The clan search's route (plan §11.1). */
 export const CLAN_SEARCH_PATH = "/search/clans";
 
 export interface ClanSearchPages {

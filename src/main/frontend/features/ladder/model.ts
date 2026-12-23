@@ -111,8 +111,8 @@ export function ladderRequest({
 }
 
 /**
- * The page's URL in its canonical form (decision log 2026-12-15): the form's
- * parameters, the cursor, then the sort unless it's the default.
+ * The page's URL in its canonical form: the form's parameters, the cursor,
+ * then the sort unless it's the default.
  */
 export function ladderUrlParams({
   filter,
@@ -134,9 +134,8 @@ export const LADDER_URL_PARAMS: readonly string[] = Object.keys(
 );
 
 /**
- * The bare ladder route: no ladder parameter, the form only (human decision
- * 2026-12-21, like the bare stats tabs). A partial filter, a cursor or a sort
- * alone are invalid.
+ * The bare ladder route: no ladder parameter, the form only (like the bare
+ * stats tabs). A partial filter, a cursor or a sort alone are invalid.
  */
 export function isBareLadderSearch(search: URLSearchParams): boolean {
   return !LADDER_URL_PARAMS.some((name) => search.has(name));

@@ -22,9 +22,8 @@ export interface AppOverlayProps {
 }
 
 /**
- * The view an overlay route shows over the last section (plan §11.3), its
- * tabs linking the overlay's tab routes; the not-found view if its entity
- * doesn't exist (plan §11.4 D3).
+ * The view an overlay route shows over the last section, its tabs linking the
+ * overlay's tab routes; the not-found view if its entity doesn't exist.
  */
 export function AppOverlay({ context, overlay, tab }: AppOverlayProps) {
   const { contextPath } = useRuntimeConfig();

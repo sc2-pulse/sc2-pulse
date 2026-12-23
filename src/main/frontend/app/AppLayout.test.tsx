@@ -422,7 +422,7 @@ describe("AppLayout overlays", () => {
   });
 });
 
-describe("AppLayout heads (plan §11.4)", () => {
+describe("AppLayout heads", () => {
   // Answers the character view's requests; the character 2 doesn't exist.
   function headContext(characterRequests: string[] = []): AppContext {
     return testAppContext({
@@ -505,7 +505,7 @@ describe("AppLayout heads (plan §11.4)", () => {
     },
   );
 
-  it("shows a missing character as not found, no error dialog (D3)", async () => {
+  it("shows a missing character as not found, no error dialog", async () => {
     await renderApp("/character/2", headContext());
 
     expect(

@@ -8,7 +8,6 @@ import { useCharacterOpener } from "../../../ui/characterOpener";
 import { useIsFollowedAccount } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 
-// Complete class names (plan §6.9).
 const CHEATER_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
   CheaterFlag,
   string

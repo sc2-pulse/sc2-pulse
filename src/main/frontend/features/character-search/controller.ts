@@ -14,7 +14,6 @@ import {
   parseCharacterSearchParams,
 } from "./model";
 
-/** The player search's route (plan §11.1). */
 export const CHARACTER_SEARCH_PATH = "/search/players";
 
 export interface CharacterSearchResult {

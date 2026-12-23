@@ -1,6 +1,5 @@
-// Query data the server embedded in the page (plan §11.4 route data): the
-// bodies it loaded for the head tags, which the page's first load requests
-// anyway.
+// Query data the server embedded in the page (`routeData.ts`): the bodies it
+// loaded for the head tags, which the page's first load requests anyway.
 
 import { hashKey, type QueryClient, type QueryKey } from "@tanstack/query-core";
 import type { QueryDefinition } from "./query";

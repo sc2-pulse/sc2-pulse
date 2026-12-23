@@ -1,8 +1,8 @@
-// The router's search serialization: plain form encoding (decision log
-// 2026-12-19), not the router's JSON default. URLs are a public contract
-// (legacy links, sitemap, Discord) with repeated keys for multiple values
-// (`region=US&region=EU`), and every value is flat. Routes keep the raw
-// strings; the features' schemas validate them (plan §6.3).
+// The router's search serialization: plain form encoding, not the router's
+// JSON default. URLs are a public contract (legacy links, sitemap, Discord)
+// with repeated keys for multiple values (`region=US&region=EU`), and every
+// value is flat. Routes keep the raw strings; the features' schemas validate
+// them.
 
 /** A parsed query: a repeated key is an array of its values, in order. */
 export type UrlSearch = Readonly<Record<string, string | readonly string[]>>;

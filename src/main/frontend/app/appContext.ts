@@ -73,7 +73,7 @@ export interface AppDependencies extends AppContextOptions {
   readonly now: () => number;
 }
 
-/** The page's services and feature controllers (plan §6.3). */
+/** The page's services and feature controllers. */
 export function createAppContextFrom({
   reportError,
   config,

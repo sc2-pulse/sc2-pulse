@@ -14,7 +14,6 @@ import {
   type VodSearchParams,
 } from "./model";
 
-/** The VOD search's route (plan §11.1). */
 export const VOD_SEARCH_PATH = "/search/vods";
 
 export interface VodSearchResult {

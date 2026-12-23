@@ -8,7 +8,7 @@ export interface RuntimeConfigProviderProps {
   children?: ReactNode;
 }
 
-/** Provides the page shell's runtime config (plan §6.7). */
+/** Provides the page shell's runtime config. */
 export function RuntimeConfigProvider({
   config,
   children,

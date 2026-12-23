@@ -73,8 +73,8 @@ export interface CharacterState {
   /** The MMR tab's team format (legacy `#mmr-queue-filter`, not stored). */
   readonly mmrQueue: TeamFormat;
   /**
-   * The id of the last loaded character if it doesn't exist (plan §11.4 D3:
-   * the not-found view, like the server's 404); null otherwise.
+   * The id of the last loaded character if it doesn't exist (the not-found
+   * view, like the server's 404); null otherwise.
    */
   readonly missingId: number | null;
 }
@@ -124,7 +124,7 @@ export interface CharacterController extends ReadonlyStore<CharacterState> {
    * @param tabTitle the shown tab's title
    */
   readonly head: (characterId: number, tabTitle: string) => PageHead | null;
-  /** The character was loaded and doesn't exist (plan §11.4 D3). */
+  /** The character was loaded and doesn't exist. */
   readonly isMissing: (characterId: number) => boolean;
 }
 

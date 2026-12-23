@@ -6,8 +6,8 @@ package com.nephest.battlenet.sc2.web.service.frontend;
 import org.springframework.http.HttpStatus;
 
 /**
- * What the app shell renders for a request besides the app (frontend
- * migration plan §11.4): the status, head tags and embedded route data.
+ * What the app shell renders for a request besides the app: the status, head
+ * tags and embedded route data.
  *
  * @param status the response status
  * @param title the title without the site name ({@code og:title})
@@ -40,7 +40,7 @@ public record AppPage
     public static final String OG_TYPE_PROFILE = "profile";
     /**
      * The DOM event the frontend dispatches when a client navigation's page
-     * is shown; the shell's analytics send a page view (§11.4 D1).
+     * is shown; the shell's analytics send a page view.
      */
     public static final String PAGE_SHOWN_EVENT = "sc2pulse:page-shown";
 

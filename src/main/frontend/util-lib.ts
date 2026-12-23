@@ -1,5 +1,5 @@
-// Entry of the public ESM util bundle `static/script/shared/sc2pulse-util.min.js`
-// (plan §9.4), built by `npm run util-build`. External sites import it through
+// Entry of the public ESM util bundle `static/script/shared/sc2pulse-util.min.js`,
+// built by `npm run util-build`. External sites import it through
 // `sc2pulse-util-loader.js`: export names and behavior are a public contract
 // (test/utilLib.test.ts).
 

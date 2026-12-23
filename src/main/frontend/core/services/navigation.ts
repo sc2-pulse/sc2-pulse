@@ -1,6 +1,5 @@
-// URL changes of feature controllers (plan §11.3): a form or a page shows
-// its result, then records it as the route's URL. The app implements it
-// with the router.
+// URL changes of feature controllers: a form or a page shows its result, then
+// records it as the route's URL. The app implements it with the router.
 
 /** Records `path?search`; the context path is added. */
 export type RecordUrl = (path: string, search: URLSearchParams) => void;

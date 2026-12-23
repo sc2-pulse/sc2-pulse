@@ -40,8 +40,8 @@ const PERSONAL_TABS: readonly PersonalTab[] = [
   { id: "personal-following-characters", path: "/personal/following" },
   { id: "personal-characters", path: "/personal/characters" },
   // Moderators only for now (no data loads for others: the pane isn't
-  // rendered). Make it public for everyone once reports are improved (human
-  // decision 2026-12-21); the report list API is already public.
+  // rendered). Make it public for everyone once reports are improved; the
+  // report list API is already public.
   { id: "all-character-reports", path: "/personal/reports", moderators: true },
   { id: "personal-account", path: "/personal/account" },
 ];

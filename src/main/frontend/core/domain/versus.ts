@@ -48,8 +48,8 @@ const VERSUS_SCHEMA = z.object({
 });
 
 /**
- * The versus of a link's parameters (URL parameter rule, plan §6.3); other
- * parameters (`type`, `m`) are ignored. Size limits are the server's.
+ * The versus of a link's parameters; other parameters (`type`, `m`) are
+ * ignored. Size limits are the server's.
  *
  * @throws InvalidUrlParamsError naming invalid values, or a group's
  * parameters if it has none
@@ -89,7 +89,6 @@ export function canonicalVersusSearch(
   return versusSearchParams(parseVersusParams(search));
 }
 
-/** The versus view's route (plan §11.1). */
 export const VERSUS_PATH = "/versus";
 
 /**

@@ -289,13 +289,13 @@ public class GeneralSeleniumIT
     }
 
     /*
-        Legacy URLs against the real server and app (decision log
-        2026-12-21): the app shows the server's redirect target unchanged and
-        the shell's canonical tag names it, so the server's Java rules and the
-        app's agree (it replaces non-canonical URLs). Every route's rules are
-        tested by the shared cases, MockMvc and router tests; this tests the
-        wiring: the filter, the fragment kept across the redirect, encoding,
-        the app's replacement, the canonical tag.
+        Legacy URLs against the real server and app: the app shows the
+        server's redirect target unchanged and the shell's canonical tag names
+        it, so the server's Java rules and the app's agree (it replaces
+        non-canonical URLs). Every route's rules are tested by the shared
+        cases, MockMvc and router tests; this tests the wiring: the filter,
+        the fragment kept across the redirect, encoding, the app's
+        replacement, the canonical tag.
      */
     @Test
     public void testLegacyUrls()

@@ -28,9 +28,9 @@ import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
 /**
- * Titles and descriptions of the app's views with data (frontend migration
- * plan §11.2): Java copies of the frontend's builders. They read API bodies
- * in their JSON form, like the frontend, so shared cases
+ * Titles and descriptions of the app's views with data: Java copies of the
+ * frontend's builders. They read API bodies in their JSON form, like the
+ * frontend, so shared cases
  * ({@code src/main/frontend/test/fixtures/head-texts.json}) keep both in
  * sync. Titles are without the site name.
  */
@@ -62,7 +62,7 @@ public final class AppHeadTexts
         TeamType.RANDOM, "Solo"
     );
     private static final int TEAM_HISTORY_TITLE_TEAMS_MAX = 3;
-    /** Fixed, so the server and every browser agree (§11.2). */
+    /** Fixed, so the server and every browser agree. */
     private static final DateTimeFormatter SEASON_MONTH =
         DateTimeFormatter.ofPattern("MM/yyyy", Locale.US)
             .withZone(ZoneOffset.UTC);

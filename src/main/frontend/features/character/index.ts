@@ -1,5 +1,4 @@
-// Public API of the character feature: the character view, an overlay route
-// (plan §11.3).
+// Public API of the character feature: the character view, an overlay route.
 export {
   CHARACTER_DEFAULT_TAB,
   CharacterOverlay,
@@ -9,5 +8,5 @@ export {
   type CharacterController,
   type CharacterState,
 } from "./controller";
-// Page heads, shared with the server (plan §11.2).
+// Page heads, shared with the server.
 export { characterHead } from "./model";

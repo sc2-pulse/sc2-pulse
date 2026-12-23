@@ -228,7 +228,7 @@ describe("createCharacterController", () => {
     });
   });
 
-  it("shows a missing character's route as not found (plan §11.4 D3)", async () => {
+  it("shows a missing character's route as not found", async () => {
     const controller = characterController();
     await controller.open(7);
     await reportsLoaded(controller);

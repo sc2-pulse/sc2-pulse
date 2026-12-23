@@ -1,5 +1,4 @@
-// Public API of the versus feature: the versus view, an overlay route (plan
-// §11.3).
+// Public API of the versus feature: the versus view, an overlay route.
 export { VersusOverlay } from "./components/VersusOverlay";
 export {
   createVersusController,

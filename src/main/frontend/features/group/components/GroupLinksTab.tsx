@@ -30,7 +30,6 @@ import {
 } from "../model";
 import { useGroupState } from "./useGroupState";
 
-// Per link type (complete class names, plan §6.9).
 const LINK_LOGOS: ReadonlyMap<SocialMedia, string> = new Map<
   SocialMedia,
   string

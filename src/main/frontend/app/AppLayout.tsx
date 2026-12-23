@@ -91,7 +91,7 @@ export function AppLayout() {
   const router = useRouter();
   const context = router.options.context;
   const config = useRuntimeConfig();
-  // notFound: no route has the path, the server's 404 (plan §11.4).
+  // notFound: no route has the path, the server's 404.
   const { section, overlay, tab, notFound = false } = useRouteData();
   const shownSection = useShownSection(section);
   usePageStyle();

@@ -6,8 +6,8 @@ package com.nephest.battlenet.sc2.web.route;
 import java.util.Optional;
 
 /**
- * The views of the React app shell (frontend migration plan §11.2, §11.4):
- * what a route shows, with its static title and description (the legacy
+ * The views of the React app shell: what a route shows, with its static title
+ * and description (the legacy
  * {@code data-view-title}/{@code data-view-description} texts). Ids are the
  * frontend's section, tab and overlay pane ids. Exported to the frontend's
  * server constants snapshot ({@code appViews}): both render the same texts.

@@ -1,6 +1,6 @@
 // User-initiated requests (legacy `Session.setGeneratingStatus` and
 // `Session.onPersonalException`): the app shows its loading status while one
-// runs and its error dialog when one fails (plan §11.3).
+// runs and its error dialog when one fails.
 
 import { ApiVersionChangedError } from "../api/errors";
 

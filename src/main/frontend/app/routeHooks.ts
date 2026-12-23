@@ -3,7 +3,7 @@ import { useState } from "react";
 import { urlSearchParamsOf, type UrlSearch } from "../core/domain/urlSearch";
 import type { AppRouteData, SectionId } from "./routeData";
 
-/** The matched route's static data (plan §11.3). */
+/** The matched route's static data. */
 export function useRouteData(): AppRouteData {
   return useMatches({ select: (matches) => matches.at(-1)?.staticData ?? {} });
 }

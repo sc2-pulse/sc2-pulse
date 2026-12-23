@@ -1,5 +1,5 @@
-// Icon font classes as complete static strings (plan §6.9: no class names
-// built by concatenation).
+// Icon font classes as complete static strings: no class names built by
+// concatenation.
 
 import { RACE, SOCIAL_MEDIA } from "../core/domain/enums";
 import type { Race, SocialMedia } from "../core/domain/enums";

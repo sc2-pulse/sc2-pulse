@@ -57,8 +57,7 @@ export interface TeamMmrController extends ReadonlyStore<TeamMmrState> {
    */
   readonly head: (search: URLSearchParams) => PageHead | null;
   /**
-   * The route's teams were loaded and there are none (the not-found view,
-   * plan §11.4 D3).
+   * The route's teams were loaded and there are none (the not-found view).
    */
   readonly isMissing: (search: URLSearchParams) => boolean;
 }

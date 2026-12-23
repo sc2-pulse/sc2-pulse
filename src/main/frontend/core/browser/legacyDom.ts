@@ -1,6 +1,6 @@
-// DOM helpers of the public util bundle (plan §9.4): legacy `Util` and
-// `ElementUtil` behavior, kept for the bundle's external users. App code uses
-// ui/ components instead.
+// DOM helpers of the public util bundle: legacy `Util` and `ElementUtil`
+// behavior, kept for the bundle's external users. App code uses ui/ components
+// instead.
 
 /** Legacy `Util.getFormData`: the ladder form by default. */
 export function getFormData(form?: HTMLFormElement | null): FormData {

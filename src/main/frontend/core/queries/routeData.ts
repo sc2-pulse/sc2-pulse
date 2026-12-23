@@ -1,7 +1,7 @@
-// The route data block (plan §11.4): API bodies the server loaded for the
-// page's head tags (Java `AppPageService`), embedded because the page's first
-// load requests them anyway. Each entry has the canonical search of the
-// route it was loaded for; the app parses it like the route's URL.
+// The route data block: API bodies the server loaded for the page's head tags
+// (Java `AppPageService`), embedded because the page's first load requests
+// them anyway. Each entry has the canonical search of the route it was loaded
+// for; the app parses it like the route's URL.
 
 import type { LadderDistinctCharacter } from "./characters";
 import type { GroupEntities } from "./group";

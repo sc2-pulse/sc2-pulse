@@ -89,7 +89,7 @@ const PAGE_TIME = new WeakMap<Page, { now: number }>();
 const LOGGED_ERROR = /^(?!ApiError\b)[A-Z]\w*Error\b/;
 
 /**
- * Pages served like the real app, without a backend (plan §10.3):
+ * Pages served like the real app, without a backend:
  * - the theme cookie and the preferred color scheme select the theme;
  * - the clock is pinned to the fixtures' recordedAt, the recorded data has real timestamps;
  * - /api/** is answered from `api` overrides or the recorded fixtures, other origins are blocked;

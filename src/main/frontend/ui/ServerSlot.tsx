@@ -10,11 +10,11 @@ export interface ServerSlotProps {
 }
 
 /**
- * Server-rendered markup the shell provides as `<template id>` (plan §11.3:
- * the global announcement, sponsor banner and ad slots keep their Thymeleaf
- * logic). The markup is cloned, never parsed from strings; a missing
- * template renders nothing. The wrapper has no box (`display: contents`), so
- * the markup lays out like the template's children in place.
+ * Server-rendered markup the shell provides as `<template id>`: the global
+ * announcement, sponsor banner and ad slots keep their Thymeleaf logic. The
+ * markup is cloned, never parsed from strings; a missing template renders
+ * nothing. The wrapper has no box (`display: contents`), so the markup lays
+ * out like the template's children in place.
  */
 export function ServerSlot({ id, onInserted, hidden }: ServerSlotProps) {
   const ref = useRef<HTMLDivElement>(null);

@@ -1,6 +1,6 @@
 // Number/date formats ported from legacy Util.js constants. Legacy built them
 // at load time from `navigator.language`; here the locale and time zone are
-// parameters (SSR-safe, plan §6.10). core/browser supplies the browser values.
+// parameters (SSR-safe). core/browser supplies the browser values.
 
 export const DATE_OPTIONS: Readonly<Intl.DateTimeFormatOptions> = Object.freeze(
   { day: "2-digit", month: "2-digit", year: "numeric" },

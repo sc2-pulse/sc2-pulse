@@ -1,5 +1,5 @@
-// The only place that reads the current time (plan §6.10). Code that needs
-// "now" takes a Clock, so tests can fix it.
+// The only place that reads the current time. Code that needs "now" takes a
+// Clock, so tests can fix it.
 
 export interface Clock {
   /** Epoch milliseconds. */

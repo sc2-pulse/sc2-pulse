@@ -104,7 +104,6 @@ function Evidence({ evidence, onVote }: EvidenceProps) {
   );
 }
 
-// Complete class names (plan §6.9).
 const VOTE_CLASSES = {
   true: {
     own: "text-white font-weight-bold bg-success",
@@ -189,7 +188,7 @@ function VotersTable({ votes }: { votes: readonly LadderEvidenceVote[] }) {
   );
 }
 
-// Complete class names (plan §6.9), legacy `CharacterUtil.createReportStatus`.
+// Legacy `CharacterUtil.createReportStatus`.
 const STATUS_CLASSES = {
   confirmed: "status px-1 rounded text-success border-success",
   denied: "status px-1 rounded text-danger border-danger",

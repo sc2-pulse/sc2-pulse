@@ -12,7 +12,6 @@ import {
   type OnlineParams,
 } from "./model";
 
-/** The online tool's route (plan §11.1). */
 export const ONLINE_PATH = "/stats/online";
 
 export interface OnlineState {

@@ -1,5 +1,4 @@
-// Public API of the group feature: the group view, an overlay route (plan
-// §11.3).
+// Public API of the group feature: the group view, an overlay route.
 export { GROUP_DEFAULT_TAB, GroupOverlay } from "./components/GroupOverlay";
 export {
   createGroupController,

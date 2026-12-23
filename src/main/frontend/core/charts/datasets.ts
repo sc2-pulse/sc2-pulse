@@ -1,7 +1,7 @@
 // Chart data ported from legacy ChartUtil (`collectChartJSData`,
 // `decorateChartData`) and TableUtil (`updateVirtualColRowTable`), without
 // the hidden tables legacy collected it from. Plain types: core/ doesn't
-// import Chart.js (plan §6.1), ui/chart maps these to Chart.js datasets.
+// import Chart.js, ui/chart maps these to Chart.js datasets.
 
 import { changeFullRgbaAlpha } from "../theme/colors";
 import { chartColor } from "../theme/chartColors";

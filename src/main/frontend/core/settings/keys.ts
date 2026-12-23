@@ -1,6 +1,4 @@
-// Settings shared by core modules and the settings tab. Feature settings move
-// here from legacy together with their feature (plan §7.4), with identical
-// keys. Defaults are the legacy form defaults.
+// The app's settings, with the keys and form defaults of legacy.
 
 import { defineRadioGroup } from "./radioGroup";
 import {

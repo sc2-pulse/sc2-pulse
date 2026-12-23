@@ -29,7 +29,7 @@ export function useOverlayScroll(overlay: OverlayId | undefined): void {
       return;
     }
     if (last === undefined) sectionScroll.current = pageScrollY();
-    // None for a missing entity: the not-found view (plan §11.4 D3).
+    // None for a missing entity: the not-found view.
     scrollIntoViewIfPresent(OVERLAY_ELEMENT_IDS[overlay]);
   }, [overlay]);
 }

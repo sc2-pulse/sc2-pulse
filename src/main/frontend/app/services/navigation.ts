@@ -15,7 +15,7 @@ export interface RouterNavigation extends AppNavigation {
   readonly navigate: (href: string, replace?: boolean) => void;
   /**
    * Closes the shown overlay: back to the history entry it was opened from,
-   * or to the home route if it wasn't opened in the app (plan §11.3).
+   * or to the home route if it wasn't opened in the app.
    */
   readonly closeOverlay: () => void;
   /** The overlays' back button (legacy `close-left`). */

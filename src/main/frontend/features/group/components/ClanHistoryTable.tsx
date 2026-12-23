@@ -7,8 +7,7 @@ import { ClanTagLink } from "../../clan";
 import { PlayerLink } from "../../player";
 import type { ClanHistoryRow } from "../model";
 
-// Legacy `ElementUtil.createIcoFontElement` of the event type (complete class
-// names, plan §6.9).
+// Legacy `ElementUtil.createIcoFontElement` of the event type.
 const EVENT_ICON_CLASSES: ReadonlyMap<ClanMemberEventType, string> = new Map<
   ClanMemberEventType,
   string
