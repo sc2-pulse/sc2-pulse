@@ -218,6 +218,7 @@ export function characterMmrQueueData(
 ): {
   legacyUids: readonly string[];
   teamNames: ReadonlyMap<string, string>;
+  region: string;
   queue: TeamFormat;
 } {
   const { region, realm, battlenetId } = member.character;
@@ -238,6 +239,7 @@ export function characterMmrQueueData(
   return {
     legacyUids: teams.map(([legacyUid]) => legacyUid),
     teamNames: new Map(teams),
+    region,
     queue,
   };
 }

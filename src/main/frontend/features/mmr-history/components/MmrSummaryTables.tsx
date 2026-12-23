@@ -5,7 +5,10 @@ import {
   type LoadingStatus,
 } from "../../../core/domain/enums";
 import { LeagueChartIcon, TierChartIcon } from "../../../ui/ChartIcons";
-import { LoadingIndicator } from "../../../ui/LoadingIndicator";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
 import { Tooltip } from "../../../ui/Tooltip";
 import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
@@ -13,9 +16,10 @@ import {
   NUMERIC_SUMMARY_COLUMNS,
   summaryCellText,
   tierProgress,
-  type SummaryRow,
   type TierProgress,
 } from "../model/summary";
+
+import { shownTeamName, type ShownSummary } from "./useMmrHistory";
 
 // Complete class names: a scan of the sources finds them.
 const LEAGUE_BACKGROUND_CLASSES: ReadonlyMap<League, string> = new Map<
@@ -35,9 +39,8 @@ export interface MmrSummaryTablesProps {
   prefix: string;
   teamNameHeader: string;
   status: LoadingStatus;
-  /** Null while loading or after a failure. */
-  rows: readonly SummaryRow[] | null;
-  teamName: (legacyUid: string) => string;
+  /** Null before the first load and after a failure. */
+  summary: ShownSummary | null;
   /** The team name cells' content; the name by default. */
   renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
 }
@@ -48,10 +51,11 @@ export function MmrSummaryTables({
   prefix,
   teamNameHeader,
   status,
-  rows,
-  teamName,
-  renderTeamName = teamName,
+  summary,
+  renderTeamName = (legacyUid) =>
+    summary === null ? null : shownTeamName(summary.teams, legacyUid),
 }: MmrSummaryTablesProps) {
+  const rows = summary?.rows ?? null;
   // Legacy set the progress table's team header with the first summary.
   const [summaryShown, setSummaryShown] = useState(false);
   if (rows !== null && !summaryShown) setSummaryShown(true);
@@ -59,36 +63,39 @@ export function MmrSummaryTables({
     <>
       <div
         id={`${prefix}-summary-table-container`}
-        className={`mmr-summary-table-container table-responsive container-loading ${status.className}`}
+        className={`mmr-summary-table-container position-relative container-loading ${status.className}`}
       >
-        <table
-          id={`${prefix}-summary-table`}
-          className="mmr-summary-table table inline-table table-sm table-hover"
-        >
-          <thead>
-            <tr>
-              <th scope="col">{teamNameHeader}</th>
-              {NUMERIC_SUMMARY_COLUMNS.map((column) => (
-                <th key={column.fullName} scope="col">
-                  {column.textContent}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows?.map((row) => (
-              <tr key={row.legacyUid}>
-                <td>{renderTeamName(row.legacyUid)}</td>
+        {rows !== null && <FloatingLoadingIndicator status={status} />}
+        <div className="table-responsive">
+          <table
+            id={`${prefix}-summary-table`}
+            className="mmr-summary-table table inline-table table-sm table-hover"
+          >
+            <thead>
+              <tr>
+                <th scope="col">{teamNameHeader}</th>
                 {NUMERIC_SUMMARY_COLUMNS.map((column) => (
-                  <td key={column.fullName}>
-                    {summaryCellText(column, row.values[column.fullName])}
-                  </td>
+                  <th key={column.fullName} scope="col">
+                    {column.textContent}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        <LoadingIndicator status={status} />
+            </thead>
+            <tbody>
+              {rows?.map((row) => (
+                <tr key={row.legacyUid}>
+                  <td>{renderTeamName(row.legacyUid)}</td>
+                  {NUMERIC_SUMMARY_COLUMNS.map((column) => (
+                    <td key={column.fullName}>
+                      {summaryCellText(column, row.values[column.fullName])}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {rows === null && <LoadingIndicator status={status} />}
       </div>
       <div className="mmr-summary-tier-progress-table-container table-responsive flex-grow-1">
         <table

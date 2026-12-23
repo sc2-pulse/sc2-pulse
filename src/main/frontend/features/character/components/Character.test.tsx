@@ -709,5 +709,17 @@ describe("character tab panes", () => {
     await vi.waitFor(() => {
       expect(histories()).toEqual([races, ["202-1-2-2.11."]]);
     });
+
+    // Another character starts empty.
+    const filters = () => document.getElementById("mmr-history-filters");
+    await vi.waitFor(() => {
+      expect(filters()).toHaveTextContent("(2V2, 0 entries)");
+    });
+    setState({ shown: { character: character(8), openId: 2, loadedAt: 0 } });
+    expect(filters()).toBeEmptyDOMElement();
+    await vi.waitFor(() => {
+      expect(filters()).toHaveTextContent("(2V2, 0 entries)");
+    });
+    expect(histories()).toHaveLength(3);
   });
 });

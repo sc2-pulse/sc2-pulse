@@ -30,6 +30,8 @@ export interface MmrQueueData {
    * or summaries of other uids fail their part of the load.
    */
   readonly teamNames: ReadonlyMap<string, string>;
+  /** Region of the season and patch marks. */
+  readonly region: string;
   /** The character tab's team format; none for team MMR history. */
   readonly queue?: TeamFormat | undefined;
   /**

@@ -584,7 +584,7 @@ label.required::after
     display: contents;
 }
 
-.mmr-history-l .container-chart-outer
+.mmr-history-l .mmr-history-chart
 {
     grid-row: 4;
 }

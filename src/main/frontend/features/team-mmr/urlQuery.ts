@@ -1,5 +1,5 @@
 import type { ApiClient } from "../../core/api/client";
-import { teamName } from "../../core/domain/teams";
+import { teamName, teamsRegion } from "../../core/domain/teams";
 import type { QueryDefinition } from "../../core/queries/query";
 import { lastTeamsQuery, type LadderTeam } from "../../core/queries/teams";
 import { SYSTEM_CLOCK } from "../../core/time/clock";
@@ -58,6 +58,7 @@ export function teamMmrQueueData(
 ): MmrQueueData {
   return {
     legacyUids,
+    region: teamsRegion(teams),
     teamNames: new Map(
       teams.flatMap((team) =>
         team.legacyUid == null ? [] : [[team.legacyUid, teamName(team)]],

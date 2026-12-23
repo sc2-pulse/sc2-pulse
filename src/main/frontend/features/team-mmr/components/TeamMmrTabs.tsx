@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { teamsRegion } from "../../../core/domain/teams";
 import { TEAM_MMR_HISTORY } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
 import { classNames } from "../../../ui/classNames";
@@ -44,7 +43,6 @@ export function TeamMmrHistory({ search }: TeamMmrTabProps) {
       teamsStatus={status}
       teamNameHeader="Team"
       size="l"
-      region={teamsRegion(teams ?? [])}
       fullscreenTargetId="team-mmr-history"
     />
   );

@@ -37,6 +37,8 @@ export function CharacterMmrTab({ controller }: CharacterMmrTabProps) {
   return (
     <div ref={ref}>
       <MmrHistorySection
+        // Another character starts empty: the chart names races only.
+        key={shown?.openId}
         id="mmr-history"
         prefix="mmr"
         keys={CHARACTER_MMR_HISTORY}
@@ -44,7 +46,6 @@ export function CharacterMmrTab({ controller }: CharacterMmrTabProps) {
         enabled={active}
         teamNameHeader="Race"
         size="s"
-        region={shown?.character.members.character.region ?? ""}
         fullscreenTargetId="mmr-history"
         queueSelect={{
           value: state.mmrQueue,

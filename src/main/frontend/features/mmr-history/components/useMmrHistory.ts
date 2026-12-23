@@ -46,12 +46,31 @@ export const COMPLETE_POINT_TIMEOUT_MILLIS = 100;
 
 const NO_COMPLETE_POINTS: CompletePoints = new Map();
 
-export interface MmrHistoryView {
+/** Loaded histories with everything they're drawn with. */
+export interface ShownHistory extends MmrHistories {
+  readonly teams: MmrQueueData;
+  /** Already applied to the histories. */
   readonly filters: HistoryFilters;
-  /** Filtered; null before the first load, while loading and after failures. */
-  readonly history: MmrHistories | null;
+}
+
+export interface ShownSummary {
+  readonly teams: MmrQueueData;
+  readonly rows: readonly SummaryRow[];
+}
+
+/** Loads with unnamed teams fail; the uid is never shown. */
+export function shownTeamName(teams: MmrQueueData, legacyUid: string): string {
+  return teams.teamNames.get(legacyUid) ?? legacyUid;
+}
+
+/**
+ * The previous history and summary stay while others load; null before the
+ * first load, without teams and after failures.
+ */
+export interface MmrHistoryView {
+  readonly history: ShownHistory | null;
   readonly historyStatus: LoadingStatus;
-  readonly summary: readonly SummaryRow[] | null;
+  readonly summary: ShownSummary | null;
   readonly summaryStatus: LoadingStatus;
   /** Tooltip points fetched with all columns. */
   readonly complete: CompletePoints;
@@ -63,7 +82,8 @@ export interface MmrHistoryView {
  * The MMR history of the teams by the form's settings (legacy MmrHistory.js).
  * Its queries' keys have everything a request depends on, so an outdated
  * answer never replaces a newer one; settings that need no other data only
- * filter. The query client reports failures.
+ * filter. The query client reports failures. The shown data keeps its own teams
+ * and settings until the new one replaces it.
  *
  * @param teams null if there are none (yet)
  * @param enabled false while nothing should be loaded, e.g. an inactive tab;
@@ -110,21 +130,36 @@ export function useMmrHistory(
     ),
     enabled,
   });
+  const historyStatus = loadStatus(histories);
+  const summaryStatus = loadStatus(summaries);
   const loaded = histories.data;
-  const history = useMemo(
+  const loadedHistory: ShownHistory | null = useMemo(
     () =>
-      loaded === undefined
+      loaded === undefined || teams === null
         ? null
-        : { ...loaded, histories: filterHistories(loaded.histories, filters) },
-    [loaded, filters],
+        : {
+            ...loaded,
+            histories: filterHistories(loaded.histories, filters),
+            teams,
+            filters,
+          },
+    [loaded, teams, filters],
   );
+  const rows = summaries.data;
+  const loadedSummary: ShownSummary | null = useMemo(
+    () => (rows === undefined || teams === null ? null : { teams, rows }),
+    [rows, teams],
+  );
+  const history = useShownWhileLoading(loadedHistory, historyStatus);
   return {
-    filters,
     history,
-    historyStatus: loadStatus(histories),
-    summary: summaries.data ?? null,
-    summaryStatus: loadStatus(summaries),
-    ...useCompletePoints(teams?.legacyUids ?? [], loaded?.loadedAt ?? 0),
+    historyStatus,
+    summary: useShownWhileLoading(loadedSummary, summaryStatus),
+    summaryStatus,
+    ...useCompletePoints(
+      history?.teams.legacyUids ?? [],
+      history?.loadedAt ?? 0,
+    ),
   };
 }
 
@@ -147,6 +182,19 @@ function loadStatus(query: UseQueryResult): LoadingStatus {
     : queryLoadingStatus(query);
 }
 
+/** The loaded data, the previous one while it loads; none after a failure. */
+function useShownWhileLoading<T>(
+  loaded: T | null,
+  status: LoadingStatus,
+): T | null {
+  const [previous, setPrevious] = useState<T | null>(null);
+  let shown = loaded;
+  if (status === LOADING_STATUS.ERROR) shown = null;
+  else if (status === LOADING_STATUS.IN_PROGRESS) shown = loaded ?? previous;
+  if (shown !== previous) setPrevious(shown);
+  return shown;
+}
+
 /** The valid depth in days, null for all time; invalid input keeps the last. */
 function useDepth(keys: MmrHistorySettings): number | null {
   const input = parseDepth(
@@ -163,9 +211,10 @@ function useHistoryColumns(
 ): readonly TeamHistoryHistoryColumn[] {
   const required = requiredHistoryColumns(filters);
   const [columns, setColumns] = useState(required);
-  if (required.some((column) => !columns.includes(column)))
-    setColumns(required);
-  return columns;
+  if (required.every((column) => columns.includes(column))) return columns;
+  setColumns(required);
+  // At once: the loaded data must not be drawn with filters it lacks columns of.
+  return required;
 }
 
 /** Complete points of a loaded history, by the years hovered so far. */

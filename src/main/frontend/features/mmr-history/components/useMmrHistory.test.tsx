@@ -32,6 +32,7 @@ const UID_2 = "201-0-2-1.2.1";
 const teams = (uid: string, openId?: number): MmrQueueData => ({
   legacyUids: [uid],
   teamNames: new Map([[uid, `Team ${uid}`]]),
+  region: "EU",
   openId,
 });
 
@@ -176,7 +177,7 @@ describe("useMmrHistory", () => {
       `teamLegacyUid=${UID_1}&history=TIMESTAMP&history=RATING`,
     );
     expect(view.shownUid()).toBe(UID_1);
-    expect(view.result.current.summary).toEqual([
+    expect(view.result.current.summary?.rows).toEqual([
       { legacyUid: UID_1, values: { RATING_MAX: 200 } },
     ]);
   });
@@ -195,14 +196,13 @@ describe("useMmrHistory", () => {
     });
 
     expect(view.shownUid()).toBe(UID_2);
-    expect(view.result.current.summary?.[0]?.legacyUid).toBe(UID_2);
+    expect(view.result.current.summary?.rows[0]?.legacyUid).toBe(UID_2);
   });
 
   it("shows cached teams at once, requesting them again", async () => {
     const view = setup(teams(UID_1));
     await view.loaded();
     view.show(teams(UID_2));
-    expect(view.result.current.history).toBeNull();
     await view.loaded();
 
     view.show(teams(UID_1));
@@ -226,9 +226,47 @@ describe("useMmrHistory", () => {
     expect(uidsOf(view)).toEqual([UID_1]);
 
     view.show(teams(UID_1, 2));
-    expect(view.result.current.history).toBeNull();
     await view.loaded();
     expect(uidsOf(view)).toEqual([UID_1, UID_1]);
+  });
+
+  it("keeps the shown data with its teams and settings while others load", async () => {
+    const view = setup(teams(UID_1));
+    await view.loaded();
+    const { history, summary } = view.result.current;
+    const gate = createGate();
+    view.gates.set(UID_2, gate);
+
+    view.set(KEYS.yAxis, "percent-region");
+    view.show(teams(UID_2));
+
+    expect(view.result.current.historyStatus).toBe(LOADING_STATUS.IN_PROGRESS);
+    expect(view.result.current.history).toBe(history);
+    expect(history?.filters.yAxis).toBe("mmr");
+    expect(view.result.current.summary).toBe(summary);
+    gate.open();
+    await view.loaded();
+
+    expect(view.shownUid()).toBe(UID_2);
+    expect(view.result.current.history?.teams).toEqual(teams(UID_2));
+    expect(view.result.current.history?.filters.yAxis).toBe("percent-region");
+  });
+
+  it("shows no earlier data after a failure, nor while the next teams load", async () => {
+    const view = setup(teams(UID_1));
+    await view.loaded();
+    view.failing.add("/api/team-histories");
+    view.show(teams(UID_2));
+    await waitFor(() => {
+      expect(view.result.current.historyStatus).toBe(LOADING_STATUS.ERROR);
+    });
+    expect(view.result.current.history).toBeNull();
+    view.failing.clear();
+
+    view.show(teams("201-0-2-1.3.1"));
+
+    expect(view.result.current.historyStatus).toBe(LOADING_STATUS.IN_PROGRESS);
+    expect(view.result.current.history).toBeNull();
   });
 
   it("marks and reports a failed part, keeping the other one", async () => {
@@ -243,7 +281,11 @@ describe("useMmrHistory", () => {
   });
 
   it("fails and reports teams without names", async () => {
-    const view = setup({ legacyUids: [UID_1], teamNames: new Map() });
+    const view = setup({
+      legacyUids: [UID_1],
+      teamNames: new Map(),
+      region: "EU",
+    });
     await waitFor(() => {
       expect(view.result.current.historyStatus).toBe(LOADING_STATUS.ERROR);
       expect(view.result.current.summaryStatus).toBe(LOADING_STATUS.ERROR);
@@ -273,7 +315,7 @@ describe("useMmrHistory", () => {
 
     view.set(KEYS.endOfSeason, false);
 
-    expect(view.result.current.filters.endOfSeason).toBe(false);
+    expect(view.result.current.history?.filters.endOfSeason).toBe(false);
     await view.loaded();
     expect(view.histories()).toHaveLength(count);
     // The summaries don't depend on them.

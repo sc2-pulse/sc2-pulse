@@ -8,7 +8,9 @@ import {
 import { enumOfId } from "../../../core/domain/enumUtil";
 import {
   LEAGUE,
+  LOADING_STATUS,
   TEAM_HISTORY_HISTORY_COLUMN as COLUMN,
+  type LoadingStatus,
 } from "../../../core/domain/enums";
 import { indexSeasons } from "../../../core/domain/seasons";
 import { seasonsQuery } from "../../../core/queries/seasons";
@@ -37,16 +39,16 @@ import {
   mmrChartData,
   pointValue,
   type CompletePoints,
-  type HistoryFilters,
   type HistoryPoint,
   type MmrChartData,
 } from "../model/history";
-import type { MmrHistories } from "../queries";
 import {
   mmrAnnotations,
   PATCH_ANNOTATION_BUILD_MIN,
   type TimeMark,
 } from "../../../ui/chart/mmrAnnotations";
+
+import { shownTeamName, type ShownHistory } from "./useMmrHistory";
 
 const PLACEHOLDER = "-";
 
@@ -54,23 +56,17 @@ export interface MmrHistoryChartProps {
   prefix: string;
   keys: MmrHistorySettings;
   teamNameHeader: string;
-  /** Null before the first load and while reloading. */
-  history: MmrHistories | null;
-  /** A history was requested. */
-  isLoadStarted: boolean;
-  filters: HistoryFilters;
+  /** Null before the first load and after a failure. */
+  history: ShownHistory | null;
+  status: LoadingStatus;
   complete: CompletePoints;
-  teamName: (legacyUid: string) => string;
-  /** Region of the season and patch marks. */
-  region: string;
   onHoverPoint: (point: HistoryPoint | null) => void;
 }
 
 // Legacy `fragments/section :: chartjs` of the MMR history (`updateHistoryView`,
-// ChartUtil MMR options): created with the first history, hidden while
-// reloading.
+// ChartUtil MMR options): created with the first history, hidden without one.
 export function MmrHistoryChart(props: MmrHistoryChartProps) {
-  const { prefix, history, isLoadStarted } = props;
+  const { prefix, history, status } = props;
   // Legacy created the chart (and its zoom control) with the first history.
   const [created, setCreated] = useState(false);
   if (history !== null && !created) setCreated(true);
@@ -83,7 +79,10 @@ export function MmrHistoryChart(props: MmrHistoryChartProps) {
             that legacy startup puts in the URL. */}
         <div
           id={`${prefix}-chart-container`}
-          className={classNames("container-chart", isLoadStarted && "d-none")}
+          className={classNames(
+            "container-chart",
+            status !== LOADING_STATUS.NONE && "d-none",
+          )}
         >
           <canvas id={`${prefix}-chart`} className="c-chart" />
         </div>
@@ -97,10 +96,8 @@ function LoadedMmrHistoryChart({
   keys,
   teamNameHeader,
   history,
-  filters: { yAxis, showLeagues },
+  status,
   complete,
-  teamName,
-  region,
   onHoverPoint,
 }: MmrHistoryChartProps) {
   const formats = useFormats();
@@ -110,6 +107,9 @@ function LoadedMmrHistoryChart({
   const seasonsSetting = useSetting(keys.seasons);
   const patchesSetting = useSetting(keys.patches);
   const tooltipLayout = useSetting(CHART_MMR_TOOLTIP_LAYOUT);
+  const yAxis = history?.filters.yAxis ?? "mmr";
+  const showLeagues = history?.filters.showLeagues ?? false;
+  const region = history?.teams.region ?? "";
   const topPercent = yAxis === "percent-region";
   const tierThresholds = tierThresholdsSetting && topPercent;
 
@@ -119,18 +119,19 @@ function LoadedMmrHistoryChart({
         ? null
         : mmrChartData<number | string>(history.histories, {
             yAxis,
-            teamName,
+            teamName: (legacyUid) => shownTeamName(history.teams, legacyUid),
             rowHeader: timeAxis
               ? (timestamp) => timestamp * 1000
               : (timestamp) => formats.dateTime.format(timestamp * 1000),
           }),
-    [history, yAxis, teamName, timeAxis, formats],
+    [history, yAxis, timeAxis, formats],
   );
   const seasons = useSeasonMarks(region, seasonsSetting && timeAxis);
-  // Every shown history retries failed patches.
   const patchMarks = usePatchMarks(
     region,
-    patchesSetting && timeAxis && history !== null,
+    patchesSetting && timeAxis,
+    // Every loaded history retries failed patches.
+    status === LOADING_STATUS.COMPLETE,
   );
   const points = useMemo(
     () => (data !== null && showLeagues ? leaguePoints(data) : []),
@@ -249,8 +250,12 @@ function useSeasonMarks(region: string, enabled: boolean): TimeMark[] {
   }, [enabled, data, region]);
 }
 
-function usePatchMarks(region: string, enabled: boolean): TimeMark[] {
-  const patches = usePatches(enabled);
+function usePatchMarks(
+  region: string,
+  enabled: boolean,
+  canLoad: boolean,
+): TimeMark[] {
+  const patches = usePatches(enabled && canLoad);
   return useMemo(() => {
     if (!enabled || patches === undefined) return [];
     return patches
