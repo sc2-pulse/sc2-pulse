@@ -2,6 +2,7 @@ import { QueryClient, QueryObserver } from "@tanstack/query-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createGate, type Gate } from "../services/testing/fakes";
 import type { QueryDefinition } from "./query";
+import { seedQuery } from "./seeds";
 import { loadUrlQuery } from "./urlQuery";
 
 const RESOURCE = "search";
@@ -93,6 +94,16 @@ describe("loadUrlQuery", () => {
     await load("a");
 
     expect(requests).toEqual(["a", "a"]);
+  });
+
+  it("serves the server's data to the first load only", async () => {
+    seedQuery(queryClient, search("a"), "seeded", 1000);
+
+    await expect(load("a")).resolves.toBe("seeded");
+    expect(requests).toEqual([]);
+    await load("a");
+
+    expect(requests).toEqual(["a"]);
   });
 
   it("requests failed data again", async () => {

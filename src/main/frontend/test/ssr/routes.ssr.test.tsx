@@ -15,6 +15,7 @@ import {
   seasonStateQuery,
   type LadderSeasonState,
 } from "../../core/queries/seasonState";
+import { TEAM_MMR_HISTORY } from "../../core/settings/keys";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import {
@@ -26,12 +27,13 @@ import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
 import { ladderUrlQuery } from "../../features/ladder";
+import { createMmrHistoryController } from "../../features/mmr-history";
 import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
 import { ladderStatsQuery } from "../../features/stats";
 import { teamSearchUrlQuery } from "../../features/team";
-import { createTeamMmrController } from "../../features/team-mmr";
+import { teamMmrShown, teamMmrUrlQuery } from "../../features/team-mmr";
 import {
   createCharacterController,
   type CharacterController,
@@ -48,6 +50,7 @@ import type { LadderFilter } from "../../core/queries/stats";
 import { renderOnServer } from "./renderOnServer";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
 
+const TEAM_UID = "201-0-2-1.1.1";
 const SHOWN_PERIOD = { to: 1578009600000, period: "WEEK" } as const;
 const SEASON_STATES: LadderSeasonState[] = [
   {
@@ -263,17 +266,22 @@ function context(): AppContext {
     },
   });
   const settings = new SettingsStore(new MemoryStorage());
-  // Nothing shown: the route loads its teams in the browser.
-  const teamMmr = createTeamMmrController({
+  queryClient.setQueryData(
+    teamMmrUrlQuery(api, new URLSearchParams({ teamLegacyUid: TEAM_UID }))
+      .queryKey,
+    teamMmrShown([TEAM_UID], [SEARCH_TEAM], Date.parse("2020-01-02T00:00:00Z")),
+  );
+  // Nothing shown: the route loads it in the browser.
+  const teamMmrHistory = createMmrHistoryController({
     queryClient,
     client: api,
     settings,
-    applicationVersion: "1",
+    keys: TEAM_MMR_HISTORY,
     now: () => 0,
-    loadPatches: () => Promise.resolve([]),
+    currentSeason: () => Promise.resolve(1),
     reportError: () => undefined,
+    loadPatches: () => Promise.resolve([]),
     showError: () => undefined,
-    runRequest: () => Promise.resolve(true),
   });
   // Signed in in the browser only: the server renders signed out.
   const account = createMyAccount(api, null);
@@ -453,7 +461,7 @@ function context(): AppContext {
     character,
     group,
     versus,
-    teamMmr,
+    teamMmrHistory,
   };
 }
 
@@ -469,8 +477,6 @@ async function renderRoute(path: string, ctx: AppContext): Promise<string> {
     </AppProviders>,
   );
 }
-
-const TEAM_UID = "201-0-2-1.1.1";
 
 describe("route SSR smoke", () => {
   it.each([
@@ -491,7 +497,7 @@ describe("route SSR smoke", () => {
     ["/personal", 'id="personal"'],
     ["/settings", 'id="settings"'],
     [`/team/history?teamLegacyUid=${TEAM_UID}`, "Team MMR history"],
-    [`/team/history/teams?teamLegacyUid=${TEAM_UID}`, "team-mmr-teams-table"],
+    [`/team/history/teams?teamLegacyUid=${TEAM_UID}`, "1 day"],
     ["/character/1", "/group?accountId="],
     ["/character/1/matches", 'id="player-stats-matches"'],
     ["/group?clanId=1", "[AURA] Aura(+1)"],

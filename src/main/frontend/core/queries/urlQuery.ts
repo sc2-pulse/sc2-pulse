@@ -8,10 +8,12 @@ import {
   type QueryClient,
 } from "@tanstack/query-core";
 import type { QueryDefinition } from "./query";
+import { seededStaleTime } from "./seeds";
 
 /**
  * Loads a URL's data into the cache. Data a view already shows isn't requested
- * again, unless it was invalidated (a resubmitted form). Requests of the
+ * again, unless it was invalidated (a resubmitted form); the server's data
+ * serves the page's first load (`seeds`). Requests of the
  * resource's other URLs are cancelled: neither their data nor their errors are
  * wanted anymore.
  *
@@ -32,10 +34,11 @@ export async function loadUrlQuery<T>(
     cancelOthers(queryClient, resource, query);
   }
   if (query === null) return undefined;
+  const staleTime = seededStaleTime(queryClient, query.queryKey);
   if (isShown(queryClient, query))
     return queryClient.getQueryData<T>(query.queryKey);
   try {
-    return await queryClient.query(query);
+    return await queryClient.query({ ...query, staleTime });
   } catch (error) {
     if (!(error instanceof CancelledError)) throw error;
     return undefined;

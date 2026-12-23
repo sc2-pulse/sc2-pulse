@@ -1,4 +1,9 @@
-import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  skipToken,
+  useQuery,
+  type UndefinedInitialDataOptions,
+} from "@tanstack/react-query";
 import { LOADING_STATUS, type LoadingStatus } from "../core/domain/enums";
 import type { QueryDefinition } from "../core/queries/query";
 
@@ -25,9 +30,7 @@ export function useUrlQuery<T>(
 ): UrlQueryResult<T> {
   const query = validQuery(urlQuery);
   const { data, isFetching, isError } = useQuery<T>({
-    queryKey: query?.queryKey ?? ["no-url-query"],
-    queryFn: query?.queryFn ?? skipToken,
-    enabled: false,
+    ...observed(query),
     placeholderData: keepPreviousData,
   });
   if (query === null) return { data: undefined, status: LOADING_STATUS.NONE };
@@ -36,6 +39,29 @@ export function useUrlQuery<T>(
   else if (isError) status = LOADING_STATUS.ERROR;
   else if (data === undefined) status = LOADING_STATUS.NONE;
   return { data, status };
+}
+
+/**
+ * The data of the URL itself, never the previous one's: what the page is, e.g.
+ * its title. Undefined until it's loaded.
+ *
+ * @param urlQuery see {@link useUrlQuery}
+ */
+export function useUrlData<T>(
+  urlQuery: () => QueryDefinition<T> | null,
+): T | undefined {
+  return useQuery<T>(observed(validQuery(urlQuery))).data;
+}
+
+/** Options that only read the query: the route's loader requests it. */
+function observed<T>(
+  query: QueryDefinition<T> | null,
+): UndefinedInitialDataOptions<T> {
+  return {
+    queryKey: query?.queryKey ?? ["no-url-query"],
+    queryFn: query?.queryFn ?? skipToken,
+    enabled: false,
+  };
 }
 
 function validQuery<T>(

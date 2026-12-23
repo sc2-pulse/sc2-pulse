@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from "react";
+import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
 import type { MmrHistorySettings } from "../../../core/settings/keys";
 import { FullscreenToggle } from "../../../ui/FullscreenToggle";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
@@ -26,6 +27,11 @@ export interface MmrHistorySectionProps {
   prefix: string;
   keys: MmrHistorySettings;
   controller: MmrHistoryController;
+  /**
+   * The request of the teams, if the history waits for it: its parts show it
+   * while it runs or if it failed.
+   */
+  teamsStatus?: LoadingStatus | undefined;
   /** "Team"; the character tab names races. */
   teamNameHeader: string;
   /** Legacy `mmr-history-s` (side panel) or `mmr-history-l` (stacked). */
@@ -47,6 +53,7 @@ export function MmrHistorySection({
   prefix,
   keys,
   controller,
+  teamsStatus = LOADING_STATUS.COMPLETE,
   teamNameHeader,
   size,
   region,
@@ -56,6 +63,12 @@ export function MmrHistorySection({
   renderTeamName,
 }: MmrHistorySectionProps) {
   const state = useStoreState(controller);
+  const statusOf = (status: LoadingStatus) =>
+    teamsStatus === LOADING_STATUS.IN_PROGRESS ||
+    teamsStatus === LOADING_STATUS.ERROR
+      ? teamsStatus
+      : status;
+  const historyStatus = statusOf(state.historyStatus);
   const names = state.parameters?.queueData.teamNames;
   // The controller fails loads with unnamed teams; the uid is never shown.
   const teamName = useCallback(
@@ -78,7 +91,7 @@ export function MmrHistorySection({
       </h3>
       <div
         id={`${prefix}-history-all-loading`}
-        className={`mmr-history-all-loading container-loading ${state.allStatus.className}`}
+        className={`mmr-history-all-loading container-loading ${statusOf(state.allStatus).className}`}
       />
       <div
         id={`${prefix}-history-info-panel`}
@@ -98,7 +111,7 @@ export function MmrHistorySection({
         <MmrSummaryTables
           prefix={prefix}
           teamNameHeader={teamNameHeader}
-          status={state.summaryStatus}
+          status={statusOf(state.summaryStatus)}
           rows={state.summary}
           teamName={teamName}
           renderTeamName={renderTeamName}
@@ -118,9 +131,9 @@ export function MmrHistorySection({
       />
       <div
         id={`${prefix}-history-loading`}
-        className={`mmr-history-loading container-loading ${state.historyStatus.className}`}
+        className={`mmr-history-loading container-loading ${historyStatus.className}`}
       >
-        <LoadingIndicator status={state.historyStatus} />
+        <LoadingIndicator status={historyStatus} />
       </div>
     </section>
   );

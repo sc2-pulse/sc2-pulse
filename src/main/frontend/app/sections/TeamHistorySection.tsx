@@ -1,9 +1,14 @@
-import { TeamMmrHistory, TeamMmrTeams } from "../../features/team-mmr";
+import {
+  TeamMmrHistory,
+  TeamMmrTeams,
+  teamMmrUrlQuery,
+} from "../../features/team-mmr";
+import { useApiClient } from "../../ui/api";
 import { useNavigate } from "../../ui/links";
 import { NotFoundView } from "../../ui/NotFoundView";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
-import { useStoreState } from "../../ui/useStoreState";
+import { useUrlData } from "../../ui/useUrlQuery";
 import type { AppContext } from "../AppProviders";
 import { tabSegment, TEAM_HISTORY_TABS } from "../routeData";
 import { useSectionSearch, useSectionTab } from "../routeHooks";
@@ -22,15 +27,15 @@ const TABS: readonly { readonly id: string; readonly label: string }[] = [
  */
 export function TeamHistorySection({ context }: { context: AppContext }) {
   const { contextPath } = useRuntimeConfig();
+  const client = useApiClient();
   const navigate = useNavigate();
   const { tab, shown } = useSectionTab("team-mmr");
   const search = useSectionSearch(shown);
   const activeId = tab ?? DEFAULT_TAB;
-  const { teamMmr } = context;
-  const isMissing = () =>
-    shown && teamMmr.isMissing(new URLSearchParams(search));
-  const missing = useStoreState(teamMmr, isMissing);
-  if (missing) return <NotFoundView />;
+  const teams = useUrlData(() =>
+    teamMmrUrlQuery(client, new URLSearchParams(search)),
+  )?.teams;
+  if (shown && teams?.length === 0) return <NotFoundView />;
   const items: TabNavItem[] = TABS.map(({ id, label }) => ({
     id,
     label,
@@ -62,11 +67,16 @@ export function TeamHistorySection({ context }: { context: AppContext }) {
         panes={[
           {
             id: "team-mmr-history",
-            content: <TeamMmrHistory controller={context.teamMmr} />,
+            content: (
+              <TeamMmrHistory
+                search={search}
+                mmrHistory={context.teamMmrHistory}
+              />
+            ),
           },
           {
             id: "team-mmr-teams",
-            content: <TeamMmrTeams controller={context.teamMmr} />,
+            content: <TeamMmrTeams search={search} />,
           },
         ]}
       />

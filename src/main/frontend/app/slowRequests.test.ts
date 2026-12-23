@@ -64,17 +64,10 @@ const REQUESTS: readonly (readonly [string, string, Start])[] = [
   ["versus", "/versus", (context) => context.versus.open(VERSUS)],
 ];
 
-const params = (search: string) => new URLSearchParams(search);
 const versus = (clanId: number) => ({ ...VERSUS, clan1: [clanId] });
-const teamUid = (id: number) => `teamLegacyUid=201-0-2-1.${String(id)}.1`;
 
 /** Two requests of the same view: the older and the newer one. */
 const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
-  [
-    "team history",
-    (context) => context.teamMmr.showUrl(params(teamUid(1))),
-    (context) => context.teamMmr.showUrl(params(teamUid(2))),
-  ],
   [
     "character",
     (context) => context.character.open(1),

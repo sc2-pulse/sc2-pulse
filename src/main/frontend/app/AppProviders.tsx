@@ -7,10 +7,10 @@ import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterController } from "../features/character";
 import type { GroupController } from "../features/group";
+import type { MmrHistoryController } from "../features/mmr-history";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
-import type { TeamMmrController } from "../features/team-mmr";
 import type { VersusController } from "../features/versus";
 import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
@@ -43,7 +43,8 @@ export interface AppContext {
   readonly personal: PersonalController;
   readonly reports: ReportsController;
   readonly reveal: RevealController;
-  readonly teamMmr: TeamMmrController;
+  /** The MMR history of the team history route's teams. */
+  readonly teamMmrHistory: MmrHistoryController;
   readonly versus: VersusController;
 }
 

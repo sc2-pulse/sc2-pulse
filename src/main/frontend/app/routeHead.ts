@@ -21,6 +21,8 @@ import { seasonsQuery } from "../core/queries/seasons";
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { ladderHead } from "../features/ladder";
 import { onlineHead } from "../features/online";
+import { teamMmrHead, teamMmrUrlQuery } from "../features/team-mmr";
+import { useUrlData } from "../ui/useUrlQuery";
 import type { AppContext } from "./AppProviders";
 import { isBareSearch } from "./canonicalSearch";
 import type { AppRouteData } from "./routeData";
@@ -69,7 +71,6 @@ function useStores(context: AppContext): void {
       context.character.subscribe(changed),
       context.group.subscribe(changed),
       context.versus.subscribe(changed),
-      context.teamMmr.subscribe(changed),
       context.requestStatus.subscribe(changed),
     ];
     return () => {
@@ -85,6 +86,7 @@ function useStores(context: AppContext): void {
 export function useRouteHead(context: AppContext): PageHead | null {
   const routeData = useRouteData();
   const { params, search: searchString } = useMatchedUrl();
+  const search = new URLSearchParams(searchString);
   useStores(context);
   const view = routeViewId(routeData);
   const ladder = LADDER_VIEWS.has(view);
@@ -98,8 +100,13 @@ export function useRouteHead(context: AppContext): PageHead | null {
     enabled: ladder || following,
   });
 
+  const teamMmr = useUrlData(() =>
+    routeData.section === "team-mmr"
+      ? teamMmrUrlQuery(context.api, search)
+      : null,
+  );
+
   const head = viewHead(view);
-  const search = new URLSearchParams(searchString);
   let shown: PageHead | null;
   if (ladder) {
     if (seasons.isPending) return null;
@@ -121,9 +128,11 @@ export function useRouteHead(context: AppContext): PageHead | null {
   else if (routeData.overlay === "group")
     shown = context.group.head(search, head.title);
   else if (routeData.overlay === "versus") shown = context.versus.head(search);
-  else if (routeData.section === "team-mmr")
-    shown = context.teamMmr.head(search);
-  else return head;
+  else if (routeData.section === "team-mmr") {
+    if (teamMmr === undefined) shown = null;
+    else if (teamMmr.teams.length === 0) shown = viewHead("not-found");
+    else shown = teamMmrHead(teamMmr.teams);
+  } else return head;
   // A failed load keeps the previous data: the view's texts.
   if (shown === null && context.requestStatus.getState().pending === 0)
     return head;

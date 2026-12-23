@@ -1814,3 +1814,257 @@ describe("Following ladder", () => {
     expect(table()).toHaveClass("d-none");
   });
 });
+
+describe("Team history", () => {
+  const PATH = "/team/history";
+  const UID_1 = "201-0-2-1.1.1";
+  const UID_2 = "201-0-2-1.2.1";
+  const UID_MISSING = "201-0-2-1.9.1";
+  const RATINGS: Readonly<Record<string, number>> = {
+    [UID_1]: 1001,
+    [UID_2]: 1002,
+  };
+  const url = (...uids: string[]) =>
+    `${PATH}?${new URLSearchParams(uids.map((uid) => ["teamLegacyUid", uid])).toString()}`;
+
+  function team(uid: string) {
+    const rating = RATINGS[uid] ?? 0;
+    return {
+      id: rating,
+      legacyUid: uid,
+      rating,
+      wins: 30,
+      losses: 20,
+      ties: 0,
+      divisionId: 1,
+      queueType: 201,
+      league: { type: 4, queueType: 201, teamType: 0 },
+      legacyId: "1.1.1",
+      primaryDataUpdated: "2020-01-01T00:00:00Z",
+      region: "EU",
+      season: 1,
+      members: [
+        {
+          character: {
+            id: rating,
+            accountId: rating,
+            battlenetId: rating,
+            name: `player${String(rating)}#1`,
+            realm: 1,
+            region: "EU",
+          },
+          account: {
+            id: rating,
+            battleTag: `tag${String(rating)}#1`,
+            partition: "GLOBAL",
+          },
+          zergGamesPlayed: 50,
+        },
+      ],
+    };
+  }
+
+  /** Teams of the uids, except the missing one; their summaries. */
+  function teamApi() {
+    /** Requested teams and summaries, e.g. "teams 201-0-2-1.1.1". */
+    const requests: string[] = [];
+    /** By the first uid of the requested teams. */
+    const gates = new Map<string, Gate>();
+    const failing = new Set<string>();
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      const { pathname, searchParams } = new URL(
+        input instanceof Request ? input.url : String(input),
+      );
+      const uids = searchParams.getAll("teamLegacyUid");
+      const known = uids.filter((uid) => uid in RATINGS);
+      if (pathname === "/api/seasons")
+        return Response.json([
+          {
+            region: "EU",
+            pulseSeasonId: 1,
+            battlenetId: 1,
+            year: 2020,
+            number: 1,
+            start: "2020-01-01T00:00:00Z",
+            end: "2020-02-01T00:00:00Z",
+          },
+        ]);
+      if (pathname === "/api/team-history-summaries") {
+        requests.push(`summaries ${uids.join(" ")}`);
+        return Response.json(
+          known.map((uid) => ({
+            staticData: { LEGACY_UID: uid },
+            summary: { RATING_MAX: (RATINGS[uid] ?? 0) + 5000 },
+          })),
+        );
+      }
+      if (pathname !== "/api/teams" || !searchParams.has("last"))
+        return Response.json([]);
+      requests.push(`teams ${uids.join(" ")}`);
+      const uid = uids[0] ?? "";
+      const isFailing = failing.has(uid);
+      await gates.get(uid)?.opened;
+      return isFailing
+        ? new Response(null, { status: 500 })
+        : Response.json(known.map(team));
+    };
+    return { requests, gates, failing, fetch };
+  }
+
+  async function renderTeams(path: string, api = teamApi()) {
+    const context = testAppContext({ fetch: api.fetch });
+    const history = await renderApp(path, context);
+    return { api, context, history, user: userEvent.setup() };
+  }
+
+  const table = () => byId("team-mmr-teams-table");
+  const summary = () => byId("team-mmr-summary-table");
+  const maxRating = (uid: string) => String((RATINGS[uid] ?? 0) + 5000);
+  const summaryOf = (uid: string) =>
+    waitFor(() => within(summary()).getByText(maxRating(uid)));
+  const settled = (context: AppContext) =>
+    waitFor(() => {
+      expect(context.requestStatus.getState().pending).toBe(0);
+    });
+
+  it("shows the teams by MMR and their history; switching tabs requests nothing", async () => {
+    const { api, context, user } = await renderTeams(url(UID_1, UID_2));
+    expect(await summaryOf(UID_1)).toBeInTheDocument();
+    await settled(context);
+    await waitFor(() => {
+      expect(document.title).toBe(
+        "1V1, player1002(z) | 1V1, player1001(z) team MMR history - SC2 Pulse",
+      );
+    });
+
+    await user.click(
+      within(byId("team-mmr-tabs")).getByRole("tab", { name: "Teams" }),
+    );
+    await settled(context);
+
+    expect(
+      within(table())
+        .getAllByText(/^100\d$/)
+        .map((cell) => cell.textContent),
+    ).toEqual(["1002", "1001"]);
+    expect(api.requests).toEqual([
+      `teams ${UID_1} ${UID_2}`,
+      `summaries ${UID_1} ${UID_2}`,
+    ]);
+  });
+
+  it("shows its own loading status over the previous teams, none after a failure", async () => {
+    const api = teamApi();
+    const gate = createGate();
+    api.gates.set(UID_2, gate);
+    api.failing.add(UID_2);
+    const { context, history } = await renderTeams(url(UID_1), api);
+    expect(await summaryOf(UID_1)).toBeInTheDocument();
+    await settled(context);
+    const parts = [
+      "team-mmr-history-loading",
+      "team-mmr-summary-table-container",
+    ];
+
+    history.push(url(UID_2));
+
+    await waitFor(() => {
+      for (const id of parts)
+        expect(byId(id)).toHaveClass("loading-in-progress");
+    });
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    expect(summary()).toHaveTextContent(maxRating(UID_1));
+    gate.open();
+    await waitFor(() => {
+      expect(context.requestStatus.getState().error).toMatch(/^500/);
+    });
+
+    for (const id of parts) expect(byId(id)).toHaveClass("loading-error");
+    expect(summary()).not.toHaveTextContent(maxRating(UID_1));
+    expect(api.requests).toEqual([
+      `teams ${UID_1}`,
+      `summaries ${UID_1}`,
+      `teams ${UID_2}`,
+    ]);
+    await waitFor(() => {
+      expect(document.title).toBe("MMR history - SC2 Pulse");
+    });
+  });
+
+  it.each([false, true])(
+    "ignores slower older teams (failing: %s)",
+    async (isFailing) => {
+      const api = teamApi();
+      const gate = createGate();
+      api.gates.set(UID_1, gate);
+      if (isFailing) api.failing.add(UID_1);
+      const { context, history } = await renderTeams(url(UID_1), api);
+
+      history.push(url(UID_2));
+      expect(await summaryOf(UID_2)).toBeInTheDocument();
+      gate.open();
+      await settled(context);
+
+      expect(summary()).toHaveTextContent(maxRating(UID_2));
+      expect(api.requests).not.toContain(`summaries ${UID_1}`);
+      expect(context.requestStatus.getState().error).toBeNull();
+    },
+  );
+
+  it("keeps the shown history after returning to its teams", async () => {
+    const api = teamApi();
+    const gate = createGate();
+    api.gates.set(UID_2, gate);
+    const { context, history } = await renderTeams(url(UID_1), api);
+    expect(await summaryOf(UID_1)).toBeInTheDocument();
+
+    history.push(url(UID_2));
+    await waitFor(() => {
+      expect(api.requests).toContain(`teams ${UID_2}`);
+    });
+    history.back();
+    gate.open();
+    await waitFor(() => {
+      expect(history.location.href).toBe(url(UID_1));
+    });
+    await settled(context);
+
+    expect(summary()).toHaveTextContent(maxRating(UID_1));
+    expect(
+      api.requests.filter((request) => request.startsWith("summaries")),
+    ).toEqual([`summaries ${UID_1}`]);
+  });
+
+  it("shows teams that don't exist as not found, no error dialog", async () => {
+    const { context, history } = await renderTeams(url(UID_MISSING));
+
+    expect(
+      await screen.findByRole("heading", { name: "404 - NOT FOUND" }),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(document.title).toBe("404 - Not Found - SC2 Pulse");
+    });
+    expect(context.requestStatus.getState().error).toBeNull();
+    history.push(url(UID_1));
+
+    expect(await summaryOf(UID_1)).toBeInTheDocument();
+  });
+
+  it.each([
+    [PATH, "Invalid teamLegacyUid count: 0, expected: 1-500"],
+    [`${PATH}?teamLegacyUid=x`, "Invalid parameters: teamLegacyUid"],
+  ])("reports the invalid URL %s, showing no teams", async (path, message) => {
+    const { api, context, history } = await renderTeams(url(UID_1));
+    expect(await summaryOf(UID_1)).toBeInTheDocument();
+    await settled(context);
+    const requested = [...api.requests];
+
+    history.push(path);
+
+    expect(
+      await screen.findByRole("dialog", { name: "Generation error" }),
+    ).toHaveTextContent(message);
+    expect(summary()).not.toHaveTextContent(maxRating(UID_1));
+    expect(api.requests).toEqual(requested);
+  });
+});

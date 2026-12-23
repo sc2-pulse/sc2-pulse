@@ -6,8 +6,11 @@ import { characterQuery } from "../core/queries/characters";
 import { groupEntitiesQuery } from "../core/queries/group";
 import type { RouteData } from "../core/queries/routeData";
 import { seedQuery } from "../core/queries/seeds";
-import { lastTeamsQuery } from "../core/queries/teams";
-import { parseTeamMmrParams } from "../features/team-mmr";
+import {
+  parseTeamMmrParams,
+  teamMmrShown,
+  teamMmrUrlQuery,
+} from "../features/team-mmr";
 import type { AppContext } from "./AppProviders";
 
 /**
@@ -54,13 +57,11 @@ export function seedRouteData(
     });
   if (lastTeams !== undefined)
     seed(() => {
+      const search = new URLSearchParams(lastTeams.search);
       seedQuery(
         queryClient,
-        lastTeamsQuery(
-          api,
-          parseTeamMmrParams(new URLSearchParams(lastTeams.search)),
-        ),
-        lastTeams.body,
+        teamMmrUrlQuery(api, search),
+        teamMmrShown(parseTeamMmrParams(search), lastTeams.body, loadedAt),
         loadedAt,
       );
     });

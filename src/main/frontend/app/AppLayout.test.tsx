@@ -622,4 +622,57 @@ describe("AppLayout heads", () => {
       [],
     );
   });
+
+  it("shows the server's teams of a team history without requesting them", async () => {
+    const search = "teamLegacyUid=201-0-2-1.1.1";
+    const requests: string[] = [];
+    const context = testAppContext({
+      fetch: (input) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+        );
+        requests.push(url.pathname + url.search);
+        return Promise.resolve(Response.json([]));
+      },
+    });
+    const data = parseRouteData(
+      JSON.stringify({
+        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
+        lastTeams: {
+          search,
+          body: [
+            {
+              id: 1,
+              legacyUid: "201-0-2-1.1.1",
+              rating: 1234,
+              wins: 1,
+              losses: 1,
+              ties: 0,
+              divisionId: 1,
+              queueType: 201,
+              league: { type: 0, queueType: 201, teamType: 0 },
+              legacyId: "1.1.1",
+              primaryDataUpdated: "2020-01-01T00:00:00Z",
+              region: "EU",
+              season: 1,
+              lastPlayed: "2020-01-01T00:00:00Z",
+              members: [CHARACTER.members],
+            },
+          ],
+        },
+      }),
+    );
+    if (data === null) throw new Error("Invalid route data");
+    seedRouteData(context, data);
+
+    await renderApp(`/team/history/teams?${search}`, context);
+
+    const teams = pane("team-mmr-teams");
+    expect(await within(teams).findByText("1234")).toBeInTheDocument();
+    expect(teams).toHaveTextContent("1 day");
+    expect(requests.filter((request) => request.includes("last="))).toEqual([]);
+    expect(
+      requests.some((request) => request.startsWith("/api/team-histories")),
+    ).toBe(true);
+  });
 });
