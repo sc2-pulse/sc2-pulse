@@ -43,8 +43,8 @@ export default defineConfig(({ command, mode }) =>
         server: {
           port: 5173,
           strictPort: true,
-          // The Spring app (another origin) loads modules from the dev server.
-          cors: true,
+          // The Spring app (another origin) loads modules from the dev server:
+          // Vite's default CORS rule allows any localhost origin.
         },
         build: {
           outDir,
