@@ -5,8 +5,10 @@ import type { RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
 
 export interface RequestStatusState {
-  /** User requests running; the loading status shows while any runs. */
+  /** User requests running. */
   readonly pending: number;
+  /** Those without an indicator of their own: the loading overlay shows. */
+  readonly blocking: number;
   /** The error dialog's text; null when the dialog is closed. */
   readonly error: string | null;
   /** The server runs a newer version: the page reloads (legacy). */
@@ -16,6 +18,8 @@ export interface RequestStatusState {
 /** The app's user requests (legacy `Session.setGeneratingStatus`). */
 export interface RequestStatus extends ReadonlyStore<RequestStatusState> {
   readonly run: RunRequest;
+  /** {@link run} without the overlay: the view shows its own indicator. */
+  readonly runInView: RunRequest;
   /** Shows a failure that happened outside {@link run}. */
   readonly showError: (error: unknown) => void;
   readonly dismissError: () => void;
@@ -30,6 +34,7 @@ export function createRequestStatus(
 ): RequestStatus {
   const store = createStore<RequestStatusState>(() => ({
     pending: 0,
+    blocking: 0,
     error: null,
     versionChanged: false,
   }));
@@ -43,9 +48,17 @@ export function createRequestStatus(
     store.setState({ error: errorMessage(error) });
   };
 
-  return {
-    run: async (task) => {
-      store.setState({ pending: store.getState().pending + 1 });
+  const count = (pending: number, blocking: number) => {
+    const state = store.getState();
+    store.setState({
+      pending: state.pending + pending,
+      blocking: state.blocking + blocking,
+    });
+  };
+  const runner =
+    (blocking: 0 | 1): RunRequest =>
+    async (task) => {
+      count(1, blocking);
       try {
         await task();
         return true;
@@ -53,9 +66,13 @@ export function createRequestStatus(
         showError(error);
         return false;
       } finally {
-        store.setState({ pending: store.getState().pending - 1 });
+        count(-1, -blocking);
       }
-    },
+    };
+
+  return {
+    run: runner(1),
+    runInView: runner(0),
     showError,
     dismissError: () => {
       store.setState({ error: null });

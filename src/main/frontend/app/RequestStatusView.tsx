@@ -32,7 +32,7 @@ export function RequestStatusView({
   status: RequestStatus;
   dialogs: Dialogs;
 }) {
-  const { pending, error, versionChanged } = useStoreState(status);
+  const { pending, blocking, error, versionChanged } = useStoreState(status);
   const { message } = useStoreState(dialogs);
   useVersionReload(versionChanged, pending);
   return (
@@ -41,7 +41,7 @@ export function RequestStatusView({
         id="status-generating-fullscreen"
         className={classNames(
           "status-generating-begin position-absolute w-100 h-100",
-          pending === 0 && "invisible",
+          blocking === 0 && "invisible",
         )}
       >
         <div className="d-flex justify-content-center w-100 h-100">

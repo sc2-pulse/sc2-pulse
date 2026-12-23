@@ -1,0 +1,49 @@
+import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import { LOADING_STATUS, type LoadingStatus } from "../core/domain/enums";
+import type { QueryDefinition } from "../core/queries/query";
+
+export interface UrlQueryResult<T> {
+  /**
+   * The previous URL's data stays while the new one loads; undefined without
+   * data: nothing loaded yet, a failed request, a bare route or invalid
+   * parameters (the loader reports them).
+   */
+  readonly data: T | undefined;
+  /** In progress for every request, also while older data is shown. */
+  readonly status: LoadingStatus;
+}
+
+/**
+ * The data of a route's URL, which the route's loader requests
+ * (`core/queries/urlQuery`).
+ *
+ * @param urlQuery the loader's query: null for a bare route, throws for
+ * invalid parameters
+ */
+export function useUrlQuery<T>(
+  urlQuery: () => QueryDefinition<T> | null,
+): UrlQueryResult<T> {
+  const query = validQuery(urlQuery);
+  const { data, isFetching, isError } = useQuery<T>({
+    queryKey: query?.queryKey ?? ["no-url-query"],
+    queryFn: query?.queryFn ?? skipToken,
+    enabled: false,
+    placeholderData: keepPreviousData,
+  });
+  if (query === null) return { data: undefined, status: LOADING_STATUS.NONE };
+  let status: LoadingStatus = LOADING_STATUS.COMPLETE;
+  if (isFetching) status = LOADING_STATUS.IN_PROGRESS;
+  else if (isError) status = LOADING_STATUS.ERROR;
+  else if (data === undefined) status = LOADING_STATUS.NONE;
+  return { data, status };
+}
+
+function validQuery<T>(
+  urlQuery: () => QueryDefinition<T> | null,
+): QueryDefinition<T> | null {
+  try {
+    return urlQuery();
+  } catch {
+    return null;
+  }
+}

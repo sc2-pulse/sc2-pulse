@@ -118,6 +118,46 @@ describe("route scroll", () => {
     expect(scrolled).toEqual([]);
   });
 
+  it("scrolls to a submitted form's result, also if its URL is shown", async () => {
+    const ctx = await renderApp(at("/search/teams"));
+
+    ctx.navigation.submit(TEAMS);
+    await waitFor(() => {
+      expect(scrolled).toEqual(["team-search-container"]);
+    });
+    ctx.navigation.submit(TEAMS);
+
+    await waitFor(() => {
+      expect(scrolled).toEqual([
+        "team-search-container",
+        "team-search-container",
+      ]);
+    });
+  });
+
+  it("scrolls to a submitted form's result without parameters", async () => {
+    const ctx = await renderApp(at("/search/teams"));
+
+    ctx.navigation.submit("/search/teams");
+
+    await waitFor(() => {
+      expect(scrolled).toEqual(["team-search-container"]);
+    });
+  });
+
+  it("doesn't scroll to a tab's content", async () => {
+    const history = at("/settings");
+    const ctx = await renderApp(history);
+
+    ctx.navigation.navigate(TEAMS, false, false);
+    await waitFor(() => {
+      expect(history.location.pathname).toBe("/search/teams");
+    });
+    await settled(ctx);
+
+    expect(scrolled).toEqual([]);
+  });
+
   it("restores the position on back", async () => {
     const history = at("/settings");
     const ctx = await renderApp(history);

@@ -2,7 +2,8 @@
 // link) scrolls into view once loaded, like legacy
 // `HistoryUtil.restoreState`; back/forward and reloads restore the entry's
 // position, like the browser does for pages; tab switches and in-place loads
-// keep the position. Views that record their URL after showing it (form
+// keep the position. A submitted form scrolls to its result, also if its
+// URL was shown. Views that record their URL after showing it (form
 // results, pages) scroll themselves.
 
 import {
@@ -15,7 +16,7 @@ import {
 import type { KeyValueStorage } from "../core/settings/storage";
 import type { AppRouter } from "./router";
 import { afterRequests, type RequestStatus } from "./services/requestStatus";
-import { isShownByView } from "./services/navigation";
+import { keepsScroll, isSubmitted } from "./services/navigation";
 
 /** Session storage key of the entries' positions (reloads restore them). */
 export const SCROLL_POSITIONS_KEY = "sc2pulse-scroll-positions";
@@ -108,9 +109,9 @@ export function setupRouteScroll(
     if (
       current !== "pop" &&
       target !== undefined &&
-      location.searchStr !== "" &&
-      location.searchStr !== previousSearch &&
-      !isShownByView(location.state)
+      (isSubmitted(location.state) ||
+        (location.searchStr !== "" && location.searchStr !== previousSearch)) &&
+      !keepsScroll(location.state)
     )
       cancelScroll = afterRequests(requestStatus, () => {
         scrollShownIntoView(target);

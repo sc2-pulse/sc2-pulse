@@ -102,7 +102,8 @@ export function AppLayout() {
   const sectionHref = (id: SectionId) =>
     rememberedHref(id, config.contextPath + SECTION_DEFAULT_PATHS[id]);
   const navigate: Navigate = (target, options) => {
-    context.navigation.navigate(target, options?.replace);
+    if (options?.submitted === true) context.navigation.submit(target);
+    else context.navigation.navigate(target, options?.replace, options?.scroll);
   };
 
   const mainTabs: TabNavItem[] = MAIN_SECTIONS.map((id) => ({

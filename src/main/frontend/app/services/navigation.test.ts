@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
-import { createRouterNavigation, isShownByView } from "./navigation";
+import { createRouterNavigation, keepsScroll, isSubmitted } from "./navigation";
 
 function bound(contextPath: string, initial: string, path = "/") {
   const history = createMemoryHistory({ initialEntries: [initial] });
@@ -38,10 +38,31 @@ describe("createRouterNavigation", () => {
     const { navigation, history } = bound("", "/");
 
     navigation.prepareShow()("/ladder", new URLSearchParams("season=1"));
-    expect(isShownByView(history.location.state)).toBe(true);
+    expect(keepsScroll(history.location.state)).toBe(true);
     navigation.navigate("/settings");
 
-    expect(isShownByView(history.location.state)).toBe(false);
+    expect(keepsScroll(history.location.state)).toBe(false);
+  });
+
+  it("submits a form's URL as a new entry, the current one as the same entry", () => {
+    const { navigation, history } = bound("/sc2", "/sc2/search/players");
+
+    navigation.submit("/sc2/search/players?name=a");
+    navigation.submit("/sc2/search/players?name=a");
+
+    expect(history.location.href).toBe("/sc2/search/players?name=a");
+    expect(history.length).toBe(2);
+    expect(isSubmitted(history.location.state)).toBe(true);
+    navigation.navigate("/sc2/settings");
+    expect(isSubmitted(history.location.state)).toBe(false);
+  });
+
+  it("marks a link that keeps the scroll position", () => {
+    const { navigation, history } = bound("", "/");
+
+    navigation.navigate("/search/clans?region=EU", false, false);
+
+    expect(keepsScroll(history.location.state)).toBe(true);
   });
 
   it.each([

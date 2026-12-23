@@ -13,6 +13,13 @@ import {
 export interface NavigateOptions {
   /** Replace the current history entry instead of pushing one. */
   readonly replace?: boolean | undefined;
+  /**
+   * A submitted form's URL: it replaces the entry if it's the current one, its
+   * result scrolls into view in any case.
+   */
+  readonly submitted?: boolean | undefined;
+  /** False keeps the scroll position, e.g. a tab's link. */
+  readonly scroll?: boolean | undefined;
 }
 
 export type Navigate = (href: string, options?: NavigateOptions) => void;

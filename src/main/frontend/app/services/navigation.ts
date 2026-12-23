@@ -11,8 +11,27 @@ export interface NavigationRouter {
 /** {@link AppNavigation} of the router, bound once the router exists. */
 export interface RouterNavigation extends AppNavigation {
   readonly bind: (router: NavigationRouter) => void;
-  /** Pushes or replaces a full href (context path included). */
-  readonly navigate: (href: string, replace?: boolean) => void;
+  /**
+   * Pushes or replaces a full href (context path included).
+   *
+   * @param scroll false keeps the scroll position
+   */
+  readonly navigate: (
+    href: string,
+    replace?: boolean,
+    scroll?: boolean,
+  ) => void;
+  /**
+   * Shows a submitted form's full href: its route loads it. Replaces the entry
+   * if it's the current URL.
+   */
+  readonly submit: (href: string) => void;
+  /**
+   * Call it when a URL's request starts, the returned function to show another
+   * search of its route instead: it replaces the entry and scrolls to the
+   * result. Nothing happens if the user navigated since the start.
+   */
+  readonly prepareRedirect: () => (search: URLSearchParams) => void;
   /**
    * Closes the shown overlay: back to the history entry it was opened from,
    * or to the home route if it wasn't opened in the app.
@@ -30,14 +49,25 @@ export interface RouterNavigation extends AppNavigation {
 const OVERLAY_FROM = "overlayFrom";
 
 /**
- * History state of entries a view recorded with `prepareShow` after showing them
- * (form results, pages): the view scrolled itself, the route doesn't.
+ * History state of entries whose route doesn't scroll: a view recorded them with
+ * `prepareShow` after showing and scrolling itself, or a tab was switched.
  */
-const SHOWN_BY_VIEW = "shownByView";
+const KEEPS_SCROLL = "keepsScroll";
 
-/** Whether a view recorded the entry after showing it (`prepareShow`). */
-export function isShownByView(state: object): boolean {
-  return Reflect.get(state, SHOWN_BY_VIEW) === true;
+/** Whether the entry's route keeps the scroll position. */
+export function keepsScroll(state: object): boolean {
+  return Reflect.get(state, KEEPS_SCROLL) === true;
+}
+
+/** History state of entries a submitted form navigated to (`submit`). */
+const SUBMITTED = "submitted";
+
+/**
+ * Whether a form was submitted to the entry's URL: its result scrolls into view
+ * even if the URL is the same.
+ */
+export function isSubmitted(state: object): boolean {
+  return Reflect.get(state, SUBMITTED) === true;
 }
 
 function hrefOf(path: string, search: URLSearchParams): string {
@@ -85,15 +115,29 @@ export function createRouterNavigation(
     if (replace) history.replace(href, state);
     else history.push(href, state);
   };
-  const navigate = (href: string, replace = false) => {
-    record(href, replace);
+  const navigate = (href: string, replace = false, scroll = true) => {
+    record(href, replace, scroll ? undefined : { [KEEPS_SCROLL]: true });
   };
   return {
     bind: (next) => {
       bound = next;
     },
     navigate,
+    submit: (href) => {
+      const { location } = router().history;
+      record(href, location.pathname + location.search === href, {
+        [SUBMITTED]: true,
+      });
+    },
     currentPath: () => router().currentPath(),
+    prepareRedirect: () => {
+      const { __TSR_key: startKey } = router().history.location.state;
+      return (search) => {
+        const { location } = router().history;
+        if (location.state.__TSR_key !== startKey) return;
+        record(hrefOf(location.pathname, search), true, { [SUBMITTED]: true });
+      };
+    },
     prepareShow: () => {
       const { __TSR_key: startKey } = router().history.location.state;
       return (path, search) => {
@@ -102,7 +146,7 @@ export function createRouterNavigation(
         if (location.state.__TSR_key !== startKey) return;
         const href = contextPath + hrefOf(path, search);
         record(href, location.pathname + location.search === href, {
-          [SHOWN_BY_VIEW]: true,
+          [KEEPS_SCROLL]: true,
         });
       };
     },

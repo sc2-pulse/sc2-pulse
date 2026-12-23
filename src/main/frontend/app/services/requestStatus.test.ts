@@ -14,13 +14,30 @@ describe("createRequestStatus", () => {
     );
 
     expect(status.getState().pending).toBe(1);
+    expect(status.getState().blocking).toBe(1);
     resolve();
 
     await expect(task).resolves.toBe(true);
     expect(status.getState()).toEqual({
       pending: 0,
+      blocking: 0,
       error: null,
       versionChanged: false,
+    });
+  });
+
+  it("counts a request with its own indicator as not blocking", async () => {
+    const status = createRequestStatus();
+    const error = new Error("failed");
+
+    const task = status.runInView(() => Promise.reject(error));
+
+    expect(status.getState()).toMatchObject({ pending: 1, blocking: 0 });
+    await expect(task).resolves.toBe(false);
+    expect(status.getState()).toMatchObject({
+      pending: 0,
+      blocking: 0,
+      error: "failed",
     });
   });
 
@@ -56,6 +73,7 @@ describe("createRequestStatus", () => {
 
     expect(status.getState()).toEqual({
       pending: 0,
+      blocking: 0,
       error: null,
       versionChanged: true,
     });

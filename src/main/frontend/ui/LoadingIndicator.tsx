@@ -45,3 +45,17 @@ export function LoadingIndicator({ status, ref }: LoadingIndicatorProps) {
     </div>
   );
 }
+
+/**
+ * The indicator over the data after it, which is still shown while other data
+ * loads and doesn't move. Needs a `position-relative` container.
+ */
+export function FloatingLoadingIndicator({
+  status,
+}: Pick<LoadingIndicatorProps, "status">) {
+  return (
+    <div className="position-absolute w-100">
+      <LoadingIndicator status={status} />
+    </div>
+  );
+}
