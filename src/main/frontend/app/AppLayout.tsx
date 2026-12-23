@@ -64,7 +64,11 @@ function mainTabLabel(id: SectionId, context: AppContext): ReactNode {
 }
 
 /** Sections whose URLs have values of the moment: today's date, the season. */
-const CURRENT_SECTIONS: ReadonlySet<SectionId> = new Set(["stats", "online"]);
+const CURRENT_SECTIONS: ReadonlySet<SectionId> = new Set([
+  "stats",
+  "online",
+  "personal",
+]);
 
 /** Where a main tab leads before its section was visited (router href). */
 function sectionDefaultHref(id: SectionId): string {

@@ -6,9 +6,6 @@ import type { AppContext } from "./AppProviders";
 import { createAppRouter } from "./router";
 import { testAppContext } from "./testing/appContext";
 
-const FILTER = "season=1&queue=LOTV_1V1&teamType=ARRANGED";
-// Other queues: filters of the same queue share a stats request.
-const OTHER_FILTER = FILTER.replace("1V1", "2V2");
 const VERSUS = { clan1: [1], team1: [], clan2: [2], team2: [], matchType: [] };
 
 const EMPTY_PAGE = { result: [], navigation: {} };
@@ -58,11 +55,6 @@ async function slowApp() {
 type Start = (context: AppContext) => Promise<void>;
 
 const REQUESTS: readonly (readonly [string, string, Start])[] = [
-  [
-    "following ladder",
-    "/personal/ladder",
-    (context) => context.followingLadder.showForm(new URLSearchParams(FILTER)),
-  ],
   ["character", "/character/1", (context) => context.character.open(1)],
   [
     "group",
@@ -78,11 +70,6 @@ const teamUid = (id: number) => `teamLegacyUid=201-0-2-1.${String(id)}.1`;
 
 /** Two requests of the same view: the older and the newer one. */
 const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
-  [
-    "following ladder",
-    (context) => context.followingLadder.showForm(params(FILTER)),
-    (context) => context.followingLadder.showForm(params(OTHER_FILTER)),
-  ],
   [
     "team history",
     (context) => context.teamMmr.showUrl(params(teamUid(1))),

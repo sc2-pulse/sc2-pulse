@@ -1,9 +1,4 @@
 export {
-  createFollowingLadderController,
-  FOLLOWING_LADDER_PATH,
-} from "./controller";
-export type { FollowingLadderController } from "./controller";
-export {
   defaultLadderSearch,
   rememberedLadderFilterSearch,
   rememberedLadderSearch,
@@ -12,6 +7,11 @@ export {
   FollowingLadderFilters,
   FollowingLadderTable,
 } from "./components/FollowingLadder";
+export {
+  FOLLOWING_LADDER_PATH,
+  FOLLOWING_LADDER_RESOURCE,
+  followingLadderUrlQuery,
+} from "./followingUrlQuery";
 export {
   LADDER_RESULTS_ID,
   LadderFilters,

@@ -1550,3 +1550,267 @@ describe("Personal section", () => {
     expect(byId("all-character-reports-tab")).toHaveTextContent("Reports");
   });
 });
+
+describe("Following ladder", () => {
+  const PATH = "/personal/ladder";
+  const CURRENT = `${PATH}?season=2&queue=LOTV_1V1&teamType=ARRANGED`;
+  const FIRST = `${PATH}?${FILTER}`;
+  const FIRST_2V2 = `${FIRST.replace("1V1", "2V2")}&region=EU`;
+
+  function season(id: number) {
+    return {
+      region: "EU",
+      pulseSeasonId: id,
+      battlenetId: id,
+      year: 2020,
+      number: id,
+      start: `2020-0${String(id)}-01T00:00:00Z`,
+      end: `2020-0${String(id + 1)}-01T00:00:00Z`,
+    };
+  }
+
+  function team(id: number, rating: number, restrictions = false) {
+    return {
+      id,
+      rating,
+      wins: 30,
+      losses: 20,
+      ties: 0,
+      divisionId: 1,
+      league: { type: 4, queueType: 201, teamType: 0 },
+      legacyId: `1.${String(id)}.1`,
+      primaryDataUpdated: "2020-01-01T00:00:00Z",
+      region: "EU",
+      season: 1,
+      globalRank: id,
+      globalTeamCount: 10,
+      members: [
+        {
+          character: {
+            id,
+            accountId: id,
+            battlenetId: id,
+            name: `player${String(id)}#1`,
+            realm: 1,
+            region: "EU",
+          },
+          account: { id, battleTag: `tag${String(id)}#1`, partition: "GLOBAL" },
+          raceGames: { ZERG: 50 },
+          restrictions,
+        },
+      ],
+    };
+  }
+
+  /**
+   * Seasons 2 (the current one) and 1; the first of four teams has a rating of
+   * the format and the season (2V2 of season 1: 2001), the second one cheats.
+   */
+  function followingApi() {
+    /** Requested ladders, e.g. "LOTV_1V1 2". */
+    const ladders: string[] = [];
+    const requests: string[] = [];
+    /** By ladder or path. */
+    const gates = new Map<string, Gate>();
+    const failing = new Set<string>();
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      const { pathname, searchParams } = url;
+      requests.push(pathname);
+      const queue = searchParams.get("queue") ?? "";
+      const seasonId = searchParams.get("season") ?? "";
+      let key = pathname;
+      if (pathname === "/api/my/following/ladder") {
+        key = `${queue} ${seasonId}`;
+        ladders.push(key);
+      }
+      const isFailing = failing.has(key);
+      await gates.get(key)?.opened;
+      if (isFailing) return new Response(null, { status: 500 });
+      if (pathname === "/api/seasons")
+        return Response.json([season(2), season(1)]);
+      if (pathname !== "/api/my/following/ladder") return Response.json([]);
+      const rating = (queue === "LOTV_2V2" ? 2000 : 1000) + Number(seasonId);
+      return Response.json([
+        team(1, rating),
+        team(2, 900, true),
+        team(3, 800),
+        team(4, 700),
+      ]);
+    };
+    return { ladders, requests, gates, failing, fetch };
+  }
+
+  async function renderFollowing(path: string, api = followingApi()) {
+    const context = testAppContext({
+      accountData: testAccountData(),
+      fetch: api.fetch,
+    });
+    const history = await renderApp(path, context);
+    return { api, context, history, user: userEvent.setup() };
+  }
+
+  const pane = () => byId("personal-following");
+  const table = () => byId("following-ladder");
+  const rated = (rating: number) =>
+    within(table()).findByText(String(rating), { ignore: ".d-none *" });
+  const personalTab = (name: string) =>
+    within(byId("personal-tabs")).getByRole("tab", { name });
+  const mainTab = (id: string) => byId(`${id}-tab`);
+  const field = (name: string) => within(pane()).getByLabelText(name);
+  const submit = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(within(pane()).getByRole("button", { name: "Show" }));
+  const settled = (context: AppContext) =>
+    waitFor(() => {
+      expect(context.requestStatus.getState().pending).toBe(0);
+    });
+
+  it("opens the current season with the tab; top% is the position among the followed teams", async () => {
+    const { api, history, user } = await renderFollowing(
+      "/personal/characters",
+    );
+
+    await user.click(personalTab("Ladder"));
+
+    expect(await rated(1002)).toBeInTheDocument();
+    expect(history.location.href).toBe(CURRENT);
+    expect(history.length).toBe(2);
+    expect(api.ladders).toEqual(["LOTV_1V1 2"]);
+    expect(field("Season")).toHaveValue("2");
+    const ranks = Array.from(table().querySelectorAll("tbody th"), (cell) =>
+      cell.textContent.replace(/\s+/g, " ").trim(),
+    );
+    expect(ranks).toEqual(["1 (25.00%)", "-", "3 (50.00%)", "4 (75.00%)"]);
+  });
+
+  it("shows the login only on the bare route when signed out", async () => {
+    const api = followingApi();
+    const context = testAppContext({ fetch: api.fetch });
+    const history = await renderApp(PATH, context);
+    await settled(context);
+
+    expect(history.location.href).toBe(PATH);
+    expect(api.requests).toEqual([]);
+    expect(context.requestStatus.getState().error).toBeNull();
+  });
+
+  it("shows its loading status while the current season is unknown, an error without it", async () => {
+    const api = followingApi();
+    const gate = createGate();
+    api.gates.set("/api/seasons", gate);
+    api.failing.add("/api/seasons");
+    const { context, history } = await renderFollowing(PATH, api);
+
+    expect(
+      within(pane()).getByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    gate.open();
+
+    await waitFor(() => {
+      expect(context.requestStatus.getState().error).toMatch(/^500/);
+    });
+    expect(
+      within(pane()).getByRole("status", {
+        name: "Failed to load data",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+    expect(history.location.href).toBe(PATH);
+    expect(api.ladders).toEqual([]);
+  });
+
+  it("shows a submitted filter, again if it's resubmitted; back shows the previous one", async () => {
+    const { api, history, user } = await renderFollowing(FIRST);
+    expect(await rated(1001)).toBeInTheDocument();
+
+    await user.selectOptions(field("Format"), "LOTV_2V2");
+    expect(api.ladders).toHaveLength(1);
+    await submit(user);
+    expect(await rated(2001)).toBeInTheDocument();
+    await submit(user);
+    await waitFor(() => {
+      expect(api.ladders).toEqual(["LOTV_1V1 1", "LOTV_2V2 1", "LOTV_2V2 1"]);
+    });
+    expect(history.length).toBe(2);
+    history.back();
+
+    expect(await rated(1001)).toBeInTheDocument();
+    expect(field("Format")).toHaveValue("LOTV_1V1");
+  });
+
+  it("shows its own loading status over the previous teams, none after a failure", async () => {
+    const api = followingApi();
+    const gate = createGate();
+    api.gates.set("LOTV_2V2 1", gate);
+    api.failing.add("LOTV_2V2 1");
+    const { context, history } = await renderFollowing(FIRST, api);
+    expect(await rated(1001)).toBeInTheDocument();
+
+    history.push(FIRST_2V2);
+
+    expect(
+      await within(pane()).findByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    expect(table()).toHaveTextContent("1001");
+    gate.open();
+    await waitFor(() => {
+      expect(context.requestStatus.getState().error).toMatch(/^500/);
+    });
+    expect(table()).toHaveClass("d-none");
+  });
+
+  it("ignores a slower older ladder", async () => {
+    const api = followingApi();
+    const gate = createGate();
+    api.gates.set("LOTV_2V2 1", gate);
+    api.failing.add("LOTV_2V2 1");
+    const { context, history } = await renderFollowing(FIRST_2V2, api);
+
+    history.push(FIRST);
+    expect(await rated(1001)).toBeInTheDocument();
+    gate.open();
+    await settled(context);
+
+    expect(table()).toHaveTextContent("1001");
+    expect(context.requestStatus.getState().error).toBeNull();
+  });
+
+  it("remembers the filter, never the season", async () => {
+    const { api, history, user } = await renderFollowing(FIRST_2V2);
+    expect(await rated(2001)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(field("Season")).toHaveValue("1");
+    });
+    const current = FIRST_2V2.replace("season=1", "season=2");
+
+    await user.click(personalTab("Account"));
+    expect(personalTab("Ladder")).toHaveAttribute("href", PATH);
+    await user.hover(personalTab("Ladder"));
+    expect(personalTab("Ladder")).toHaveAttribute("href", current);
+    history.back();
+    await waitFor(() => {
+      expect(history.location.href).toBe(FIRST_2V2);
+    });
+    await user.click(mainTab("settings"));
+    expect(mainTab("personal")).toHaveAttribute("href", PATH);
+    await user.click(mainTab("personal"));
+
+    expect(await rated(2002)).toBeInTheDocument();
+    expect(history.location.href).toBe(current);
+    expect(api.ladders).toEqual(["LOTV_2V2 1", "LOTV_2V2 2"]);
+  });
+
+  it("reports an invalid URL without a request", async () => {
+    const { api } = await renderFollowing(
+      `${PATH}?queue=LOTV_1V1&teamType=ARRANGED`,
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Generation error" }),
+    ).toHaveTextContent("Invalid parameters: season (missing)");
+    expect(api.ladders).toEqual([]);
+    expect(table()).toHaveClass("d-none");
+  });
+});

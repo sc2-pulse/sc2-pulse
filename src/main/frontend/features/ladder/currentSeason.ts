@@ -11,7 +11,7 @@ import {
 import { ladderParamsOfUrl, ladderUrlParams } from "./model";
 
 /**
- * The search the bare ladder and stats routes open: the form's defaults.
+ * The search the bare routes with a ladder filter open: the form's defaults.
  *
  * @param seasons undefined if they aren't loaded
  * @returns null without a season
@@ -45,7 +45,7 @@ export function rememberedLadderSearch(
   });
 }
 
-/** {@link rememberedLadderSearch} of a stats tab's URL. */
+/** {@link rememberedLadderSearch} of a URL with the filter only. */
 export function rememberedLadderFilterSearch(
   search: URLSearchParams,
   seasons: readonly Season[] | undefined,

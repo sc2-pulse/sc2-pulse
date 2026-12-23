@@ -25,10 +25,7 @@ import type { Clan } from "../../core/queries/clans";
 import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
-import {
-  ladderUrlQuery,
-  type FollowingLadderController,
-} from "../../features/ladder";
+import { ladderUrlQuery } from "../../features/ladder";
 import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
@@ -265,19 +262,6 @@ function context(): AppContext {
       loadedAt: 1578009600000,
     },
   });
-  const followingLadder: FollowingLadderController = {
-    showUrl: () => Promise.resolve(),
-    showForm: () => Promise.resolve(),
-    getState: () => ({
-      shown: {
-        filter: STATS_FILTER,
-        teams: [SEARCH_TEAM],
-        loadedAt: Date.parse("2020-01-02T00:00:00Z"),
-      },
-      formFilter: STATS_FILTER,
-    }),
-    subscribe: () => () => undefined,
-  };
   const settings = new SettingsStore(new MemoryStorage());
   // Nothing shown: the route loads its teams in the browser.
   const teamMmr = createTeamMmrController({
@@ -467,7 +451,6 @@ function context(): AppContext {
     reveal,
     buffer: createEntityBuffer(() => 0),
     character,
-    followingLadder,
     group,
     versus,
     teamMmr,

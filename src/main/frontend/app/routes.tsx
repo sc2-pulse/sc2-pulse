@@ -18,7 +18,6 @@ import type { ApiClient } from "../core/api/client";
 import type { LadderFilter } from "../core/queries/stats";
 import { CHARACTER_SEARCH_RESOURCE } from "../core/queries/characters";
 import type { QueryDefinition } from "../core/queries/query";
-import { seasonsQuery, type Season } from "../core/queries/seasons";
 import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
 import { loadUrlQuery } from "../core/queries/urlQuery";
 import { characterSearchUrlQuery } from "../features/character-search";
@@ -29,6 +28,8 @@ import {
 } from "../features/clan";
 import {
   defaultLadderSearch,
+  FOLLOWING_LADDER_RESOURCE,
+  followingLadderUrlQuery,
   LADDER_RESOURCE,
   ladderFilterOfUrl,
   ladderParamsOfUrl,
@@ -60,6 +61,7 @@ import {
   type CanonicalRoute,
 } from "./canonicalSearch";
 import { legacyHashPath } from "./legacyHashes";
+import { loadedSeasons, loadSeasons } from "./loadedSeasons";
 import type { AppContext } from "./AppProviders";
 import { keepScrollState } from "./services/navigation";
 import {
@@ -340,19 +342,6 @@ const teamHistoryUrl: RouteUrl = {
   canonical: "teamHistory",
 };
 
-const loadedSeasonsQuery = ({ api, config }: AppContext) =>
-  seasonsQuery(api, config.applicationVersion);
-/** The seasons, loaded once per page; undefined if they aren't loaded. */
-const loadedSeasons = (context: AppContext) =>
-  context.queryClient.getQueryData<readonly Season[]>(
-    loadedSeasonsQuery(context).queryKey,
-  );
-const loadSeasons = (context: AppContext) =>
-  context.queryClient.query({
-    ...loadedSeasonsQuery(context),
-    staleTime: Infinity,
-  });
-
 /** Loads the stats tabs of the URL's filter; the charts need the seasons. */
 function ladderStatsLoads(
   filterOf: (search: URLSearchParams) => LadderFilter | null,
@@ -395,6 +384,21 @@ const ladderFilterUrl: RouteUrl = {
   ...ladderDefaults,
   rememberedSearch: (search, context) =>
     rememberedLadderFilterSearch(search, loadedSeasons(context)),
+};
+const isSignedIn = ({ account }: AppContext) =>
+  account.getState().data !== null;
+const followingLadderUrl: RouteUrl = {
+  show: showUrlQuery(FOLLOWING_LADDER_RESOURCE, followingLadderUrlQuery, {
+    run: "runInView",
+  }),
+  canonical: "ladderFilter",
+  // Signed out, the bare route shows the login only.
+  defaultSearch: (context) =>
+    isSignedIn(context) ? defaultLadderSearch(loadedSeasons(context)) : null,
+  loadDefaults: async (context) => {
+    if (isSignedIn(context)) await loadSeasons(context);
+  },
+  rememberedSearch: ladderFilterUrl.rememberedSearch,
 };
 const onlineUrl: RouteUrl = {
   show: showUrlQuery(SEASON_STATE_RESOURCE, onlineUrlQuery, {
@@ -515,19 +519,13 @@ export const routeTree = rootRoute.addChildren([
     "/personal",
     "/personal/characters",
     { section: "personal" },
-    (context) => context.account.getState().data !== null,
+    isSignedIn,
   ),
   ...tabRoutes(
     "/personal",
     { section: "personal" },
     PERSONAL_TABS,
-    (segment) =>
-      segment === "ladder"
-        ? {
-            show: (context, search) => context.followingLadder.showUrl(search),
-            canonical: "ladderFilter",
-          }
-        : undefined,
+    (segment) => (segment === "ladder" ? followingLadderUrl : undefined),
     { ladder: "following-ladder" },
   ),
   route("/settings", { section: "settings" }),

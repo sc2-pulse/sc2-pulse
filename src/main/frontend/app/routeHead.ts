@@ -88,12 +88,14 @@ export function useRouteHead(context: AppContext): PageHead | null {
   useStores(context);
   const view = routeViewId(routeData);
   const ladder = LADDER_VIEWS.has(view);
+  const following =
+    view === "personal-following" && context.account.getState().data !== null;
   // The month of an unfinished season: the page's, like the server's.
   const [now] = useState(() => SYSTEM_CLOCK.now());
   const seasons = useQuery({
     ...seasonsQuery(context.api, context.config.applicationVersion),
     staleTime: Infinity,
-    enabled: ladder,
+    enabled: ladder || following,
   });
 
   const head = viewHead(view);
@@ -109,6 +111,10 @@ export function useRouteHead(context: AppContext): PageHead | null {
     )
       return null;
     return ladderHead(head, search, isLadder, seasons.data, now);
+  } else if (following) {
+    // Like the bare ladder: one page view.
+    const isOpening = seasons.isPending || (seasons.data ?? []).length > 0;
+    return isBareSearch("ladderFilter", search) && isOpening ? null : head;
   } else if (view === "online") return onlineHead(head, search);
   else if (routeData.overlay === "character")
     shown = context.character.head(Number(params["id"]), head.title);

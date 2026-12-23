@@ -18,7 +18,6 @@ import {
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterController } from "../features/character";
 import { createGroupController } from "../features/group";
-import { createFollowingLadderController } from "../features/ladder";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
@@ -87,13 +86,6 @@ export function createAppContextFrom({
     oauthError,
     runRequest,
     showError: requestStatus.showError,
-  });
-  const followingLadder = createFollowingLadderController({
-    queryClient,
-    client,
-    now,
-    runRequest,
-    navigation,
   });
   const patches = createPatchCache(
     client,
@@ -179,7 +171,6 @@ export function createAppContextFrom({
     account,
     buffer: createEntityBuffer(now),
     character,
-    followingLadder,
     group,
     personal,
     reports,

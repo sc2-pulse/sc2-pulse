@@ -106,6 +106,11 @@ export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
   return params;
 }
 
+/** Whether the URL has any filter parameter: it isn't the bare route. */
+export function hasLadderFilter(search: URLSearchParams): boolean {
+  return LADDER_FILTER_PARAMS.some((name) => search.has(name));
+}
+
 /**
  * The filter of a filter route's URL; null without filter parameters (the bare
  * stats tab).
@@ -115,9 +120,7 @@ export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
 export function ladderFilterOfUrl(
   search: URLSearchParams,
 ): LadderFilter | null {
-  return LADDER_FILTER_PARAMS.some((name) => search.has(name))
-    ? parseLadderFilter(search)
-    : null;
+  return hasLadderFilter(search) ? parseLadderFilter(search) : null;
 }
 
 /**

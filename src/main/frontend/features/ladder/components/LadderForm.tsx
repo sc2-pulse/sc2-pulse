@@ -10,7 +10,11 @@ import type { LadderFilter } from "../../../core/queries/stats";
 import { LEAGUE_ICON_URLS } from "../../../ui/leagueIcons";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useSeasonOptions } from "../../../ui/useSeasonOptions";
-import { defaultLadderFilter, ladderFilterUrlParams } from "../filter";
+import {
+  defaultLadderFilter,
+  ladderFilterUrlParams,
+  parseLadderFilter,
+} from "../filter";
 import { ladderFormErrors } from "../model";
 
 /** Legacy option text. */
@@ -69,8 +73,9 @@ export interface LadderFormProps {
   idPrefix: string;
   /** The requested filter (submitted or restored); null: the defaults. */
   filter: LadderFilter | null;
-  /** The form's fields, without errors. */
-  onSubmit: (fields: URLSearchParams) => void;
+  onSubmit: (filter: LadderFilter) => void;
+  /** Shows a submitted form's invalid parameters. */
+  showError: (error: unknown) => void;
   /** Accessible name. */
   label: string;
 }
@@ -84,6 +89,7 @@ export function LadderForm({
   idPrefix,
   filter,
   onSubmit,
+  showError,
   label,
 }: LadderFormProps) {
   const [state, setState] = useState(() => stateOf(filter));
@@ -108,7 +114,15 @@ export function LadderForm({
         const fields = formDataParams(new FormData(event.currentTarget));
         const formErrors = ladderFormErrors(fields);
         setErrors(formErrors);
-        if (formErrors === "") onSubmit(fields);
+        if (formErrors !== "") return;
+        let submitted: LadderFilter;
+        try {
+          submitted = parseLadderFilter(fields);
+        } catch (error) {
+          showError(error);
+          return;
+        }
+        onSubmit(submitted);
       }}
     >
       <div className="form-row">

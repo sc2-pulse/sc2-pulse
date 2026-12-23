@@ -1,5 +1,4 @@
 import { paginationButtons } from "../../../core/domain/pagination";
-import type { LadderFilter } from "../../../core/queries/stats";
 import { useApiClient } from "../../../ui/api";
 import { classNames } from "../../../ui/classNames";
 import {
@@ -10,44 +9,19 @@ import { Pagination } from "../../../ui/Pagination";
 import { useUrlForm } from "../../../ui/useUrlForm";
 import { useUrlQuery } from "../../../ui/useUrlQuery";
 import { TeamTable } from "../../team";
-import { parseLadderFilter } from "../filter";
 import { ladderUrlParams } from "../model";
 import { LADDER_PATH, ladderUrlQuery } from "../urlQuery";
-import { LadderForm } from "./LadderForm";
+import { LadderForm, type LadderFormProps } from "./LadderForm";
 
 /** The section the ladder form's results and the pagination scroll to. */
 export const LADDER_RESULTS_ID = "generated-info-all";
 
-export interface LadderFiltersProps {
-  /** The filter of the route's URL; null for the defaults. */
-  filter: LadderFilter | null;
-  onSubmit: (filter: LadderFilter) => void;
-  /** Shows a submitted form's invalid parameters. */
-  showError: (error: unknown) => void;
-}
+export type LadderFiltersProps = Omit<LadderFormProps, "idPrefix" | "label">;
 
 // Legacy `#form-ladder` (the stats section's filters).
-export function LadderFilters({
-  filter,
-  onSubmit,
-  showError,
-}: LadderFiltersProps) {
+export function LadderFilters(props: LadderFiltersProps) {
   return (
-    <LadderForm
-      idPrefix="form-ladder"
-      label="Ladder filters"
-      filter={filter}
-      onSubmit={(fields) => {
-        let submitted: LadderFilter;
-        try {
-          submitted = parseLadderFilter(fields);
-        } catch (error) {
-          showError(error);
-          return;
-        }
-        onSubmit(submitted);
-      }}
-    />
+    <LadderForm idPrefix="form-ladder" label="Ladder filters" {...props} />
   );
 }
 

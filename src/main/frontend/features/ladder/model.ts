@@ -153,10 +153,3 @@ export function canonicalLadderSearch(
   const params = ladderParamsOfUrl(search);
   return params === null ? new URLSearchParams() : ladderUrlParams(params);
 }
-
-/** The following ladder's URL: the form's parameters. */
-export function followingLadderUrlParams(
-  filter: LadderFilter,
-): URLSearchParams {
-  return ladderFilterUrlParams(filter);
-}

@@ -130,10 +130,10 @@ async function nextLadderPage(page: Page): Promise<void> {
   );
 }
 
-async function searchFollowingLadder(page: Page): Promise<void> {
+// Opening the tab loads the current season.
+async function showFollowingLadder(page: Page): Promise<void> {
   await click(page, "#personal-tab");
   await click(page, "#personal-following-tab");
-  await submit(page, "#form-following-ladder");
 }
 
 // Opening the tab searches with the default (empty) filters.
@@ -263,7 +263,7 @@ export const VIEWS: readonly View[] = [
     url: "/",
     user: SIGNED_IN,
     data: [{ pathname: "/api/my/following/ladder", empty: [] }],
-    steps: searchFollowingLadder,
+    steps: showFollowingLadder,
   },
   {
     // A following ladder link (`/personal/ladder?…`).
@@ -271,7 +271,7 @@ export const VIEWS: readonly View[] = [
     url: "/",
     user: SIGNED_IN,
     steps: async (page) => {
-      await searchFollowingLadder(page);
+      await showFollowingLadder(page);
       await reload(page);
     },
   },

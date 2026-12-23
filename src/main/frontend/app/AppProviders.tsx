@@ -7,7 +7,6 @@ import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterController } from "../features/character";
 import type { GroupController } from "../features/group";
-import type { FollowingLadderController } from "../features/ladder";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
@@ -40,7 +39,6 @@ export interface AppContext {
   readonly account: MyAccount;
   readonly buffer: EntityBuffer;
   readonly character: CharacterController;
-  readonly followingLadder: FollowingLadderController;
   readonly group: GroupController;
   readonly personal: PersonalController;
   readonly reports: ReportsController;

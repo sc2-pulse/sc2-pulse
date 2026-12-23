@@ -503,48 +503,60 @@ describe("AppLayout heads", () => {
     expect(shown.titles).toEqual(["Clan search - SC2 Pulse"]);
   });
 
-  it("doesn't report the bare ladder before it opens the current season", async () => {
-    const shown = recordPagesShown();
-    const gate = createGate();
-    const context = testAppContext({
-      fetch: async (input) => {
-        const { pathname } = new URL(
-          input instanceof Request ? input.url : String(input),
-        );
-        if (pathname === "/api/teams")
-          return Response.json({ result: [], navigation: {} });
-        if (pathname !== "/api/seasons") return Response.json([]);
-        await gate.opened;
-        return Response.json([
-          {
-            region: "EU",
-            pulseSeasonId: 2,
-            battlenetId: 2,
-            year: 2020,
-            number: 1,
-            start: "2020-01-01T00:00:00Z",
-            end: "2020-02-01T00:00:00Z",
-          },
-        ]);
-      },
-    });
-    const history = await renderApp("/settings", context);
-    await waitFor(() => {
-      expect(document.title).toBe("Settings - SC2 Pulse");
-    });
+  it.each([
+    [
+      "/ladder",
+      "stats",
+      "1V1 MMR Ladder, 2020 season 1 (2) (02/2020) - SC2 Pulse",
+    ],
+    ["/personal/ladder", "personal", "Personal ladder - SC2 Pulse"],
+  ])(
+    "reports the bare route %s once it opened the current season",
+    async (path, section, title) => {
+      const shown = recordPagesShown();
+      const gate = createGate();
+      const context = testAppContext({
+        accountData: testAccountData(),
+        fetch: async (input) => {
+          const { pathname } = new URL(
+            input instanceof Request ? input.url : String(input),
+          );
+          if (pathname === "/api/teams")
+            return Response.json({ result: [], navigation: {} });
+          if (pathname !== "/api/seasons") return Response.json([]);
+          await gate.opened;
+          return Response.json([
+            {
+              region: "EU",
+              pulseSeasonId: 2,
+              battlenetId: 2,
+              year: 2020,
+              number: 1,
+              start: "2020-01-01T00:00:00Z",
+              end: "2020-02-01T00:00:00Z",
+            },
+          ]);
+        },
+      });
+      const history = await renderApp("/settings", context);
+      await waitFor(() => {
+        expect(document.title).toBe("Settings - SC2 Pulse");
+      });
 
-    history.push("/ladder");
-    await waitFor(() => {
-      expect(pane("stats")).toHaveClass("active");
-    });
-    gate.open();
+      history.push(path);
+      await waitFor(() => {
+        expect(pane(section)).toHaveClass("active");
+      });
+      expect(shown.titles).toEqual([]);
+      gate.open();
 
-    const title = "1V1 MMR Ladder, 2020 season 1 (2) (02/2020) - SC2 Pulse";
-    await waitFor(() => {
-      expect(document.title).toBe(title);
-    });
-    expect(shown.titles).toEqual([title]);
-  });
+      await waitFor(() => {
+        expect(document.title).toBe(title);
+      });
+      expect(history.location.search).toContain("season=2");
+      expect(shown.titles).toEqual([title]);
+    },
+  );
 
   it("reports a page with data once its title is final", async () => {
     const shown = recordPagesShown();

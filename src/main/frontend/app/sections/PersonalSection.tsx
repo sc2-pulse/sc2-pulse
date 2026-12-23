@@ -2,6 +2,7 @@ import { useState } from "react";
 import { hasRole } from "../../core/auth/auth";
 import { scrollIntoViewById } from "../../core/browser/legacyDom";
 import {
+  defaultLadderSearch,
   FOLLOWING_LADDER_PATH,
   FollowingLadderFilters,
   FollowingLadderTable,
@@ -21,11 +22,14 @@ import { useMyAccountData } from "../../ui/myAccount";
 import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem, type TabPane } from "../../ui/Tabs";
 import type { AppContext } from "../AppProviders";
-import { useSectionTab } from "../routeHooks";
+import { loadedSeasons } from "../loadedSeasons";
+import { useSectionSearch, useSectionTab } from "../routeHooks";
 import { useRememberedHrefs } from "../sectionHrefs";
 
 const FORM_ID = "form-following-ladder";
 const FORM_TOGGLE_ID = "following-generator-collapse";
+
+const LADDER_TAB = "personal-following";
 
 interface PersonalTab {
   readonly id: string;
@@ -36,7 +40,7 @@ interface PersonalTab {
 
 // Tab order (legacy `#personal-tabs`).
 const PERSONAL_TABS: readonly PersonalTab[] = [
-  { id: "personal-following", path: FOLLOWING_LADDER_PATH },
+  { id: LADDER_TAB, path: FOLLOWING_LADDER_PATH },
   { id: "personal-following-characters", path: "/personal/following" },
   { id: "personal-characters", path: "/personal/characters" },
   // Moderators only for now (no data loads for others: the pane isn't
@@ -67,15 +71,24 @@ function PersonalTabs({ context }: { context: AppContext }) {
   const navigate = useNavigate();
   const { tab: routeTab, shown } = useSectionTab("personal");
   const tab = isPersonalTab(routeTab) ? routeTab : undefined;
-  const tabHref = useRememberedHrefs(shown ? tab : undefined);
+  const ladderSearch = useSectionSearch(shown && tab === LADDER_TAB);
+  const rememberedHref = useRememberedHrefs(shown ? tab : undefined);
+  const tabHref = ({ id, path }: PersonalTab) => {
+    const defaults =
+      id === LADDER_TAB ? defaultLadderSearch(loadedSeasons(context)) : null;
+    const query = defaults === null ? "" : `?${defaults.toString()}`;
+    return rememberedHref(id, contextPath + path + query);
+  };
   const moderator = hasRole(roles, "MODERATOR") || hasRole(roles, "ADMIN");
   const tabs = PERSONAL_TABS.filter(
     ({ moderators }) => moderators !== true || moderator,
   );
-  const items: TabNavItem[] = tabs.map(({ id, path }) => ({
-    id,
-    label: personalTabLabel(id, context),
-    href: tabHref(id, contextPath + path),
+  const items: TabNavItem[] = tabs.map((item) => ({
+    id: item.id,
+    label: personalTabLabel(item.id, context),
+    href: contextPath + item.path,
+    // The ladder's has the current season.
+    currentHref: () => tabHref(item),
   }));
   const activeId = tab ?? "personal-characters";
   const panes: TabPane[] = [
@@ -85,8 +98,8 @@ function PersonalTabs({ context }: { context: AppContext }) {
       content: <PersonalAccount controller={context.personal} />,
     },
     {
-      id: "personal-following",
-      content: <FollowingLadderPane context={context} />,
+      id: LADDER_TAB,
+      content: <FollowingLadderPane context={context} search={ladderSearch} />,
     },
     { id: "personal-following-characters", content: <FollowingCharacters /> },
   ];
@@ -103,8 +116,9 @@ function PersonalTabs({ context }: { context: AppContext }) {
           items={items}
           activeId={activeId}
           onSelect={(id) => {
-            const target = items.find((item) => item.id === id)?.href;
-            if (target !== undefined) navigate(target);
+            const target = tabs.find((item) => item.id === id);
+            if (target !== undefined)
+              navigate(tabHref(target), { scroll: false });
           }}
           navId="personal-tabs"
           navClassName="nav-fill mb-3 justify-content-center"
@@ -117,7 +131,7 @@ function PersonalTabs({ context }: { context: AppContext }) {
 
 function personalTabLabel(id: string, context: AppContext) {
   switch (id) {
-    case "personal-following":
+    case LADDER_TAB:
       return "Ladder";
     case "personal-following-characters":
       return "Following";
@@ -137,7 +151,13 @@ function personalTabLabel(id: string, context: AppContext) {
   }
 }
 
-function FollowingLadderPane({ context }: { context: AppContext }) {
+function FollowingLadderPane({
+  context,
+  search,
+}: {
+  context: AppContext;
+  search: string;
+}) {
   const { followingMax } = useRuntimeConfig();
   const [formOpen, setFormOpen] = useState(true);
   return (
@@ -160,13 +180,16 @@ function FollowingLadderPane({ context }: { context: AppContext }) {
         </a>
       </h3>
       <Collapse open={formOpen} id={FORM_ID}>
-        <FollowingLadderFilters controller={context.followingLadder} />
+        <FollowingLadderFilters
+          search={search}
+          showError={context.requestStatus.showError}
+        />
       </Collapse>
       <p>
         {/* One text node like the server-rendered legacy paragraph. */}
         {`This ladder consists of players you follow. You can follow a player by clicking the "Follow" button in the player info section(click on a player to get there, the button is located at the bottom of the section). When following a player, you will follow all their profiles in all regions. You can follow ${String(followingMax)} players max.`}
       </p>
-      <FollowingLadderTable controller={context.followingLadder} />
+      <FollowingLadderTable search={search} />
     </>
   );
 }
