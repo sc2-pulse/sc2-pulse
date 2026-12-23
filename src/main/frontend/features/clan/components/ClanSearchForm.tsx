@@ -1,28 +1,18 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { REGION } from "../../../core/domain/enums";
+import { useSettingsStore } from "../../../ui/settings";
 import {
-  CLAN_SEARCH_ACTIVE_MEMBERS_MAX,
-  CLAN_SEARCH_ACTIVE_MEMBERS_MIN,
-  CLAN_SEARCH_AVG_MMR_MAX,
-  CLAN_SEARCH_AVG_MMR_MIN,
-  CLAN_SEARCH_GAMES_PER_ACTIVE_MEMBER_PER_DAY_MAX,
-  CLAN_SEARCH_GAMES_PER_ACTIVE_MEMBER_PER_DAY_MIN,
-  CLAN_SEARCH_REGION,
-  CLAN_SEARCH_SORT_BY,
-} from "../../../core/settings/keys";
-import type { Setting } from "../../../core/settings/setting";
-import {
-  useSettingState,
-  useSettingsStore,
-  useSettingValues,
-} from "../../../ui/settings";
-import {
+  clanSearchFields,
   clanSearchFilterErrors,
   submittedClanSearch,
+  type ClanSearchField,
+  type ClanSearchFields,
   type ClanSearchFilterPrefix,
   type ClanSearchParams,
 } from "../model";
+import { saveClanSearchField } from "../savedSearch";
+import { searchKey } from "../urlQuery";
 
 interface FilterDefinition {
   readonly prefix: ClanSearchFilterPrefix;
@@ -30,28 +20,21 @@ interface FilterDefinition {
   readonly idRoot: string;
   readonly label: ReactNode;
   readonly step: number;
-  readonly min: Setting<string>;
-  readonly max: Setting<string>;
 }
 
-// Legacy `fragments/search :: search-filter` inputs, in form order. The
-// settings keys are the legacy input ids.
+// Legacy `fragments/search :: search-filter` inputs, in form order.
 const FILTERS: readonly FilterDefinition[] = [
   {
     prefix: "activeMembers",
     idRoot: "clan-search-active-members",
     label: "Active members",
     step: 1,
-    min: CLAN_SEARCH_ACTIVE_MEMBERS_MIN,
-    max: CLAN_SEARCH_ACTIVE_MEMBERS_MAX,
   },
   {
     prefix: "avgRating",
     idRoot: "clan-search-avg-mmr",
     label: "Average MMR",
     step: 1,
-    min: CLAN_SEARCH_AVG_MMR_MIN,
-    max: CLAN_SEARCH_AVG_MMR_MAX,
   },
   {
     prefix: "gamesPerActiveMemberPerDay",
@@ -63,75 +46,46 @@ const FILTERS: readonly FilterDefinition[] = [
       </>
     ),
     step: 0.1,
-    min: CLAN_SEARCH_GAMES_PER_ACTIVE_MEMBER_PER_DAY_MIN,
-    max: CLAN_SEARCH_GAMES_PER_ACTIVE_MEMBER_PER_DAY_MAX,
   },
 ];
-const FILTER_SETTINGS: readonly Setting<string>[] = FILTERS.flatMap(
-  (filter) => [filter.min, filter.max],
-);
-/** Request param names of {@link FILTER_SETTINGS}, in the same order. */
-const FILTER_PARAMS: readonly string[] = FILTERS.flatMap((filter) => [
-  `${filter.prefix}Min`,
-  `${filter.prefix}Max`,
-]);
-/** Filter settings by request param name. */
-const FILTER_PARAM_SETTINGS: ReadonlyMap<string, Setting<string>> = new Map(
-  FILTERS.flatMap((filter) => [
-    [`${filter.prefix}Min`, filter.min],
-    [`${filter.prefix}Max`, filter.max],
-  ]),
-);
-
-function shownTagOrName(formParams: string | null): string | null {
-  return formParams === null
-    ? null
-    : new URLSearchParams(formParams).get("tagOrName");
+/** Legacy form data: a tag or name disables the other fields. */
+function formSearch(fields: ClanSearchFields): ClanSearchParams {
+  return submittedClanSearch(
+    fields.tagOrName === ""
+      ? Object.entries(fields)
+      : [["tagOrName", fields.tagOrName]],
+  );
 }
 
 export interface ClanSearchFormProps {
-  /** The shown search; the form follows its fields (history restoration). */
-  shown: ClanSearchParams | null;
+  /** The search of the route's URL; null if it's invalid. */
+  search: ClanSearchParams | null;
   onSubmit: (params: ClanSearchParams) => void;
 }
 
 /**
- * Legacy `#form-search-clan`. Filters, region and order are saved settings,
- * like legacy `.serializable` inputs; a tag or name disables them.
+ * Legacy `#form-search-clan`: the search of the URL. Fields the user changes
+ * are saved for the tab's link; a tag or name disables the others.
  */
-export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
+export function ClanSearchForm({ search, onSubmit }: ClanSearchFormProps) {
   const store = useSettingsStore();
-  const filterValues = useSettingValues(FILTER_SETTINGS);
-  const [region, setRegion] = useSettingState(CLAN_SEARCH_REGION);
-  const [sortBy, setSortBy] = useSettingState(CLAN_SEARCH_SORT_BY);
   const [error, setError] = useState<string | null>(null);
-
-  // Legacy `FormUtil.setFormState`: a restored search sets the fields it
-  // has. Pages of the same search keep unsubmitted edits.
-  const shownFormParams = shown?.formParams ?? null;
-  const [tagOrName, setTagOrName] = useState(
-    () => shownTagOrName(shownFormParams) ?? "",
-  );
-  const [restoredFormParams, setRestoredFormParams] = useState(shownFormParams);
-  if (shownFormParams !== restoredFormParams) {
-    setRestoredFormParams(shownFormParams);
-    const shownTag = shownTagOrName(shownFormParams);
-    if (shownTag !== null) setTagOrName(shownTag);
+  const [fields, setFields] = useState(() => clanSearchFields(search));
+  // Another search replaces the fields. Its pages keep unsubmitted changes, a
+  // submitted tag or name keeps the disabled filters.
+  const urlKey = search === null ? "" : searchKey(search);
+  const [shownKey, setShownKey] = useState(urlKey);
+  if (urlKey !== shownKey) {
+    setShownKey(urlKey);
+    if (urlKey !== searchKey(formSearch(fields)))
+      setFields(clanSearchFields(search));
   }
-  useEffect(() => {
-    if (shownFormParams === null) return;
-    for (const [name, value] of new URLSearchParams(shownFormParams)) {
-      if (name === "region") {
-        const valid = CLAN_SEARCH_REGION.codec.parse(value);
-        if (valid !== undefined) store.set(CLAN_SEARCH_REGION, valid);
-      } else {
-        const setting = FILTER_PARAM_SETTINGS.get(name);
-        if (setting !== undefined) store.set(setting, value);
-      }
-    }
-  }, [shownFormParams, store]);
+  const change = (field: ClanSearchField, value: string) => {
+    setFields({ ...fields, [field]: value });
+    saveClanSearchField(store, field, value);
+  };
 
-  const disabled = tagOrName !== "";
+  const disabled = fields.tagOrName !== "";
   return (
     <form
       id="form-search-clan"
@@ -139,26 +93,15 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
         event.preventDefault();
         // Disabled filters are checked too, like legacy.
         const errors = clanSearchFilterErrors(
-          FILTERS.map((filter, i) => ({
-            prefix: filter.prefix,
-            min: filterValues[i * 2] ?? "",
-            max: filterValues[i * 2 + 1] ?? "",
+          FILTERS.map(({ prefix }) => ({
+            prefix,
+            min: fields[`${prefix}Min`],
+            max: fields[`${prefix}Max`],
           })),
         );
         setError(errors === "" ? null : errors);
         if (errors !== "") return;
-        // The legacy form data: a tag or name disables the other fields.
-        const fields: readonly (readonly [string, string])[] = disabled
-          ? [["tagOrName", tagOrName]]
-          : [
-              ...FILTER_PARAMS.map(
-                (name, i) => [name, filterValues[i] ?? ""] as const,
-              ),
-              ["region", region],
-              ["sortBy", sortBy],
-              ["tagOrName", tagOrName],
-            ];
-        onSubmit(submittedClanSearch(fields));
+        onSubmit(formSearch(fields));
       }}
     >
       {/* Spaces between inline blocks as in the legacy markup. */}
@@ -173,7 +116,8 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
                 name={`${filter.prefix}Min`}
                 label="Min"
                 step={filter.step}
-                setting={filter.min}
+                value={fields[`${filter.prefix}Min`]}
+                onChange={change}
                 disabled={disabled}
               />{" "}
               <FilterInput
@@ -181,7 +125,8 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
                 name={`${filter.prefix}Max`}
                 label="Max"
                 step={filter.step}
-                setting={filter.max}
+                value={fields[`${filter.prefix}Max`]}
+                onChange={change}
                 disabled={disabled}
               />
             </div>
@@ -194,11 +139,10 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
           id="clan-search-region"
           className="form-control"
           name="region"
-          value={region}
+          value={fields.region}
           disabled={disabled}
           onChange={(event) => {
-            const value = CLAN_SEARCH_REGION.codec.parse(event.target.value);
-            if (value !== undefined) setRegion(value);
+            change("region", event.target.value);
           }}
         >
           <option value="">All</option>
@@ -216,11 +160,10 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
           className="form-control"
           name="sortBy"
           required
-          value={sortBy}
+          value={fields.sortBy}
           disabled={disabled}
           onChange={(event) => {
-            const value = CLAN_SEARCH_SORT_BY.codec.parse(event.target.value);
-            if (value !== undefined) setSortBy(value);
+            change("sortBy", event.target.value);
           }}
         >
           {SERVER_CONSTANTS.clanCursors.map((cursor) => (
@@ -239,9 +182,9 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
           className="form-control"
           name="tagOrName"
           type="search"
-          value={tagOrName}
+          value={fields.tagOrName}
           onChange={(event) => {
-            setTagOrName(event.target.value);
+            change("tagOrName", event.target.value);
           }}
         />
       </div>{" "}
@@ -263,10 +206,11 @@ export function ClanSearchForm({ shown, onSubmit }: ClanSearchFormProps) {
 
 interface FilterInputProps {
   id: string;
-  name: string;
+  name: ClanSearchField;
   label: string;
   step: number;
-  setting: Setting<string>;
+  value: string;
+  onChange: (field: ClanSearchField, value: string) => void;
   disabled: boolean;
 }
 
@@ -275,10 +219,10 @@ function FilterInput({
   name,
   label,
   step,
-  setting,
+  value,
+  onChange,
   disabled,
 }: FilterInputProps) {
-  const [value, setValue] = useSettingState(setting);
   return (
     <div className="form-group d-inline-block">
       <label htmlFor={id}>{label}</label>
@@ -293,7 +237,7 @@ function FilterInput({
         value={value}
         disabled={disabled}
         onChange={(event) => {
-          setValue(event.target.value);
+          onChange(name, event.target.value);
         }}
       />
     </div>

@@ -440,13 +440,13 @@ export const VIEWS: readonly View[] = [
     url: "/ladder/nope",
   },
   {
+    // Opening the tab searches.
     name: "search-clan",
     url: "/",
     data: [{ pathname: "/api/clans", empty: EMPTY_PAGE }],
     steps: async (page) => {
       await click(page, "#search-all-tab");
       await click(page, "#search-clan-tab");
-      await submit(page, "#form-search-clan");
     },
   },
   {

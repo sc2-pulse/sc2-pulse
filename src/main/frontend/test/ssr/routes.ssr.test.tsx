@@ -24,10 +24,7 @@ import {
 import type { Clan } from "../../core/queries/clans";
 import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
-import {
-  createClanSearchController,
-  type ClanSearchController,
-} from "../../features/clan";
+import { clanSearchUrlQuery } from "../../features/clan";
 import type {
   FollowingLadderController,
   LadderController,
@@ -37,7 +34,10 @@ import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
 import type { StatsController } from "../../features/stats";
-import type { TeamSearchController } from "../../features/team";
+import {
+  createTeamSearchController,
+  type TeamSearchController,
+} from "../../features/team";
 import { createTeamMmrController } from "../../features/team-mmr";
 import {
   createCharacterController,
@@ -206,6 +206,19 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
   queryClient.setQueryData(characterSearchQuery(api, "Serral").queryKey, [
     SEARCH_CHARACTER,
   ]);
+  const clanSearch = new URLSearchParams("region=EU");
+  queryClient.setQueryData(clanSearchUrlQuery(api, clanSearch).queryKey, {
+    params: {
+      formParams: "region=EU",
+      sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
+      cursor: null,
+    },
+    clans: [SEARCH_CLAN],
+    pages: {
+      navigation: { after: "token" },
+      meta: { page: 1, pageDiff: 1, isLastPage: false },
+    },
+  });
   // The stream search, whatever its filters.
   queryClient.setQueryDefaults(["streams"], {
     initialData: {
@@ -238,25 +251,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     showUrl: () => Promise.resolve(),
     showForm: () => Promise.resolve(),
     getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
-  const clanSearch: ClanSearchController = {
-    show: () => Promise.resolve(),
-    showUrl: () => Promise.resolve(),
-    getState: () => ({
-      shown: {
-        params: {
-          formParams: "region=EU",
-          sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
-          cursor: null,
-        },
-        clans: [SEARCH_CLAN],
-        pages: {
-          navigation: { after: "token" },
-          meta: { page: 1, pageDiff: 1, isLastPage: false },
-        },
-      },
-    }),
     subscribe: () => () => undefined,
   };
   const teamSearch: TeamSearchController = {
@@ -521,7 +515,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     reveal,
     buffer: createEntityBuffer(() => 0),
     character,
-    clanSearch,
     followingLadder,
     group,
     versus,
@@ -561,7 +554,7 @@ describe("route SSR smoke", () => {
     ["/stats/match-up", 'id="stats-match-up"'],
     ["/stats/online", 'id="online"'],
     ["/search/players?name=Serral", "Serral#456"],
-    ["/search/clans", "Clan search navigation top"],
+    ["/search/clans?region=EU", "Clan search navigation top"],
     ["/search/teams", "1 day"],
     ["/search/streams", "Ladder grind"],
     ["/search/vods", "Amber Basin LE"],
@@ -586,23 +579,26 @@ describe("route SSR smoke", () => {
 
   it("renders what a controller loaded before rendering", async () => {
     const ctx = context(null);
-    const clanSearch = createClanSearchController({
+    const teamSearch = createTeamSearchController({
+      now: () => Date.parse("2020-01-02T00:00:00Z"),
       queryClient: createAppQueryClient(),
       client: createApiClient({
         // Node requests need absolute URLs.
         contextPath: "https://localhost",
         applicationVersion: "1",
         getCsrfToken: () => undefined,
-        fetch: () => Promise.resolve(Response.json([SEARCH_CLAN])),
+        fetch: () => Promise.resolve(Response.json([SEARCH_TEAM])),
       }),
       runRequest: ctx.requestStatus.run,
       navigation: ctx.navigation,
     });
-    await clanSearch.showUrl(new URLSearchParams("tagOrName=AURA"));
+    await teamSearch.showUrl(
+      new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
+    );
 
     expect(
-      await renderRoute("/search/clans", { ...ctx, clanSearch }),
-    ).toContain(">AURA</a>");
+      await renderRoute("/search/teams", { ...ctx, teamSearch }),
+    ).toContain("1 day");
   });
 
   it("renders the entity buffer empty on the server (page memory)", async () => {

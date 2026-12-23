@@ -124,6 +124,31 @@ const URL_SCHEMA = z
       context.addIssue({ code: "custom", message: "one page", path: [name] });
   });
 
+/** A field of the form; `sortBy` is the order's field. */
+export type ClanSearchField =
+  (typeof FILTER_PARAMS)[number] | "region" | "sortBy" | "tagOrName";
+/** The form's fields as typed; empty: not set. */
+export type ClanSearchFields = Readonly<Record<ClanSearchField, string>>;
+
+/** The form's fields of a search; without one, the default search's. */
+export function clanSearchFields(
+  params: ClanSearchParams | null,
+): ClanSearchFields {
+  const form = new URLSearchParams(params?.formParams);
+  const field = (name: string) => form.get(name) ?? "";
+  return {
+    activeMembersMin: field("activeMembersMin"),
+    activeMembersMax: field("activeMembersMax"),
+    avgRatingMin: field("avgRatingMin"),
+    avgRatingMax: field("avgRatingMax"),
+    gamesPerActiveMemberPerDayMin: field("gamesPerActiveMemberPerDayMin"),
+    gamesPerActiveMemberPerDayMax: field("gamesPerActiveMemberPerDayMax"),
+    region: field("region"),
+    sortBy: (params?.sort ?? DEFAULT_CLAN_SORT).field,
+    tagOrName: field("tagOrName"),
+  };
+}
+
 /** Validated form fields. @throws InvalidUrlParamsError */
 function parseForm(formParams: string) {
   return parseUrlParams(FORM_SCHEMA, new URLSearchParams(formParams));
@@ -175,11 +200,6 @@ export function parseClanSearchParams(
   };
 }
 
-/** Whether a URL has no search parameter: the bare route shows the form. */
-export function isBareClanSearch(search: URLSearchParams): boolean {
-  return [...URL_PARAM_NAMES].every((name) => !search.has(name));
-}
-
 /**
  * The URL params of a valid search in canonical form: the filled form fields
  * in form order (numbers normalized, the text trimmed), the cursor, the sort
@@ -213,14 +233,12 @@ export function clanSearchUrlParams({
 export const CLAN_SEARCH_URL_PARAMS: readonly string[] = [...URL_PARAM_NAMES];
 
 /**
- * The clan search route's URL in canonical form; empty for the bare route.
+ * The clan search route's URL in canonical form; empty for the default search.
  *
  * @throws InvalidUrlParamsError
  */
 export function canonicalClanSearch(search: URLSearchParams): URLSearchParams {
-  return isBareClanSearch(search)
-    ? new URLSearchParams()
-    : clanSearchUrlParams(parseClanSearchParams(search));
+  return clanSearchUrlParams(parseClanSearchParams(search));
 }
 
 /**

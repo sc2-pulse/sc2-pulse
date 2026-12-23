@@ -66,7 +66,8 @@ export function paginationButtons(
       label: "<",
       count: -1,
       pageNumber: currentPage,
-      enabled: currentPage - 1 >= 1,
+      // An empty page has no token.
+      enabled: currentPage - 1 >= 1 && navigation.before != null,
       params: backward,
     },
     {

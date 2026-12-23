@@ -1,5 +1,5 @@
 import { CharacterSearchTab } from "../../features/character-search";
-import { ClanSearchTab } from "../../features/clan";
+import { ClanSearchTab, useSavedClanSearch } from "../../features/clan";
 import { StreamSearchTab } from "../../features/community";
 import { TeamSearchTab } from "../../features/team";
 import { VodSearchTab } from "../../features/vod";
@@ -37,12 +37,19 @@ export function SearchSection({ context }: { context: AppContext }) {
   const { tab: routeTab, shown } = useSectionTab("search-all");
   const tab = isSearchTab(routeTab) ? routeTab : undefined;
   const characterSearch = useSectionSearch(shown && tab === "search");
+  const clanSearch = useSectionSearch(shown && tab === "search-clan");
+  // The clan tab opens the last chosen filters.
+  const savedClanSearch = useSavedClanSearch().toString();
+  const defaultPath = (id: SearchTab, path: string) =>
+    id === "search-clan" && savedClanSearch !== ""
+      ? `${path}?${savedClanSearch}`
+      : path;
   // Every tool remembers its own search (legacy root panes).
   const tabHref = useRememberedHrefs(shown ? tab : undefined, useCurrentHref());
   const items: TabNavItem[] = SEARCH_TABS.map(({ id, path, label }) => ({
     id,
     label,
-    href: tabHref(id, contextPath + path),
+    href: tabHref(id, contextPath + defaultPath(id, path)),
   }));
   const activeId = tab ?? "search";
   return (
@@ -52,7 +59,7 @@ export function SearchSection({ context }: { context: AppContext }) {
         activeId={activeId}
         onSelect={(id) => {
           const target = items.find((item) => item.id === id)?.href;
-          if (target !== undefined) navigate(target);
+          if (target !== undefined) navigate(target, { scroll: false });
         }}
         navId="search-tabs"
         navClassName="nav-fill nav-pills-main mb-3 justify-content-center"
@@ -71,7 +78,12 @@ export function SearchSection({ context }: { context: AppContext }) {
           },
           {
             id: "search-clan",
-            content: <ClanSearchTab controller={context.clanSearch} />,
+            content: (
+              <ClanSearchTab
+                search={clanSearch}
+                showError={context.requestStatus.showError}
+              />
+            ),
           },
           {
             id: "search-team",

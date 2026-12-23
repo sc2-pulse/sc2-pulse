@@ -441,6 +441,17 @@ public class GeneralSeleniumIT
         checkJsErrors();
     }
 
+    // the clan search has its own loading indicator, not the loading screen
+    private static void searchClans(WebDriver driver, WebDriverWait wait)
+    {
+        clickAndWait
+        (
+            driver, wait,
+            "#form-search-clan button[type=\"submit\"]",
+            "#search-clan .loading-complete #search-result-clan-all:not(.d-none)"
+        );
+    }
+
     private static void testClanCursorSearch(WebDriver driver, WebDriverWait wait)
     {
         clickAndWait(driver, wait, "#search-clan-tab", "#search-clan.show.active");
@@ -449,10 +460,9 @@ public class GeneralSeleniumIT
         for(int i = 0; i < cursor.getOptions().size(); i++)
         {
             cursor.selectByIndex(i);
-            //React owns the result's classes; clickAndWait waits for the request's loading screen
-            clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
+            searchClans(driver, wait);
             tagOrNameInput.sendKeys("AURA");
-            clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
+            searchClans(driver, wait);
             tagOrNameInput.sendKeys(Keys.HOME, Keys.chord(Keys.SHIFT, Keys.END), Keys.BACK_SPACE);
         }
         clickAndWait(driver, wait, "#search-result-clan .clan-auto-search", "#search-result-all:not(.d-none)");
@@ -502,7 +512,7 @@ public class GeneralSeleniumIT
 
         clickAndWait(driver, wait, "#search-clan-tab", "#search-clan.show.active");
         //both clans
-        clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
+        searchClans(driver, wait);
         driver.findElements(By.cssSelector("#search-result-clan .team-buffer-toggle")).stream()
             .limit(2)
             .forEach(WebElement::click);
@@ -525,7 +535,7 @@ public class GeneralSeleniumIT
         loadMainPage(driver, wait);
         clickAndWait(driver, wait, "#search-all-tab", "#search.show.active");
         clickAndWait(driver, wait, "#search-clan-tab", "#search-clan.show.active");
-        clickAndWait(driver, wait, "#form-search-clan button[type=\"submit\"]", "#search-result-clan-all:not(.d-none)");
+        searchClans(driver, wait);
         clickAndWait(driver, wait, "#search-result-clan .clan-auto-search", "#group:not(.d-none)");
         switchTabsAndToggleInputs(driver, wait, "#group-tabs");
         checkJsErrors();

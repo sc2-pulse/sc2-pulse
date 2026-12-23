@@ -3,6 +3,8 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
+import { SettingsStore } from "../../core/settings/settingsStore";
+import { MemoryStorage } from "../../core/settings/storage";
 import { createGate, type Gate } from "../../core/services/testing/fakes";
 import { AppProviders, type AppContext } from "../AppProviders";
 import { createAppRouter } from "../router";
@@ -329,6 +331,208 @@ describe("Player search", () => {
     await waitFor(() => {
       expect(result()).toHaveClass("d-none");
     });
+  });
+});
+
+describe("Clan search", () => {
+  /** Answers with one page of a clan named like the region. */
+  function clanApi() {
+    const requests: string[] = [];
+    const gates = new Map<string, Gate>();
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.pathname !== "/api/clans") return Response.json([]);
+      requests.push(url.search);
+      const region = url.searchParams.get("region") ?? "ALL";
+      await gates.get(region)?.opened;
+      return Response.json(
+        url.searchParams.has("after") || url.searchParams.has("before")
+          ? { navigation: {}, result: [] }
+          : {
+              navigation: { after: "next" },
+              result: [{ id: 1, tag: `clan${region}`, region: "EU" }],
+            },
+      );
+    };
+    return { requests, gates, fetch };
+  }
+
+  async function renderClans(path: string, saved: Record<string, string> = {}) {
+    const api = clanApi();
+    const storage = new MemoryStorage(saved);
+    const context = testAppContext({
+      fetch: api.fetch,
+      settings: new SettingsStore(storage),
+    });
+    const history = await renderApp(path, context);
+    return { api, context, history, storage, user: userEvent.setup() };
+  }
+
+  const clanTab = () =>
+    within(byId("search-tabs")).getByRole("tab", { name: "Clan" });
+
+  it("loads the default search when the tab is shown", async () => {
+    const { api, history, user } = await renderClans("/search/players");
+    expect(api.requests).toEqual([]);
+
+    await user.click(clanTab());
+
+    expect(await screen.findByText("clanALL")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/clans");
+    expect(api.requests).toEqual(["?sort=-activeMembers"]);
+  });
+
+  it("shows its own loading status, the page stays usable", async () => {
+    const { api, history } = await renderClans("/search/clans");
+    await screen.findByText("clanALL");
+    const pane = byId("search-clan");
+    expect(within(pane).queryByRole("status")).toBeNull();
+    const gate = createGate();
+    api.gates.set("KR", gate);
+
+    history.push("/search/clans?region=KR");
+
+    expect(
+      await within(pane).findByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    expect(screen.getByText("clanALL")).toBeInTheDocument();
+    gate.open();
+    expect(await screen.findByText("clanKR")).toBeInTheDocument();
+    expect(within(pane).queryByRole("status")).toBeNull();
+  });
+
+  it("opens the saved filters with the tab", async () => {
+    const { api, history, user } = await renderClans("/search/players", {
+      "clan-search-region": "KR",
+    });
+
+    await user.click(clanTab());
+
+    expect(await screen.findByText("clanKR")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/clans?region=KR");
+    expect(screen.getByLabelText("Region")).toHaveValue("KR");
+    expect(api.requests).toHaveLength(1);
+  });
+
+  it("ignores invalid saved filters", async () => {
+    await renderClans("/search/players", {
+      "clan-search-avg-mmr-min": "5",
+      "clan-search-avg-mmr-max": "4",
+    });
+
+    expect(clanTab()).toHaveAttribute("href", "/search/clans");
+  });
+
+  it("shows a link's search without saving its filters", async () => {
+    const { storage } = await renderClans("/search/clans?region=EU", {
+      "clan-search-region": "KR",
+    });
+
+    expect(await screen.findByText("clanEU")).toBeInTheDocument();
+    expect(screen.getByLabelText("Region")).toHaveValue("EU");
+    expect(storage.getItem("clan-search-region")).toBe("KR");
+  });
+
+  it("searches only once a changed filter is submitted; back shows the default search", async () => {
+    const { api, history, user } = await renderClans("/search/clans");
+    await screen.findByText("clanALL");
+
+    await user.selectOptions(screen.getByLabelText("Region"), "KR");
+    expect(api.requests).toHaveLength(1);
+    await user.click(
+      within(byId("form-search-clan")).getByRole("button", { name: "Find" }),
+    );
+    expect(await screen.findByText("clanKR")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/clans?region=KR");
+
+    history.back();
+
+    expect(await screen.findByText("clanALL")).toBeInTheDocument();
+    expect(screen.getByLabelText("Region")).toHaveValue("");
+  });
+
+  it("ignores a slower older search", async () => {
+    const { api, context, history } = await renderClans("/search/clans");
+    await screen.findByText("clanALL");
+    const gate = createGate();
+    api.gates.set("KR", gate);
+
+    history.push("/search/clans?region=KR");
+    await waitFor(() => {
+      expect(api.requests).toHaveLength(2);
+    });
+    history.push("/search/clans?region=EU");
+    await screen.findByText("clanEU");
+    gate.open();
+    await waitFor(() => {
+      expect(context.requestStatus.getState().pending).toBe(0);
+    });
+
+    expect(screen.queryByText("clanKR")).toBeNull();
+    expect(context.requestStatus.getState().error).toBeNull();
+  });
+
+  it("shows the end of the list as an empty page leading to the first one", async () => {
+    const { history, user } = await renderClans("/search/clans");
+    await screen.findByText("clanALL");
+    const click = async (name: string) => {
+      const [button] = screen.getAllByRole("link", { name });
+      if (button === undefined) throw new Error(`no ${name}`);
+      await user.click(button);
+    };
+
+    await click(">");
+
+    await waitFor(() => {
+      expect(screen.queryByText("clanALL")).toBeNull();
+    });
+    expect(history.location.href).toBe("/search/clans?after=next");
+    await click("First");
+    expect(await screen.findByText("clanALL")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/clans");
+  });
+
+  it("shows the first page instead of an empty one before it", async () => {
+    const { api, history } = await renderClans(
+      "/search/clans?region=EU&before=x",
+    );
+
+    expect(await screen.findByText("clanEU")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/clans?region=EU");
+    expect(history.length).toBe(1);
+    expect(api.requests).toHaveLength(2);
+  });
+
+  it("doesn't pull the user back from another tab to the first page", async () => {
+    const { api, context, history } = await renderClans("/search/players");
+    const gate = createGate();
+    api.gates.set("EU", gate);
+
+    history.push("/search/clans?region=EU&before=x");
+    await waitFor(() => {
+      expect(api.requests).toHaveLength(1);
+    });
+    history.push("/settings");
+    gate.open();
+    await waitFor(() => {
+      expect(context.requestStatus.getState().pending).toBe(0);
+    });
+    expect(history.location.href).toBe("/settings");
+
+    history.back();
+    expect(await screen.findByText("clanEU")).toBeInTheDocument();
+    expect(history.location.href).toBe("/search/clans?region=EU");
+  });
+
+  it("reports an invalid URL without a request", async () => {
+    const { api } = await renderClans("/search/clans?region=XX");
+
+    expect(
+      await screen.findByRole("dialog", { name: "Generation error" }),
+    ).toHaveTextContent("Invalid parameters: region=XX");
+    expect(api.requests).toEqual([]);
+    expect(byId("search-result-clan-all")).toHaveClass("d-none");
   });
 });
 

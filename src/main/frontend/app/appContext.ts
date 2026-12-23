@@ -17,7 +17,6 @@ import {
 } from "../core/settings/storage";
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterController } from "../features/character";
-import { createClanSearchController } from "../features/clan";
 import { createGroupController } from "../features/group";
 import {
   createFollowingLadderController,
@@ -95,12 +94,6 @@ export function createAppContextFrom({
     oauthError,
     runRequest,
     showError: requestStatus.showError,
-  });
-  const clanSearch = createClanSearchController({
-    queryClient,
-    client,
-    runRequest,
-    navigation,
   });
   const online = createOnlineController({
     queryClient,
@@ -226,7 +219,6 @@ export function createAppContextFrom({
     account,
     buffer: createEntityBuffer(now),
     character,
-    clanSearch,
     followingLadder,
     group,
     ladder,

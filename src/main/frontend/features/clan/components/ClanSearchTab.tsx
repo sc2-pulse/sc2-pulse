@@ -1,11 +1,25 @@
-import { useRef } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { paginationButtons } from "../../../core/domain/pagination";
+import { useApiClient } from "../../../ui/api";
+import { classNames } from "../../../ui/classNames";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
 import { Pagination } from "../../../ui/Pagination";
-import { useScrollIntoView } from "../../../ui/useScrollIntoView";
-import { useStoreState } from "../../../ui/useStoreState";
-import type { ClanSearchController } from "../controller";
-import { pageCursor } from "../model";
+import { useUrlForm } from "../../../ui/useUrlForm";
+import { useUrlQuery } from "../../../ui/useUrlQuery";
+import {
+  clanSearchUrlParams,
+  pageCursor,
+  parseClanSearchParams,
+  type ClanSearchParams,
+} from "../model";
+import {
+  CLAN_SEARCH_PATH,
+  clanSearchQuery,
+  clanSearchUrlQuery,
+} from "../urlQuery";
 import { ClanSearchForm } from "./ClanSearchForm";
 import { ClanTable } from "./ClanTable";
 
@@ -15,17 +29,36 @@ const DEPTH_DAYS = SERVER_CONSTANTS.clanStatsDepthDays;
 const UPDATE_DAYS = SERVER_CONSTANTS.clanStatsUpdateFrameDays;
 
 export interface ClanSearchTabProps {
-  controller: ClanSearchController;
+  /** The query of the route's URL (its last one while hidden). */
+  search: string;
+  /** Shows a submitted form's invalid parameters. */
+  showError: (error: unknown) => void;
 }
 
-// Legacy `fragments/search :: search` clan tab (`#search-clan`).
-export function ClanSearchTab({ controller }: ClanSearchTabProps) {
-  const shown = useStoreState(controller, (state) => state.shown);
-  const resultRef = useRef<HTMLDivElement>(null);
-  useScrollIntoView(resultRef, shown);
-  // Hidden for tag/name results and empty pages, like legacy.
+/** The search of the URL; null if it's invalid (the loader reports it). */
+function urlSearch(search: string): ClanSearchParams | null {
+  try {
+    return parseClanSearchParams(new URLSearchParams(search));
+  } catch {
+    return null;
+  }
+}
+
+// Legacy `fragments/search :: search` clan tab (`#search-clan`). The route's
+// loader requests the URL's search; the form and the pages change the URL.
+export function ClanSearchTab({ search, showError }: ClanSearchTabProps) {
+  const client = useApiClient();
+  const form = useUrlForm(CLAN_SEARCH_PATH);
+  const { data: result, status } = useUrlQuery(() =>
+    clanSearchUrlQuery(client, new URLSearchParams(search)),
+  );
+  const shown = result ?? null;
+
+  // Hidden for tag or name results and searches without clans. A page after
+  // the last one has no clans either: its First button leads back.
   const buttons =
-    shown?.pages == null || shown.clans.length === 0
+    shown?.pages == null ||
+    (shown.clans.length === 0 && shown.params.cursor === null)
       ? null
       : paginationButtons(
           shown.pages.navigation,
@@ -41,10 +74,12 @@ export function ClanSearchTab({ controller }: ClanSearchTabProps) {
         className="pagination-clan-search"
         anchor={`#${RESULT_ID}`}
         onNavigate={(button) => {
-          void controller.show({
-            ...shown.params,
-            cursor: pageCursor(button.params),
-          });
+          form.showPage(
+            clanSearchUrlParams({
+              ...shown.params,
+              cursor: pageCursor(button.params),
+            }),
+          );
         }}
       />
     );
@@ -65,26 +100,40 @@ export function ClanSearchTab({ controller }: ClanSearchTabProps) {
           {`. Clan names are not always available. Stats are updated every ${String(UPDATE_DAYS)} days.`}
         </p>
         <ClanSearchForm
-          shown={shown?.params ?? null}
+          search={urlSearch(search)}
           onSubmit={(params) => {
-            void controller.show(params);
+            try {
+              form.submit(
+                clanSearchUrlParams(params),
+                clanSearchQuery(client, params),
+              );
+            } catch (error) {
+              showError(error);
+            }
           }}
         />
       </header>
       <div
-        ref={resultRef}
-        id={RESULT_ID}
-        className={shown === null ? "d-none" : undefined}
-      >
-        {pagination("top")}
-        {shown !== null && (
-          <ClanTable
-            containerId="search-result-clan-table-container"
-            id="search-result-clan"
-            clans={shown.clans}
-          />
+        className={classNames(
+          "container-loading position-relative",
+          status.className,
         )}
-        {pagination("bottom")}
+      >
+        {shown === null && <LoadingIndicator status={status} />}
+        <div id={RESULT_ID} className={shown === null ? "d-none" : undefined}>
+          {pagination("top")}
+          {shown !== null && (
+            <>
+              <FloatingLoadingIndicator status={status} />
+              <ClanTable
+                containerId="search-result-clan-table-container"
+                id="search-result-clan"
+                clans={shown.clans}
+              />
+            </>
+          )}
+          {pagination("bottom")}
+        </div>
       </div>
     </>
   );

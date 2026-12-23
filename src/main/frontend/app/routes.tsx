@@ -19,6 +19,11 @@ import { CHARACTER_SEARCH_RESOURCE } from "../core/queries/characters";
 import type { QueryDefinition } from "../core/queries/query";
 import { loadUrlQuery } from "../core/queries/urlQuery";
 import { characterSearchUrlQuery } from "../features/character-search";
+import {
+  CLAN_SEARCH_RESOURCE,
+  clanSearchRedirect,
+  clanSearchUrlQuery,
+} from "../features/clan";
 import { AppLayout } from "./AppLayout";
 import { normalizedSearch, type CanonicalRoute } from "./canonicalSearch";
 import { legacyHashPath } from "./legacyHashes";
@@ -211,7 +216,10 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
     canonical: "players",
   },
   clans: {
-    show: (context, search) => context.clanSearch.showUrl(search),
+    show: showUrlQuery(CLAN_SEARCH_RESOURCE, clanSearchUrlQuery, {
+      run: "runInView",
+      redirect: clanSearchRedirect,
+    }),
     canonical: "clans",
   },
   teams: {

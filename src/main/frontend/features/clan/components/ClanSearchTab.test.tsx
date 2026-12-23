@@ -1,23 +1,22 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createStore } from "zustand/vanilla";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { Clan } from "../../../core/queries/clans";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { groupSearchParams, type GroupIds } from "../../../core/domain/group";
+import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { GroupOpenerProvider } from "../../../ui/groupOpener";
+import { NavigatorProvider } from "../../../ui/links";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type {
-  ClanSearchController,
-  ClanSearchResult,
-  ClanSearchState,
-} from "../controller";
-import { DEFAULT_CLAN_SORT } from "../model";
+import { parseClanSearchParams } from "../model";
+import { clanSearchUrlQuery, type ClanSearchPages } from "../urlQuery";
 import { ClanSearchTab } from "./ClanSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -35,21 +34,19 @@ const CLAN: Clan = {
   games: 900,
 };
 
-function result(
-  formParams: string,
-  pages: ClanSearchResult["pages"] = null,
-): ClanSearchResult {
-  return {
-    params: { formParams, sort: DEFAULT_CLAN_SORT, cursor: null },
-    clans: [CLAN],
-    pages,
-  };
-}
+const CLIENT = createApiClient({
+  contextPath: "",
+  applicationVersion: "1",
+  getCsrfToken: () => undefined,
+  fetch: () => Promise.reject(new Error("no requests")),
+});
 
 let openedGroups: string[];
+let submitted: string[];
 
 beforeEach(() => {
   openedGroups = [];
+  submitted = [];
 });
 
 // The group view's links record the opened group.
@@ -57,42 +54,64 @@ function recordGroup(ids: GroupIds): void {
   openedGroups.push(groupSearchParams(ids).toString());
 }
 
+/** Loaded results by URL search; the others aren't loaded. */
+type Results = Readonly<
+  Record<string, { clans: readonly Clan[]; pages?: ClanSearchPages }>
+>;
+
 function renderTab(
-  initial: ClanSearchResult | null,
+  search: string,
+  results: Results = {},
   storage = new MemoryStorage(),
 ) {
-  const store = createStore<ClanSearchState>(() => ({ shown: initial }));
-  const controller = {
-    show: vi.fn<ClanSearchController["show"]>(() => Promise.resolve()),
-    showUrl: vi.fn<ClanSearchController["showUrl"]>(() => Promise.resolve()),
-    getState: store.getState,
-    subscribe: store.subscribe,
-  };
+  const queryClient = new QueryClient();
+  for (const [url, { clans, pages = null }] of Object.entries(results)) {
+    const urlSearch = new URLSearchParams(url);
+    queryClient.setQueryData(clanSearchUrlQuery(CLIENT, urlSearch).queryKey, {
+      params: parseClanSearchParams(urlSearch),
+      clans,
+      pages,
+    });
+  }
   const buffer = createEntityBuffer(Date.now);
+  const settings = new SettingsStore(storage);
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
-      <SettingsProvider store={new SettingsStore(storage)}>
-        <EntityBufferProvider buffer={buffer}>
-          <GroupOpenerProvider open={recordGroup}>
-            {children}
-          </GroupOpenerProvider>
-        </EntityBufferProvider>
+      <SettingsProvider store={settings}>
+        <QueryClientProvider client={queryClient}>
+          <ApiClientProvider client={CLIENT}>
+            <NavigatorProvider
+              navigate={(href, options) => {
+                if (options?.submitted === true) submitted.push(href);
+              }}
+            >
+              <EntityBufferProvider buffer={buffer}>
+                <GroupOpenerProvider open={recordGroup}>
+                  {children}
+                </GroupOpenerProvider>
+              </EntityBufferProvider>
+            </NavigatorProvider>
+          </ApiClientProvider>
+        </QueryClientProvider>
       </SettingsProvider>
     </RuntimeConfigProvider>
   );
-  render(<ClanSearchTab controller={controller} />, { wrapper });
-  const showResult = (next: ClanSearchResult) => {
-    act(() => {
-      store.setState({ shown: next });
-    });
+  const tab = (url: string) => (
+    <ClanSearchTab
+      search={url}
+      showError={(error) => {
+        throw error;
+      }}
+    />
+  );
+  const { rerender } = render(tab(search), { wrapper });
+  return {
+    buffer,
+    storage,
+    showUrl: (url: string) => {
+      rerender(tab(url));
+    },
   };
-  return { controller, showResult, buffer };
-}
-
-function submitted(controller: ReturnType<typeof renderTab>["controller"]) {
-  const params = controller.show.mock.lastCall?.[0];
-  if (params === undefined) throw new Error("no search submitted");
-  return params;
 }
 
 function nth<T>(items: readonly T[], index: number): T {
@@ -102,73 +121,77 @@ function nth<T>(items: readonly T[], index: number): T {
 }
 
 describe("ClanSearchTab", () => {
-  it("searches by the saved filters and order and hides the result until one is shown", async () => {
+  it("submits the changed fields as the URL, hiding the result until one is loaded", async () => {
     const user = userEvent.setup();
-    const { controller } = renderTab(
-      null,
-      new MemoryStorage({
-        "clan-search-avg-mmr-min": "3000",
-        "clan-search-region": "KR",
-        "clan-search-sort-by": "members",
-      }),
-    );
+    renderTab("");
 
+    await user.type(nth(screen.getAllByLabelText("Min"), 1), "3000");
+    await user.selectOptions(screen.getByLabelText("Region"), "KR");
+    await user.selectOptions(
+      screen.getByLabelText("Order by"),
+      "Total members",
+    );
+    expect(submitted).toEqual([]);
     await user.click(screen.getByRole("button", { name: "Find" }));
 
-    const params = submitted(controller);
-    expect(params.formParams).toBe(
-      "activeMembersMin=&activeMembersMax=&avgRatingMin=3000&avgRatingMax=" +
-        "&gamesPerActiveMemberPerDayMin=&gamesPerActiveMemberPerDayMax=" +
-        "&region=KR&tagOrName=",
-    );
-    expect(params.sort.toPrefixedString()).toBe("-members");
+    expect(submitted).toEqual([
+      "/sc2/search/clans?avgRatingMin=3000&region=KR&sort=-members",
+    ]);
     expect(document.getElementById("search-result-clan-all")).toHaveClass(
       "d-none",
     );
   });
 
-  it("saves typed filters", async () => {
+  it("submits the default search as the bare URL", async () => {
     const user = userEvent.setup();
-    const storage = new MemoryStorage();
-    renderTab(null, storage);
+    renderTab("");
+
+    await user.click(screen.getByRole("button", { name: "Find" }));
+
+    expect(submitted).toEqual(["/sc2/search/clans"]);
+  });
+
+  it("saves the changed fields only", async () => {
+    const user = userEvent.setup();
+    const { storage } = renderTab(
+      "?avgRatingMin=3000&region=EU",
+      {},
+      new MemoryStorage({ "clan-search-avg-mmr-min": "4000" }),
+    );
 
     await user.type(nth(screen.getAllByLabelText("Min"), 0), "5");
     await user.selectOptions(screen.getByLabelText("Region"), "NA");
 
     expect(storage.getItem("clan-search-active-members-min")).toBe("5");
     expect(storage.getItem("clan-search-region")).toBe("US");
+    expect(storage.getItem("clan-search-avg-mmr-min")).toBe("4000");
   });
 
   it("searches by tag or name only, the other fields disabled", async () => {
     const user = userEvent.setup();
-    const { controller } = renderTab(
-      null,
-      new MemoryStorage({ "clan-search-sort-by": "members" }),
-    );
+    const { showUrl } = renderTab("?region=EU&sort=-members");
 
     await user.type(screen.getByRole("searchbox"), "AURA");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
     expect(screen.getByLabelText("Order by")).toBeDisabled();
     expect(screen.getAllByLabelText("Max")[0]).toBeDisabled();
-    const params = submitted(controller);
-    expect(params.formParams).toBe("tagOrName=AURA");
-    expect(params.sort.toPrefixedString()).toBe("-activeMembers");
+    expect(submitted).toEqual(["/sc2/search/clans?tagOrName=AURA"]);
+    // The disabled filters come back once the tag is removed.
+    showUrl("?tagOrName=AURA");
+    await user.clear(screen.getByRole("searchbox"));
+    expect(screen.getByLabelText("Region")).toHaveValue("EU");
   });
 
   it("doesn't search while a max is below its min", async () => {
     const user = userEvent.setup();
-    const { controller } = renderTab(
-      null,
-      new MemoryStorage({
-        "clan-search-active-members-min": "10",
-        "clan-search-active-members-max": "9",
-      }),
-    );
+    renderTab("");
 
+    await user.type(nth(screen.getAllByLabelText("Min"), 0), "10");
+    await user.type(nth(screen.getAllByLabelText("Max"), 0), "9");
     await user.click(screen.getByRole("button", { name: "Find" }));
 
-    expect(controller.show).not.toHaveBeenCalled();
+    expect(submitted).toEqual([]);
     expect(
       screen.getByText(
         "Active members Max must be greater than or equal to Active members Min",
@@ -176,21 +199,39 @@ describe("ClanSearchTab", () => {
     ).not.toHaveClass("d-none");
   });
 
-  it("fills and saves the fields of a restored search", () => {
-    const storage = new MemoryStorage();
-    const { showResult } = renderTab(null, storage);
-
-    showResult(result("avgRatingMin=3000&region=EU&tagOrName=AURA"));
-
-    expect(screen.getByRole("searchbox")).toHaveValue("AURA");
+  it("shows the fields of the URL, not the saved ones", () => {
+    const { storage, showUrl } = renderTab(
+      "?avgRatingMin=3000&region=EU",
+      {},
+      new MemoryStorage({ "clan-search-region": "KR" }),
+    );
     expect(screen.getAllByLabelText("Min")[1]).toHaveValue(3000);
-    expect(storage.getItem("clan-search-avg-mmr-min")).toBe("3000");
-    expect(storage.getItem("clan-search-region")).toBe("EU");
+    expect(screen.getByLabelText("Region")).toHaveValue("EU");
+
+    showUrl("?tagOrName=AURA");
+    expect(screen.getByRole("searchbox")).toHaveValue("AURA");
+    showUrl("");
+
+    expect(screen.getByRole("searchbox")).toHaveValue("");
+    expect(screen.getByLabelText("Region")).toHaveValue("");
+    expect(storage.getItem("clan-search-region")).toBe("KR");
+  });
+
+  it("keeps unsubmitted changes when a page of the search is shown", async () => {
+    const user = userEvent.setup();
+    const { showUrl } = renderTab("?region=EU");
+
+    await user.type(nth(screen.getAllByLabelText("Min"), 0), "5");
+    showUrl("?region=EU&after=next");
+
+    expect(screen.getAllByLabelText("Min")[0]).toHaveValue(5);
   });
 
   it("shows the clans with their stats, group link and buffer toggle", async () => {
     const user = userEvent.setup();
-    const { buffer } = renderTab(result("tagOrName=AURA"));
+    const { buffer } = renderTab("?tagOrName=AURA", {
+      "?tagOrName=AURA": { clans: [CLAN] },
+    });
 
     const table = screen.getByRole("table");
     const [, row] = within(table).getAllByRole("row");
@@ -217,7 +258,9 @@ describe("ClanSearchTab", () => {
   });
 
   it("follows the entity buffer", () => {
-    const { buffer } = renderTab(result("tagOrName=AURA"));
+    const { buffer } = renderTab("?tagOrName=AURA", {
+      "?tagOrName=AURA": { clans: [CLAN] },
+    });
 
     act(() => {
       buffer.toggleClan(CLAN);
@@ -228,20 +271,37 @@ describe("ClanSearchTab", () => {
     ).toHaveClass("team-buffer-toggle remove");
   });
 
-  it("navigates pages of the shown search", async () => {
+  it("links pages of the shown search; the end of the list links the first one", async () => {
     const user = userEvent.setup();
-    const { controller } = renderTab(
-      result("region=EU", {
-        navigation: { after: "next" },
-        meta: { page: 1, pageDiff: 1, isLastPage: false },
-      }),
-    );
+    const { showUrl } = renderTab("?region=EU", {
+      "?region=EU": {
+        clans: [CLAN],
+        pages: {
+          navigation: { after: "next" },
+          meta: { page: 1, pageDiff: 1, isLastPage: false },
+        },
+      },
+      "?region=EU&after=next": {
+        clans: [],
+        pages: {
+          navigation: {},
+          meta: { page: 3, pageDiff: 1, isLastPage: true },
+        },
+      },
+    });
 
     expect(screen.getAllByRole("navigation")).toHaveLength(2);
     await user.click(nth(screen.getAllByRole("link", { name: ">" }), 0));
+    expect(submitted).toEqual(["/sc2/search/clans?region=EU&after=next"]);
+    showUrl("?region=EU&after=next");
 
-    const params = submitted(controller);
-    expect(params.formParams).toBe("region=EU");
-    expect(params.cursor?.token).toBe("next");
+    expect(screen.queryByRole("link", { name: "AURA" })).toBeNull();
+    for (const label of ["<", ">"])
+      expect(nth(screen.getAllByText(label), 0)).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+    await user.click(nth(screen.getAllByRole("link", { name: "First" }), 0));
+    expect(submitted.at(-1)).toBe("/sc2/search/clans?region=EU");
   });
 });

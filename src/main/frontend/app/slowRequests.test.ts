@@ -1,8 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
-import { SORTING_ORDER } from "../core/domain/enums";
 import { groupIds } from "../core/domain/group";
-import { SortParameter } from "../core/domain/sortParameter";
 import { createGate } from "../core/services/testing/fakes";
 import type { AppContext } from "./AppProviders";
 import { createAppRouter } from "./router";
@@ -87,16 +85,6 @@ const REQUESTS: readonly (readonly [string, string, Start])[] = [
       context.online.showForm(new URLSearchParams("to=2020-01-02&period=DAY")),
   ],
   [
-    "clan search",
-    "/search/clans",
-    (context) =>
-      context.clanSearch.show({
-        formParams: "region=EU",
-        sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
-        cursor: null,
-      }),
-  ],
-  [
     "team search",
     "/search/teams",
     (context) =>
@@ -120,11 +108,6 @@ const REQUESTS: readonly (readonly [string, string, Start])[] = [
 
 const params = (search: string) => new URLSearchParams(search);
 const versus = (clanId: number) => ({ ...VERSUS, clan1: [clanId] });
-const clanSearch = (tagOrName: string) => ({
-  formParams: `tagOrName=${tagOrName}`,
-  sort: new SortParameter("activeMembers", SORTING_ORDER.DESC),
-  cursor: null,
-});
 const teamUid = (id: number) => `teamLegacyUid=201-0-2-1.${String(id)}.1`;
 
 /** Two requests of the same view: the older and the newer one. */
@@ -153,11 +136,6 @@ const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
     "online",
     (context) => context.online.showForm(params("to=2020-01-02&period=DAY")),
     (context) => context.online.showForm(params("to=2020-01-03&period=DAY")),
-  ],
-  [
-    "clan search",
-    (context) => context.clanSearch.show(clanSearch("a")),
-    (context) => context.clanSearch.show(clanSearch("b")),
   ],
   [
     "team search",
