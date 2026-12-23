@@ -17,6 +17,7 @@ import {
 import type { ApiClient } from "../core/api/client";
 import { CHARACTER_SEARCH_RESOURCE } from "../core/queries/characters";
 import type { QueryDefinition } from "../core/queries/query";
+import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
 import { loadUrlQuery } from "../core/queries/urlQuery";
 import { characterSearchUrlQuery } from "../features/character-search";
 import {
@@ -24,6 +25,11 @@ import {
   clanSearchRedirect,
   clanSearchUrlQuery,
 } from "../features/clan";
+import {
+  defaultOnlineSearch,
+  onlineUrlQuery,
+  rememberedOnlineSearch,
+} from "../features/online";
 import {
   defaultTeamSearch,
   TEAM_SEARCH_RESOURCE,
@@ -123,6 +129,8 @@ interface RouteUrl {
    * the form only.
    */
   readonly defaultSearch?: () => URLSearchParams;
+  /** See {@link AppRouteData.rememberedSearch}. */
+  readonly rememberedSearch?: (search: URLSearchParams) => URLSearchParams;
 }
 
 /** Every route's search: form-encoded strings. */
@@ -136,7 +144,10 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
   return createRoute({
     getParentRoute: () => rootRoute,
     path,
-    staticData,
+    staticData:
+      url?.rememberedSearch === undefined
+        ? staticData
+        : { ...staticData, rememberedSearch: url.rememberedSearch },
     validateSearch,
     // A valid non-canonical URL becomes the canonical one before anything
     // loads; invalid parameters stay for the loader's error.
@@ -233,6 +244,14 @@ const ladderFilterUrl: RouteUrl = {
   show: (context, search) => context.ladder.showFilterUrl(search),
   canonical: "ladderFilter",
 };
+const onlineUrl: RouteUrl = {
+  show: showUrlQuery(SEASON_STATE_RESOURCE, onlineUrlQuery, {
+    run: "runInView",
+  }),
+  canonical: "online",
+  defaultSearch: defaultOnlineSearch,
+  rememberedSearch: rememberedOnlineSearch,
+};
 const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
   players: {
     show: showUrlQuery(CHARACTER_SEARCH_RESOURCE, characterSearchUrlQuery, {
@@ -328,10 +347,7 @@ export const routeTree = rootRoute.addChildren([
   route(
     "/stats/online",
     { section: "online", scrollTo: "online-data" },
-    {
-      show: (context, search) => context.online.showUrl(search),
-      canonical: "online",
-    },
+    onlineUrl,
   ),
   replacedRoute("/search", "/search/players", { section: "search-all" }),
   ...tabRoutes(

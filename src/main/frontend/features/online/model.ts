@@ -7,6 +7,7 @@ import { chartTable, type ChartTable } from "../../core/charts/datasets";
 import { REGION } from "../../core/domain/enums";
 import { enumOfFullName } from "../../core/domain/enumUtil";
 import { integerParam, parseUrlParams } from "../../core/domain/urlParams";
+import { currentIsoDateString } from "../../core/time/clock";
 import type {
   LadderSeasonState,
   SeasonStatePeriod,
@@ -20,7 +21,7 @@ export const ONLINE_PERIODS: readonly {
   { value: "WEEK", label: "Week" },
   { value: "MONTH", label: "Month" },
 ];
-export const DEFAULT_ONLINE_PERIOD: SeasonStatePeriod = "WEEK";
+const DEFAULT_ONLINE_PERIOD: SeasonStatePeriod = "WEEK";
 
 export interface OnlineParams {
   /** Exclusive period end, epoch milliseconds. */
@@ -65,6 +66,22 @@ export const ONLINE_URL_PARAMS: readonly string[] = Object.keys(
   ONLINE_URL_SCHEMA.shape,
 );
 
+/** Whether a URL has no online parameter: the bare route. */
+function isBareOnlineSearch(search: URLSearchParams): boolean {
+  return !ONLINE_URL_PARAMS.some((name) => search.has(name));
+}
+
+/**
+ * The period of the route's URL; null for the bare route.
+ *
+ * @throws InvalidUrlParamsError
+ */
+export function onlineParamsOfUrl(
+  search: URLSearchParams,
+): OnlineParams | null {
+  return isBareOnlineSearch(search) ? null : parseOnlineParams(search);
+}
+
 /**
  * The online route's URL in canonical form; empty for the bare route.
  *
@@ -73,9 +90,37 @@ export const ONLINE_URL_PARAMS: readonly string[] = Object.keys(
 export function canonicalOnlineSearch(
   search: URLSearchParams,
 ): URLSearchParams {
-  return search.has("to") || search.has("period")
-    ? onlineSearchParams(parseOnlineParams(search))
-    : new URLSearchParams();
+  const params = onlineParamsOfUrl(search);
+  return params === null ? new URLSearchParams() : onlineSearchParams(params);
+}
+
+/** The form's defaults: the week up to today (UTC, like legacy). */
+export function defaultOnlineParams(): OnlineParams {
+  return {
+    to: exclusiveEnd(currentIsoDateString()),
+    period: DEFAULT_ONLINE_PERIOD,
+  };
+}
+
+/** The search that the bare route opens. */
+export function defaultOnlineSearch(): URLSearchParams {
+  return onlineSearchParams(defaultOnlineParams());
+}
+
+/**
+ * What the tab remembers of a URL: its period up to today, never its date. The
+ * default search for the bare route or an invalid URL.
+ */
+export function rememberedOnlineSearch(
+  search: URLSearchParams,
+): URLSearchParams {
+  const params = defaultOnlineParams();
+  try {
+    const period = onlineParamsOfUrl(search)?.period ?? params.period;
+    return onlineSearchParams({ ...params, period });
+  } catch {
+    return onlineSearchParams(params);
+  }
 }
 
 /**

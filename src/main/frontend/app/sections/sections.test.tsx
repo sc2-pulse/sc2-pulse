@@ -3,9 +3,11 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";
+import { currentIsoDateString } from "../../core/time/clock";
 import { SettingsStore } from "../../core/settings/settingsStore";
 import { MemoryStorage } from "../../core/settings/storage";
 import { createGate, type Gate } from "../../core/services/testing/fakes";
+import { defaultOnlineSearch } from "../../features/online";
 import { AppProviders, type AppContext } from "../AppProviders";
 import { createAppRouter } from "../router";
 import { testAccountData, testAppContext } from "../testing/appContext";
@@ -129,20 +131,20 @@ describe("Search section", () => {
     ]);
   });
 
-  it("remembers every tool's URL", async () => {
+  it("remembers a tool's URL", async () => {
     const user = userEvent.setup();
-    const api = fakeApi();
+    const api = fakeApi({ "/api/teams": [] });
     const context = testAppContext({ fetch: api.fetch });
-    await renderApp("/search/players?name=Serral", context);
+    await renderApp("/search/teams?queue=LOTV_2V2&league=GOLD", context);
     const tabs = within(byId("search-tabs"));
 
-    await user.click(tabs.getByRole("tab", { name: "Clan" }));
+    await user.click(tabs.getByRole("tab", { name: "Player" }));
 
-    expect(tabs.getByRole("tab", { name: "Player" })).toHaveAttribute(
+    expect(tabs.getByRole("tab", { name: "Team" })).toHaveAttribute(
       "href",
-      "/search/players?name=Serral",
+      "/search/teams?queue=LOTV_2V2&league=GOLD",
     );
-    expect(byId("search-clan")).toHaveClass("active");
+    expect(byId("search")).toHaveClass("active");
   });
 });
 
@@ -901,6 +903,136 @@ describe("VOD search", () => {
       ).toHaveTextContent("Invalid parameters:");
       expect(api.requests).toEqual([]);
       expect(byId("search-result-vod-all")).toHaveClass("d-none");
+    },
+  );
+});
+
+describe("Online section", () => {
+  const WEEK = "/stats/online?to=1578009600000&period=WEEK";
+  const DAY = "/stats/online?to=1578009600000&period=DAY";
+
+  /** Records the requested periods, e.g. "1578009600000/WEEK". */
+  function onlineApi() {
+    const requests: string[] = [];
+    const gates = new Map<string, Gate>();
+    const failing = new Set<string>();
+    const fetch = async (input: RequestInfo | URL): Promise<Response> => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      const [, request] = url.pathname.split("/api/season/state/");
+      if (request === undefined) return Response.json([]);
+      requests.push(request);
+      const period = request.split("/").at(-1) ?? "";
+      const isFailing = failing.has(period);
+      await gates.get(period)?.opened;
+      return isFailing
+        ? new Response(null, { status: 500 })
+        : Response.json([]);
+    };
+    return { requests, gates, failing, fetch };
+  }
+
+  async function renderOnline(path: string) {
+    const api = onlineApi();
+    const context = testAppContext({ fetch: api.fetch });
+    const history = await renderApp(path, context);
+    return { api, context, history, user: userEvent.setup() };
+  }
+
+  const charts = () => document.getElementById("online-data");
+  const chartsShown = () =>
+    waitFor(() => {
+      expect(charts()).not.toBeNull();
+    });
+
+  it("loads today's week when the tab is shown, with its full URL", async () => {
+    const { api, history, user } = await renderOnline("/settings");
+    expect(api.requests).toEqual([]);
+
+    await user.click(screen.getByRole("tab", { name: "Online" }));
+
+    await chartsShown();
+    const search = defaultOnlineSearch();
+    expect(history.location.href).toBe(`/stats/online?${search.toString()}`);
+    expect(history.length).toBe(2);
+    expect(api.requests).toEqual([`${search.get("to") ?? ""}/WEEK`]);
+  });
+
+  it("loads a changed period once it's submitted; back shows the previous one", async () => {
+    const { api, history, user } = await renderOnline(WEEK);
+    await chartsShown();
+
+    await user.selectOptions(screen.getByLabelText("Period"), "DAY");
+    expect(api.requests).toEqual(["1578009600000/WEEK"]);
+    await user.click(screen.getByRole("button", { name: "Show" }));
+
+    await waitFor(() => {
+      expect(api.requests).toEqual(["1578009600000/WEEK", "1578009600000/DAY"]);
+    });
+    expect(history.location.href).toBe(DAY);
+    expect(history.length).toBe(2);
+
+    history.back();
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("Period")).toHaveValue("WEEK");
+    });
+  });
+
+  it("shows its own loading status over the previous charts, none after a failure", async () => {
+    const { api, context, history } = await renderOnline(WEEK);
+    await chartsShown();
+    const pane = byId("online");
+    const gate = createGate();
+    api.gates.set("DAY", gate);
+    api.failing.add("DAY");
+
+    history.push(DAY);
+
+    expect(
+      await within(pane).findByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
+    expect(charts()).not.toBeNull();
+    gate.open();
+    await waitFor(() => {
+      expect(context.requestStatus.getState().error).toMatch(/^500/);
+    });
+    expect(charts()).toBeNull();
+  });
+
+  it("remembers the period, never the date", async () => {
+    const { history, user } = await renderOnline(DAY);
+    await chartsShown();
+
+    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    const tab = screen.getByRole("tab", { name: "Online" });
+    const search = defaultOnlineSearch();
+    search.set("period", "DAY");
+    const today = `/stats/online?${search.toString()}`;
+    await user.hover(tab);
+    expect(tab).toHaveAttribute("href", today);
+    await user.click(tab);
+
+    expect(history.location.href).toBe(today);
+    expect(screen.getByLabelText("Last day")).toHaveValue(
+      currentIsoDateString(),
+    );
+    expect(screen.getByLabelText("Period")).toHaveValue("DAY");
+  });
+
+  it.each([
+    ["to=1578009600000", "period (missing)"],
+    ["to=1578009600000&period=YEAR", "period=YEAR"],
+  ])(
+    "reports the invalid URL %s without a request",
+    async (search, message) => {
+      const { api } = await renderOnline(`/stats/online?${search}`);
+
+      expect(
+        await screen.findByRole("dialog", { name: "Generation error" }),
+      ).toHaveTextContent(`Invalid parameters: ${message}`);
+      expect(api.requests).toEqual([]);
+      expect(charts()).toBeNull();
     },
   );
 });

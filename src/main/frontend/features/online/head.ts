@@ -4,7 +4,7 @@
 import { DateTime } from "luxon";
 import type { SeasonStatePeriod } from "../../core/queries/seasonState";
 import type { PageHead } from "../../core/domain/pageHead";
-import { parseOnlineParams, type OnlineParams } from "./model";
+import { onlineParamsOfUrl, type OnlineParams } from "./model";
 
 const PERIOD_DURATIONS: Readonly<
   Record<
@@ -39,10 +39,11 @@ export function onlineTitle(viewTitle: string, params: OnlineParams): string {
  * @param view the tab's texts without data
  */
 export function onlineHead(view: PageHead, search: URLSearchParams): PageHead {
-  if (!search.has("to") && !search.has("period")) return view;
   try {
+    const params = onlineParamsOfUrl(search);
+    if (params === null) return view;
     return {
-      title: onlineTitle(view.title, parseOnlineParams(search)),
+      title: onlineTitle(view.title, params),
       description: view.description,
     };
   } catch {

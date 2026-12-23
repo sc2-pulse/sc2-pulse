@@ -78,12 +78,6 @@ const REQUESTS: readonly (readonly [string, string, Start])[] = [
     "/personal/ladder",
     (context) => context.followingLadder.showForm(new URLSearchParams(FILTER)),
   ],
-  [
-    "online",
-    "/stats/online",
-    (context) =>
-      context.online.showForm(new URLSearchParams("to=2020-01-02&period=DAY")),
-  ],
   ["character", "/character/1", (context) => context.character.open(1)],
   [
     "group",
@@ -118,11 +112,6 @@ const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
     "following ladder",
     (context) => context.followingLadder.showForm(params(FILTER)),
     (context) => context.followingLadder.showForm(params(OTHER_FILTER)),
-  ],
-  [
-    "online",
-    (context) => context.online.showForm(params("to=2020-01-02&period=DAY")),
-    (context) => context.online.showForm(params("to=2020-01-03&period=DAY")),
   ],
   [
     "team history",

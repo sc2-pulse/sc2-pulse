@@ -398,13 +398,8 @@ export const VIEWS: readonly View[] = [
   ),
   {
     name: "online",
-    url: "/",
+    url: "/stats/online?to=1578009600000&period=WEEK",
     data: [{ pathname: "/api/season/state/1578009600000/WEEK", empty: [] }],
-    steps: async (page) => {
-      await click(page, "#online-tab");
-      await page.locator("#online-to").fill("2020-01-02");
-      await submit(page, "#form-online");
-    },
   },
   {
     name: "search-character",

@@ -17,6 +17,12 @@ export interface TabNavItem {
    * it the link is the legacy `#<id>` hash.
    */
   href?: string;
+  /**
+   * The URL with values of the moment (today's date). It replaces `href` once
+   * the user points at the link: a click, a copied link and a new browser tab
+   * get it, crawlers get the stable `href`.
+   */
+  currentHref?: (() => string) | undefined;
 }
 
 export interface TabPane {
@@ -88,7 +94,14 @@ export function TabNav({
   label,
 }: TabNavProps) {
   const navRef = useRef<HTMLUListElement>(null);
+  const [pointed, setPointed] = useState<{ id: string; href: string } | null>(
+    null,
+  );
 
+  // Hover, touch or keyboard focus: before any use of the link.
+  const point = ({ id, currentHref }: TabNavItem) => {
+    if (currentHref !== undefined) setPointed({ id, href: currentHref() });
+  };
   const select = (event: MouseEvent, id: string) => {
     if (!isPlainLeftClick(event)) return;
     event.preventDefault();
@@ -117,16 +130,26 @@ export function TabNav({
     >
       {items.map((item, index) => {
         const active = item.id === activeId;
+        const href = pointed?.id === item.id ? pointed.href : item.href;
         return (
           <li key={item.id} className="nav-item" role="presentation">
             <a
               id={tabLinkId(item.id)}
               className={classNames("nav-link", active && "active")}
-              href={item.href ?? `#${item.id}`}
+              href={href ?? `#${item.id}`}
               role="tab"
               aria-controls={item.id}
               aria-selected={active}
               tabIndex={item.id === focusableId ? 0 : -1}
+              onPointerEnter={() => {
+                point(item);
+              }}
+              onPointerDown={() => {
+                point(item);
+              }}
+              onFocus={() => {
+                point(item);
+              }}
               onClick={(event) => {
                 select(event, item.id);
               }}

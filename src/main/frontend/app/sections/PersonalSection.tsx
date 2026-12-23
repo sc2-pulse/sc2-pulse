@@ -22,7 +22,7 @@ import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem, type TabPane } from "../../ui/Tabs";
 import type { AppContext } from "../AppProviders";
 import { useSectionTab } from "../routeHooks";
-import { useCurrentHref, useRememberedHrefs } from "../sectionHrefs";
+import { useRememberedHrefs } from "../sectionHrefs";
 
 const FORM_ID = "form-following-ladder";
 const FORM_TOGGLE_ID = "following-generator-collapse";
@@ -67,7 +67,7 @@ function PersonalTabs({ context }: { context: AppContext }) {
   const navigate = useNavigate();
   const { tab: routeTab, shown } = useSectionTab("personal");
   const tab = isPersonalTab(routeTab) ? routeTab : undefined;
-  const tabHref = useRememberedHrefs(shown ? tab : undefined, useCurrentHref());
+  const tabHref = useRememberedHrefs(shown ? tab : undefined);
   const moderator = hasRole(roles, "MODERATOR") || hasRole(roles, "ADMIN");
   const tabs = PERSONAL_TABS.filter(
     ({ moderators }) => moderators !== true || moderator,

@@ -1,9 +1,10 @@
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
 import { parseRouteData } from "../core/queries/routeData";
+import { defaultOnlineSearch } from "../features/online";
 import { AppProviders, type AppContext } from "./AppProviders";
 import { seedRouteData } from "./routeDataSeeds";
 import { createAppRouter } from "./router";
@@ -39,6 +40,9 @@ function mainTabs() {
 function mainTab(name: string | RegExp) {
   return within(mainTabs()).getByRole("tab", { name });
 }
+
+/** The bare online route opens today's week. */
+const ONLINE_URL = `/stats/online?${defaultOnlineSearch().toString()}`;
 
 function selectedMainTabs() {
   return within(mainTabs())
@@ -125,7 +129,7 @@ describe("AppLayout", () => {
 
   it.each([
     ["/search?name=Serral", "/search/players?name=Serral"],
-    ["/stats", "/stats/online"],
+    ["/stats", ONLINE_URL],
   ])("replaces %s with its first tool", async (path, replaced) => {
     const history = await renderApp(path);
 
@@ -134,7 +138,7 @@ describe("AppLayout", () => {
   });
 
   it.each([
-    ["/#online", "/stats/online"],
+    ["/#online", ONLINE_URL],
     ["/?utm=1#search-clan", "/search/clans?utm=1"],
     [
       "/ladder?season=1&queue=LOTV_1V1&teamType=ARRANGED#stats-race",
@@ -191,7 +195,7 @@ describe("AppLayout", () => {
 
     await user.click(mainTab("Online"));
 
-    expect(history.location.href).toBe("/stats/online");
+    expect(history.location.href).toBe(ONLINE_URL);
     expect(selectedMainTabs()).toEqual(["online-tab"]);
     expect(mainTab("Stats")).toHaveAttribute(
       "href",
@@ -219,6 +223,31 @@ describe("AppLayout", () => {
     });
 
     expect(window.scrollY).toBe(500);
+  });
+
+  it.each([
+    ["hover", () => userEvent.hover(mainTab("Online"))],
+    [
+      "touch",
+      () => userEvent.pointer({ keys: "[TouchA>]", target: mainTab("Online") }),
+    ],
+    [
+      "focus",
+      () =>
+        act(async () => {
+          mainTab("Online").focus();
+          await Promise.resolve();
+        }),
+    ],
+  ])("links to today's online stats on %s", async (_, point) => {
+    await renderApp("/settings");
+    expect(mainTab("Online")).toHaveAttribute("href", "/stats/online");
+
+    await point();
+
+    await waitFor(() => {
+      expect(mainTab("Online")).toHaveAttribute("href", ONLINE_URL);
+    });
   });
 
   it("leaves a modified click to the browser", async () => {

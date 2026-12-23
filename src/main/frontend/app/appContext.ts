@@ -22,7 +22,6 @@ import {
   createFollowingLadderController,
   createLadderController,
 } from "../features/ladder";
-import { createOnlineController } from "../features/online";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
@@ -92,12 +91,6 @@ export function createAppContextFrom({
     oauthError,
     runRequest,
     showError: requestStatus.showError,
-  });
-  const online = createOnlineController({
-    queryClient,
-    client,
-    runRequest,
-    navigation,
   });
   const stats = createStatsController(
     queryClient,
@@ -207,7 +200,6 @@ export function createAppContextFrom({
     followingLadder,
     group,
     ladder,
-    online,
     personal,
     reports,
     reveal,

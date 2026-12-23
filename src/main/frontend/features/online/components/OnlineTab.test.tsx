@@ -1,123 +1,130 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
-import { seasonStateQuery } from "../../../core/queries/seasonState";
+import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
+import { currentIsoDateString } from "../../../core/time/clock";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
+import { NavigatorProvider } from "../../../ui/links";
+import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import type { OnlineController, OnlineState } from "../controller";
-import { exclusiveEnd, type OnlineParams } from "../model";
+import { exclusiveEnd, onlineSearchParams } from "../model";
+import { onlineUrlQuery } from "../urlQuery";
 import { OnlineTab } from "./OnlineTab";
 
 const API = createApiClient({
   contextPath: "",
   applicationVersion: "1",
   getCsrfToken: () => undefined,
-  fetch: () => Promise.reject(new Error("the controller loads data")),
+  fetch: () => Promise.reject(new Error("the route's loader loads data")),
 });
+const CONFIG = testRuntimeConfig({ contextPath: "/sc2" });
 
-function renderTab(shown: OnlineParams | null, storage = new MemoryStorage()) {
+const searchOf = (date: string, period: "DAY" | "WEEK" | "MONTH") =>
+  onlineSearchParams({ to: exclusiveEnd(date), period }).toString();
+
+/** The tab at `search`; `loaded`: the URL's data is in the cache. */
+function renderTab({
+  search = "",
+  loaded = false,
+  storage = new MemoryStorage(),
+} = {}) {
+  const submitted: string[] = [];
+  const showError = vi.fn<(error: unknown) => void>();
   const queryClient = new QueryClient();
-  if (shown !== null)
-    queryClient.setQueryData(
-      seasonStateQuery(API, shown.to, shown.period).queryKey,
-      [],
-    );
-  const controller: OnlineController = {
-    showUrl: () => Promise.resolve(),
-    showForm: vi.fn<OnlineController["showForm"]>(() => Promise.resolve()),
-    getState: () => ({ shown }),
-    subscribe: () => () => undefined,
-  };
+  const query = onlineUrlQuery(API, new URLSearchParams(search));
+  if (loaded && query !== null) queryClient.setQueryData(query.queryKey, []);
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <SettingsProvider store={new SettingsStore(storage)}>
-      <QueryClientProvider client={queryClient}>
-        <ApiClientProvider client={API}>{children}</ApiClientProvider>
-      </QueryClientProvider>
-    </SettingsProvider>
+    <RuntimeConfigProvider config={CONFIG}>
+      <SettingsProvider store={new SettingsStore(storage)}>
+        <QueryClientProvider client={queryClient}>
+          <ApiClientProvider client={API}>
+            <NavigatorProvider
+              navigate={(href, options) => {
+                if (options?.submitted === true) submitted.push(href);
+              }}
+            >
+              {children}
+            </NavigatorProvider>
+          </ApiClientProvider>
+        </QueryClientProvider>
+      </SettingsProvider>
+    </RuntimeConfigProvider>
   );
-  render(<OnlineTab controller={controller} />, { wrapper });
-  return controller;
+  const tab = (url: string) => <OnlineTab search={url} showError={showError} />;
+  const { rerender } = render(tab(search), { wrapper });
+  return {
+    submitted,
+    showError,
+    showUrl: (url: string) => {
+      rerender(tab(url));
+    },
+  };
 }
 
+const lastDay = () => screen.getByLabelText("Last day");
+const period = () => screen.getByLabelText("Period");
+const showButton = () => screen.getByRole("button", { name: "Show" });
+
 describe("OnlineTab", () => {
-  it("submits the picked period", async () => {
-    const user = userEvent.setup();
-    const controller = renderTab(null);
+  it("starts with the week up to today", () => {
+    renderTab();
 
-    const date = screen.getByLabelText("Last day");
-    await user.clear(date);
-    await user.type(date, "2020-01-02");
-    await user.selectOptions(screen.getByLabelText("Period"), "DAY");
-    await user.click(screen.getByRole("button", { name: "Show" }));
-
-    expect(
-      vi
-        .mocked(controller.showForm)
-        .mock.calls.map(([fields]) => fields.toString()),
-    ).toEqual(["to=2020-01-02&period=DAY"]);
+    expect(lastDay()).toHaveValue(currentIsoDateString());
+    expect(period()).toHaveValue("WEEK");
     expect(document.getElementById("online-data")).toBeNull();
   });
 
-  it("shows the charts of the shown period and starts the form with it", () => {
-    const shown = { to: exclusiveEnd("2020-01-02"), period: "MONTH" } as const;
-    renderTab(shown);
+  it("submits the URL of the picked period", async () => {
+    const user = userEvent.setup();
+    const { submitted } = renderTab();
 
-    expect(screen.getByLabelText("Last day")).toHaveValue("2020-01-02");
-    expect(screen.getByLabelText("Period")).toHaveValue("MONTH");
+    await user.clear(lastDay());
+    await user.type(lastDay(), "2020-01-02");
+    await user.selectOptions(period(), "DAY");
+    await user.click(showButton());
+
+    expect(submitted).toEqual([
+      `/sc2/stats/online?${searchOf("2020-01-02", "DAY")}`,
+    ]);
+  });
+
+  it("shows the charts of the URL's period and the form with it", () => {
+    renderTab({ search: searchOf("2020-01-02", "MONTH"), loaded: true });
+
+    expect(lastDay()).toHaveValue("2020-01-02");
+    expect(period()).toHaveValue("MONTH");
     expect(document.getElementById("online-players-chart")).not.toBeNull();
     // Game counts only with the "1v1 match = 2 games" setting.
     expect(document.getElementById("online-games")).toHaveClass("d-none");
   });
 
   it("shows game counts when a match counts per participant", () => {
-    renderTab(
-      { to: exclusiveEnd("2020-01-02"), period: "WEEK" },
-      new MemoryStorage({ "settings-games-played-number": "participant" }),
-    );
-    expect(document.getElementById("online-games")).not.toHaveClass("d-none");
-  });
-});
-
-describe("OnlineTab history restoration", () => {
-  it("updates the form in place when another period is shown", async () => {
-    const user = userEvent.setup();
-    const store = createStore<OnlineState>(() => ({ shown: null }));
-    const queryClient = new QueryClient();
-    const restored = { to: exclusiveEnd("2020-03-04"), period: "DAY" } as const;
-    queryClient.setQueryData(
-      seasonStateQuery(API, restored.to, restored.period).queryKey,
-      [],
-    );
-    const controller: OnlineController = {
-      showUrl: () => Promise.resolve(),
-      showForm: () => Promise.resolve(),
-      getState: store.getState,
-      subscribe: store.subscribe,
-    };
-    render(
-      <SettingsProvider store={new SettingsStore(new MemoryStorage())}>
-        <QueryClientProvider client={queryClient}>
-          <ApiClientProvider client={API}>
-            <OnlineTab controller={controller} />
-          </ApiClientProvider>
-        </QueryClientProvider>
-      </SettingsProvider>,
-    );
-    const button = screen.getByRole("button", { name: "Show" });
-    await user.click(button);
-
-    act(() => {
-      store.setState({ shown: restored });
+    renderTab({
+      search: searchOf("2020-01-02", "WEEK"),
+      loaded: true,
+      storage: new MemoryStorage({
+        "settings-games-played-number": "participant",
+      }),
     });
 
-    expect(screen.getByLabelText("Last day")).toHaveValue("2020-03-04");
-    expect(screen.getByLabelText("Period")).toHaveValue("DAY");
+    expect(document.getElementById("online-games")).not.toHaveClass("d-none");
+  });
+
+  it("updates the form in place when another URL is shown", async () => {
+    const user = userEvent.setup();
+    const { showUrl } = renderTab({ search: searchOf("2020-01-02", "WEEK") });
+    const button = showButton();
+    await user.click(button);
+
+    showUrl(searchOf("2020-03-04", "DAY"));
+
+    expect(lastDay()).toHaveValue("2020-03-04");
+    expect(period()).toHaveValue("DAY");
     expect(button).toHaveFocus();
   });
 });

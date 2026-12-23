@@ -8,7 +8,7 @@ import { useRuntimeConfig } from "../../ui/runtimeConfig";
 import { TabNav, TabPanes, type TabNavItem } from "../../ui/Tabs";
 import type { AppContext } from "../AppProviders";
 import { useSectionSearch, useSectionTab } from "../routeHooks";
-import { useCurrentHref, useRememberedHrefs } from "../sectionHrefs";
+import { useRememberedHrefs } from "../sectionHrefs";
 
 type SearchTab =
   "search" | "search-clan" | "search-team" | "search-stream" | "search-vod";
@@ -51,7 +51,7 @@ export function SearchSection({ context }: { context: AppContext }) {
     return saved === "" ? path : `${path}?${saved}`;
   };
   // Every tool remembers its own search (legacy root panes).
-  const tabHref = useRememberedHrefs(shown ? tab : undefined, useCurrentHref());
+  const tabHref = useRememberedHrefs(shown ? tab : undefined);
   const items: TabNavItem[] = SEARCH_TABS.map(({ id, path, label }) => ({
     id,
     label,

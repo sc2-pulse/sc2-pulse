@@ -1,39 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { formDataParams } from "../../../core/domain/urls";
-import { currentIsoDateString } from "../../../core/time/clock";
-import {
-  DEFAULT_ONLINE_PERIOD,
-  inclusiveDate,
-  ONLINE_PERIODS,
-  type OnlineParams,
-} from "../model";
+import { inclusiveDate, ONLINE_PERIODS, type OnlineParams } from "../model";
 
 export interface OnlineFormProps {
-  /** The shown period; the form follows it (legacy history restoration). */
-  shown: OnlineParams | null;
-  /** The submitted fields, validated by the controller. */
+  /** The URL's period, or the default one; the form follows it. */
+  period: OnlineParams;
+  /** The submitted fields, not validated yet. */
   onSubmit: (fields: URLSearchParams) => void;
 }
 
 // Uncontrolled like the legacy form: the values are read on submit.
-export function OnlineForm({ shown, onSubmit }: OnlineFormProps) {
+export function OnlineForm({
+  period: { to, period },
+  onSubmit,
+}: OnlineFormProps) {
   const dateRef = useRef<HTMLInputElement>(null);
   const periodRef = useRef<HTMLSelectElement>(null);
-  // Today (UTC, like legacy `valueAsNumber = Date.now()`) on first render.
-  const [initialDate] = useState(() =>
-    shown === null ? currentIsoDateString() : inclusiveDate(shown.to),
-  );
   // Updated in place, not remounted: the submit button keeps its focus.
   useEffect(() => {
-    if (
-      shown === null ||
-      dateRef.current === null ||
-      periodRef.current === null
-    )
-      return;
-    dateRef.current.value = inclusiveDate(shown.to);
-    periodRef.current.value = shown.period;
-  }, [shown]);
+    if (dateRef.current === null || periodRef.current === null) return;
+    dateRef.current.value = inclusiveDate(to);
+    periodRef.current.value = period;
+  }, [to, period]);
   return (
     <form
       id="form-online"
@@ -53,7 +41,7 @@ export function OnlineForm({ shown, onSubmit }: OnlineFormProps) {
             name="to"
             aria-label="Last day"
             required
-            defaultValue={initialDate}
+            defaultValue={inclusiveDate(to)}
           />
         </div>
         <div className="col-md-4 mb-3">
@@ -64,7 +52,7 @@ export function OnlineForm({ shown, onSubmit }: OnlineFormProps) {
             name="period"
             aria-label="Period"
             required
-            defaultValue={shown?.period ?? DEFAULT_ONLINE_PERIOD}
+            defaultValue={period}
           >
             {ONLINE_PERIODS.map((option) => (
               <option key={option.value} value={option.value}>

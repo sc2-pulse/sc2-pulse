@@ -1,13 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { seasonStateQuery } from "../../../core/queries/seasonState";
+import type { LadderSeasonState } from "../../../core/queries/seasonState";
 import { GAMES_PLAYED_NUMBER } from "../../../core/settings/keys";
-import { useApiClient } from "../../../ui/api";
 import { Chart } from "../../../ui/chart/Chart";
 import type { ChartSpec } from "../../../ui/chart/chartConfig";
 import { classNames } from "../../../ui/classNames";
 import { useSetting } from "../../../ui/settings";
-import { onlineChartTable, type OnlineParams } from "../model";
+import { onlineChartTable } from "../model";
 
 const PLAYERS_CHART: ChartSpec = {
   kind: "bar",
@@ -20,27 +18,20 @@ const PLAYERS_CHART: ChartSpec = {
 const GAMES_CHART: ChartSpec = { ...PLAYERS_CHART, yTitle: "Games" };
 
 export interface OnlineDataProps {
-  params: OnlineParams;
+  states: readonly LadderSeasonState[];
 }
 
-export function OnlineData({ params }: OnlineDataProps) {
-  const client = useApiClient();
-  // The controller loaded it before showing; never refetched here.
-  const { data } = useQuery({
-    ...seasonStateQuery(client, params.to, params.period),
-    staleTime: Infinity,
-  });
+export function OnlineData({ states }: OnlineDataProps) {
   const players = useMemo(
-    () => onlineChartTable(data ?? [], "playerCount"),
-    [data],
+    () => onlineChartTable(states, "playerCount"),
+    [states],
   );
   const games = useMemo(
-    () => onlineChartTable(data ?? [], "gamesPlayed"),
-    [data],
+    () => onlineChartTable(states, "gamesPlayed"),
+    [states],
   );
   // Game counts are only meaningful when a match counts per participant.
   const gamesVisible = useSetting(GAMES_PLAYED_NUMBER) === "participant";
-  if (data === undefined) return null;
   return (
     <div id="online-data" className="row no-gutters">
       <section id="online-players" className="col-lg-12 mb-3">

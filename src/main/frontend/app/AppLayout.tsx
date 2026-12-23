@@ -2,7 +2,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { pushAdSlots } from "../core/browser/ads";
 import { EntityBufferPanel } from "../features/buffer";
-import { OnlineTab } from "../features/online";
+import { defaultOnlineSearch, OnlineTab } from "../features/online";
 import { PersonalTabName } from "../features/personal";
 import { ReportsTabAlert } from "../features/reports";
 import { SettingsTab } from "../features/settings";
@@ -25,8 +25,8 @@ import { useOverlayScroll } from "./overlayScroll";
 import { usePageStyle } from "./pageStyle";
 import { RequestStatusView } from "./RequestStatusView";
 import { useDocumentHead } from "./routeHead";
-import { useRouteData } from "./routeHooks";
-import { useCurrentHref, useRememberedHrefs } from "./sectionHrefs";
+import { useRouteData, useSectionSearch } from "./routeHooks";
+import { useRememberedHrefs } from "./sectionHrefs";
 import { PersonalSection } from "./sections/PersonalSection";
 import { SearchSection } from "./sections/SearchSection";
 import { StatsSection } from "./sections/StatsSection";
@@ -63,6 +63,12 @@ function mainTabLabel(id: SectionId, context: AppContext): ReactNode {
   }
 }
 
+/** Where a main tab leads before its section was visited (router href). */
+function sectionDefaultHref(id: SectionId): string {
+  const path = SECTION_DEFAULT_PATHS[id];
+  return id === "online" ? `${path}?${defaultOnlineSearch().toString()}` : path;
+}
+
 /** The section under an overlay: the last one shown. */
 function useShownSection(section: SectionId | undefined): SectionId {
   const [shown, setShown] = useState<SectionId>(section ?? DEFAULT_SECTION);
@@ -70,12 +76,23 @@ function useShownSection(section: SectionId | undefined): SectionId {
   return section ?? shown;
 }
 
+/** The online section at its last URL. */
+function OnlineSection({ context }: { context: AppContext }) {
+  const { section } = useRouteData();
+  return (
+    <OnlineTab
+      search={useSectionSearch(section === "online")}
+      showError={context.requestStatus.showError}
+    />
+  );
+}
+
 function sectionContent(id: SectionId, context: AppContext): ReactNode {
   switch (id) {
     case "stats":
       return <StatsSection context={context} />;
     case "online":
-      return <OnlineTab controller={context.online} />;
+      return <OnlineSection context={context} />;
     case "search-all":
       return <SearchSection context={context} />;
     case "personal":
@@ -98,9 +115,9 @@ export function AppLayout() {
   useDocumentHead(context);
   useOverlayScroll(overlay);
   // A main tab leads back to its section's last URL.
-  const rememberedHref = useRememberedHrefs(section, useCurrentHref());
+  const rememberedHref = useRememberedHrefs(section);
   const sectionHref = (id: SectionId) =>
-    rememberedHref(id, config.contextPath + SECTION_DEFAULT_PATHS[id]);
+    rememberedHref(id, config.contextPath + sectionDefaultHref(id));
   const navigate: Navigate = (target, options) => {
     if (options?.submitted === true) context.navigation.submit(target);
     else context.navigation.navigate(target, options?.replace, options?.scroll);
@@ -109,7 +126,13 @@ export function AppLayout() {
   const mainTabs: TabNavItem[] = MAIN_SECTIONS.map((id) => ({
     id,
     label: mainTabLabel(id, context),
-    href: sectionHref(id),
+    // Crawlers don't get another URL every day.
+    ...(id === "online"
+      ? {
+          href: config.contextPath + SECTION_DEFAULT_PATHS[id],
+          currentHref: () => sectionHref(id),
+        }
+      : { href: sectionHref(id) }),
   }));
   // Legacy hid `.no-popup-hide` and deactivated the main tabs while an
   // embedded view was shown; the section stays active underneath.
@@ -130,8 +153,9 @@ export function AppLayout() {
               items={mainTabs}
               activeId={activeMainTab}
               onSelect={(id) => {
-                const target = mainTabs.find((item) => item.id === id)?.href;
-                if (target !== undefined) navigate(target);
+                const target = MAIN_SECTIONS.find((item) => item === id);
+                if (target !== undefined)
+                  navigate(sectionHref(target), { scroll: false });
               }}
               navId="main-tabs"
               navClassName="nav-fill nav-pills-main mb-3 justify-content-center"

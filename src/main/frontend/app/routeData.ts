@@ -30,6 +30,12 @@ export interface AppRouteData {
    * `HistoryUtil.restoreState` targets): the results the URL shows.
    */
   readonly scrollTo?: string;
+  /**
+   * What the route's tab remembers of a URL's search; all of it by default.
+   * Values of the moment (a date, a player's name) are never remembered:
+   * required ones get their current default.
+   */
+  readonly rememberedSearch?: (search: URLSearchParams) => URLSearchParams;
   /** No route has the path: the not-found view. */
   readonly notFound?: boolean;
 }

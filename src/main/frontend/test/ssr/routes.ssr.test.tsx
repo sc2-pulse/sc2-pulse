@@ -29,7 +29,6 @@ import type {
   FollowingLadderController,
   LadderController,
 } from "../../features/ladder";
-import type { OnlineController } from "../../features/online";
 import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
@@ -173,7 +172,7 @@ const VOD_MATCH: LadderMatch = {
   ],
 };
 
-function context(shown: typeof SHOWN_PERIOD | null): AppContext {
+function context(): AppContext {
   const queryClient = createAppQueryClient();
   const api = createApiClient({
     contextPath: "",
@@ -266,12 +265,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     getState: () => ({
       shown: { filter: STATS_FILTER, shownAt: 1578009600000 },
     }),
-    subscribe: () => () => undefined,
-  };
-  const online: OnlineController = {
-    showUrl: () => Promise.resolve(),
-    showForm: () => Promise.resolve(),
-    getState: () => ({ shown }),
     subscribe: () => () => undefined,
   };
   const ladder: LadderController = {
@@ -497,7 +490,6 @@ function context(shown: typeof SHOWN_PERIOD | null): AppContext {
     group,
     versus,
     ladder,
-    online,
     stats,
     teamMmr,
   };
@@ -528,7 +520,7 @@ describe("route SSR smoke", () => {
     ["/ladder/region", 'id="stats-region"'],
     ["/ladder/tier", "1-2"],
     ["/stats/match-up", 'id="stats-match-up"'],
-    ["/stats/online", 'id="online"'],
+    ["/stats/online?to=1578009600000&period=WEEK", 'id="online-players-chart"'],
     ["/search/players?name=Serral", "Serral#456"],
     ["/search/clans?region=EU", "Clan search navigation top"],
     ["/search/teams?queue=LOTV_1V1&league=BRONZE", "1 day"],
@@ -544,17 +536,11 @@ describe("route SSR smoke", () => {
     ["/group/clan-history?clanId=1", 'id="group-clan"'],
     [`/versus?clan1=1&team2=${TEAM_UID}`, "Amber Basin LE"],
   ])("renders %s on the server", async (path, expected) => {
-    expect(await renderRoute(path, context(null))).toContain(expected);
-  });
-
-  it("renders the online charts on the server", async () => {
-    expect(await renderRoute("/stats/online", context(SHOWN_PERIOD))).toContain(
-      'id="online-players-chart"',
-    );
+    expect(await renderRoute(path, context())).toContain(expected);
   });
 
   it("renders the entity buffer empty on the server (page memory)", async () => {
-    const ctx = context(null);
+    const ctx = context();
     ctx.buffer.toggleTeam(SEARCH_TEAM);
     expect(await renderRoute("/settings", ctx)).toContain(
       '<section id="team-buffer" aria-label="Buffer" class="sticky-bottom border-top border-primary" data-view-name="team-buffer"></section>',

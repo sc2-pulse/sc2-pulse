@@ -11,7 +11,6 @@ import type {
   FollowingLadderController,
   LadderController,
 } from "../features/ladder";
-import type { OnlineController } from "../features/online";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
@@ -48,7 +47,6 @@ export interface AppContext {
   readonly followingLadder: FollowingLadderController;
   readonly group: GroupController;
   readonly ladder: LadderController;
-  readonly online: OnlineController;
   readonly personal: PersonalController;
   readonly reports: ReportsController;
   readonly reveal: RevealController;

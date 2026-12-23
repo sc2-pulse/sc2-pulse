@@ -472,7 +472,7 @@ final class AppRouteRules
 
     /**
      * Frontend {@code onlineSearchParams(parseOnlineParams(…))}; none
-     * without online parameters (the bare form).
+     * without online parameters (the bare route).
      */
     static UrlQuery online(UrlQuery query)
     {
