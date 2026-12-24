@@ -187,6 +187,9 @@ const SEASONS = [2, 1].map((id) => ({
   end: `2020-0${String(id + 1)}-01`,
 }));
 
+/** The view was opened after everything was loaded. */
+const LATER = Date.now() + 3_600_000;
+
 const REPLAY_STATS = {
   playerCharacterId: 7,
   type: "REPLAY_STATS",
@@ -603,6 +606,30 @@ describe("CharacterLinksTab", () => {
     },
   );
 
+  it("hides the links and accounts that fail to load again", async () => {
+    responses.set("/api/account/3/linked/external/account", () =>
+      Response.json({ DISCORD: { name: "serral" } }),
+    );
+    const { activate, show } = renderView((c) => <CharacterLinksTab {...c} />);
+    activate();
+    await screen.findByRole("link", { name: "SC2Replaystats" });
+    await screen.findByRole("button", { name: "serral" });
+    for (const path of [
+      "/api/character-links",
+      "/api/account/3/linked/external/account",
+    ])
+      responses.set(path, () => new Response(null, { status: 500 }));
+
+    show((c) => <CharacterLinksTab key="reopened" {...c} openedAt={LATER} />);
+
+    await vi.waitFor(() => {
+      for (const id of ["additional-link-loading", "linked-external-accounts"])
+        expect(document.getElementById(id)).toHaveClass("loading-error");
+    });
+    expect(screen.queryByRole("link", { name: "SC2Replaystats" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "serral" })).toBeNull();
+  });
+
   it("hides fake BattleTags", () => {
     const { activate } = renderView(
       (c) => <CharacterLinksTab {...c} />,
@@ -627,6 +654,20 @@ describe("character tab panes", () => {
     const activeRow = table.querySelector("tr.active");
     expect(activeRow).not.toBeNull();
     expect(activeRow).toHaveTextContent("Name7");
+  });
+
+  it("shows only the error if the linked characters fail to load again", async () => {
+    const { activate, show } = renderView((c) => <CharacterLinkedTab {...c} />);
+    activate();
+    await screen.findByText("Name8");
+    responses.set("/api/characters", () => new Response(null, { status: 500 }));
+
+    show((c) => <CharacterLinkedTab key="reopened" {...c} openedAt={LATER} />);
+
+    expect(
+      await screen.findByLabelText("Failed to load data"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Name8")).toBeNull();
   });
 
   it("loads match pages while the indicator is in view, again for another type", async () => {

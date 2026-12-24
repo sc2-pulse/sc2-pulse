@@ -30,7 +30,11 @@ import { useSeasonOptions } from "../../../ui/useSeasonOptions";
 import { CharacterTable } from "../../character-search";
 import { MatchesSection } from "../../matches";
 import { TeamTable } from "../../team";
-import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
+import {
+  loadedData,
+  loadedSince,
+  queryReloadStatus,
+} from "../../../ui/queryStatus";
 import { useShownWhileLoading } from "../../../ui/useShownWhileLoading";
 import type { CharacterTabProps } from "./tabProps";
 
@@ -152,7 +156,7 @@ function LinkedCharacters({
   });
   return (
     <LinkedCharactersView
-      characters={characters.data}
+      characters={loadedData(characters)}
       activeCharacterId={member.character.id ?? undefined}
       status={queryReloadStatus(characters)}
     />

@@ -392,6 +392,52 @@ describe("AppLayout overlays", () => {
     ).not.toEqual([]);
   });
 
+  it.each([
+    ["/character/1", "/settings", "Kestrel"],
+    ["/group?clanId=1", "/settings", "[AURA]"],
+    ["/search/players?name=Kestrel", "/search/players?name=other", "Kestrel"],
+  ])(
+    "shows only the error if %s fails when it's shown again",
+    async (path, otherPath, text) => {
+      let isFailing = false;
+      const context = testAppContext({
+        fetch: (input) => {
+          const url = new URL(
+            input instanceof Request ? input.url : String(input),
+          );
+          if (isFailing)
+            return Promise.resolve(new Response(null, { status: 500 }));
+          if (url.pathname === "/api/entities")
+            return Promise.resolve(
+              Response.json({ clans: [{ id: 1, tag: "AURA", region: "EU" }] }),
+            );
+          return Promise.resolve(
+            Response.json(
+              url.pathname === "/api/characters" &&
+                url.searchParams.get("query") !== "other"
+                ? [CHARACTER]
+                : [],
+            ),
+          );
+        },
+      });
+      const history = await renderApp(path, context);
+      expect(await screen.findAllByText(text)).not.toEqual([]);
+      history.push(otherPath);
+      await waitFor(() => {
+        expect(screen.queryAllByText(text)).toEqual([]);
+      });
+
+      isFailing = true;
+      history.back();
+
+      expect(
+        await screen.findAllByLabelText("Failed to load data"),
+      ).not.toEqual([]);
+      expect(screen.queryAllByText(text)).toEqual([]);
+    },
+  );
+
   it("loads the shown character again when it's opened again", async () => {
     const requests: string[] = [];
     const gate = createGate();

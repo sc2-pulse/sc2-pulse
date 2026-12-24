@@ -35,7 +35,7 @@ export const GROUP_DEFAULT_TAB = GROUP_TABS[0].id;
 export interface GroupOverlayProps {
   /** The URL's search, the group's ids: other ones start the view over. */
   search: string;
-  /** Undefined until they're loaded. */
+  /** Undefined until they're loaded and after a failure. */
   entities: GroupEntities | undefined;
   /** The entities' request. */
   status: LoadingStatus;

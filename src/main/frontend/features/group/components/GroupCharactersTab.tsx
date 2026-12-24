@@ -7,7 +7,11 @@ import {
   FloatingLoadingIndicator,
   LoadingIndicator,
 } from "../../../ui/LoadingIndicator";
-import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
+import {
+  loadedData,
+  loadedSince,
+  queryReloadStatus,
+} from "../../../ui/queryStatus";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { CharacterTable } from "../../character-search";
 import type { GroupTabProps } from "./tabProps";
@@ -30,7 +34,7 @@ export function GroupCharactersTab({
     enabled: active && ids !== undefined,
   });
   const status = ids === undefined ? groupStatus : queryReloadStatus(query);
-  const characters = query.isError ? undefined : query.data;
+  const characters = loadedData(query);
   return (
     <div ref={ref} className="position-relative">
       {characters !== undefined && <FloatingLoadingIndicator status={status} />}

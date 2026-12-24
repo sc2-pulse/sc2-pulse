@@ -19,7 +19,11 @@ import { LOGO_URLS } from "../../../ui/logoIcons";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { profileSuffix, proPlayerFields } from "../model";
-import { loadedSince, queryLoadingStatus } from "../../../ui/queryStatus";
+import {
+  loadedData,
+  loadedSince,
+  queryLoadingStatus,
+} from "../../../ui/queryStatus";
 import type { CharacterTabProps } from "./tabProps";
 
 /**
@@ -71,11 +75,12 @@ function CharacterLinks({ member, openedAt, enabled }: CharacterLinksProps) {
     ),
     enabled: enabled && accountId != null,
   });
+  const loadedLinks = loadedData(links);
   const linksStatus =
-    (links.data?.failedTypes?.length ?? 0) > 0
+    (loadedLinks?.failedTypes?.length ?? 0) > 0
       ? LOADING_STATUS.ERROR
       : queryLoadingStatus(links);
-  const additionalLinks = links.data?.links ?? [];
+  const additionalLinks = loadedLinks?.links ?? [];
   const battleNetLink = additionalLinks.findLast(
     (link) => link.type === "BATTLE_NET",
   );
@@ -85,7 +90,7 @@ function CharacterLinks({ member, openedAt, enabled }: CharacterLinksProps) {
   const pro = member.proId != null ? (proPlayer.data ?? null) : null;
   const suffix = profileSuffix(member);
   const { battleTag } = member.account;
-  const discord = accounts.data?.DISCORD ?? null;
+  const discord = loadedData(accounts)?.DISCORD ?? null;
   return (
     <>
       {pro !== null && <ProPlayerInfo player={pro} />}

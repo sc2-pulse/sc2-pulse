@@ -23,6 +23,17 @@ export function queryReloadStatus(query: {
 }
 
 /**
+ * A query's data, none after a failure: a query that fails to load again keeps
+ * its older data. It stays hidden while the next request runs.
+ */
+export function loadedData<T>(query: {
+  readonly data: T | undefined;
+  readonly isError: boolean;
+}): T | undefined {
+  return query.isError ? undefined : query.data;
+}
+
+/**
  * A tab's query of a view opened at the time: every open loads it again, once,
  * and shows its cached data until then.
  *
