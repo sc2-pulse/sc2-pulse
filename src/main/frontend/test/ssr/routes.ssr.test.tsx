@@ -8,7 +8,6 @@ import { createRequestStatus } from "../../app/services/requestStatus";
 import { createAppRouter } from "../../app/router";
 import { createAppQueryClient } from "../../app/queryClient";
 import { createApiClient } from "../../core/api/client";
-import { createMyAccount } from "../../core/auth/myAccount";
 import { createEntityBuffer } from "../../core/buffer/entityBuffer";
 import { SOCIAL_MEDIA } from "../../core/domain/enums";
 import {
@@ -265,8 +264,6 @@ function context(): AppContext {
       .queryKey,
     teamMmrShown([TEAM_UID], [SEARCH_TEAM], Date.parse("2020-01-02T00:00:00Z")),
   );
-  // Signed in in the browser only: the server renders signed out.
-  const account = createMyAccount(api, null);
   // The search result's character is shown.
   queryClient.setQueryData(
     characterUrlQuery(api, "1").queryKey,
@@ -359,7 +356,8 @@ function context(): AppContext {
     settings,
     queryClient,
     api,
-    account,
+    // Signed in in the browser only: the server renders signed out.
+    accountData: null,
     oauthError: false,
     buffer: createEntityBuffer(() => 0),
     character,

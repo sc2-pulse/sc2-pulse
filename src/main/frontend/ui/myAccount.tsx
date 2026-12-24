@@ -1,42 +1,56 @@
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
+import { isFollowedAccount } from "../core/auth/myAccount";
 import {
-  isFollowedAccount,
-  SIGNED_OUT,
-  SIGNED_OUT_ACCOUNT,
-  type MyAccount,
-} from "../core/auth/myAccount";
-import type { CommonPersonalData } from "../core/queries/personal";
+  myAccountQuery,
+  type CommonPersonalData,
+} from "../core/queries/personal";
+import { useApiClient } from "./api";
+import { useIsClient } from "./useIsClient";
 
 // Without a provider the user is signed out: player links in component
 // tests and pages without an account.
-const MyAccountContext = createContext<MyAccount>(SIGNED_OUT_ACCOUNT);
+const MyAccountContext = createContext<CommonPersonalData | null>(null);
 
 export interface MyAccountProviderProps {
-  account: MyAccount;
+  /** The page's data (no request on load); null if signed out. */
+  initialData: CommonPersonalData | null;
   children?: ReactNode;
 }
 
-/** Provides the signed-in account. */
+/**
+ * Provides the signed-in account. Read once here: every player link needs it.
+ */
 export function MyAccountProvider({
-  account,
+  initialData,
   children,
 }: MyAccountProviderProps) {
-  return <MyAccountContext value={account}>{children}</MyAccountContext>;
-}
-
-export function useMyAccount(): MyAccount {
-  return useContext(MyAccountContext);
+  const { data } = useQuery({
+    ...myAccountQuery(useApiClient()),
+    initialData,
+    staleTime: Infinity,
+  });
+  // The server renders signed out. After a failed reload the older data stays:
+  // the user is still signed in.
+  const value = useIsClient() ? data : null;
+  return <MyAccountContext value={value}>{children}</MyAccountContext>;
 }
 
 /** The signed-in account's data; null if signed out and on the server. */
 export function useMyAccountData(): CommonPersonalData | null {
-  const account = useMyAccount();
-  return useSyncExternalStore(
-    account.subscribe,
-    () => account.getState().data,
-    () => SIGNED_OUT.data,
-  );
+  return useContext(MyAccountContext);
+}
+
+/** Reloads the account after a change; rejects if it fails. */
+export function useReloadMyAccount(): () => Promise<void> {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries(
+      { queryKey: myAccountQuery(client).queryKey },
+      { throwOnError: true },
+    );
 }
 
 /** Whether the signed-in account follows the account; false if signed out. */

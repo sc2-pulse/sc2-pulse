@@ -1,52 +1,11 @@
 // The signed-in account's data (legacy `Session.currentAccount`,
 // `currentFollowing`, `currentRoles` and the personal tables). The page shell
-// embeds it (no request on load); `/api/my/common` reloads it after changes.
+// embeds it (no request on load); `myAccountQuery` reloads it after changes.
 
-import { createStore } from "zustand/vanilla";
-import type { ApiClient } from "../api/client";
-import {
-  fetchCommonPersonalData,
-  type CommonPersonalData,
-} from "../queries/personal";
-import type { ReadonlyStore } from "../services/store";
+import type { CommonPersonalData } from "../queries/personal";
 
 /** Element id of the account block rendered by the page shell. */
 export const ACCOUNT_DATA_ELEMENT_ID = "sc2pulse-account";
-
-export interface MyAccountState {
-  /** Null if signed out. */
-  readonly data: CommonPersonalData | null;
-}
-
-export const SIGNED_OUT: MyAccountState = Object.freeze({ data: null });
-
-export interface MyAccount extends ReadonlyStore<MyAccountState> {
-  /** Reloads `/api/my/common`; the state stays if it fails (rejects). */
-  readonly reload: () => Promise<void>;
-}
-
-/** Signed out for good: pages and tests without an account. */
-export const SIGNED_OUT_ACCOUNT: MyAccount = Object.freeze({
-  getState: () => SIGNED_OUT,
-  subscribe: () => () => undefined,
-  reload: () => Promise.reject(new Error("Not signed in")),
-});
-
-export function createMyAccount(
-  client: ApiClient,
-  initial: CommonPersonalData | null,
-): MyAccount {
-  const store = createStore<MyAccountState>(() =>
-    initial === null ? SIGNED_OUT : { data: initial },
-  );
-  return {
-    getState: store.getState,
-    subscribe: store.subscribe,
-    async reload() {
-      store.setState({ data: await fetchCommonPersonalData(client) });
-    },
-  };
-}
 
 /** Legacy `TeamUtil.createPlayerLink` highlight, `updateFollowAccountCtl`. */
 export function isFollowedAccount(

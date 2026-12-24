@@ -7,7 +7,6 @@ import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
 import type { AccountRole } from "../../../core/auth/auth";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import { createMyAccount } from "../../../core/auth/myAccount";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import { LOADING_STATUS, TEAM_FORMAT } from "../../../core/domain/enums";
 import type {
@@ -326,7 +325,7 @@ function renderView(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  const account = createMyAccount(client, accountData);
+  const initialAccount = accountData;
   const settings = new SettingsStore(new MemoryStorage());
   const store = createStore<CharacterViewState>(() => ({
     mmrQueue: TEAM_FORMAT._1V1,
@@ -358,7 +357,7 @@ function renderView(
         <QueryClientProvider client={queryClient}>
           <ApiClientProvider client={client}>
             <SettingsProvider store={settings}>
-              <MyAccountProvider account={account}>
+              <MyAccountProvider initialData={initialAccount}>
                 <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
                   <PatchesProvider
                     query={{

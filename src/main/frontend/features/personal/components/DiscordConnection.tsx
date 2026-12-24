@@ -5,7 +5,7 @@ import {
 } from "../../../core/queries/personal";
 import type { RunRequest } from "../../../core/services/requests";
 import { useApiClient } from "../../../ui/api";
-import { useMyAccount } from "../../../ui/myAccount";
+import { useReloadMyAccount } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useRequestMutation } from "../../../ui/useRequestMutation";
 
@@ -26,10 +26,10 @@ export function DiscordConnection({
 }: DiscordConnectionProps) {
   const { contextPath } = useRuntimeConfig();
   const client = useApiClient();
-  const account = useMyAccount();
+  const reloadAccount = useReloadMyAccount();
   const unlink = useRequestMutation(runRequest, {
     mutationFn: () => unlinkDiscordAccount(client),
-    onSuccess: account.reload,
+    onSuccess: reloadAccount,
   });
   return (
     <>
@@ -95,11 +95,11 @@ interface PublicToggleProps {
 // legacy native checkbox.
 function PublicToggle({ runRequest, isPublic }: PublicToggleProps) {
   const client = useApiClient();
-  const account = useMyAccount();
+  const reloadAccount = useReloadMyAccount();
   const change = useRequestMutation(runRequest, {
     mutationFn: (nextPublic: boolean) =>
       setDiscordAccountPublic(client, nextPublic),
-    onSuccess: account.reload,
+    onSuccess: reloadAccount,
   });
   return (
     <input

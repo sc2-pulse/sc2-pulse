@@ -4,8 +4,8 @@ import { classNames } from "../../../ui/classNames";
 import { useGroupOpener } from "../../../ui/groupOpener";
 import {
   useIsFollowedAccount,
-  useMyAccount,
   useMyAccountData,
+  useReloadMyAccount,
 } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { LadderTeamMember } from "../../../core/queries/characters";
@@ -43,14 +43,14 @@ export function CharacterFooter({
   const { contextPath, roles } = useRuntimeConfig();
   const openGroup = useGroupOpener();
   const client = useApiClient();
-  const account = useMyAccount();
+  const reloadAccount = useReloadMyAccount();
   const follow = useRequestMutation(runRequest, {
     mutationFn: (followedId: number) => followAccount(client, followedId),
-    onSuccess: account.reload,
+    onSuccess: reloadAccount,
   });
   const unfollow = useRequestMutation(runRequest, {
     mutationFn: (followedId: number) => unfollowAccount(client, followedId),
-    onSuccess: account.reload,
+    onSuccess: reloadAccount,
   });
   const signedIn = useMyAccountData() !== null;
   const isFollowed = useIsFollowedAccount(member?.account.id);

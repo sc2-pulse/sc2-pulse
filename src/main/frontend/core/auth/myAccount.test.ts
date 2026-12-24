@@ -1,21 +1,6 @@
-import { http, HttpResponse } from "msw";
-import { setupServer } from "msw/node";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
-import { createApiClient } from "../api/client";
+import { describe, expect, it } from "vitest";
 import type { CommonPersonalData } from "../queries/personal";
-import {
-  createMyAccount,
-  isFollowedAccount,
-  parseAccountData,
-} from "./myAccount";
+import { isFollowedAccount, parseAccountData } from "./myAccount";
 
 function personalData(
   battleTag: string,
@@ -33,24 +18,6 @@ function personalData(
     discordUser: null,
   };
 }
-
-const server = setupServer();
-beforeAll(() => {
-  server.listen({ onUnhandledFrame: "error" });
-});
-afterEach(() => {
-  server.resetHandlers();
-});
-afterAll(() => {
-  server.close();
-});
-
-const client = createApiClient({
-  contextPath: "",
-  applicationVersion: "1",
-  getCsrfToken: () => undefined,
-  fetch: (request) => fetch(request),
-});
 
 describe("parseAccountData", () => {
   it("parses the shell's block", () => {
@@ -77,41 +44,5 @@ describe("isFollowedAccount", () => {
     expect(isFollowedAccount(data, 2)).toBe(true);
     expect(isFollowedAccount(data, 3)).toBe(false);
     expect(isFollowedAccount(null, 2)).toBe(false);
-  });
-});
-
-describe("createMyAccount", () => {
-  it("starts with the shell's data and reloads it", async () => {
-    server.use(
-      http.get("*/api/my/common", () =>
-        HttpResponse.json(personalData("Reloaded#1")),
-      ),
-    );
-    const account = createMyAccount(client, personalData("Me#1"));
-    const listener = vi.fn();
-    account.subscribe(listener);
-    expect(account.getState().data?.account.battleTag).toBe("Me#1");
-
-    await account.reload();
-
-    expect(account.getState().data?.account.battleTag).toBe("Reloaded#1");
-    expect(listener).toHaveBeenCalledOnce();
-  });
-
-  it("keeps the state if the reload fails", async () => {
-    server.use(
-      http.get(
-        "*/api/my/common",
-        () => new HttpResponse(null, { status: 500 }),
-      ),
-    );
-    const account = createMyAccount(client, personalData("Me#1"));
-    const listener = vi.fn();
-    account.subscribe(listener);
-
-    await expect(account.reload()).rejects.toThrow();
-
-    expect(account.getState().data?.account.battleTag).toBe("Me#1");
-    expect(listener).not.toHaveBeenCalled();
   });
 });

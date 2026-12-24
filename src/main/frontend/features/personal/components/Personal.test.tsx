@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import { errorMessage } from "../../../core/api/errorMessages";
-import { createMyAccount } from "../../../core/auth/myAccount";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
 import type {
@@ -121,7 +120,6 @@ function renderSignedIn(
       return new Response(null, { status: 200 });
     },
   });
-  const account = createMyAccount(client, data);
   const queryClient = new QueryClient();
   return render(view, {
     wrapper: ({ children }: { children: ReactNode }) => (
@@ -129,7 +127,7 @@ function renderSignedIn(
         <SettingsProvider store={new SettingsStore(new MemoryStorage())}>
           <QueryClientProvider client={queryClient}>
             <ApiClientProvider client={client}>
-              <MyAccountProvider account={account}>
+              <MyAccountProvider initialData={data}>
                 {children}
               </MyAccountProvider>
             </ApiClientProvider>

@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "../../../core/api/client";
-import { createMyAccount } from "../../../core/auth/myAccount";
+import type { CommonPersonalData } from "../../../core/queries/personal";
 import {
   characterSearchQuery,
   type LadderDistinctCharacter,
@@ -68,22 +68,19 @@ const CLIENT = createApiClient({
   fetch: () => Promise.reject(new Error("no requests")),
 });
 
-function myAccount() {
-  return createMyAccount(
-    CLIENT,
-    following === null
-      ? null
-      : {
-          account: { id: 100, partition: "GLOBAL", battleTag: "Me#1" },
-          roles: ["USER"],
-          characters: [],
-          accountFollowings: following.map((followingAccountId) => ({
-            accountId: 100,
-            followingAccountId,
-          })),
-          followingCharacters: [],
-        },
-  );
+function accountData(): CommonPersonalData | null {
+  return following === null
+    ? null
+    : {
+        account: { id: 100, partition: "GLOBAL", battleTag: "Me#1" },
+        roles: ["USER"],
+        characters: [],
+        accountFollowings: following.map((followingAccountId) => ({
+          accountId: 100,
+          followingAccountId,
+        })),
+        followingCharacters: [],
+      };
 }
 
 /** The tab at `?name=Name` with its characters loaded; null: the bare route. */
@@ -97,7 +94,7 @@ function renderTab(
       characterSearchQuery(CLIENT, "Name").queryKey,
       characters,
     );
-  const account = myAccount();
+  const initialAccount = accountData();
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>
       <QueryClientProvider client={queryClient}>
@@ -108,7 +105,7 @@ function renderTab(
             }}
           >
             <SettingsProvider store={new SettingsStore(storage)}>
-              <MyAccountProvider account={account}>
+              <MyAccountProvider initialData={initialAccount}>
                 <CharacterOpenerProvider
                   open={(characterId) => {
                     openedCharacters.push(characterId);

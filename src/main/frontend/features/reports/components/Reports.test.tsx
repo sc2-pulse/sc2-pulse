@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApiClient } from "../../../core/api/client";
 import type { AccountRole } from "../../../core/auth/auth";
-import { createMyAccount } from "../../../core/auth/myAccount";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import type { CommonPersonalData } from "../../../core/queries/personal";
@@ -169,7 +168,6 @@ function renderWith(
     getCsrfToken: () => undefined,
     fetch: answer,
   });
-  const account = createMyAccount(client, ACCOUNT);
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -179,7 +177,7 @@ function renderWith(
         <SettingsProvider store={settings}>
           <QueryClientProvider client={queryClient}>
             <ApiClientProvider client={client}>
-              <MyAccountProvider account={account}>
+              <MyAccountProvider initialData={ACCOUNT}>
                 {children}
               </MyAccountProvider>
             </ApiClientProvider>

@@ -1,6 +1,6 @@
 import { createBrowserApi } from "../core/api/browserClient";
 import type { ApiClient } from "../core/api/client";
-import { createMyAccount } from "../core/auth/myAccount";
+import type { CommonPersonalData } from "../core/queries/personal";
 import { readAccountData } from "../core/browser/accountData";
 import { getCsrfToken } from "../core/browser/cookies";
 import { hasLocationSearchParam } from "../core/browser/environment";
@@ -50,7 +50,8 @@ export function createAppContext(options: AppContextOptions): AppContext {
 export interface AppDependencies extends AppContextOptions {
   readonly config: RuntimeConfig;
   readonly client: ApiClient;
-  readonly accountData: Parameters<typeof createMyAccount>[1];
+  /** The page's account data, null if signed out. */
+  readonly accountData: CommonPersonalData | null;
   readonly settings: SettingsStore;
   /** The patch cache's storage. */
   readonly storage: KeyValueStorage;
@@ -74,7 +75,6 @@ export function createAppContextFrom({
   const requestStatus = createRequestStatus(reportError);
   const dialogs = createDialogs();
   const navigation = createRouterNavigation(config.contextPath, isOverlayPath);
-  const account = createMyAccount(client, accountData);
   const loadPatches = patchesQuery(
     createPatchCache(client, storage, SYSTEM_CLOCK, config.patchLastBuild),
   );
@@ -105,7 +105,7 @@ export function createAppContextFrom({
     settings,
     queryClient,
     api: client,
-    account,
+    accountData,
     buffer: createEntityBuffer(now),
     character,
     group,

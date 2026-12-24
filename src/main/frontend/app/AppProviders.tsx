@@ -1,7 +1,7 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { ApiClient } from "../core/api/client";
-import type { MyAccount } from "../core/auth/myAccount";
+import type { CommonPersonalData } from "../core/queries/personal";
 import type { EntityBuffer } from "../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { LadderPatch } from "../core/domain/patches";
@@ -35,7 +35,8 @@ export interface AppContext {
   readonly settings: SettingsStore;
   readonly queryClient: QueryClient;
   readonly api: ApiClient;
-  readonly account: MyAccount;
+  /** The page's account data; null if signed out, for the page's lifetime. */
+  readonly accountData: CommonPersonalData | null;
   readonly buffer: EntityBuffer;
   /** Opens the character view, its actions; the view shows its URL. */
   readonly character: CharacterActions;
@@ -60,7 +61,7 @@ export function AppProviders({ context, children }: AppProvidersProps) {
       <SettingsProvider store={context.settings}>
         <QueryClientProvider client={context.queryClient}>
           <ApiClientProvider client={context.api}>
-            <MyAccountProvider account={context.account}>
+            <MyAccountProvider initialData={context.accountData}>
               <EntityBufferProvider buffer={context.buffer}>
                 <CharacterOpenerProvider
                   open={(characterId) => {

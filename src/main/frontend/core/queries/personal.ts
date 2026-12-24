@@ -1,17 +1,26 @@
 import type { components } from "@generated/api-schema";
 import { unwrap, type ApiClient } from "../api/client";
+import type { QueryDefinition } from "./query";
 
 /** The signed-in account's data: `/api/my/common`, the shell's account block. */
 export type CommonPersonalData = components["schemas"]["CommonPersonalData"];
 export type LadderDiscordUser = components["schemas"]["LadderDiscordUser"];
 
-/** Legacy `PersonalUtil.getMyAccount`. */
-export async function fetchCommonPersonalData(
+/**
+ * The signed-in account (legacy `PersonalUtil.getMyAccount`). It starts with the
+ * page's data, null if signed out (`ui/myAccount`).
+ */
+export function myAccountQuery(
   client: ApiClient,
-): Promise<CommonPersonalData> {
-  const data = await unwrap(client.GET("/api/my/common"));
-  if (data === null) throw new Error("No personal data");
-  return data;
+): QueryDefinition<CommonPersonalData | null> {
+  return {
+    queryKey: ["my-account"],
+    queryFn: async () => {
+      const data = await unwrap(client.GET("/api/my/common"));
+      if (data === null) throw new Error("No personal data");
+      return data;
+    },
+  };
 }
 
 /** Legacy `PersonalUtil.unlinkDiscordAccount`. */

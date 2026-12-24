@@ -400,8 +400,7 @@ const ladderFilterUrl: RouteUrl = {
   rememberedSearch: (search, context) =>
     rememberedLadderFilterSearch(search, loadedSeasons(context)),
 };
-const isSignedIn = ({ account }: AppContext) =>
-  account.getState().data !== null;
+const isSignedIn = ({ accountData }: AppContext) => accountData !== null;
 const followingLadderUrl: RouteUrl = {
   show: showUrlQuery(FOLLOWING_LADDER_RESOURCE, followingLadderUrlQuery, {
     run: "runInView",

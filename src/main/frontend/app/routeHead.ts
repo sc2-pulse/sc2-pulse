@@ -87,7 +87,7 @@ export function useRouteHead(context: AppContext): PageHead | null {
   const view = routeViewId(routeData);
   const ladder = LADDER_VIEWS.has(view);
   const following =
-    view === "personal-following" && context.account.getState().data !== null;
+    view === "personal-following" && context.accountData !== null;
   // The month of an unfinished season: the page's, like the server's.
   const [now] = useState(() => SYSTEM_CLOCK.now());
   const seasons = useQuery({
