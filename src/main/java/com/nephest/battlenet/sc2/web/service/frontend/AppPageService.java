@@ -295,7 +295,7 @@ public class AppPageService
     }
 
     /**
-     * Views without URL parameters: personal, settings, streams.
+     * Views without URL parameters: personal, streams.
      */
     public AppPage view(AppView view, String canonicalPath)
     {

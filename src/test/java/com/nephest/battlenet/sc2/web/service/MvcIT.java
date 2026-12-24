@@ -210,7 +210,8 @@ public class MvcIT
     {
         String entryPath = ViteManifest.BASE_PATH
             + viteManifest.getEntry("index.ts").file();
-        String html = mvc.perform(get("/settings").contentType(MediaType.TEXT_HTML))
+        String html = mvc
+            .perform(get("/personal/settings").contentType(MediaType.TEXT_HTML))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -300,7 +301,8 @@ public class MvcIT
     public void whenAnonymousHtmlPage_thenRenderRuntimeConfig()
     throws Exception
     {
-        FrontendRuntimeConfig config = getRuntimeConfig(get("/settings"));
+        FrontendRuntimeConfig config =
+            getRuntimeConfig(get("/personal/settings"));
 
         assertEquals("", config.contextPath());
         assertEquals(Application.VERSION, config.applicationVersion());
@@ -330,7 +332,7 @@ public class MvcIT
     {
         FrontendRuntimeConfig config = getRuntimeConfig
         (
-            get("/settings").with(user("user")
+            get("/personal/settings").with(user("user")
                 .authorities(SC2PulseAuthority.MODERATOR))
         );
 
@@ -353,7 +355,7 @@ public class MvcIT
         String name = "</script><script>alert(1)</script>";
 
         FrontendRuntimeConfig config =
-            getRuntimeConfig(get("/settings").with(user(name)));
+            getRuntimeConfig(get("/personal/settings").with(user(name)));
 
         assertEquals(name, config.authenticatedName());
     }
@@ -364,7 +366,7 @@ public class MvcIT
     {
         FrontendRuntimeConfig config = getRuntimeConfig
         (
-            get("/settings").with(user("user").authorities
+            get("/personal/settings").with(user("user").authorities
             (
                 SC2PulseAuthority.MODERATOR,
                 new SimpleGrantedAuthority("SCOPE_openid"),

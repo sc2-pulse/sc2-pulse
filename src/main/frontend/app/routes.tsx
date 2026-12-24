@@ -515,6 +515,7 @@ const PERSONAL_TABS = {
   following: "personal-following-characters",
   reports: "all-character-reports",
   account: "personal-account",
+  settings: "personal-settings",
 };
 export const routeTree = rootRoute.addChildren([
   route("/", { section: "stats" }),
@@ -548,7 +549,7 @@ export const routeTree = rootRoute.addChildren([
     (segment) => SEARCH_URLS[segment],
     SEARCH_RESULTS,
   ),
-  // Anonymous: the login section, no tab.
+  // Anonymous: the login tab, it has no segment.
   replacedRoute(
     "/personal",
     "/personal/characters",
@@ -562,7 +563,6 @@ export const routeTree = rootRoute.addChildren([
     (segment) => (segment === "ladder" ? followingLadderUrl : undefined),
     { ladder: "following-ladder" },
   ),
-  route("/settings", { section: "settings" }),
   route("/character/$id", { overlay: "character" }, characterUrl),
   ...tabRoutes(
     "/character/$id",

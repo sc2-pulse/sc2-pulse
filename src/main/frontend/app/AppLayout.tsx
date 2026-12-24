@@ -5,7 +5,6 @@ import { EntityBufferPanel } from "../features/buffer";
 import { defaultOnlineSearch, OnlineTab } from "../features/online";
 import { PersonalTabName } from "../features/personal";
 import { ReportsTabAlert } from "../features/reports";
-import { SettingsTab } from "../features/settings";
 import { classNames } from "../ui/classNames";
 import {
   ErrorBoundary,
@@ -61,8 +60,6 @@ function mainTabLabel(id: SectionId): ReactNode {
           </span>
         </>
       );
-    case "settings":
-      return "Settings";
     case "team-mmr":
       return null;
   }
@@ -109,8 +106,6 @@ function sectionContent(id: SectionId, context: AppContext): ReactNode {
       return <SearchSection context={context} />;
     case "personal":
       return <PersonalSection context={context} />;
-    case "settings":
-      return <SettingsTab />;
     case "team-mmr":
       return <TeamHistorySection />;
   }

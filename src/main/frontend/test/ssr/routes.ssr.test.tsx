@@ -386,7 +386,7 @@ describe("route SSR smoke", () => {
     ["/search/streams", "Ladder grind"],
     ["/search/vods", "Amber Basin LE"],
     ["/personal", 'id="personal"'],
-    ["/settings", 'id="settings"'],
+    ["/personal/settings", 'id="personal-settings"'],
     [`/team/history?teamLegacyUid=${TEAM_UID}`, "Team MMR history"],
     [`/team/history/teams?teamLegacyUid=${TEAM_UID}`, "1 day"],
     ["/character/1", "/group?accountId="],
@@ -401,7 +401,7 @@ describe("route SSR smoke", () => {
   it("renders the entity buffer empty on the server (page memory)", async () => {
     const ctx = context();
     ctx.buffer.toggleTeam(SEARCH_TEAM);
-    expect(await renderRoute("/settings", ctx)).toContain(
+    expect(await renderRoute("/personal/settings", ctx)).toContain(
       '<section id="team-buffer" aria-label="Buffer" class="sticky-bottom border-top border-primary" data-view-name="team-buffer"></section>',
     );
   });

@@ -37,7 +37,7 @@ describe("createRouterNavigation", () => {
 
     navigation.show("/ladder", new URLSearchParams("season=1"));
     expect(keepsScroll(history.location.state)).toBe(true);
-    navigation.navigate("/settings");
+    navigation.navigate("/personal/settings");
 
     expect(keepsScroll(history.location.state)).toBe(false);
   });
@@ -51,7 +51,7 @@ describe("createRouterNavigation", () => {
     expect(history.location.href).toBe("/sc2/search/players?name=a");
     expect(history.length).toBe(2);
     expect(isSubmitted(history.location.state)).toBe(true);
-    navigation.navigate("/sc2/settings");
+    navigation.navigate("/sc2/personal/settings");
     expect(isSubmitted(history.location.state)).toBe(false);
   });
 
@@ -74,7 +74,7 @@ describe("createRouterNavigation", () => {
   it("navigates to full hrefs and reads the router's path", () => {
     const { navigation, history } = bound("", "/", "/ladder/race");
 
-    navigation.navigate("/settings");
+    navigation.navigate("/personal/settings");
     navigation.navigate("/stats/online", true);
 
     expect(history.location.href).toBe("/stats/online");

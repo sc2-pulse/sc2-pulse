@@ -168,15 +168,6 @@ describe("PersonalLogin", () => {
       screen.getByText(/The authentication attempt failed/),
     ).toBeInTheDocument();
   });
-
-  it("is empty when signed in", () => {
-    const { container } = renderSignedIn(
-      <PersonalLogin oauthError={false} />,
-      personalData(),
-    );
-
-    expect(container).toBeEmptyDOMElement();
-  });
 });
 
 describe("PersonalCharacters and FollowingCharacters", () => {

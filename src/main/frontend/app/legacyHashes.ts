@@ -6,7 +6,6 @@
 /** Hash → route path, for tabs whose route doesn't depend on the path. */
 const SECTION_TABS: Readonly<Record<string, string>> = {
   online: "/stats/online",
-  settings: "/settings",
   "search-all": "/search/players",
   search: "/search/players",
   "search-clan": "/search/clans",
@@ -19,6 +18,7 @@ const SECTION_TABS: Readonly<Record<string, string>> = {
   "personal-following-characters": "/personal/following",
   "all-character-reports": "/personal/reports",
   "personal-account": "/personal/account",
+  settings: "/personal/settings",
 };
 
 /** Stats section tabs → path suffix after the ladder's filter. */

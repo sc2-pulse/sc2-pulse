@@ -74,7 +74,7 @@ describe("AppLayout", () => {
     expect(mainTab("Online")).toHaveAttribute("href", "/stats/online");
     expect(mainTab("Search")).toHaveAttribute("href", "/search/players");
     expect(mainTab("My")).toHaveAttribute("href", "/personal");
-    expect(mainTab("Settings")).toHaveAttribute("href", "/settings");
+    expect(within(mainTabs()).getAllByRole("tab")).toHaveLength(4);
   });
 
   it.each([
@@ -83,7 +83,7 @@ describe("AppLayout", () => {
     ["/stats/match-up?season=1", "stats-tab", "stats"],
     ["/stats/online", "online-tab", "online"],
     ["/search/clans", "search-all-tab", "search-all"],
-    ["/settings", "settings-tab", "settings"],
+    ["/personal/settings", "personal-tab", "personal"],
   ])("shows the section of %s", async (path, tabId, paneId) => {
     await renderApp(path);
 
@@ -141,6 +141,7 @@ describe("AppLayout", () => {
 
   it.each([
     ["/#online", ONLINE_URL],
+    ["/#settings", "/personal/settings"],
     ["/?utm=1#search-clan", "/search/clans?utm=1"],
     [
       "/ladder?season=1&queue=LOTV_1V1&teamType=ARRANGED#stats-race",
@@ -158,9 +159,9 @@ describe("AppLayout", () => {
   );
 
   it("keeps other fragments", async () => {
-    const history = await renderApp("/settings#top");
+    const history = await renderApp("/personal/settings#top");
 
-    expect(history.location.href).toBe("/settings#top");
+    expect(history.location.href).toBe("/personal/settings#top");
   });
 
   it("keeps the anonymous personal page, the login", async () => {
@@ -212,7 +213,7 @@ describe("AppLayout", () => {
 
   it("keeps the scroll position on navigation", async () => {
     const user = userEvent.setup();
-    const history = await renderApp("/settings");
+    const history = await renderApp("/personal/settings");
     window.scrollTo(0, 500);
 
     await user.click(mainTab("Online"));
@@ -221,7 +222,7 @@ describe("AppLayout", () => {
     });
     history.back();
     await waitFor(() => {
-      expect(pane("settings")).toHaveClass("active");
+      expect(pane("personal-settings")).toHaveClass("active");
     });
 
     expect(window.scrollY).toBe(500);
@@ -242,7 +243,7 @@ describe("AppLayout", () => {
         }),
     ],
   ])("links to today's online stats on %s", async (_, point) => {
-    await renderApp("/settings");
+    await renderApp("/personal/settings");
     expect(mainTab("Online")).toHaveAttribute("href", "/stats/online");
 
     await point();
@@ -267,7 +268,9 @@ describe("AppLayout", () => {
     const context = testAppContext({
       config: { ...testAppContext().config, contextPath: "/sc2" },
     });
-    const history = createMemoryHistory({ initialEntries: ["/sc2/settings"] });
+    const history = createMemoryHistory({
+      initialEntries: ["/sc2/personal/settings"],
+    });
     const router = createAppRouter(context, history);
     await router.load();
     render(
@@ -280,7 +283,7 @@ describe("AppLayout", () => {
       "href",
       "/sc2/stats/online",
     );
-    expect(selectedMainTabs()).toEqual(["settings-tab"]);
+    expect(selectedMainTabs()).toEqual(["personal-tab"]);
     expect(screen.getByRole("link", { name: /SC2 Pulse/ })).toHaveAttribute(
       "href",
       "/sc2/",
@@ -346,7 +349,7 @@ describe("AppLayout overlays", () => {
   it("shows a character over the last section, closing returns to it", async () => {
     const user = userEvent.setup();
     const context = overlayContext();
-    const history = await renderApp("/settings", context);
+    const history = await renderApp("/personal/settings", context);
 
     act(() => {
       context.character.open(1);
@@ -364,12 +367,12 @@ describe("AppLayout overlays", () => {
     await user.click(headerClose("player-info"));
 
     await waitFor(() => {
-      expect(history.location.href).toBe("/settings");
+      expect(history.location.href).toBe("/personal/settings");
     });
     await waitFor(() => {
       expect(document.getElementById("player-info")).toBeNull();
     });
-    expect(selectedMainTabs()).toEqual(["settings-tab"]);
+    expect(selectedMainTabs()).toEqual(["personal-tab"]);
   });
 
   it("doesn't show the last character under the URL of a failed one", async () => {
@@ -393,8 +396,8 @@ describe("AppLayout overlays", () => {
   });
 
   it.each([
-    ["/character/1", "/settings", "Kestrel"],
-    ["/group?clanId=1", "/settings", "[AURA]"],
+    ["/character/1", "/personal/settings", "Kestrel"],
+    ["/group?clanId=1", "/personal/settings", "[AURA]"],
     ["/search/players?name=Kestrel", "/search/players?name=other", "Kestrel"],
   ])(
     "shows only the error if %s fails when it's shown again",
@@ -615,7 +618,7 @@ describe("AppLayout heads", () => {
 
   it("keeps the title in sync and reports client navigations only", async () => {
     const shown = recordPagesShown();
-    const history = await renderApp("/settings", headContext());
+    const history = await renderApp("/personal/settings", headContext());
     await waitFor(() => {
       expect(document.title).toBe("Settings - SC2 Pulse");
     });
@@ -663,7 +666,7 @@ describe("AppLayout heads", () => {
           ]);
         },
       });
-      const history = await renderApp("/settings", context);
+      const history = await renderApp("/personal/settings", context);
       await waitFor(() => {
         expect(document.title).toBe("Settings - SC2 Pulse");
       });
@@ -685,7 +688,7 @@ describe("AppLayout heads", () => {
 
   it("reports a page with data once its title is final", async () => {
     const shown = recordPagesShown();
-    const history = await renderApp("/settings", headContext());
+    const history = await renderApp("/personal/settings", headContext());
 
     history.push("/character/1/teams");
 

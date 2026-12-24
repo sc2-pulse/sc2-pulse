@@ -237,7 +237,7 @@ function dataOf(
 
 export const VIEWS: readonly View[] = [
   { name: "home", url: "/" },
-  tab("settings", "/", [], "#settings-tab"),
+  tab("settings", "/", [], "#personal-tab", "#personal-settings-tab"),
   {
     name: "ladder",
     url: LADDER,
@@ -292,7 +292,7 @@ export const VIEWS: readonly View[] = [
       await click(page, tabSelector);
     },
   })),
-  // The personal tab signed out: log in.
+  // The personal tab signed out: the login tab.
   {
     name: "personal-signed-out",
     url: "/",

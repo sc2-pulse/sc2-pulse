@@ -79,9 +79,9 @@ public enum AppView
     PERSONAL_FOLLOWING("personal-following-characters", "Following", null),
     PERSONAL_REPORTS("all-character-reports", "All player reports", null),
     PERSONAL_ACCOUNT("personal-account", "Personal account", null),
-    SETTINGS
+    PERSONAL_SETTINGS
     (
-        "settings",
+        "personal-settings",
         "Settings",
         "Tailor viewing experience to your liking"
     ),

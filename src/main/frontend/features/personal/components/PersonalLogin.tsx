@@ -1,4 +1,3 @@
-import { useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 
 export interface PersonalLoginProps {
@@ -6,11 +5,9 @@ export interface PersonalLoginProps {
   oauthError: boolean;
 }
 
-/** The personal tab when signed out; nothing when signed in. */
+/** The login of signed-out users. */
 export function PersonalLogin({ oauthError }: PersonalLoginProps) {
   const { contextPath, battleNetGlobalLoginEnabled } = useRuntimeConfig();
-  const data = useMyAccountData();
-  if (data !== null) return null;
   return (
     <>
       <h3>Log in</h3>

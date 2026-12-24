@@ -261,11 +261,11 @@ describe("Stats section", () => {
     const context = testAppContext({ fetch: api.fetch });
     const history = await renderApp("/ladder", context);
 
-    history.push("/settings");
+    history.push("/personal/settings");
     gate.open();
     await settled(context);
 
-    expect(history.location.href).toBe("/settings");
+    expect(history.location.href).toBe("/personal/settings");
     expect(api.pages).toEqual([]);
   });
 
@@ -516,7 +516,7 @@ describe("Stats section", () => {
       const { context, history, user } = await renderLadder(path);
       await settled(context);
 
-      await user.click(screen.getByRole("tab", { name: "Settings" }));
+      await user.click(screen.getByRole("tab", { name: "My" }));
       // Without the season for crawlers.
       expect(mainStatsTab()).toHaveAttribute("href", path.split("?")[0]);
       await user.hover(mainStatsTab());
@@ -796,9 +796,9 @@ describe("Player search", () => {
     const { api, context, history } = await renderSearch();
     await screen.findByText("Serral#2");
 
-    context.navigation.navigate("/settings");
+    context.navigation.navigate("/personal/settings");
     await waitFor(() => {
-      expect(byId("settings")).toHaveClass("active");
+      expect(byId("personal-settings")).toHaveClass("active");
     });
     expect(result()).toHaveTextContent("Serral#2");
     history.back();
@@ -823,7 +823,7 @@ describe("Player search tab", () => {
     await user.type(screen.getByRole("searchbox"), "Serral{Enter}");
     await screen.findByText("Serral#2");
 
-    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("tab", { name: "My" }));
     await user.click(screen.getByRole("tab", { name: "Search" }));
 
     expect(history.location.href).toBe("/search/players");
@@ -1015,12 +1015,12 @@ describe("Clan search", () => {
     await waitFor(() => {
       expect(api.requests).toHaveLength(1);
     });
-    history.push("/settings");
+    history.push("/personal/settings");
     gate.open();
     await waitFor(() => {
       expect(context.requestStatus.getState().pending).toBe(0);
     });
-    expect(history.location.href).toBe("/settings");
+    expect(history.location.href).toBe("/personal/settings");
 
     history.back();
     expect(await screen.findByText("clanEU")).toBeInTheDocument();
@@ -1500,7 +1500,7 @@ describe("Online section", () => {
     });
 
   it("loads today's week when the tab is shown, with its full URL", async () => {
-    const { api, history, user } = await renderOnline("/settings");
+    const { api, history, user } = await renderOnline("/personal/settings");
     expect(api.requests).toEqual([]);
 
     await user.click(screen.getByRole("tab", { name: "Online" }));
@@ -1559,7 +1559,7 @@ describe("Online section", () => {
     const { history, user } = await renderOnline(DAY);
     await chartsShown();
 
-    await user.click(screen.getByRole("tab", { name: "Settings" }));
+    await user.click(screen.getByRole("tab", { name: "My" }));
     const tab = screen.getByRole("tab", { name: "Online" });
     const search = defaultOnlineSearch();
     search.set("period", "DAY");
@@ -1593,6 +1593,11 @@ describe("Online section", () => {
 });
 
 describe("Personal section", () => {
+  const tabNames = () =>
+    within(byId("personal-tabs"))
+      .getAllByRole("tab")
+      .map((tab) => tab.textContent);
+
   it("shows the login to anonymous users", async () => {
     const context = testAppContext();
     await renderApp("/personal", context);
@@ -1600,7 +1605,45 @@ describe("Personal section", () => {
     expect(
       within(byId("personal")).getByRole("heading", { name: "Log in" }),
     ).toBeInTheDocument();
-    expect(document.getElementById("personal-tabs")).toBeNull();
+    expect(tabNames()).toEqual(["Login", "Settings"]);
+    expect(byId("personal-login")).toHaveClass("active");
+    expect(byId("personal-login-tab")).toHaveAttribute("href", "/personal");
+  });
+
+  it("shows the settings to anonymous users, the login tab leads back", async () => {
+    const user = userEvent.setup();
+    const history = await renderApp("/personal", testAppContext());
+
+    await user.click(byId("personal-settings-tab"));
+
+    expect(history.location.href).toBe("/personal/settings");
+    expect(byId("personal-settings")).toHaveClass("active");
+    expect(
+      within(byId("personal-settings")).getByRole("heading", {
+        name: "Settings",
+      }),
+    ).toBeInTheDocument();
+    await user.click(byId("personal-login-tab"));
+    expect(history.location.href).toBe("/personal");
+    expect(byId("personal-login")).toHaveClass("active");
+  });
+
+  it("shows the settings as the last tab to signed-in users", async () => {
+    const context = testAppContext({
+      accountData: testAccountData(),
+      fetch: fakeApi().fetch,
+    });
+    await renderApp("/personal/settings", context);
+
+    expect(tabNames()).toEqual([
+      "Ladder",
+      "Following",
+      "Characters",
+      "Account",
+      "Settings",
+    ]);
+    expect(byId("personal-settings")).toHaveClass("active");
+    expect(document.getElementById("personal-login")).toBeNull();
   });
 
   it("shows the following ladder's limit; no reports tab for users", async () => {
@@ -1885,7 +1928,7 @@ describe("Following ladder", () => {
     await waitFor(() => {
       expect(history.location.href).toBe(FIRST_2V2);
     });
-    await user.click(mainTab("settings"));
+    await user.click(mainTab("search-all"));
     expect(mainTab("personal")).toHaveAttribute("href", PATH);
     await user.click(mainTab("personal"));
 

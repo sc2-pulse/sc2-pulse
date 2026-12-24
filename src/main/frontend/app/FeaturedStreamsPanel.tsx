@@ -22,7 +22,7 @@ export function FeaturedStreamsPanel() {
           Featured streams
         </AppLink>{" "}
         <AppLink
-          href={`${contextPath}/settings`}
+          href={`${contextPath}/personal/settings`}
           className="link-tab decoration-none align-middle position-relative"
         >
           <span

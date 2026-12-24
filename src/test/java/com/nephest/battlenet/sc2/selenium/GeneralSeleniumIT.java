@@ -472,8 +472,15 @@ public class GeneralSeleniumIT
     public void testSettings()
     {
         loadMainPage(driver, wait);
-        clickAndWait(driver, wait, "#settings-tab", "#settings.show.active");
-        toggleInputs(driver, "#settings");
+        clickAndWait(driver, wait, "#personal-tab", "#personal.show.active");
+        clickAndWait
+        (
+            driver,
+            wait,
+            "#personal-settings-tab",
+            "#personal-settings.show.active"
+        );
+        toggleInputs(driver, "#personal-settings");
         //the settings tab writes, the app applies the theme
         clickAndWait(driver, wait, "#theme-dark", "body.theme-dark");
         clickAndWait(driver, wait, "#theme-light", "body.theme-light");

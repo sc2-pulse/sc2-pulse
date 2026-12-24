@@ -4,7 +4,7 @@ import { legacyHashPath } from "./legacyHashes";
 describe("legacyHashPath", () => {
   it.each([
     ["/", "online", "/stats/online"],
-    ["/", "settings", "/settings"],
+    ["/", "settings", "/personal/settings"],
     ["/", "search-all", "/search/players"],
     ["/", "search", "/search/players"],
     ["/", "search-vod", "/search/vods"],
@@ -32,7 +32,7 @@ describe("legacyHashPath", () => {
   it.each([
     ["/", "unknown"],
     ["/ladder", "stats"],
-    ["/settings", "player-stats-matches"],
+    ["/personal/settings", "player-stats-matches"],
     ["/group", "team-mmr-teams"],
     ["/search/clans", "stats-race"],
   ])("leaves %s#%s alone", (path, hash) => {

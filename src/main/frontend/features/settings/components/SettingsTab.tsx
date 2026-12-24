@@ -26,7 +26,7 @@ import {
 export function SettingsTab() {
   return (
     <>
-      <h2>Settings</h2>
+      <h3>Settings</h3>
       <div className="mb-3 text-left">
         <form
           onSubmit={(event) => {

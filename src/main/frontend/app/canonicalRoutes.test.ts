@@ -80,7 +80,7 @@ describe("canonical routes", () => {
     "/versus?clan1=1",
     "/search/teams?league=GOLD",
     "/search/players",
-    "/settings?foo=1",
+    "/personal/settings?foo=1",
   ])("keeps %s", async (path) => {
     const history = await load(path);
 

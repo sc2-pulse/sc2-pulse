@@ -267,7 +267,7 @@ public class AppShellControllerIT
             "/personal/following",
             "/personal/reports",
             "/personal/account",
-            "/settings",
+            "/personal/settings",
             "/character/1",
             "/character/1/mmr",
             "/character/1/teams",
@@ -312,6 +312,7 @@ public class AppShellControllerIT
         "/stats/race",
         "/search/player",
         "/personal/following-characters",
+        "/settings",
         "/character/abc",
         "/character/1/history",
         "/character/1/player",
@@ -429,6 +430,12 @@ public class AppShellControllerIT
             (
                 "/personal/account", "Personal account - SC2 Pulse",
                 "Personal account", "/personal/account", "website"
+            ),
+            Arguments.of
+            (
+                "/personal/settings", "Settings - SC2 Pulse",
+                "Tailor viewing experience to your liking",
+                "/personal/settings", "website"
             ),
             Arguments.of
             (

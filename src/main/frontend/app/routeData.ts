@@ -6,7 +6,7 @@ import type { AppContext } from "./AppProviders";
 
 /** Pane ids of the app's sections; the main tabs are `<id>-tab`. */
 export type SectionId =
-  "stats" | "online" | "search-all" | "personal" | "settings" | "team-mmr";
+  "stats" | "online" | "search-all" | "personal" | "team-mmr";
 
 /** Sections with a main tab, in tab order. */
 export const MAIN_SECTIONS = [
@@ -14,7 +14,6 @@ export const MAIN_SECTIONS = [
   "online",
   "search-all",
   "personal",
-  "settings",
 ] as const satisfies readonly SectionId[];
 
 /** Views shown over the last section (embedded modal look). */
@@ -56,7 +55,6 @@ export const SECTION_DEFAULT_PATHS: Readonly<Record<SectionId, string>> = {
   online: "/stats/online",
   "search-all": "/search/players",
   personal: "/personal",
-  settings: "/settings",
   "team-mmr": "/team/history",
 };
 

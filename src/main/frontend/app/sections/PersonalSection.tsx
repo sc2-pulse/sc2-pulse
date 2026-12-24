@@ -14,6 +14,7 @@ import {
   PersonalLogin,
 } from "../../features/personal";
 import { AllReports, ReportsTabAlert } from "../../features/reports";
+import { SettingsTab } from "../../features/settings";
 import { classNames } from "../../ui/classNames";
 import { Collapse, collapseTriggerProps } from "../../ui/Collapse";
 import { useFormats } from "../../ui/formats";
@@ -30,6 +31,8 @@ const FORM_ID = "form-following-ladder";
 const FORM_TOGGLE_ID = "following-generator-collapse";
 
 const LADDER_TAB = "personal-following";
+const LOGIN_TAB = "personal-login";
+const SETTINGS_TAB = "personal-settings";
 
 interface PersonalTab {
   readonly id: string;
@@ -37,6 +40,8 @@ interface PersonalTab {
   /** Moderators' tab. */
   readonly moderators?: boolean;
 }
+
+const SETTINGS: PersonalTab = { id: SETTINGS_TAB, path: "/personal/settings" };
 
 // In tab order.
 const PERSONAL_TABS: readonly PersonalTab[] = [
@@ -48,28 +53,33 @@ const PERSONAL_TABS: readonly PersonalTab[] = [
   // report list API is already public.
   { id: "all-character-reports", path: "/personal/reports", moderators: true },
   { id: "personal-account", path: "/personal/account" },
+  SETTINGS,
 ];
 
-const isPersonalTab = (tab: string | undefined) =>
-  PERSONAL_TABS.some(({ id }) => id === tab);
+const ANONYMOUS_TABS: readonly PersonalTab[] = [
+  { id: LOGIN_TAB, path: "/personal" },
+  SETTINGS,
+];
 
-/** The login, or the signed-in user's tabs. */
-export function PersonalSection({ context }: { context: AppContext }) {
-  const signedIn = useMyAccountData() !== null;
-  return (
-    <>
-      <h2>Personal</h2>
-      <PersonalLogin oauthError={context.oauthError} />
-      {signedIn && <PersonalTabs context={context} />}
-    </>
-  );
+/**
+ * The tab a route shows. Signed out, the account's routes show the login;
+ * undefined for the signed-in bare route, which is replaced.
+ */
+function shownTab(
+  routeTab: string | undefined,
+  signedIn: boolean,
+): string | undefined {
+  if (!signedIn) return routeTab === SETTINGS_TAB ? SETTINGS_TAB : LOGIN_TAB;
+  return PERSONAL_TABS.some(({ id }) => id === routeTab) ? routeTab : undefined;
 }
 
-function PersonalTabs({ context }: { context: AppContext }) {
+/** The signed-in user's tabs or the login, and the settings. */
+export function PersonalSection({ context }: { context: AppContext }) {
   const { contextPath, roles } = useRuntimeConfig();
   const navigate = useNavigate();
+  const signedIn = useMyAccountData() !== null;
   const { tab: routeTab, shown } = useSectionTab("personal");
-  const tab = isPersonalTab(routeTab) ? routeTab : undefined;
+  const tab = shownTab(routeTab, signedIn);
   const ladderSearch = useSectionSearch(shown && tab === LADDER_TAB);
   const rememberedHref = useRememberedHrefs(shown ? tab : undefined);
   const tabHref = ({ id, path }: PersonalTab) => {
@@ -79,9 +89,9 @@ function PersonalTabs({ context }: { context: AppContext }) {
     return rememberedHref(id, contextPath + path + query);
   };
   const moderator = hasRole(roles, "MODERATOR") || hasRole(roles, "ADMIN");
-  const tabs = PERSONAL_TABS.filter(
-    ({ moderators }) => moderators !== true || moderator,
-  );
+  const tabs = signedIn
+    ? PERSONAL_TABS.filter(({ moderators }) => moderators !== true || moderator)
+    : ANONYMOUS_TABS;
   const items: TabNavItem[] = tabs.map((item) => ({
     id: item.id,
     label: personalTabLabel(item.id),
@@ -90,31 +100,45 @@ function PersonalTabs({ context }: { context: AppContext }) {
     currentHref: () => tabHref(item),
   }));
   const activeId = tab ?? "personal-characters";
-  const panes: TabPane[] = [
-    { id: "personal-characters", content: <PersonalCharacters /> },
-    {
-      id: "personal-account",
-      content: (
-        <PersonalAccount
-          runRequest={context.requestStatus.run}
-          showError={context.requestStatus.showError}
-        />
-      ),
-    },
-    {
-      id: LADDER_TAB,
-      content: <FollowingLadderPane context={context} search={ladderSearch} />,
-    },
-    { id: "personal-following-characters", content: <FollowingCharacters /> },
-  ];
-  if (moderator)
+  const panes: TabPane[] = signedIn
+    ? [
+        { id: "personal-characters", content: <PersonalCharacters /> },
+        {
+          id: "personal-account",
+          content: (
+            <PersonalAccount
+              runRequest={context.requestStatus.run}
+              showError={context.requestStatus.showError}
+            />
+          ),
+        },
+        {
+          id: LADDER_TAB,
+          content: (
+            <FollowingLadderPane context={context} search={ladderSearch} />
+          ),
+        },
+        {
+          id: "personal-following-characters",
+          content: <FollowingCharacters />,
+        },
+      ]
+    : [
+        {
+          id: LOGIN_TAB,
+          content: <PersonalLogin oauthError={context.oauthError} />,
+        },
+      ];
+  if (signedIn && moderator)
     panes.push({
       id: "all-character-reports",
       content: <ReportsPane context={context} />,
     });
+  panes.push({ id: SETTINGS_TAB, content: <SettingsTab /> });
 
   return (
-    <div className="login-user">
+    <>
+      <h2>Personal</h2>
       <nav aria-label="Personal">
         <TabNav
           items={items}
@@ -129,12 +153,16 @@ function PersonalTabs({ context }: { context: AppContext }) {
         />
       </nav>
       <TabPanes activeId={activeId} panes={panes} />
-    </div>
+    </>
   );
 }
 
 function personalTabLabel(id: string) {
   switch (id) {
+    case LOGIN_TAB:
+      return "Login";
+    case SETTINGS_TAB:
+      return "Settings";
     case LADDER_TAB:
       return "Ladder";
     case "personal-following-characters":

@@ -56,7 +56,8 @@ public class AppShellController
         "characters", AppView.PERSONAL_CHARACTERS,
         "following", AppView.PERSONAL_FOLLOWING,
         "reports", AppView.PERSONAL_REPORTS,
-        "account", AppView.PERSONAL_ACCOUNT
+        "account", AppView.PERSONAL_ACCOUNT,
+        "settings", AppView.PERSONAL_SETTINGS
     );
     private static final String CHARACTER_DEFAULT_TAB = "mmr";
     private static final Map<String, AppView> CHARACTER_TABS = Map.of
@@ -307,7 +308,7 @@ public class AppShellController
         );
     }
 
-    @GetMapping("/personal/{tab:characters|following|reports|account}")
+    @GetMapping("/personal/{tab:characters|following|reports|account|settings}")
     public String personalTab
     (
         @PathVariable("tab") String tab,
@@ -343,18 +344,6 @@ public class AppShellController
                 "/personal/ladder",
                 query
             )
-        );
-    }
-
-    @GetMapping("/settings")
-    public String settings(Model model, HttpServletResponse response)
-    throws JsonProcessingException
-    {
-        return render
-        (
-            appPageService.view(AppView.SETTINGS, "/settings"),
-            model,
-            response
         );
     }
 

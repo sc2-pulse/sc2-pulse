@@ -157,9 +157,9 @@ it("keeps the page when a tab fails; the tab recovers with another search", asyn
     expect(byId("stats-race")).toHaveClass("active");
   });
   expect(errorMark("stats-race")).toBeNull();
-  await user.click(tab("main-tabs", "Settings"));
+  await user.click(tab("main-tabs", "My"));
   await waitFor(() => {
-    expect(byId("settings")).toHaveClass("active");
+    expect(byId("personal")).toHaveClass("active");
   });
   // Hidden, it didn't fail again.
   expect(reported).toHaveLength(1);
@@ -224,7 +224,7 @@ it("keeps the page when a featured stream fails", async () => {
   onTestFinished(() => {
     column.remove();
   });
-  const { user } = await mount("/settings", apiContext());
+  const { user } = await mount("/personal/settings", apiContext());
 
   await waitFor(() => {
     expect(errorMark(FEATURED_STREAMS_ROOT_ID)).toBeInTheDocument();
@@ -275,10 +275,10 @@ it("keeps the page when an overlay fails outside its tabs", async () => {
   expect(
     within(element).getByRole("status", { name: "Failed to load data" }),
   ).toBeInTheDocument();
-  await user.click(tab("main-tabs", "Settings"));
+  await user.click(tab("main-tabs", "My"));
 
   await waitFor(() => {
-    expect(byId("settings")).toHaveClass("active");
+    expect(byId("personal")).toHaveClass("active");
   });
   expect(
     within(element).queryByRole("status", { name: "Failed to load data" }),
@@ -305,17 +305,17 @@ it("keeps the page when its title can't be built", async () => {
   expect(document.title).toBe(
     documentTitle(viewHead("player-stats-mmr").title),
   );
-  await user.click(tab("main-tabs", "Settings"));
+  await user.click(tab("main-tabs", "My"));
 
   await waitFor(() => {
-    expect(byId("settings")).toHaveClass("active");
+    expect(byId("personal")).toHaveClass("active");
   });
   expect(reported).toHaveLength(2);
 });
 
 it("keeps the page when the buffer fails", async () => {
   const context = apiContext();
-  const { user } = await mount("/settings", context);
+  const { user } = await mount("/personal/settings", context);
 
   act(() => {
     // The API types only have the known leagues.
@@ -333,7 +333,7 @@ it("keeps the page when the buffer fails", async () => {
 
 it("offers a reload when the whole page fails", async () => {
   const context = apiContext();
-  const { element } = await mount("/settings", {
+  const { element } = await mount("/personal/settings", {
     ...context,
     dialogs: {
       ...context.dialogs,

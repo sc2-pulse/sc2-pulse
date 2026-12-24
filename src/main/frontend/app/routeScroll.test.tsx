@@ -95,13 +95,13 @@ describe("route scroll", () => {
   });
 
   it("scrolls in-app links to new content, not to content shown again", async () => {
-    const ctx = await renderApp(at("/settings"));
+    const ctx = await renderApp(at("/personal/settings"));
 
     ctx.navigation.navigate(TEAMS);
     await waitFor(() => {
       expect(scrolled).toEqual(["team-search-container"]);
     });
-    ctx.navigation.navigate("/settings");
+    ctx.navigation.navigate("/personal/settings");
     ctx.navigation.navigate(TEAMS);
     await settled(ctx);
 
@@ -109,7 +109,7 @@ describe("route scroll", () => {
   });
 
   it("leaves the scroll of an opened view to the view", async () => {
-    const ctx = await renderApp(at("/settings"));
+    const ctx = await renderApp(at("/personal/settings"));
 
     ctx.navigation.show(
       "/search/teams",
@@ -148,7 +148,7 @@ describe("route scroll", () => {
   });
 
   it("doesn't scroll to a tab's content", async () => {
-    const history = at("/settings");
+    const history = at("/personal/settings");
     const ctx = await renderApp(history);
 
     ctx.navigation.navigate(TEAMS, false, false);
@@ -161,7 +161,7 @@ describe("route scroll", () => {
   });
 
   it("restores the position on back", async () => {
-    const history = at("/settings");
+    const history = at("/personal/settings");
     const ctx = await renderApp(history);
     window.scrollTo(0, 500);
 

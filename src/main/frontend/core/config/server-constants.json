@@ -72,6 +72,10 @@
       "description" : "Following",
       "title" : "Following"
     },
+    "personal-settings" : {
+      "description" : "Tailor viewing experience to your liking",
+      "title" : "Settings"
+    },
     "player-stats-characters" : {
       "description" : "Linked characters",
       "title" : "Linked characters"
@@ -111,10 +115,6 @@
     "search-vod" : {
       "description" : "Find twitch VODs by matchup, rating, and match duration",
       "title" : "VOD search"
-    },
-    "settings" : {
-      "description" : "Tailor viewing experience to your liking",
-      "title" : "Settings"
     },
     "stats" : {
       "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
