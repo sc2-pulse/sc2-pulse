@@ -1,11 +1,11 @@
 import { classNames } from "../../../ui/classNames";
 import { Collapse } from "../../../ui/Collapse";
-import { LoadingIndicator } from "../../../ui/LoadingIndicator";
+import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { ReportList } from "../../reports";
 import type { CharacterActions } from "../actions";
-import type { ShownReports } from "./useCharacterReports";
 
-export interface CharacterReportsProps extends ShownReports {
+export interface CharacterReportsProps {
+  reports: readonly LadderPlayerCharacterReport[];
   /** Toggled by the title's report flag. */
   expanded: boolean;
   onVote: CharacterActions["vote"];
@@ -18,7 +18,6 @@ export interface CharacterReportsProps extends ShownReports {
  */
 export function CharacterReports({
   reports,
-  status,
   expanded,
   onVote,
 }: CharacterReportsProps) {
@@ -28,15 +27,10 @@ export function CharacterReports({
       as="section"
       id="character-reports"
       open={expanded}
-      className={classNames(
-        reports.length === 0 && "d-none",
-        "mb-3 container-loading",
-        status.className,
-      )}
+      className={classNames(reports.length === 0 && "d-none", "mb-3")}
     >
       <h3>Reports</h3>
       <ReportList reports={reports} onVote={onVote} />
-      <LoadingIndicator status={status} />
     </Collapse>
   );
 }

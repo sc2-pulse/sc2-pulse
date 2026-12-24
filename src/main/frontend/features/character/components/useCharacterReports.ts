@@ -3,7 +3,7 @@ import {
   useQuery,
   type UndefinedInitialDataOptions,
 } from "@tanstack/react-query";
-import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
+import { LOADING_STATUS } from "../../../core/domain/enums";
 import {
   linkedCharactersQuery,
   type LadderDistinctCharacter,
@@ -14,17 +14,19 @@ import {
   type LadderPlayerCharacterReport,
 } from "../../../core/queries/reports";
 import { useApiClient } from "../../../ui/api";
-import { loadedSince, queryLoadingStatus } from "../../../ui/queryStatus";
+import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
 
 export interface ShownReports {
-  readonly status: LoadingStatus;
+  /** None until they're loaded and after a failure. */
   readonly reports: readonly LadderPlayerCharacterReport[];
+  /** They're unknown: the title says so. */
+  readonly failed: boolean;
 }
 
 /**
  * Reports of the character's linked characters (legacy
- * `updateCharacterReports`). Failures only mark the section (legacy
- * `Session.load`); the query client reports them.
+ * `updateCharacterReports`). Failures don't open the error dialog; the query
+ * client reports them.
  *
  * @param member undefined until it's loaded
  * @param openedAt when the view was opened
@@ -52,11 +54,13 @@ export function useCharacterReports(
           openedAt,
         ),
   );
-  let status = queryLoadingStatus(reports);
-  if (linked.isError) status = LOADING_STATUS.ERROR;
-  else if (linked.data === undefined && linked.isFetching)
-    status = LOADING_STATUS.IN_PROGRESS;
-  return { status, reports: reports.data ?? [] };
+  const queries = [linked, reports];
+  return {
+    reports: queries.some((query) => query.isError) ? [] : (reports.data ?? []),
+    failed: queries.some(
+      (query) => queryReloadStatus(query) === LOADING_STATUS.ERROR,
+    ),
+  };
 }
 
 function noCharacter<T>(part: string): UndefinedInitialDataOptions<T> {

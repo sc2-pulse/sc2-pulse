@@ -296,13 +296,13 @@ const PRO = character(7, { proId: 1, proNickname: "Serral" });
 /** The character without reports. */
 const REPORTS = {
   reports: [],
+  reportsFailed: false,
   reportsExpanded: false,
   onToggleReports: () => undefined,
 };
 
 const shownReports = ({ actions }: ViewProps) => ({
   reports: [REPORT],
-  status: LOADING_STATUS.COMPLETE,
   expanded: true,
   onVote: actions.vote,
 });
@@ -606,6 +606,22 @@ describe("CharacterLinksTab", () => {
     },
   );
 
+  it("marks pro player info that failed to load, also again", async () => {
+    const failed = () => new Response(null, { status: 500 });
+    const { activate, show } = renderView((c) => <CharacterLinksTab {...c} />);
+    activate();
+    await screen.findByText("Joona");
+    expect(screen.queryByLabelText("Failed to load data")).toBeNull();
+    responses.set("/api/entities", failed);
+
+    show((c) => <CharacterLinksTab key="reopened" {...c} openedAt={LATER} />);
+
+    expect(
+      await screen.findByLabelText("Failed to load data"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Joona")).toBeNull();
+  });
+
   it("hides the links and accounts that fail to load again", async () => {
     responses.set("/api/account/3/linked/external/account", () =>
       Response.json({ DISCORD: { name: "serral" } }),
@@ -819,6 +835,39 @@ describe("CharacterOverlay", () => {
       expect(reportList()).toHaveClass("show");
     });
     expect(flag).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each(["/api/character/report/list/7,8", "/api/characters"])(
+    "marks failed reports in the title if %s fails",
+    async (path) => {
+      responses.set(path, () => new Response(null, { status: 500 }));
+      renderView(loaded(7));
+
+      expect(await screen.findByText("reports failed")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "REPORTED" })).toBeNull();
+      expect(reportList()).toHaveClass("d-none");
+    },
+  );
+
+  it("replaces the report flag if the reports fail to load again", async () => {
+    responses.set("/api/character/report/list/7,8", () =>
+      Response.json([REPORT]),
+    );
+    const { show } = renderView(loaded(7));
+    await screen.findByRole("button", { name: "REPORTED" });
+    expect(screen.queryByText("reports failed")).toBeNull();
+    show(() => null);
+    responses.set(
+      "/api/character/report/list/7,8",
+      () => new Response(null, { status: 500 }),
+    );
+    // Every open is later than the last one's data.
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    show(loaded(7));
+
+    expect(await screen.findByText("reports failed")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "REPORTED" })).toBeNull();
   });
 
   it("starts empty with another character, its tab shows the request", async () => {

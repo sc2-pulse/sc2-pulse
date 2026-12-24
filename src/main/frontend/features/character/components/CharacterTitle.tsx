@@ -54,6 +54,8 @@ function TitleClanLink({ id, clan }: TitleClanLinkProps) {
 export interface CharacterTitleProps {
   member: LadderTeamMember;
   reports: readonly LadderPlayerCharacterReport[];
+  /** Shown instead of the report flag: the reports are unknown, not none. */
+  reportsFailed: boolean;
   reportsExpanded: boolean;
   onToggleReports: () => void;
 }
@@ -61,12 +63,13 @@ export interface CharacterTitleProps {
 /**
  * The modal title `#player-info-title` (legacy `updateCharacterInfoName`):
  * region, shown name with clan or pro team, the in-game name, the pro flag
- * and the report flag, which toggles the reports. Whitespace like the legacy
- * markup's.
+ * and the report flag, which toggles the reports, or that they failed to load.
+ * Whitespace like the legacy markup's.
  */
 export function CharacterTitle({
   member,
   reports,
+  reportsFailed,
   reportsExpanded,
   onToggleReports,
 }: CharacterTitleProps) {
@@ -123,6 +126,17 @@ export function CharacterTitle({
           >
             {flag.name.toUpperCase()}
           </button>
+        )}
+        {reportsFailed && (
+          <>
+            {" "}
+            <span
+              className="player-flag text-danger"
+              title="Failed to load reports"
+            >
+              reports failed
+            </span>
+          </>
         )}
       </span>{" "}
     </>

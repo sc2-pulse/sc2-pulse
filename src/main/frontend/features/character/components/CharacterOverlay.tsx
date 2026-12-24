@@ -93,7 +93,7 @@ function CharacterView({
   const [openedAt] = useState(() => SYSTEM_CLOCK.now());
   const [reportsExpanded, setReportsExpanded] = useState(false);
   const member = character?.members;
-  const { reports, status: reportsStatus } = useCharacterReports(
+  const { reports, failed: reportsFailed } = useCharacterReports(
     member,
     openedAt,
   );
@@ -118,6 +118,7 @@ function CharacterView({
           <CharacterTitle
             member={member}
             reports={reports}
+            reportsFailed={reportsFailed}
             reportsExpanded={reportsExpanded}
             onToggleReports={() => {
               setReportsExpanded(!reportsExpanded);
@@ -137,7 +138,6 @@ function CharacterView({
     >
       <CharacterReports
         reports={reports}
-        status={reportsStatus}
         expanded={reportsExpanded}
         onVote={actions.vote}
       />

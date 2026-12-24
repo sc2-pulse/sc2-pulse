@@ -23,6 +23,7 @@ import {
   loadedData,
   loadedSince,
   queryLoadingStatus,
+  queryReloadStatus,
 } from "../../../ui/queryStatus";
 import type { CharacterTabProps } from "./tabProps";
 
@@ -87,13 +88,16 @@ function CharacterLinks({ member, openedAt, enabled }: CharacterLinksProps) {
   const replayStatsLink = additionalLinks.findLast(
     (link) => link.type === "REPLAY_STATS",
   );
-  const pro = member.proId != null ? (proPlayer.data ?? null) : null;
+  const pro = member.proId != null ? (loadedData(proPlayer) ?? null) : null;
   const suffix = profileSuffix(member);
   const { battleTag } = member.account;
   const discord = loadedData(accounts)?.DISCORD ?? null;
   return (
     <>
       {pro !== null && <ProPlayerInfo player={pro} />}
+      {queryReloadStatus(proPlayer) === LOADING_STATUS.ERROR && (
+        <LoadingIndicator status={LOADING_STATUS.ERROR} />
+      )}
       {/* Legacy kept it `loading-none`, which hides the indicators inside it. */}
       <section
         id="character-links-section"
