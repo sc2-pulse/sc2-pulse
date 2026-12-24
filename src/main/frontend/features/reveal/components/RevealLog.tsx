@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { LOADING_STATUS } from "../../../core/domain/enums";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
 import {
@@ -20,11 +20,7 @@ import {
 import { useSettingState } from "../../../ui/settings";
 import { useCursorPages } from "../../../ui/useCursorPages";
 import { accountName } from "../../group";
-import {
-  revealBlameQuery,
-  revealLogPageQuery,
-  type RevealLogItem,
-} from "../revealLog";
+import { revealBlameQuery, revealLogPageQuery } from "../revealLog";
 import { RevealLogEntry } from "./RevealLogEntry";
 
 const EXCLUDE_SYSTEM = "EXCLUDE_SYSTEM";
@@ -54,12 +50,11 @@ export interface RevealLogProps {
 /**
  * The revealer log (legacy `.log`): who revealed the shown account, the
  * filters (stored), the entries, loaded while the indicator is near the
- * viewport. Another filter replaces the shown entries
- * once its first page is loaded.
+ * viewport. Another filter replaces the shown entries once its first page is
+ * loaded.
  */
 export function RevealLog({ revealedAccountId }: RevealLogProps) {
   const client = useApiClient();
-  const queryClient = useQueryClient();
   // Not cached: the account can be unlinked and revealed by someone else.
   const { data: blame } = useQuery({
     ...revealBlameQuery(client, revealedAccountId ?? 0),
@@ -74,17 +69,11 @@ export function RevealLog({ revealedAccountId }: RevealLogProps) {
   const [revealer, setRevealer] = useSettingState(REVEAL_LOG_REVEALER);
   const [action, setAction] = useSettingState(REVEAL_LOG_ACTION);
   const filter = revealLogFilter(revealer, action);
-  const { items, isReplacing, status, observeIndicator } =
-    useCursorPages<RevealLogItem>({
-      key: "reveal-log",
-      filter: `${revealer}:${action}`,
-      enabled: true,
-      loadPage: (after) =>
-        queryClient.query({
-          ...revealLogPageQuery(client, filter, after),
-          staleTime: 0,
-        }),
-    });
+  const { items, isReplacing, status, observeIndicator } = useCursorPages({
+    key: "reveal-log",
+    enabled: true,
+    pageQuery: (after) => revealLogPageQuery(client, filter, after),
+  });
   return (
     <section className="log">
       <section className="blame text-info">

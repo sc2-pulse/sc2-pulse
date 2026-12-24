@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { groupSearchParams, NO_GROUP_IDS } from "../../../core/domain/group";
@@ -7,7 +6,6 @@ import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useCursorPages } from "../../../ui/useCursorPages";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { clanHistoryPageQuery } from "../clanHistory";
-import type { ClanHistoryRow } from "../model";
 import { ClanHistoryTable } from "./ClanHistoryTable";
 import type { GroupTabProps } from "./tabProps";
 
@@ -23,20 +21,15 @@ export function GroupClanHistoryTab({
   const ref = useRef<HTMLHeadingElement>(null);
   const active = useIsActiveTabPane(ref);
   const client = useApiClient();
-  const queryClient = useQueryClient();
   const ids = loadedIds ?? NO_GROUP_IDS;
   const {
     items,
     status: pagesStatus,
     observeIndicator,
-  } = useCursorPages<ClanHistoryRow>({
+  } = useCursorPages({
     key: groupSearchParams(ids).toString(),
     enabled: active && loadedIds !== undefined,
-    loadPage: (after) =>
-      queryClient.query({
-        ...clanHistoryPageQuery(client, ids, after),
-        staleTime: 0,
-      }),
+    pageQuery: (after) => clanHistoryPageQuery(client, ids, after),
   });
   const status = loadedIds === undefined ? groupStatus : pagesStatus;
   return (

@@ -1,11 +1,5 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { groupSearchParams, NO_GROUP_IDS } from "../../../core/domain/group";
-import {
-  groupMatchesQuery,
-  type LadderMatch,
-  type MatchType,
-} from "../../../core/queries/matches";
 import {
   GROUP_MATCH_TYPE,
   GROUP_MATCHES_HISTORICAL_MMR,
@@ -15,7 +9,7 @@ import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useSetting } from "../../../ui/settings";
 import { useCursorPages } from "../../../ui/useCursorPages";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
-import { MatchesSection } from "../../matches";
+import { matchesPageQuery, MatchesSection } from "../../matches";
 import { isMainGroupParticipant } from "../model";
 import type { GroupTabProps } from "./tabProps";
 
@@ -31,27 +25,18 @@ export function GroupMatchesTab({
 }: GroupTabProps) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const setting = useSetting(GROUP_MATCH_TYPE);
-  const type = setting === "all" ? null : (setting as MatchType);
+  const type = useSetting(GROUP_MATCH_TYPE);
   const ids = loadedIds ?? NO_GROUP_IDS;
   const client = useApiClient();
-  const queryClient = useQueryClient();
   const {
     items,
     isReplacing,
     status: pagesStatus,
     observeIndicator,
-  } = useCursorPages<LadderMatch>({
+  } = useCursorPages({
     key: groupSearchParams(ids).toString(),
-    filter: setting,
     enabled: active && loadedIds !== undefined,
-    loadPage: async (after) => {
-      const page = await queryClient.query({
-        ...groupMatchesQuery(client, ids, type, after),
-        staleTime: 0,
-      });
-      return { items: page.result ?? [], after: page.navigation.after ?? null };
-    },
+    pageQuery: (after) => matchesPageQuery(client, ids, type, after),
   });
   const status = loadedIds === undefined ? groupStatus : pagesStatus;
   const isMainParticipant = useMemo(() => isMainGroupParticipant(ids), [ids]);

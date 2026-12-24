@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import type { LoadingStatus } from "../../../core/domain/enums";
 import {
@@ -6,11 +6,6 @@ import {
   type LadderDistinctCharacter,
   type LadderTeamMember,
 } from "../../../core/queries/characters";
-import {
-  groupMatchesQuery,
-  type LadderMatch,
-  type MatchType,
-} from "../../../core/queries/matches";
 import { groupIds } from "../../../core/domain/group";
 import { characterTeamsQuery } from "../../../core/queries/teams";
 import {
@@ -28,7 +23,7 @@ import { useCursorPages } from "../../../ui/useCursorPages";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useSeasonOptions } from "../../../ui/useSeasonOptions";
 import { CharacterTable } from "../../character-search";
-import { MatchesSection } from "../../matches";
+import { matchesPageQuery, MatchesSection } from "../../matches";
 import { TeamTable } from "../../team";
 import {
   loadedData,
@@ -211,32 +206,24 @@ export function CharacterMatchesTab({
 }: CharacterTabProps) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const setting = useSetting(CHARACTER_MATCH_TYPE);
-  const type = setting === "all" ? null : (setting as MatchType);
+  const type = useSetting(CHARACTER_MATCH_TYPE);
   const characterId = member?.character.id ?? null;
   const client = useApiClient();
-  const queryClient = useQueryClient();
   const {
     items,
     isReplacing,
     status: pagesStatus,
     observeIndicator,
-  } = useCursorPages<LadderMatch>({
+  } = useCursorPages({
     key: String(characterId),
-    filter: setting,
     enabled: active && characterId !== null,
-    loadPage: async (after) => {
-      const page = await queryClient.query({
-        ...groupMatchesQuery(
-          client,
-          groupIds({ characterId: characterId === null ? [] : [characterId] }),
-          type,
-          after,
-        ),
-        staleTime: 0,
-      });
-      return { items: page.result ?? [], after: page.navigation.after ?? null };
-    },
+    pageQuery: (after) =>
+      matchesPageQuery(
+        client,
+        groupIds({ characterId: characterId === null ? [] : [characterId] }),
+        type,
+        after,
+      ),
   });
   const status = member === undefined ? characterStatus : pagesStatus;
   return (

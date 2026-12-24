@@ -7,6 +7,7 @@ export {
   type MatchesSectionProps,
 } from "./components/MatchesSection";
 export { MatchTypeSelect } from "./components/MatchTypeSelect";
+export { matchesPageQuery } from "./matchesPage";
 export { useMoreMatches } from "./useMoreMatches";
 export { MatchTable, type MatchTableProps } from "./components/MatchTable";
 export {
