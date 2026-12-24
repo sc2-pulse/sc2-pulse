@@ -128,6 +128,27 @@ describe("useCursorPages", () => {
     });
   });
 
+  it("shows a page once after returning to a filter whose request still runs", async () => {
+    const { result, rerender, loads, answer } = await shownList();
+
+    rerender({ entity: "1", filter: "b" });
+    rerender({ entity: "1", filter: "a" });
+    rerender({ entity: "1", filter: "b" });
+    expect(loads.map(({ name }) => name)).toEqual([
+      "1-a-first",
+      "1-b-first",
+      "1-a-first",
+      "1-b-first",
+    ]);
+    await answer(1, ["b1"]);
+    await answer(3, ["b1"]);
+
+    expect(result.current).toMatchObject({
+      items: ["b1"],
+      status: LOADING_STATUS.COMPLETE,
+    });
+  });
+
   it("starts empty with another key", async () => {
     const { result, rerender, loads } = await shownList();
 

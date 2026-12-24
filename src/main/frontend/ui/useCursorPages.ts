@@ -8,7 +8,7 @@ export interface CursorPage<T> {
   readonly after: string | null;
 }
 
-/** What a list shows; pages of another one are dropped. */
+/** What a list shows. Every start over is another object, also of the same key. */
 interface CursorList {
   readonly key: string;
   readonly filter: string;
@@ -36,11 +36,8 @@ function firstPage<T>(
   };
 }
 
-function isSameList(a: CursorList, b: CursorList): boolean {
-  return a.key === b.key && a.filter === b.filter;
-}
-
-// Pages of a former list (in flight while it changed) are dropped.
+// Pages of a former list (in flight while it changed) are dropped, also if its
+// key and filter are shown again: that list requested them again.
 type CursorPagesAction<T> =
   | { readonly type: "reset"; readonly list: CursorList }
   | { readonly type: "loading"; readonly list: CursorList }
@@ -60,7 +57,7 @@ function cursorPagesReducer<T>(
       action.list,
       action.list.key === pages.list.key ? pages.items : [],
     );
-  if (!isSameList(action.list, pages.list)) return pages;
+  if (action.list !== pages.list) return pages;
   switch (action.type) {
     case "loading":
       return { ...pages, status: LOADING_STATUS.IN_PROGRESS };
@@ -132,9 +129,9 @@ export function useCursorPages<T>({
     { key, filter },
     (list) => firstPage<T>(list),
   );
-  const list: CursorList = { key, filter };
-  const isCurrent = isSameList(pages.list, list);
-  if (!isCurrent) dispatch({ type: "reset", list });
+  const { list } = pages;
+  const isCurrent = list.key === key && list.filter === filter;
+  if (!isCurrent) dispatch({ type: "reset", list: { key, filter } });
   const canLoad = enabled && isCurrent && pages.status === LOADING_STATUS.NONE;
   const loadNext = () => {
     if (!canLoad) return;
