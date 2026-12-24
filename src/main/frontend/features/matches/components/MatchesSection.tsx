@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
+import { LOADING_STATUS } from "../../../core/domain/enums";
 import type { LadderMatch, MatchType } from "../../../core/queries/matches";
 import type { Setting } from "../../../core/settings/setting";
+import { FloatingLoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useSetting, useSettingState } from "../../../ui/settings";
 import type { IsMainParticipant } from "../model";
 import { MatchTable } from "./MatchTable";
@@ -10,6 +12,8 @@ export interface MatchesSectionProps {
   /** Legacy id suffix, e.g. "-vod": `#matches-vod`, `#matches-form-vod`. */
   suffix: string;
   matches: readonly LadderMatch[];
+  /** Other matches load, these stay until then. */
+  isReplacing?: boolean;
   isMainParticipant: IsMainParticipant;
   /** The "Link with MMR history" checkbox (`matches-historical-mmr<suffix>`). */
   historicalSetting: Setting<boolean>;
@@ -24,6 +28,7 @@ export interface MatchesSectionProps {
 export function MatchesSection({
   suffix,
   matches,
+  isReplacing = false,
   isMainParticipant,
   historicalSetting,
   typeSetting,
@@ -38,12 +43,17 @@ export function MatchesSection({
         historicalSetting={historicalSetting}
         typeSetting={typeSetting}
       />
-      <MatchTable
-        id={`matches${suffix}`}
-        matches={matches}
-        isMainParticipant={isMainParticipant}
-        historical={historical}
-      />
+      <div className="position-relative">
+        {isReplacing && (
+          <FloatingLoadingIndicator status={LOADING_STATUS.IN_PROGRESS} />
+        )}
+        <MatchTable
+          id={`matches${suffix}`}
+          matches={matches}
+          isMainParticipant={isMainParticipant}
+          historical={historical}
+        />
+      </div>
       {footer}
     </div>
   );

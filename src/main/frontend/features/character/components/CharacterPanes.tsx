@@ -198,8 +198,8 @@ function LinkedCharactersView({
 /**
  * The "Matches" tab pane `#player-stats-matches` (legacy
  * `CharacterUtil.updateNextMatches`): pages of the character's matches,
- * loaded while the loading indicator is near the viewport. Every type starts
- * over, like legacy; the controls stay.
+ * loaded while the loading indicator is near the viewport. Another type
+ * replaces the shown matches once its first page is loaded.
  */
 export function CharacterMatchesTab({
   member,
@@ -214,10 +214,12 @@ export function CharacterMatchesTab({
   const queryClient = useQueryClient();
   const {
     items,
+    isReplacing,
     status: pagesStatus,
     observeIndicator,
   } = useCursorPages<LadderMatch>({
-    key: `${String(characterId)}-${setting}`,
+    key: String(characterId),
+    filter: setting,
     enabled: active && characterId !== null,
     loadPage: async (after) => {
       const page = await queryClient.query({
@@ -238,6 +240,7 @@ export function CharacterMatchesTab({
       <MatchesSection
         suffix=""
         matches={items}
+        isReplacing={isReplacing}
         isMainParticipant={(participant) =>
           (participant.kind === "member"
             ? participant.member.character.id

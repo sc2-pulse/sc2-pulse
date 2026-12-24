@@ -15,6 +15,7 @@ import type {
   LadderTeamMember,
 } from "../../../core/queries/characters";
 import { createGate } from "../../../core/services/testing/fakes";
+import type { LadderMatch } from "../../../core/queries/matches";
 import type { CommonPersonalData } from "../../../core/queries/personal";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { SettingsStore } from "../../../core/settings/settingsStore";
@@ -117,6 +118,25 @@ function team(rating: number) {
     season: 1,
     lastPlayed: "2020-01-01T00:00:00Z",
     members: [character(7).members],
+  };
+}
+
+function match(map: string): LadderMatch {
+  const date = "2020-01-01T00:00:00Z";
+  return {
+    map: { id: 1, name: map },
+    match: {
+      date,
+      discriminator: "1",
+      duration: 600,
+      mapId: 1,
+      region: "EU",
+      type: "_1V1",
+      updated: date,
+    },
+    participants: [
+      { participant: { decision: "WIN", matchId: 1, playerCharacterId: 7 } },
+    ],
   };
 }
 
@@ -628,7 +648,7 @@ describe("character tab panes", () => {
 
     const typeSelect = screen.getByLabelText("Type");
     await user.selectOptions(typeSelect, "_1V1");
-    // The pages start over, the controls stay.
+    // Nothing is shown yet: the pages start over, the controls stay.
     expect(screen.getByLabelText("Type")).toBe(typeSelect);
     await scrollToIndicator();
     await vi.waitFor(() => {
@@ -636,6 +656,37 @@ describe("character tab panes", () => {
         "/api/character-matches?characterId=7&type=_1V1",
       );
     });
+  });
+
+  it("keeps the shown matches while another type loads", async () => {
+    const user = userEvent.setup();
+    const matchesOn = (map: string) => () =>
+      Response.json({ result: [match(map)], navigation: {} });
+    responses.set("/api/character-matches", matchesOn("Old map"));
+    const { activate } = renderView((c) => <CharacterMatchesTab {...c} />);
+    activate();
+    await scrollToIndicator();
+    expect(await screen.findByText("Old map")).toBeInTheDocument();
+    const gate = createGate();
+    responses.set("/api/character-matches", async () => {
+      await gate.opened;
+      return matchesOn("New map")();
+    });
+
+    // Loads without scrolling to the indicator.
+    await user.selectOptions(screen.getByLabelText("Type"), "_1V1");
+
+    await vi.waitFor(() => {
+      expect(requests).toContain(
+        "/api/character-matches?characterId=7&type=_1V1",
+      );
+    });
+    expect(screen.getByText("Old map")).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    gate.open();
+    expect(await screen.findByText("New map")).toBeInTheDocument();
+    expect(screen.queryByText("Old map")).toBeNull();
+    expect(screen.queryByLabelText("Loading...")).toBeNull();
   });
 
   it("loads the MMR history of every race once per open, when the tab is shown", async () => {

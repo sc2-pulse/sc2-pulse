@@ -27,7 +27,8 @@ export interface GroupMatchesTabProps {
 /**
  * The "Matches" tab pane `#group-matches` (legacy `GroupUtil.updateMatches`):
  * pages of the group's matches, loaded while the loading indicator is near
- * the viewport. Every open and type starts over; the controls stay.
+ * the viewport. Every open starts over; another type replaces the shown
+ * matches once its first page is loaded.
  */
 export function GroupMatchesTab({ controller }: GroupMatchesTabProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,23 +39,29 @@ export function GroupMatchesTab({ controller }: GroupMatchesTabProps) {
   const ids = shown?.ids ?? NO_GROUP_IDS;
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const { items, status, observeIndicator } = useCursorPages<LadderMatch>({
-    key: `${String(shown?.openId)}-${setting}`,
-    enabled: active && shown !== null,
-    loadPage: async (after) => {
-      const page = await queryClient.query({
-        ...groupMatchesQuery(client, ids, type, after),
-        staleTime: 0,
-      });
-      return { items: page.result ?? [], after: page.navigation.after ?? null };
-    },
-  });
+  const { items, isReplacing, status, observeIndicator } =
+    useCursorPages<LadderMatch>({
+      key: String(shown?.openId),
+      filter: setting,
+      enabled: active && shown !== null,
+      loadPage: async (after) => {
+        const page = await queryClient.query({
+          ...groupMatchesQuery(client, ids, type, after),
+          staleTime: 0,
+        });
+        return {
+          items: page.result ?? [],
+          after: page.navigation.after ?? null,
+        };
+      },
+    });
   const isMainParticipant = useMemo(() => isMainGroupParticipant(ids), [ids]);
   return (
     <>
       <MatchesSection
         suffix="-group"
         matches={items}
+        isReplacing={isReplacing}
         isMainParticipant={isMainParticipant}
         historicalSetting={GROUP_MATCHES_HISTORICAL_MMR}
         typeSetting={GROUP_MATCH_TYPE}
