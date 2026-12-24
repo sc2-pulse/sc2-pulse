@@ -55,12 +55,11 @@ const isPersonalTab = (tab: string | undefined) =>
 
 /** Legacy `#personal`: the login, or the signed-in user's tabs. */
 export function PersonalSection({ context }: { context: AppContext }) {
-  const { personal } = context;
   const signedIn = useMyAccountData() !== null;
   return (
     <>
       <h2>Personal</h2>
-      <PersonalLogin controller={personal} />
+      <PersonalLogin oauthError={context.oauthError} />
       {signedIn && <PersonalTabs context={context} />}
     </>
   );
@@ -95,7 +94,12 @@ function PersonalTabs({ context }: { context: AppContext }) {
     { id: "personal-characters", content: <PersonalCharacters /> },
     {
       id: "personal-account",
-      content: <PersonalAccount controller={context.personal} />,
+      content: (
+        <PersonalAccount
+          runRequest={context.requestStatus.run}
+          showError={context.requestStatus.showError}
+        />
+      ),
     },
     {
       id: LADDER_TAB,

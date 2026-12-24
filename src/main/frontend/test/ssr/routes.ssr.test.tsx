@@ -26,7 +26,6 @@ import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
 import { ladderUrlQuery } from "../../features/ladder";
-import { createPersonalController } from "../../features/personal";
 import type { ReportsController } from "../../features/reports";
 import type { RevealController } from "../../features/reveal";
 import { ladderStatsQuery } from "../../features/stats";
@@ -412,13 +411,7 @@ function context(): AppContext {
     queryClient,
     api,
     account,
-    personal: createPersonalController({
-      client: api,
-      account,
-      oauthError: false,
-      runRequest: () => Promise.resolve(true),
-      showError: () => undefined,
-    }),
+    oauthError: false,
     reports,
     reveal,
     buffer: createEntityBuffer(() => 0),

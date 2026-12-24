@@ -1,10 +1,16 @@
-import { useState } from "react";
-import type { LadderDiscordUser } from "../../../core/queries/personal";
+import {
+  setDiscordAccountPublic,
+  unlinkDiscordAccount,
+  type LadderDiscordUser,
+} from "../../../core/queries/personal";
+import type { RunRequest } from "../../../core/services/requests";
+import { useApiClient } from "../../../ui/api";
+import { useMyAccount } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { PersonalController } from "../controller";
+import { useRequestMutation } from "../../../ui/useRequestMutation";
 
 export interface DiscordConnectionProps {
-  controller: PersonalController;
+  runRequest: RunRequest;
   /** Null if not linked. */
   discordUser: LadderDiscordUser | null;
 }
@@ -15,10 +21,16 @@ export interface DiscordConnectionProps {
  * or unlink.
  */
 export function DiscordConnection({
-  controller,
+  runRequest,
   discordUser,
 }: DiscordConnectionProps) {
   const { contextPath } = useRuntimeConfig();
+  const client = useApiClient();
+  const account = useMyAccount();
+  const unlink = useRequestMutation(runRequest, {
+    mutationFn: () => unlinkDiscordAccount(client),
+    onSuccess: account.reload,
+  });
   return (
     <>
       <td className="dynamic account-connection-name">
@@ -36,7 +48,7 @@ export function DiscordConnection({
       <td className="dynamic account-connection-public">
         {discordUser !== null && (
           <PublicToggle
-            controller={controller}
+            runRequest={runRequest}
             isPublic={discordUser.meta?.public === true}
           />
         )}
@@ -54,7 +66,7 @@ export function DiscordConnection({
             type="button"
             className="btn btn-outline-danger"
             onClick={() => {
-              void controller.unlinkDiscord();
+              void unlink.run();
             }}
           >
             Unlink
@@ -75,25 +87,27 @@ function discordName(discordUser: LadderDiscordUser): string {
 }
 
 interface PublicToggleProps {
-  controller: PersonalController;
+  runRequest: RunRequest;
   isPublic: boolean;
 }
 
 // Shows the clicked value until the reloaded account replaces it, like the
 // legacy native checkbox.
-function PublicToggle({ controller, isPublic }: PublicToggleProps) {
-  const [pending, setPending] = useState<boolean | null>(null);
+function PublicToggle({ runRequest, isPublic }: PublicToggleProps) {
+  const client = useApiClient();
+  const account = useMyAccount();
+  const change = useRequestMutation(runRequest, {
+    mutationFn: (nextPublic: boolean) =>
+      setDiscordAccountPublic(client, nextPublic),
+    onSuccess: account.reload,
+  });
   return (
     <input
       type="checkbox"
       aria-label="Public"
-      checked={pending ?? isPublic}
+      checked={(change.isPending ? change.variables : undefined) ?? isPublic}
       onChange={(event) => {
-        const checked = event.currentTarget.checked;
-        setPending(checked);
-        void controller.setDiscordPublic(checked).finally(() => {
-          setPending(null);
-        });
+        void change.run(event.currentTarget.checked);
       }}
     />
   );

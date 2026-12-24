@@ -1,21 +1,31 @@
+import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { formatRoles } from "../../../core/auth/auth";
-import type { CommonPersonalData } from "../../../core/queries/personal";
+import {
+  fetchCsrfFormToken,
+  type CommonPersonalData,
+} from "../../../core/queries/personal";
+import type { RunRequest } from "../../../core/services/requests";
+import { useApiClient } from "../../../ui/api";
 import { LOGO_URLS } from "../../../ui/logoIcons";
 import { useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { PersonalController } from "../controller";
 import { DiscordConnection } from "./DiscordConnection";
 
 export interface PersonalAccountProps {
-  controller: PersonalController;
+  runRequest: RunRequest;
+  /** Shows a failure outside a request (the app's error dialog). */
+  showError: (error: unknown) => void;
 }
 
 /**
  * The account pane (legacy `PersonalUtil.updateMyAccount`): BattleTag, roles,
  * log out and the linked services.
  */
-export function PersonalAccount({ controller }: PersonalAccountProps) {
+export function PersonalAccount({
+  runRequest,
+  showError,
+}: PersonalAccountProps) {
   const { contextPath } = useRuntimeConfig();
   const data = useMyAccountData();
   return (
@@ -31,7 +41,7 @@ export function PersonalAccount({ controller }: PersonalAccountProps) {
         >
           {data === null ? null : formatRoles(data.roles)}
         </span>
-        <LogoutForm controller={controller} />
+        <LogoutForm showError={showError} />
       </div>
       <p>
         {"Is your BattleTag missing or invalid? "}
@@ -40,7 +50,7 @@ export function PersonalAccount({ controller }: PersonalAccountProps) {
         </a>
         {" to fix it."}
       </p>
-      <LinkedServices controller={controller} data={data} />
+      <LinkedServices runRequest={runRequest} data={data} />
       <a className="mb-3" href={`${contextPath}/settings/advanced`}>
         Advanced settings
       </a>
@@ -50,13 +60,18 @@ export function PersonalAccount({ controller }: PersonalAccountProps) {
 }
 
 interface LogoutFormProps {
-  controller: PersonalController;
+  showError: (error: unknown) => void;
 }
 
 // A form post like legacy `.form-csrf` forms: the server redirects.
-function LogoutForm({ controller }: LogoutFormProps) {
+function LogoutForm({ showError }: LogoutFormProps) {
   const { contextPath } = useRuntimeConfig();
+  const client = useApiClient();
   const csrfInput = useRef<HTMLInputElement>(null);
+  const token = useMutation({
+    mutationFn: () => fetchCsrfFormToken(client),
+    onError: showError,
+  });
   return (
     <form
       className="d-inline-block"
@@ -65,12 +80,14 @@ function LogoutForm({ controller }: LogoutFormProps) {
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
-        void controller.csrfFormField().then((field) => {
-          const input = csrfInput.current;
-          if (field === null || input === null) return;
-          input.name = field.name;
-          input.value = field.value;
-          form.submit();
+        token.mutate(undefined, {
+          onSuccess: (field) => {
+            const input = csrfInput.current;
+            if (input === null) return;
+            input.name = field.parameterName;
+            input.value = field.token;
+            form.submit();
+          },
         });
       }}
     >
@@ -83,7 +100,7 @@ function LogoutForm({ controller }: LogoutFormProps) {
 }
 
 interface LinkedServicesProps {
-  controller: PersonalController;
+  runRequest: RunRequest;
   data: CommonPersonalData | null;
 }
 
@@ -92,7 +109,7 @@ interface LinkedServicesProps {
  * characters are ineligible (legacy checked a missing list, which the API
  * never sends).
  */
-function LinkedServices({ controller, data }: LinkedServicesProps) {
+function LinkedServices({ runRequest, data }: LinkedServicesProps) {
   const eligible = data !== null && data.characters.length > 0;
   return (
     <section id="account-linked-accounts">
@@ -128,7 +145,7 @@ function LinkedServices({ controller, data }: LinkedServicesProps) {
                   />
                 </td>
                 <DiscordConnection
-                  controller={controller}
+                  runRequest={runRequest}
                   discordUser={eligible ? (data.discordUser ?? null) : null}
                 />
               </tr>

@@ -10,9 +10,12 @@ export interface RecordedRequests {
   readonly calls: string[];
 }
 
-/** Runs tasks like the app, recording their status instead of showing it. */
-export function recordingRequests(): RecordedRequests {
-  const calls: string[] = [];
+/**
+ * Runs tasks like the app, recording their status instead of showing it.
+ *
+ * @param calls where to record, e.g. between the requests
+ */
+export function recordingRequests(calls: string[] = []): RecordedRequests {
   return {
     calls,
     run: async (task) => {

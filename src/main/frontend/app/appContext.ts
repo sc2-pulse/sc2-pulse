@@ -18,7 +18,6 @@ import {
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterActions } from "../features/character";
 import { createGroupActions } from "../features/group";
-import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
 import { createVersusActions } from "../features/versus";
@@ -79,13 +78,6 @@ export function createAppContextFrom({
   const navigation = createRouterNavigation(config.contextPath, isOverlayPath);
   const runRequest = requestStatus.run;
   const account = createMyAccount(client, accountData);
-  const personal = createPersonalController({
-    client,
-    account,
-    oauthError,
-    runRequest,
-    showError: requestStatus.showError,
-  });
   const loadPatches = patchesQuery(
     createPatchCache(client, storage, SYSTEM_CLOCK, config.patchLastBuild),
   );
@@ -149,7 +141,7 @@ export function createAppContextFrom({
     character,
     group,
     patches,
-    personal,
+    oauthError,
     reports,
     reveal,
     versus,

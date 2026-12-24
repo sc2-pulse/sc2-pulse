@@ -4,7 +4,3 @@ export { PersonalAccount } from "./components/PersonalAccount";
 export { PersonalCharacters } from "./components/PersonalCharacters";
 export { PersonalLogin } from "./components/PersonalLogin";
 export { PersonalTabName } from "./components/PersonalTabName";
-export {
-  createPersonalController,
-  type PersonalController,
-} from "./controller";

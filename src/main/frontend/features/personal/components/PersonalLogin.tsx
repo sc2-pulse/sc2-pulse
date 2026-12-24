@@ -1,16 +1,16 @@
 import { useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { PersonalController } from "../controller";
 
 export interface PersonalLoginProps {
-  controller: PersonalController;
+  /** The login failed (the OAuth redirect's `oauthError` parameter). */
+  oauthError: boolean;
 }
 
 /**
  * The personal tab when signed out (legacy `.login-anonymous`,
  * `fragments/main-section :: login`); nothing when signed in.
  */
-export function PersonalLogin({ controller }: PersonalLoginProps) {
+export function PersonalLogin({ oauthError }: PersonalLoginProps) {
   const { contextPath, battleNetGlobalLoginEnabled } = useRuntimeConfig();
   const data = useMyAccountData();
   if (data !== null) return null;
@@ -35,7 +35,7 @@ export function PersonalLogin({ controller }: PersonalLoginProps) {
           <li>Create a personal ladder out of your favourite players</li>
           <li>Link and share 3rd party services</li>
         </ul>
-        {controller.oauthError && (
+        {oauthError && (
           <div className="text-danger font-weight-bold">
             The authentication attempt failed. It can happen sometimes when
             Blizzard asks you to accept updated terms. Please retry the auth.
