@@ -1,6 +1,7 @@
 import type { components } from "@generated/api-schema";
 import { unwrap, type ApiClient } from "../api/client";
 import type { LadderProPlayer } from "./characters";
+import type { QueryDefinition } from "./query";
 
 export type ProPlayer = components["schemas"]["ProPlayer"];
 export type ProPlayerForm = components["schemas"]["ProPlayerForm"];
@@ -40,10 +41,14 @@ export interface RevealLogFilter {
 export const REVEAL_LOG_PAGE_SIZE = 30;
 
 /** Every pro player (legacy: server-rendered into the reveal modal). */
-export async function fetchProPlayers(
+export function proPlayersQuery(
   client: ApiClient,
-): Promise<readonly ProPlayer[]> {
-  return (await unwrap(client.GET("/api/revealed/players"))) ?? [];
+): QueryDefinition<readonly ProPlayer[]> {
+  return {
+    queryKey: ["pro-players"],
+    queryFn: async () =>
+      (await unwrap(client.GET("/api/revealed/players"))) ?? [],
+  };
 }
 
 /** Legacy `RevealUtil.reveal`: links (POST) or unlinks (DELETE) an account. */
@@ -123,16 +128,20 @@ export async function fetchRevealLog(
   return page?.result ?? [];
 }
 
-/** Legacy `RevealUtil.getRevealers`: accounts with the REVEALER role. */
-export async function fetchRevealers(
+/** Legacy `RevealUtil.getRevealers`: accounts with the REVEALER role, by id. */
+export function revealersQuery(
   client: ApiClient,
-): Promise<readonly Account[]> {
-  return (
-    (await unwrap(
-      client.GET("/api/user/role/{role}", {
-        params: { path: { role: "REVEALER" } },
-      }),
-      { allowedStatuses: [200, 404] },
-    )) ?? []
-  );
+): QueryDefinition<readonly Account[]> {
+  return {
+    queryKey: ["revealers"],
+    queryFn: async () => {
+      const revealers = await unwrap(
+        client.GET("/api/user/role/{role}", {
+          params: { path: { role: "REVEALER" } },
+        }),
+        { allowedStatuses: [200, 404] },
+      );
+      return [...(revealers ?? [])].sort((a, b) => (a.id ?? 0) - (b.id ?? 0));
+    },
+  };
 }

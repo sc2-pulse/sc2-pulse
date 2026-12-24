@@ -1,4 +1,4 @@
-// An app context for tests: the real controllers over fakes. Test-only.
+// An app context for tests: the real services over fakes. Test-only.
 
 import { createApiClient } from "../../core/api/client";
 import { testRuntimeConfig } from "../../core/config/testing/runtimeConfig";

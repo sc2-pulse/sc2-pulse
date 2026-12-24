@@ -10,7 +10,7 @@ import { createAppQueryClient } from "../../app/queryClient";
 import { createApiClient } from "../../core/api/client";
 import { createMyAccount } from "../../core/auth/myAccount";
 import { createEntityBuffer } from "../../core/buffer/entityBuffer";
-import { LOADING_STATUS, SOCIAL_MEDIA } from "../../core/domain/enums";
+import { SOCIAL_MEDIA } from "../../core/domain/enums";
 import {
   seasonStateQuery,
   type LadderSeasonState,
@@ -27,7 +27,6 @@ import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
 import { ladderUrlQuery } from "../../features/ladder";
 import { CHARACTER_REPORTS_RESOURCE } from "../../core/queries/reports";
-import type { RevealController } from "../../features/reveal";
 import { ladderStatsQuery } from "../../features/stats";
 import { teamSearchUrlQuery } from "../../features/team";
 import { teamMmrShown, teamMmrUrlQuery } from "../../features/team-mmr";
@@ -351,46 +350,6 @@ function context(): AppContext {
       },
     ],
   );
-  // The revealed search result's character: its player picked, the blame.
-  const reveal: RevealController = {
-    getState: () => ({
-      openId: 1,
-      character: { characterId: 1, accountId: 1, proPlayerId: 1 },
-      players: [{ id: 1, nickname: "Serral", country: "FI" }],
-      player: { search: "Serral 🇫🇮", selected: 1, shown: false },
-      blame: { author: "staff#1", created: "2020-01-01T00:00:00Z" },
-      revealers: [{ id: 2, partition: "GLOBAL", battleTag: "staff#1" }],
-      logEntities: { accounts: new Map(), proPlayers: new Map() },
-      editor: {
-        open: true,
-        status: LOADING_STATUS.NONE,
-        draft: {
-          id: "1",
-          version: "1",
-          nickname: "Serral",
-          name: "",
-          birthday: "",
-          earnings: "",
-          country: { search: "Finland", selected: "FI", shown: false },
-          links: [{ key: 0, url: "https://www.twitch.tv/serral" }],
-          nextLinkKey: 1,
-        },
-      },
-    }),
-    subscribe: () => () => undefined,
-    open: () => undefined,
-    searchPlayer: () => undefined,
-    pickPlayer: () => undefined,
-    movePlayer: () => undefined,
-    submit: () => Promise.resolve(),
-    importProfile: () => Promise.resolve(),
-    editPlayer: () => Promise.resolve(),
-    newPlayer: () => undefined,
-    toggleEditor: () => undefined,
-    updateDraft: () => undefined,
-    savePlayer: () => Promise.resolve(),
-    loadLogPage: () => Promise.resolve({ items: [], after: null }),
-  };
   return {
     config: testRuntimeConfig({
       streamServices: [SOCIAL_MEDIA.TWITCH],
@@ -404,7 +363,6 @@ function context(): AppContext {
     api,
     account,
     oauthError: false,
-    reveal,
     buffer: createEntityBuffer(() => 0),
     character,
     group,

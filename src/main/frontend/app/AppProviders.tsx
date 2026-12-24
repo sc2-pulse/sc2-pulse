@@ -9,7 +9,6 @@ import type { QueryDefinition } from "../core/queries/query";
 import type { SettingsStore } from "../core/settings/settingsStore";
 import type { CharacterActions } from "../features/character";
 import type { GroupActions } from "../features/group";
-import type { RevealController } from "../features/reveal";
 import type { VersusActions } from "../features/versus";
 import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
@@ -46,7 +45,6 @@ export interface AppContext {
   readonly patches: QueryDefinition<readonly LadderPatch[]>;
   /** The login failed (the OAuth redirect's `oauthError` parameter). */
   readonly oauthError: boolean;
-  readonly reveal: RevealController;
   /** Opens the versus view; the view shows its URL. */
   readonly versus: VersusActions;
 }

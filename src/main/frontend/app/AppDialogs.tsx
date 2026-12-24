@@ -23,11 +23,16 @@ export function AppDialogs({ context }: { context: AppContext }) {
         }}
       />
       <RevealDialog
-        controller={context.reveal}
+        shownCharacter={context.character.shownCharacter}
+        showRevealed={(characterId) => {
+          context.character.open(characterId, "links");
+        }}
+        runRequest={context.requestStatus.run}
         open={revealFormOpen}
         onClose={() => {
           void dialogs.closeRevealForm();
         }}
+        showError={context.requestStatus.showError}
       />
     </>
   );

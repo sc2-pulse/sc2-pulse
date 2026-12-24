@@ -18,7 +18,6 @@ import {
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterActions } from "../features/character";
 import { createGroupActions } from "../features/group";
-import { createRevealController } from "../features/reveal";
 import { createVersusActions } from "../features/versus";
 import type { AppContext } from "./AppProviders";
 import { createAppQueryClient } from "./queryClient";
@@ -32,7 +31,7 @@ export interface AppContextOptions {
   readonly reportError: (error: unknown) => void;
 }
 
-/** The page's services and feature controllers from the browser. */
+/** The page's services and feature actions from the browser. */
 export function createAppContext(options: AppContextOptions): AppContext {
   const config = readRuntimeConfig();
   return createAppContextFrom({
@@ -60,7 +59,7 @@ export interface AppDependencies extends AppContextOptions {
   readonly now: () => number;
 }
 
-/** The page's services and feature controllers. */
+/** The page's services and feature actions. */
 export function createAppContextFrom({
   reportError,
   config,
@@ -99,17 +98,6 @@ export function createAppContextFrom({
     runRequest,
     navigation,
   });
-  const reveal = createRevealController({
-    client,
-    shownCharacter: character.shownCharacter,
-    showRevealed: (characterId) => {
-      character.open(characterId, "links");
-    },
-    closeRevealForm: dialogs.closeRevealForm,
-    runRequest,
-    showError: requestStatus.showError,
-    reportError,
-  });
   const group = createGroupActions({ queryClient, client, navigation });
   const versus = createVersusActions({ queryClient, client, navigation });
   return {
@@ -126,7 +114,6 @@ export function createAppContextFrom({
     group,
     patches,
     oauthError,
-    reveal,
     versus,
   };
 }

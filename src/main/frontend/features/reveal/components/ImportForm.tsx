@@ -1,23 +1,32 @@
 import { useState } from "react";
-import type { RevealController } from "../controller";
+import { importProPlayer, type ProPlayer } from "../../../core/queries/reveal";
+import type { RunRequest } from "../../../core/services/requests";
+import { useApiClient } from "../../../ui/api";
+import { useRequestMutation } from "../../../ui/useRequestMutation";
 
 // Legacy `#modal-reveal-import-player-form` URL rule.
 const ALIGULAC_PROFILE_PATTERN = String.raw`^https?://aligulac.com/players/(\d+)(-.*)?/?$`;
 
 export interface ImportFormProps {
-  controller: RevealController;
+  runRequest: RunRequest;
+  onImported: (player: ProPlayer) => Promise<void>;
 }
 
 /** Imports a pro player from an Aligulac profile and picks it. */
-export function ImportForm({ controller }: ImportFormProps) {
+export function ImportForm({ runRequest, onImported }: ImportFormProps) {
   const [url, setUrl] = useState("");
+  const client = useApiClient();
+  const importPlayer = useRequestMutation(runRequest, {
+    mutationFn: (profileUrl: string) => importProPlayer(client, profileUrl),
+    onSuccess: (player) => onImported(player),
+  });
   return (
     <form
       id="modal-reveal-import-player-form"
       className="form-inline flex-center-wrap-gap"
       onSubmit={(event) => {
         event.preventDefault();
-        void controller.importProfile(url);
+        void importPlayer.run(url);
       }}
     >
       <input

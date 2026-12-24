@@ -73,10 +73,7 @@ function CharacterRoute({ context, tab }: OverlayRouteProps) {
       onClose={navigation.closeOverlay}
       onBack={navigation.back}
       onReport={dialogs.openReportForm}
-      onReveal={() => {
-        context.reveal.open();
-        dialogs.openRevealForm();
-      }}
+      onReveal={dialogs.openRevealForm}
     />
   );
 }

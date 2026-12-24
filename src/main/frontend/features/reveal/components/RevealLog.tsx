@@ -1,14 +1,17 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LOADING_STATUS } from "../../../core/domain/enums";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
 import {
   AUDIT_LOG_ACTIONS,
   isAuditLogAction,
+  revealersQuery,
   type RevealLogFilter,
 } from "../../../core/queries/reveal";
 import {
   REVEAL_LOG_ACTION,
   REVEAL_LOG_REVEALER,
 } from "../../../core/settings/keys";
+import { useApiClient } from "../../../ui/api";
 import { useFormats } from "../../../ui/formats";
 import {
   FloatingLoadingIndicator,
@@ -17,10 +20,12 @@ import {
 import { useSettingState } from "../../../ui/settings";
 import { useCursorPages } from "../../../ui/useCursorPages";
 import { accountName } from "../../group";
-import type { RevealController } from "../controller";
-import type { RevealLogEntry as LogEntry } from "../model";
+import {
+  revealBlameQuery,
+  revealLogPageQuery,
+  type RevealLogItem,
+} from "../revealLog";
 import { RevealLogEntry } from "./RevealLogEntry";
-import { useRevealState } from "./useRevealState";
 
 const EXCLUDE_SYSTEM = "EXCLUDE_SYSTEM";
 
@@ -42,32 +47,48 @@ export function revealLogFilter(
 }
 
 export interface RevealLogProps {
-  controller: RevealController;
+  /** The shown account if it's revealed: the log says by whom. */
+  revealedAccountId: number | null;
 }
 
 /**
  * The revealer log (legacy `.log`): who revealed the shown account, the
  * filters (stored), the entries, loaded while the indicator is near the
- * viewport. Every open starts over; another filter replaces the shown entries
+ * viewport. Another filter replaces the shown entries
  * once its first page is loaded.
  */
-export function RevealLog({ controller }: RevealLogProps) {
-  const { openId, blame, revealers, logEntities } = useRevealState(controller);
+export function RevealLog({ revealedAccountId }: RevealLogProps) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  // Not cached: the account can be unlinked and revealed by someone else.
+  const { data: blame } = useQuery({
+    ...revealBlameQuery(client, revealedAccountId ?? 0),
+    enabled: revealedAccountId !== null,
+    gcTime: 0,
+  });
+  const { data: revealers = [] } = useQuery({
+    ...revealersQuery(client),
+    staleTime: Infinity,
+  });
   const formats = useFormats();
   const [revealer, setRevealer] = useSettingState(REVEAL_LOG_REVEALER);
   const [action, setAction] = useSettingState(REVEAL_LOG_ACTION);
   const filter = revealLogFilter(revealer, action);
   const { items, isReplacing, status, observeIndicator } =
-    useCursorPages<LogEntry>({
-      key: String(openId),
+    useCursorPages<RevealLogItem>({
+      key: "reveal-log",
       filter: `${revealer}:${action}`,
-      enabled: openId > 0,
-      loadPage: (after) => controller.loadLogPage(filter, after),
+      enabled: true,
+      loadPage: (after) =>
+        queryClient.query({
+          ...revealLogPageQuery(client, filter, after),
+          staleTime: 0,
+        }),
     });
   return (
     <section className="log">
       <section className="blame text-info">
-        {blame !== null && (
+        {blame != null && (
           <>
             {`Revealed by ${blame.author} on ${formats.dateTime.format(
               parseIsoDateTime(blame.created),
@@ -134,11 +155,11 @@ export function RevealLog({ controller }: RevealLogProps) {
             <FloatingLoadingIndicator status={LOADING_STATUS.IN_PROGRESS} />
           )}
           <div id="reveal-log-entries" className="log-entries">
-            {items.map((entry) => (
+            {items.map(({ entry, entities }) => (
               <RevealLogEntry
                 key={entry.entry.id}
                 entry={entry}
-                entities={logEntities}
+                entities={entities}
               />
             ))}
           </div>
