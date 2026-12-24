@@ -256,24 +256,19 @@ function usePatchMarks(
   const patches = usePatches(enabled && canLoad);
   return useMemo(() => {
     if (!enabled || patches === undefined) return [];
-    return patches
-      .flatMap(({ patch, releases }) => {
-        if (
-          patch == null ||
-          patch.build < PATCH_ANNOTATION_BUILD_MIN ||
-          patch.versus !== true
-        )
-          return [];
-        const release =
-          releases?.[region] ?? Object.values(releases ?? {})[0] ?? null;
-        return [
-          {
-            name: patch.version,
-            x: release === null ? Number.NaN : Date.parse(release),
-          },
-        ];
-      })
-      .sort((a, b) => a.x - b.x);
+    return patches.flatMap(({ patch, releases }) => {
+      if (
+        patch == null ||
+        patch.build < PATCH_ANNOTATION_BUILD_MIN ||
+        patch.versus !== true
+      )
+        return [];
+      const release = releases?.[region] ?? Object.values(releases ?? {})[0];
+      // Without a date there's no place for the mark.
+      return release === undefined
+        ? []
+        : [{ name: patch.version, x: Date.parse(release) }];
+    });
   }, [enabled, patches, region]);
 }
 
