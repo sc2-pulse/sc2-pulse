@@ -21,7 +21,7 @@ import { createGroupActions } from "../features/group";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
-import { createVersusController } from "../features/versus";
+import { createVersusActions } from "../features/versus";
 import type { AppContext } from "./AppProviders";
 import { createAppQueryClient } from "./queryClient";
 import { createDialogs } from "./services/dialogs";
@@ -135,15 +135,7 @@ export function createAppContextFrom({
     reportError,
   });
   const group = createGroupActions({ queryClient, client, navigation });
-  const versus = createVersusController({
-    queryClient,
-    client,
-    settings,
-    matchBatchSize: config.matchBatchSize,
-    now,
-    runRequest,
-    navigation,
-  });
+  const versus = createVersusActions({ queryClient, client, navigation });
   return {
     config,
     requestStatus,

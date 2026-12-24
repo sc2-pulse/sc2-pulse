@@ -10,7 +10,11 @@ import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useUrlForm } from "../../../ui/useUrlForm";
 import { useUrlQuery } from "../../../ui/useUrlQuery";
-import { MatchesSection, type IsMainParticipant } from "../../matches";
+import {
+  MatchesSection,
+  useMoreMatches,
+  type IsMainParticipant,
+} from "../../matches";
 import {
   parseVodSearchParams,
   submittedVodSearch,
@@ -23,7 +27,6 @@ import {
   vodSearchQuery,
   vodSearchUrlQuery,
 } from "../urlQuery";
-import { useMoreMatches } from "../useMoreMatches";
 import { VodSearchForm } from "./VodSearchForm";
 
 /** Legacy: the first team with a VOD is the main one (bold). */
@@ -56,7 +59,12 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
   const { data: firstPage, status } = useUrlQuery(() =>
     vodSearchUrlQuery(client, new URLSearchParams(search)),
   );
-  const more = useMoreMatches(firstPage, showError);
+  const more = useMoreMatches(
+    firstPage,
+    ({ params, next }) =>
+      next === null ? null : vodSearchQuery(client, params, next),
+    showError,
+  );
   const headerRef = useRef<HTMLElement>(null);
   const active = useIsActiveTabPane(headerRef);
   // The map list loads when the tab is first shown and stays.

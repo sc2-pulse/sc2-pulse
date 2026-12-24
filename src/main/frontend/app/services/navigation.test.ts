@@ -17,10 +17,7 @@ describe("createRouterNavigation", () => {
   it("records a URL with the context path as a new entry", () => {
     const { navigation, history } = bound("/sc2", "/sc2/");
 
-    navigation.prepareShow()(
-      "/ladder",
-      new URLSearchParams("season=1&region=EU"),
-    );
+    navigation.show("/ladder", new URLSearchParams("season=1&region=EU"));
 
     expect(history.location.href).toBe("/sc2/ladder?season=1&region=EU");
     expect(history.length).toBe(2);
@@ -29,19 +26,16 @@ describe("createRouterNavigation", () => {
   it("replaces the entry when the URL is the current one", () => {
     const { navigation, history } = bound("", "/stats/online?to=1&period=DAY");
 
-    navigation.prepareShow()(
-      "/stats/online",
-      new URLSearchParams("to=1&period=DAY"),
-    );
+    navigation.show("/stats/online", new URLSearchParams("to=1&period=DAY"));
 
     expect(history.location.href).toBe("/stats/online?to=1&period=DAY");
     expect(history.length).toBe(1);
   });
 
-  it("marks the entries views record, not links", () => {
+  it("marks the entries of opened views, not links", () => {
     const { navigation, history } = bound("", "/");
 
-    navigation.prepareShow()("/ladder", new URLSearchParams("season=1"));
+    navigation.show("/ladder", new URLSearchParams("season=1"));
     expect(keepsScroll(history.location.state)).toBe(true);
     navigation.navigate("/settings");
 
@@ -69,26 +63,10 @@ describe("createRouterNavigation", () => {
     expect(keepsScroll(history.location.state)).toBe(true);
   });
 
-  it.each([
-    ["push", false],
-    ["replace", true],
-  ])(
-    "records nothing after a navigation since the start (%s)",
-    (_, replace) => {
-      const { navigation, history } = bound("", "/search/players");
-
-      const recordUrl = navigation.prepareShow();
-      navigation.navigate("/settings", replace);
-      recordUrl("/search/players", new URLSearchParams("name=a"));
-
-      expect(history.location.href).toBe("/settings");
-    },
-  );
-
   it("writes no question mark without parameters", () => {
     const { navigation, history } = bound("", "/");
 
-    navigation.prepareShow()("/search/vods", new URLSearchParams());
+    navigation.show("/search/vods");
 
     expect(history.location.href).toBe("/search/vods");
   });
@@ -122,9 +100,9 @@ describe("createRouterNavigation", () => {
       const { navigation, history } = overlayNavigation("/sc2/ladder?season=1");
       navigation.navigate("/sc2/search/players?name=a");
 
-      navigation.prepareShow()("/character/1", new URLSearchParams());
+      navigation.show("/character/1");
       navigation.navigate("/sc2/character/1/matches");
-      navigation.prepareShow()("/character/2/matches", new URLSearchParams());
+      navigation.show("/character/2/matches");
       navigation.closeOverlay();
 
       expect(history.location.href).toBe("/sc2/search/players?name=a");

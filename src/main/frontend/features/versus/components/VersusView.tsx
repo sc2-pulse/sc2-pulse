@@ -1,98 +1,171 @@
 import { useMemo } from "react";
+import type { LoadingStatus } from "../../../core/domain/enums";
+import {
+  matchTypesOfValue,
+  parseVersusParams,
+  versusMatchTypeValue,
+  type VersusParams,
+} from "../../../core/domain/versus";
 import {
   VERSUS_MATCH_TYPE,
   VERSUS_MATCHES_HISTORICAL_MMR,
 } from "../../../core/settings/keys";
 import type { Clan } from "../../../core/queries/clans";
 import type { LadderTeam } from "../../../core/queries/teams";
-import { useSetting } from "../../../ui/settings";
-import { useStoreState } from "../../../ui/useStoreState";
+import { useApiClient } from "../../../ui/api";
+import { classNames } from "../../../ui/classNames";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
+import { useRuntimeConfig } from "../../../ui/runtimeConfig";
+import { useSetting, useSettingState } from "../../../ui/settings";
+import { useShownWhileLoading } from "../../../ui/useShownWhileLoading";
+import { useVersusOpener } from "../../../ui/versusOpener";
 import { ClanTable } from "../../clan";
-import { MatchesHeader, MatchTable } from "../../matches";
+import {
+  MatchesHeader,
+  MatchTable,
+  MatchTypeSelect,
+  useMoreMatches,
+} from "../../matches";
 import { TeamTable } from "../../team";
-import type { VersusController, VersusState } from "../controller";
 import { isMainVersusParticipant } from "../model";
+import { nextVersusMatchesQuery, type VersusShown } from "../urlQuery";
 
 export interface VersusViewProps {
-  controller: VersusController;
+  /** The URL's search. */
+  search: string;
+  /** Undefined until it's loaded and after a failure. */
+  versus: VersusShown | undefined;
+  /** The versus' request. */
+  status: LoadingStatus;
+  /** Shows failed next matches. */
+  showError: (error: unknown) => void;
 }
-
-function useVersusState(controller: VersusController): VersusState {
-  return useStoreState(controller);
-}
-
-const NO_CLANS: readonly Clan[] = [];
-const NO_TEAMS: readonly LadderTeam[] = [];
 
 /**
  * The versus view `section[data-view-name="versus"]` (legacy
  * `fragments/versus :: versus`, `VersusUtil.updateVersusView`): the matches
  * form, the groups with the summary, the matches.
  */
-export function VersusView({ controller }: VersusViewProps) {
-  const { shown } = useVersusState(controller);
-  const historical = useSetting(VERSUS_MATCHES_HISTORICAL_MMR);
-  const versus = shown?.versus;
-  const isMainParticipant = useMemo(
-    () =>
-      versus === undefined ? () => false : isMainVersusParticipant(versus),
-    [versus],
-  );
+export function VersusView({
+  search,
+  versus,
+  status,
+  showError,
+}: VersusViewProps) {
+  // The previous match type's while another one loads.
+  const shown = useShownWhileLoading(versus ?? null, status);
+  const params = urlVersus(search);
   return (
     <>
       <MatchesHeader
         suffix="-versus"
         historicalSetting={VERSUS_MATCHES_HISTORICAL_MMR}
-        typeSetting={VERSUS_MATCH_TYPE}
-        onTypeChange={(value) => {
-          void controller.changeMatchType(value);
-        }}
+        typeSelect={params !== null && <VersusMatchType params={params} />}
       />
+      <div
+        className={classNames(
+          "container-loading position-relative",
+          status.className,
+        )}
+      >
+        {shown === null ? (
+          <LoadingIndicator status={status} />
+        ) : (
+          <FloatingLoadingIndicator status={status} />
+        )}
+      </div>
+      {shown !== null && <VersusResult first={shown} showError={showError} />}
+    </>
+  );
+}
+
+/** The versus of the URL; null if it's invalid (the loader reports it). */
+function urlVersus(search: string): VersusParams | null {
+  try {
+    return parseVersusParams(new URLSearchParams(search));
+  } catch {
+    return null;
+  }
+}
+
+/** The URL's match type; a selected one opens its URL and is remembered. */
+function VersusMatchType({ params }: { params: VersusParams }) {
+  const openVersus = useVersusOpener();
+  const [, saveType] = useSettingState(VERSUS_MATCH_TYPE);
+  return (
+    <MatchTypeSelect
+      suffix="-versus"
+      value={versusMatchTypeValue(params)}
+      onChange={(value) => {
+        saveType(value);
+        openVersus({ ...params, matchType: matchTypesOfValue(value) });
+      }}
+    />
+  );
+}
+
+interface VersusResultProps {
+  first: VersusShown;
+  showError: (error: unknown) => void;
+}
+
+function VersusResult({ first, showError }: VersusResultProps) {
+  const client = useApiClient();
+  const { matchBatchSize } = useRuntimeConfig();
+  const historical = useSetting(VERSUS_MATCHES_HISTORICAL_MMR);
+  const { params, versus, loadedAt } = first;
+  const more = useMoreMatches(
+    first,
+    (shown) => nextVersusMatchesQuery(client, shown),
+    showError,
+  );
+  const { matches, lastPageSize } = more.shown ?? first;
+  const isMainParticipant = useMemo(
+    () => isMainVersusParticipant(versus),
+    [versus],
+  );
+  return (
+    <>
       <section>
         <h3>Summary</h3>
-        <VersusClans index={1} clans={versus?.clansGroup1 ?? NO_CLANS} />
-        <VersusTeams
-          index={1}
-          teams={versus?.teamsGroup1 ?? NO_TEAMS}
-          loadedAt={shown?.loadedAt ?? 0}
-        />
+        <VersusClans index={1} clans={versus.clansGroup1} />
+        <VersusTeams index={1} teams={versus.teamsGroup1} loadedAt={loadedAt} />
         <div className="mb-4 font-large-2">
           <strong>
-            <span id="versus-result-1">{versus?.summary.wins ?? 0}</span>
+            <span id="versus-result-1">{versus.summary.wins}</span>
             {" - "}
-            <span id="versus-result-2">{versus?.summary.losses ?? 0}</span>
+            <span id="versus-result-2">{versus.summary.losses}</span>
           </strong>
         </div>
-        <VersusClans index={2} clans={versus?.clansGroup2 ?? NO_CLANS} />
-        <VersusTeams
-          index={2}
-          teams={versus?.teamsGroup2 ?? NO_TEAMS}
-          loadedAt={shown?.loadedAt ?? 0}
-        />
+        <VersusClans index={2} clans={versus.clansGroup2} />
+        <VersusTeams index={2} teams={versus.teamsGroup2} loadedAt={loadedAt} />
       </section>
       <section>
         <h3>Matches</h3>
         <MatchTable
           id="matches-versus"
-          matches={shown?.matches ?? []}
+          matches={matches}
           isMainParticipant={isMainParticipant}
           historical={historical}
-          versusFrom={shown?.params}
+          versusFrom={params}
         />
         <button
           id="load-more-matches-versus"
           type="button"
           className={
-            shown?.more === true
+            lastPageSize >= matchBatchSize
               ? "btn btn-primary mb-3"
               : "btn btn-primary mb-3 d-none"
           }
-          onClick={() => {
-            void controller.loadMoreMatches();
-          }}
+          onClick={more.showMore}
         >
           More matches
         </button>
+        {/* After the button: nothing above it moves. */}
+        <LoadingIndicator status={more.status} />
       </section>
     </>
   );

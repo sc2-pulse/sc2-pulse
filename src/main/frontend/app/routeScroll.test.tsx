@@ -108,10 +108,10 @@ describe("route scroll", () => {
     expect(scrolled).toEqual(["team-search-container"]);
   });
 
-  it("leaves URLs a view recorded to the view", async () => {
+  it("leaves the scroll of an opened view to the view", async () => {
     const ctx = await renderApp(at("/settings"));
 
-    ctx.navigation.prepareShow()(
+    ctx.navigation.show(
       "/search/teams",
       new URLSearchParams("queue=LOTV_1V1&league=BRONZE"),
     );

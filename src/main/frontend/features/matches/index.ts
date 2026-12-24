@@ -6,6 +6,8 @@ export {
   type MatchesHeaderProps,
   type MatchesSectionProps,
 } from "./components/MatchesSection";
+export { MatchTypeSelect } from "./components/MatchTypeSelect";
+export { useMoreMatches } from "./useMoreMatches";
 export { MatchTable, type MatchTableProps } from "./components/MatchTable";
 export {
   checkTeamStates,

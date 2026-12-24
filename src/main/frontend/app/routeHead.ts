@@ -28,6 +28,12 @@ import {
 import { ladderHead } from "../features/ladder";
 import { onlineHead } from "../features/online";
 import { teamMmrHead, teamMmrUrlQuery } from "../features/team-mmr";
+import {
+  isMissingVersus,
+  versusHead,
+  versusUrlQuery,
+} from "../features/versus";
+import { useStoreState } from "../ui/useStoreState";
 import { useUrlData } from "../ui/useUrlQuery";
 import type { AppContext } from "./AppProviders";
 import { isBareSearch } from "./canonicalSearch";
@@ -66,23 +72,6 @@ export function routeViewId({
   return isAppViewId(id) ? id : "stats";
 }
 
-/** Re-renders when one of the stores changes. */
-function useStores(context: AppContext): void {
-  const [, setVersion] = useState(0);
-  useEffect(() => {
-    const changed = () => {
-      setVersion((version) => version + 1);
-    };
-    const unsubscribers = [
-      context.versus.subscribe(changed),
-      context.requestStatus.subscribe(changed),
-    ];
-    return () => {
-      for (const unsubscribe of unsubscribers) unsubscribe();
-    };
-  }, [context]);
-}
-
 /**
  * The matched route's head; null while its data loads (the previous title
  * stays, like legacy, which updated it after loading).
@@ -91,7 +80,10 @@ export function useRouteHead(context: AppContext): PageHead | null {
   const routeData = useRouteData();
   const { params, search: searchString } = useMatchedUrl();
   const search = new URLSearchParams(searchString);
-  useStores(context);
+  const isLoading = useStoreState(
+    context.requestStatus,
+    ({ pending }) => pending > 0,
+  );
   const view = routeViewId(routeData);
   const ladder = LADDER_VIEWS.has(view);
   const following =
@@ -120,6 +112,10 @@ export function useRouteHead(context: AppContext): PageHead | null {
     routeData.overlay === "group" ? groupUrlQuery(context.api, search) : null,
   );
 
+  const versus = useUrlData(() =>
+    routeData.overlay === "versus" ? versusUrlQuery(context.api, search) : null,
+  );
+
   const head = viewHead(view);
   let shown: PageHead | null;
   if (ladder) {
@@ -145,16 +141,17 @@ export function useRouteHead(context: AppContext): PageHead | null {
     if (groupEntities === undefined) shown = null;
     else if (isEmptyGroupEntities(groupEntities)) shown = viewHead("not-found");
     else shown = groupHead(groupEntities, head.title);
-  } else if (routeData.overlay === "versus")
-    shown = context.versus.head(search);
-  else if (routeData.section === "team-mmr") {
+  } else if (routeData.overlay === "versus") {
+    if (versus === undefined) shown = null;
+    else if (isMissingVersus(versus.versus)) shown = viewHead("not-found");
+    else shown = versusHead(versus.versus, versus.params);
+  } else if (routeData.section === "team-mmr") {
     if (teamMmr === undefined) shown = null;
     else if (teamMmr.teams.length === 0) shown = viewHead("not-found");
     else shown = teamMmrHead(teamMmr.teams);
   } else return head;
-  // A failed load keeps the previous data: the view's texts.
-  if (shown === null && context.requestStatus.getState().pending === 0)
-    return head;
+  // A failed load has no data: the view's texts.
+  if (shown === null && !isLoading) return head;
   return shown;
 }
 

@@ -12,7 +12,7 @@ import type { GroupActions } from "../features/group";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
 import type { RevealController } from "../features/reveal";
-import type { VersusController } from "../features/versus";
+import type { VersusActions } from "../features/versus";
 import { ApiClientProvider } from "../ui/api";
 import { CharacterOpenerProvider } from "../ui/characterOpener";
 import { EntityBufferProvider } from "../ui/entityBuffer";
@@ -33,7 +33,7 @@ export interface AppContext {
   readonly requestStatus: RequestStatus;
   /** Modal dialogs features open: the report form, messages. */
   readonly dialogs: Dialogs;
-  /** URL changes of controllers; bound to the router when it's created. */
+  /** URL changes; bound to the router when it's created. */
   readonly navigation: RouterNavigation;
   readonly settings: SettingsStore;
   readonly queryClient: QueryClient;
@@ -49,7 +49,8 @@ export interface AppContext {
   readonly personal: PersonalController;
   readonly reports: ReportsController;
   readonly reveal: RevealController;
-  readonly versus: VersusController;
+  /** Opens the versus view; the view shows its URL. */
+  readonly versus: VersusActions;
 }
 
 export interface AppProvidersProps {
@@ -77,7 +78,7 @@ export function AppProviders({ context, children }: AppProvidersProps) {
                   >
                     <VersusOpenerProvider
                       open={(params) => {
-                        void context.versus.open(params);
+                        context.versus.open(params);
                       }}
                     >
                       <PatchesProvider query={context.patches}>

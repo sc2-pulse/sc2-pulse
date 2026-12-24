@@ -9,7 +9,11 @@ import {
   groupUrlQuery,
   isEmptyGroupEntities,
 } from "../features/group";
-import { VersusOverlay } from "../features/versus";
+import {
+  isMissingVersus,
+  VersusOverlay,
+  versusUrlQuery,
+} from "../features/versus";
 import { NotFoundView } from "../ui/NotFoundView";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
 import { useStoreState } from "../ui/useStoreState";
@@ -106,14 +110,22 @@ function GroupRoute({ context, tab }: OverlayRouteProps) {
 
 function VersusRoute({ context }: OverlayRouteProps) {
   const { search } = useMatchedUrl();
-  const { navigation, versus } = context;
-  const missing = useStoreState(versus, () =>
-    versus.isMissing(new URLSearchParams(search)),
+  const { navigation } = context;
+  // Read with the versus: a view started over must not get the old one, which it
+  // would keep while loading.
+  const { reopened } = useStoreState(context.versus);
+  const { data: versus, status } = useUrlEntity(() =>
+    versusUrlQuery(context.api, new URLSearchParams(search)),
   );
-  if (missing) return <NotFoundView />;
+  if (versus !== undefined && isMissingVersus(versus.versus))
+    return <NotFoundView />;
   return (
     <VersusOverlay
-      controller={versus}
+      search={search}
+      versus={versus}
+      status={status}
+      reopened={reopened}
+      showError={context.requestStatus.showError}
       onClose={navigation.closeOverlay}
       onBack={navigation.back}
     />

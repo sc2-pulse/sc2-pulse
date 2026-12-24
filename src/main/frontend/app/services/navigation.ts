@@ -54,9 +54,8 @@ export interface RouterNavigation extends AppNavigation {
 const OVERLAY_FROM = "overlayFrom";
 
 /**
- * History state of entries whose route doesn't scroll: a view recorded them with
- * `prepareShow` after showing and scrolling itself, a tab was switched, or a bare
- * route opened its default search.
+ * History state of entries whose route doesn't scroll: the opened view scrolls
+ * itself (`show`), a tab was switched, or a bare route opened its default search.
  */
 const KEEPS_SCROLL = "keepsScroll";
 
@@ -126,13 +125,6 @@ export function createRouterNavigation(
     if (replace) history.replace(href, state);
     else history.push(href, state);
   };
-  const recordShown = (path: string, search: URLSearchParams) => {
-    const { location } = router().history;
-    const href = contextPath + hrefOf(path, search);
-    record(href, location.pathname + location.search === href, {
-      [KEEPS_SCROLL]: true,
-    });
-  };
   const navigate = (href: string, replace = false, scroll = true) => {
     record(href, replace, scroll ? undefined : keepScrollState());
   };
@@ -153,6 +145,7 @@ export function createRouterNavigation(
       const { __TSR_key: startKey } = router().history.location.state;
       return (search) => {
         const { location } = router().history;
+        // Every navigation has another key, also a replacing one.
         if (location.state.__TSR_key !== startKey) return;
         record(
           hrefOf(location.pathname, search),
@@ -161,17 +154,14 @@ export function createRouterNavigation(
         );
       };
     },
-    prepareShow: () => {
-      const { __TSR_key: startKey } = router().history.location.state;
-      return (path, search) => {
-        const { location } = router().history;
-        // Every navigation has another key, also a replacing one.
-        if (location.state.__TSR_key !== startKey) return;
-        recordShown(path, search);
-      };
-    },
     show: (path, search = new URLSearchParams()) => {
-      recordShown(path, search);
+      const { location } = router().history;
+      const href = contextPath + hrefOf(path, search);
+      record(
+        href,
+        location.pathname + location.search === href,
+        keepScrollState(),
+      );
     },
     closeOverlay: () => {
       const { history } = router();

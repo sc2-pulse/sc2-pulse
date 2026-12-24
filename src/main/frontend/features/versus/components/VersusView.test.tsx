@@ -1,8 +1,11 @@
-import { render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
+import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
 import {
   versusSearchParams,
   type VersusParams,
@@ -14,13 +17,15 @@ import type {
   LadderMatchParticipant,
 } from "../../../core/queries/matches";
 import type { LadderTeam } from "../../../core/queries/teams";
+import { VERSUS_MATCH_TYPE } from "../../../core/settings/keys";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
+import { ApiClientProvider } from "../../../ui/api";
 import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
 import { VersusOpenerProvider } from "../../../ui/versusOpener";
-import type { VersusController, VersusShown } from "../controller";
+import type { VersusShown } from "../urlQuery";
 import { VersusView } from "./VersusView";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -108,6 +113,8 @@ const PARAMS: VersusParams = {
 
 const CONFIG = testRuntimeConfig();
 
+const SEARCH = versusSearchParams(PARAMS).toString();
+
 function shown(changes: Partial<VersusShown> = {}): VersusShown {
   return {
     params: PARAMS,
@@ -120,43 +127,71 @@ function shown(changes: Partial<VersusShown> = {}): VersusShown {
       matches: { navigation: {}, result: [MATCH] },
     },
     matches: [MATCH],
-    more: true,
+    lastPageSize: 1,
     loadedAt: 0,
     ...changes,
   };
 }
 
-function renderView(state: VersusShown | null, storage = new MemoryStorage()) {
+function setup() {
   const opened: string[] = [];
-  const versusState = { shown: state };
-  const controller: VersusController = {
-    open: vi.fn(() => Promise.resolve()),
-    showUrl: vi.fn(() => Promise.resolve()),
-    changeMatchType: vi.fn(() => Promise.resolve()),
-    loadMoreMatches: vi.fn(() => Promise.resolve()),
-    getState: () => versusState,
-    subscribe: () => () => undefined,
-    head: () => null,
-    isMissing: () => false,
-  };
-  render(<VersusView controller={controller} />, {
+  const requests: string[] = [];
+  const errors: unknown[] = [];
+  // The answers to the next matches' requests.
+  const pages: Response[] = [];
+  const settings = new SettingsStore(new MemoryStorage());
+  const buffer = createEntityBuffer(() => 0);
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const client = createApiClient({
+    contextPath: "",
+    applicationVersion: "1",
+    getCsrfToken: () => undefined,
+    fetch: (request) => {
+      const url = new URL(request.url);
+      requests.push(url.pathname + url.search);
+      return Promise.resolve(
+        pages.shift() ?? new Response(null, { status: 500 }),
+      );
+    },
+  });
+  const { rerender } = render(<></>, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <RuntimeConfigProvider config={CONFIG}>
-        <SettingsProvider store={new SettingsStore(storage)}>
-          <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-            <VersusOpenerProvider
-              open={(params) =>
-                opened.push(versusSearchParams(params).toString())
-              }
-            >
-              {children}
-            </VersusOpenerProvider>
-          </EntityBufferProvider>
+        <SettingsProvider store={settings}>
+          <QueryClientProvider client={queryClient}>
+            <ApiClientProvider client={client}>
+              <EntityBufferProvider buffer={buffer}>
+                <VersusOpenerProvider
+                  open={(params) =>
+                    opened.push(versusSearchParams(params).toString())
+                  }
+                >
+                  {children}
+                </VersusOpenerProvider>
+              </EntityBufferProvider>
+            </ApiClientProvider>
+          </QueryClientProvider>
         </SettingsProvider>
       </RuntimeConfigProvider>
     ),
   });
-  return { controller, opened };
+  const show = (
+    versus: VersusShown | undefined,
+    status: LoadingStatus = LOADING_STATUS.COMPLETE,
+    search = SEARCH,
+  ) => {
+    rerender(
+      <VersusView
+        search={search}
+        versus={versus}
+        status={status}
+        showError={(error) => errors.push(error)}
+      />,
+    );
+  };
+  return { opened, requests, errors, pages, settings, show };
 }
 
 function table(id: string): HTMLElement {
@@ -166,17 +201,23 @@ function table(id: string): HTMLElement {
 }
 
 describe("VersusView", () => {
-  it("shows an empty summary before a versus", () => {
-    renderView(null);
+  it("shows only the form and the request's status until it's loaded", () => {
+    const { show } = setup();
 
-    expect(table("versus-clans1")).toHaveClass("d-none");
-    expect(table("versus-teams2")).toHaveClass("d-none");
-    expect(table("versus-result-1")).toHaveTextContent("0");
-    expect(screen.getByText("More matches")).toHaveClass("d-none");
+    show(undefined, LOADING_STATUS.IN_PROGRESS);
+
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    expect(screen.getByLabelText("Type")).toHaveValue("_1V1");
+    expect(screen.queryByText("Summary")).toBeNull();
+    show(undefined, LOADING_STATUS.ERROR);
+    expect(screen.getByLabelText("Failed to load data")).toBeInTheDocument();
+    expect(screen.queryByText("Summary")).toBeNull();
   });
 
   it("shows the groups that have entities, the summary and the matches", () => {
-    renderView(shown());
+    const { show } = setup();
+
+    show(shown());
 
     expect(table("versus-clans1")).not.toHaveClass("d-none");
     expect(within(table("versus-clans1")).getByText("AURA")).toBeVisible();
@@ -185,12 +226,12 @@ describe("VersusView", () => {
     expect(table("versus-teams2")).toHaveTextContent("Name12");
     expect(table("versus-result-1")).toHaveTextContent("2");
     expect(table("versus-result-2")).toHaveTextContent("1");
-    expect(screen.getByText("More matches")).not.toHaveClass("d-none");
   });
 
   it("highlights the first group's members and links it to the other teams", async () => {
     const user = userEvent.setup();
-    const { opened } = renderView(shown());
+    const { opened, show } = setup();
+    show(shown());
     const rows = table("matches-versus").querySelectorAll("tbody tr");
 
     // The first clan's team won: first, bold, an invisible link.
@@ -207,24 +248,82 @@ describe("VersusView", () => {
     expect(opened).toEqual(["clan1=1&team2=201-0-2-1.12.1&matchType=_1V1"]);
   });
 
-  it("reloads with the selected match type and loads more matches", async () => {
+  it("shows the URL's match type; only a selected one is remembered", async () => {
     const user = userEvent.setup();
-    const storage = new MemoryStorage();
-    storage.setItem("matches-type-versus", "_1V1");
-    const { controller } = renderView(shown(), storage);
+    const { opened, settings, show } = setup();
+    show(shown());
 
     expect(screen.getByLabelText("Type")).toHaveValue("_1V1");
-    await user.selectOptions(screen.getByLabelText("Type"), "all");
-    expect(controller.changeMatchType).toHaveBeenCalledWith("all");
-    expect(storage.getItem("matches-type-versus")).toBe("all");
+    expect(settings.get(VERSUS_MATCH_TYPE)).toBe("all");
+    await user.selectOptions(screen.getByLabelText("Type"), "_2V2");
 
-    await user.click(screen.getByRole("button", { name: "More matches" }));
-    expect(controller.loadMoreMatches).toHaveBeenCalledOnce();
+    expect(opened).toEqual(["clan1=1&clan2=2&matchType=_2V2"]);
+    expect(settings.get(VERSUS_MATCH_TYPE)).toBe("_2V2");
   });
 
-  it("hides More matches after the last batch", () => {
-    renderView(shown({ more: false }));
+  it("keeps the shown matches while another type loads, none after a failure", () => {
+    const { show } = setup();
+    show(shown());
 
-    expect(screen.getByText("More matches")).toHaveClass("d-none");
+    const other = "clan1=1&clan2=2";
+    show(undefined, LOADING_STATUS.IN_PROGRESS, other);
+
+    expect(screen.getByLabelText("Type")).toHaveValue("all");
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    // Its links still lead to the type it was loaded with.
+    expect(screen.getByRole("button", { name: "VS" })).toHaveAttribute(
+      "href",
+      "/versus?clan1=1&team2=201-0-2-1.12.1&matchType=_1V1",
+    );
+    show(undefined, LOADING_STATUS.ERROR, other);
+    expect(document.getElementById("matches-versus")).toBeNull();
+    show(undefined, LOADING_STATUS.IN_PROGRESS);
+    expect(document.getElementById("matches-versus")).toBeNull();
+  });
+
+  it("appends the next matches until a page isn't full", async () => {
+    const user = userEvent.setup();
+    const { requests, pages, show } = setup();
+    const next = {
+      ...MATCH,
+      match: { ...MATCH.match, date: "2020-01-01T00:00:00Z" },
+    };
+    pages.push(Response.json({ navigation: {}, result: [next] }));
+    show(shown({ lastPageSize: CONFIG.matchBatchSize }));
+    const more = screen.getByRole("button", { name: "More matches" });
+    expect(more).not.toHaveClass("d-none");
+
+    await user.click(more);
+
+    await waitFor(() => {
+      expect(table("matches-versus").querySelectorAll("tbody tr")).toHaveLength(
+        4,
+      );
+    });
+    expect(more).toHaveClass("d-none");
+    expect(requests).toEqual([
+      "/api/versus/matches?clan1=1&clan2=2&type=_1V1" +
+        "&dateCursor=2020-01-02T00%3A00%3A00Z&typeCursor=_1V1&mapCursor=1" +
+        "&regionCursor=EU&discriminatorCursor=d",
+    ]);
+  });
+
+  it("keeps the shown matches if the next ones fail", async () => {
+    const user = userEvent.setup();
+    const { errors, show } = setup();
+    show(shown({ lastPageSize: CONFIG.matchBatchSize }));
+
+    await user.click(screen.getByRole("button", { name: "More matches" }));
+
+    expect(
+      await screen.findByLabelText("Failed to load data"),
+    ).toBeInTheDocument();
+    expect(errors).toHaveLength(1);
+    expect(table("matches-versus").querySelectorAll("tbody tr")).toHaveLength(
+      2,
+    );
+    expect(
+      screen.getByRole("button", { name: "More matches" }),
+    ).not.toHaveClass("d-none");
   });
 });

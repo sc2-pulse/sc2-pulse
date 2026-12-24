@@ -4,6 +4,9 @@ import { versusApiQuery, type VersusParams } from "../domain/versus";
 import type { LadderMatch, MatchPage } from "./matches";
 import type { QueryDefinition } from "./query";
 
+/** The first element of the versus' query keys. */
+export const VERSUS_RESOURCE = "versus";
+
 /** The groups' clans and teams, their summary and the first matches. */
 export type Versus = components["schemas"]["Versus"];
 
@@ -25,7 +28,7 @@ export function versusQuery(
 ): QueryDefinition<Versus> {
   const query = versusApiQuery(params);
   return {
-    queryKey: ["versus", query],
+    queryKey: [VERSUS_RESOURCE, query],
     queryFn: async () =>
       (await unwrap(client.GET("/api/versus/common", { params: { query } }))) ??
       EMPTY_VERSUS,
@@ -51,7 +54,7 @@ export function versusMatchesQuery(
     discriminatorCursor: discriminator,
   };
   return {
-    queryKey: ["versus-matches", query],
+    queryKey: [VERSUS_RESOURCE, "matches", query],
     queryFn: async () =>
       (await unwrap(
         client.GET("/api/versus/matches", { params: { query } }),

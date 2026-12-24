@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import { LOADING_STATUS } from "../../../core/domain/enums";
-import type { LadderMatch, MatchType } from "../../../core/queries/matches";
+import type { LadderMatch } from "../../../core/queries/matches";
 import type { Setting } from "../../../core/settings/setting";
 import { FloatingLoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useSetting, useSettingState } from "../../../ui/settings";
 import type { IsMainParticipant } from "../model";
 import { MatchTable } from "./MatchTable";
+import { MatchTypeSelect } from "./MatchTypeSelect";
 
 export interface MatchesSectionProps {
   /** Legacy id suffix, e.g. "-vod": `#matches-vod`, `#matches-form-vod`. */
@@ -41,7 +42,11 @@ export function MatchesSection({
       <MatchesHeader
         suffix={suffix}
         historicalSetting={historicalSetting}
-        typeSetting={typeSetting}
+        typeSelect={
+          typeSetting !== undefined && (
+            <SettingMatchTypeSelect suffix={suffix} setting={typeSetting} />
+          )
+        }
       />
       <div className="position-relative">
         {isReplacing && (
@@ -63,17 +68,15 @@ export interface MatchesHeaderProps {
   /** Legacy id suffix, e.g. "-vod": `#matches-form-vod`. */
   suffix: string;
   historicalSetting: Setting<boolean>;
-  typeSetting?: Setting<string> | undefined;
-  /** After the user selects a type; the setting has it already. */
-  onTypeChange?: ((value: string) => void) | undefined;
+  /** The `MatchTypeSelect`; none if the matches have no type filter. */
+  typeSelect?: ReactNode;
 }
 
 /** Legacy `fragments/section :: matches-header`: the warning and the form. */
 export function MatchesHeader({
   suffix,
   historicalSetting,
-  typeSetting,
-  onTypeChange,
+  typeSelect,
 }: MatchesHeaderProps) {
   const [historical, setHistorical] = useSettingState(historicalSetting);
   return (
@@ -92,13 +95,7 @@ export function MatchesHeader({
           event.preventDefault();
         }}
       >
-        {typeSetting !== undefined && (
-          <MatchTypeSelect
-            suffix={suffix}
-            setting={typeSetting}
-            onChange={onTypeChange}
-          />
-        )}
+        {typeSelect}
         <div className="form-check mb-3">
           <input
             id={`matches-historical-mmr${suffix}`}
@@ -121,46 +118,15 @@ export function MatchesHeader({
   );
 }
 
-// `BaseMatch.MatchType` values with their names; the name, else the value.
-const MATCH_TYPE_OPTIONS: readonly (readonly [MatchType, string])[] = [
-  ["_1V1", "1v1"],
-  ["_2V2", "2v2"],
-  ["_3V3", "3v3"],
-  ["_4V4", "4v4"],
-  ["ARCHON", "archon"],
-  ["COOP", "coop"],
-  ["CUSTOM", "custom"],
-  ["UNKNOWN", "UNKNOWN"],
-];
-
-interface MatchTypeSelectProps {
+interface SettingMatchTypeSelectProps {
   suffix: string;
   setting: Setting<string>;
-  onChange: ((value: string) => void) | undefined;
 }
 
-function MatchTypeSelect({ suffix, setting, onChange }: MatchTypeSelectProps) {
+function SettingMatchTypeSelect({
+  suffix,
+  setting,
+}: SettingMatchTypeSelectProps) {
   const [type, setType] = useSettingState(setting);
-  return (
-    <div className="form-group mb-3">
-      <label htmlFor={`matches-type${suffix}`}>Type</label>
-      <select
-        id={`matches-type${suffix}`}
-        name="matches-type"
-        className="form-control mx-sm-3"
-        value={type}
-        onChange={(event) => {
-          setType(event.target.value);
-          onChange?.(event.target.value);
-        }}
-      >
-        <option value="all">all</option>
-        {MATCH_TYPE_OPTIONS.map(([value, name]) => (
-          <option key={value} value={value}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </div>
-  );
+  return <MatchTypeSelect suffix={suffix} value={type} onChange={setType} />;
 }

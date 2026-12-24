@@ -24,6 +24,7 @@ import { GROUP_ENTITIES_RESOURCE } from "../core/queries/group";
 import type { QueryDefinition } from "../core/queries/query";
 import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
 import { loadUrlQuery } from "../core/queries/urlQuery";
+import { VERSUS_RESOURCE } from "../core/queries/versus";
 import { characterUrlQuery } from "../features/character";
 import { characterSearchUrlQuery } from "../features/character-search";
 import {
@@ -60,6 +61,7 @@ import {
   teamSearchUrlQuery,
 } from "../features/team";
 import { TEAM_MMR_RESOURCE, teamMmrUrlQuery } from "../features/team-mmr";
+import { versusUrlQuery } from "../features/versus";
 import { VOD_SEARCH_RESOURCE, vodSearchUrlQuery } from "../features/vod";
 import { AppLayout } from "./AppLayout";
 import {
@@ -100,8 +102,8 @@ export const rootRoute = createRootRouteWithContext<AppContext>()({
 });
 
 /**
- * Shows a route's URL: validates and loads it, reporting invalid parameters. A
- * feature controller does it, or {@link showUrlQuery}.
+ * Shows a route's URL: validates and loads it, reporting invalid parameters,
+ * see {@link showUrlQuery}.
  */
 type ShowUrl = (
   context: AppContext,
@@ -555,7 +557,9 @@ export const routeTree = rootRoute.addChildren([
     "/versus",
     { overlay: "versus" },
     {
-      show: (context, search) => context.versus.showUrl(search),
+      show: showUrlQuery(VERSUS_RESOURCE, versusUrlQuery, {
+        run: "runInView",
+      }),
       canonical: "versus",
     },
   ),

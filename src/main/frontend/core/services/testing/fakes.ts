@@ -50,7 +50,6 @@ export function recordingNavigation(url = "/"): RecordedNavigation {
     calls,
     currentPath: () => current.pathname,
     currentSearch: () => current.searchParams,
-    prepareShow: () => record,
     show: (target, search = new URLSearchParams()) => {
       record(target, search);
     },

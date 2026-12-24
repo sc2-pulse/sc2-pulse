@@ -38,7 +38,7 @@ import {
 } from "../../features/character";
 import { vodSearchUrlQuery } from "../../features/vod";
 import { createGroupActions, groupUrlQuery } from "../../features/group";
-import type { VersusController, VersusState } from "../../features/versus";
+import { createVersusActions, versusUrlQuery } from "../../features/versus";
 import type { LadderTeam } from "../../core/queries/teams";
 import type { LadderMatch } from "../../core/queries/matches";
 import { seasonsQuery } from "../../core/queries/seasons";
@@ -293,13 +293,15 @@ function context(): AppContext {
     navigation: createRouterNavigation(""),
   });
   // The search result's clan vs its team.
-  const versusState: VersusState = {
-    shown: {
+  queryClient.setQueryData(
+    versusUrlQuery(api, new URLSearchParams(`clan1=1&team2=${TEAM_UID}`))
+      .queryKey,
+    {
       params: {
-        clan1: [SEARCH_CLAN.id ?? 0],
+        clan1: [1],
         team1: [],
         clan2: [],
-        team2: ["201-0-2-1.1.1"],
+        team2: [TEAM_UID],
         matchType: [],
       },
       versus: {
@@ -311,20 +313,15 @@ function context(): AppContext {
         matches: { navigation: {}, result: [VOD_MATCH] },
       },
       matches: [VOD_MATCH],
-      more: false,
+      lastPageSize: 1,
       loadedAt: 0,
     },
-  };
-  const versus: VersusController = {
-    open: () => Promise.resolve(),
-    showUrl: () => Promise.resolve(),
-    changeMatchType: () => Promise.resolve(),
-    loadMoreMatches: () => Promise.resolve(),
-    getState: () => versusState,
-    subscribe: () => () => undefined,
-    head: () => null,
-    isMissing: () => false,
-  };
+  );
+  const versus = createVersusActions({
+    queryClient,
+    client: api,
+    navigation: createRouterNavigation(""),
+  });
   // A report of the search result's character.
   const reports: ReportsController = {
     getState: () => ({
