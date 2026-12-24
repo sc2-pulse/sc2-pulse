@@ -1,18 +1,19 @@
 import {
-  keepPreviousData,
   skipToken,
   useQuery,
   type UndefinedInitialDataOptions,
 } from "@tanstack/react-query";
-import { LOADING_STATUS, type LoadingStatus } from "../core/domain/enums";
+import type { LoadingStatus } from "../core/domain/enums";
 import type { QueryDefinition } from "../core/queries/query";
 import { loadedData, queryReloadStatus } from "./queryStatus";
+import { useShownWhileLoading } from "./useShownWhileLoading";
 
 export interface UrlQueryResult<T> {
   /**
    * The previous URL's data stays while the new one loads; undefined without
    * data: nothing loaded yet, a failed request (also if older data of the URL
    * is cached), a bare route or invalid parameters (the loader reports them).
+   * Data from before one of these doesn't come back.
    */
   readonly data: T | undefined;
   /** In progress for every request, also while older data is shown. */
@@ -29,19 +30,10 @@ export interface UrlQueryResult<T> {
 export function useUrlQuery<T>(
   urlQuery: () => QueryDefinition<T> | null,
 ): UrlQueryResult<T> {
-  const query = validQuery(urlQuery);
-  const result = useQuery<T>({
-    ...observed(query),
-    placeholderData: keepPreviousData,
-  });
-  const { isFetching, isError } = result;
-  const data = loadedData(result);
-  if (query === null) return { data: undefined, status: LOADING_STATUS.NONE };
-  let status: LoadingStatus = LOADING_STATUS.COMPLETE;
-  if (isFetching) status = LOADING_STATUS.IN_PROGRESS;
-  else if (isError) status = LOADING_STATUS.ERROR;
-  else if (data === undefined) status = LOADING_STATUS.NONE;
-  return { data, status };
+  const { data, status } = useUrlEntity(urlQuery);
+  // Not `keepPreviousData`: it brings back data from before a failure.
+  const shown = useShownWhileLoading(data ?? null, status);
+  return { data: shown ?? undefined, status };
 }
 
 /**

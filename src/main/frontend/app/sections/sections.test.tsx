@@ -748,6 +748,40 @@ describe("Player search", () => {
     expect(await screen.findByText("Maru#2")).toBeInTheDocument();
   });
 
+  it.each([
+    ["a failure, retried", "/search/players?name=Maru", "Maru"],
+    ["a failure", "/search/players?name=Maru", "Slow"],
+    ["an invalid URL", "/search/players?name=%20", "Slow"],
+    ["the bare URL", "/search/players", "Slow"],
+  ])(
+    "doesn't bring back the result from before %s",
+    async (_, path, nextName) => {
+      const { api, context, history } = await renderSearch();
+      await screen.findByText("Serral#2");
+      api.failing.add("Maru");
+      history.push(path);
+      await waitFor(() => {
+        expect(result()).toHaveClass("d-none");
+      });
+      await settled(context);
+      api.failing.clear();
+      const gate = createGate();
+      api.gates.set(nextName, gate);
+
+      history.push(`/search/players?name=${nextName}`);
+
+      expect(
+        await within(byId("search")).findByRole("status", {
+          name: "Loading...",
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+      expect(result()).toHaveClass("d-none");
+      gate.open();
+      expect(await screen.findByText(`${nextName}#2`)).toBeInTheDocument();
+    },
+  );
+
   it("reports an invalid URL without a request", async () => {
     const { api } = await renderSearch("/search/players?name=%20");
 
