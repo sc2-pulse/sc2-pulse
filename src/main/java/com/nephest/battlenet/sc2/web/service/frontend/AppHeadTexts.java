@@ -489,9 +489,8 @@ public final class AppHeadTexts
     }
 
     /**
-     * The fixed legacy {@code generateLadderDescription}: "MMR Ladder.
-     * Regions: US, EU. Leagues: bronze, gold. Team 1V1, 2025 season 4 (62)
-     * (12/2025)."
+     * "MMR Ladder. Regions: US, EU. Leagues: bronze, gold. Team 1V1, 2025
+     * season 4 (62) (12/2025)."
      *
      * @param regions the selected regions; empty for all
      * @param leagues the selected leagues; empty for all
@@ -530,8 +529,7 @@ public final class AppHeadTexts
     }
 
     /**
-     * Legacy {@code generateOnlineTitle} in UTC: "Online
-     * 2025-01-01T00:00:00.000Z - 2025-01-02T00:00:00.000Z".
+     * "Online 2025-01-01T00:00:00.000Z - 2025-01-02T00:00:00.000Z" in UTC.
      */
     public static String onlineTitle(long toEpochMillis, OnlinePeriod period)
     {

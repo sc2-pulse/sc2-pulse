@@ -161,7 +161,7 @@ public class ScreenshotFixturesIT
      */
     public static final long REVEAL_CHARACTER_ID =
         TestDbInitializer.REVEAL_LOG_ACCOUNT_ID;
-    // the legacy reveal view's log page size
+    // the reveal view's log page size
     public static final int REVEAL_LOG_PAGE_SIZE = 30;
     public static final Set<String> REVEAL_LOG_ENTITY_PARAMETERS =
         Set.of("characterId", "accountId", "proPlayerId", "clanId");
@@ -551,7 +551,7 @@ public class ScreenshotFixturesIT
                 + "&region=&tagOrName=&sort=-activeMembers",
             // the React clan search sends only filled filters
             "/api/clans?sort=-activeMembers",
-            // the legacy team search form sends its sort as a second "wins"
+            // the old form's request, the app doesn't send it anymore
             "/api/teams?queue=LOTV_1V1&league=BRONZE&race=&region=&rating="
                 + "&wins=&wins=lastPlayedTimestamp&recent=true",
             // the React team search sends only filled fields
@@ -632,7 +632,7 @@ public class ScreenshotFixturesIT
      */
     private static final List<String> VOD_SEARCH_URLS = List.of
     (
-        // the legacy form sends every field, empty ones too
+        // the old form's request, the app doesn't send it anymore
         "/api/matches?race=&raceVersus=&ratingMin=&ratingMax="
             + "&durationMin=&durationMax=&mapId=&vod=",
         // the React form sends only filled fields
@@ -866,7 +866,7 @@ public class ScreenshotFixturesIT
         return fixtures;
     }
 
-    // Legacy RevealUtil.fillLogModel: the ids in the entries' data, authors.
+    // The entities the entries name: the ids in their data, their authors.
     private static String revealLogEntities(JsonNode entries)
     throws IOException
     {

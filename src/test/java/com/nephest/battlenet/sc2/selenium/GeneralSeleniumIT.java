@@ -1147,10 +1147,9 @@ public class GeneralSeleniumIT
     }
 
     /*
-        Records the errors legacy Session.onError flags with js-error-detected
-        (React reports its errors through it too) for the failure message of
-        checkJsErrors. Installed once per page, after it has loaded: errors of
-        an earlier moment only have the error dialog's text.
+        Records the errors the app flags with js-error-detected for the failure
+        message of checkJsErrors. Installed once per page, after it has loaded:
+        errors of an earlier moment only have the error dialog's text.
      */
     private static void recordJsErrors(WebDriver driver)
     {

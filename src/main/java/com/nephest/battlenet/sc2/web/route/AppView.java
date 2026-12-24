@@ -7,10 +7,9 @@ import java.util.Optional;
 
 /**
  * The views of the React app shell: what a route shows, with its static title
- * and description (the legacy
- * {@code data-view-title}/{@code data-view-description} texts). Ids are the
- * frontend's section, tab and overlay pane ids. Exported to the frontend's
- * server constants snapshot ({@code appViews}): both render the same texts.
+ * and description. Ids are the frontend's section, tab and overlay pane ids.
+ * Exported to the frontend's server constants snapshot ({@code appViews}):
+ * both render the same texts.
  * Views with data (ladder, character, group, …) build their texts from it
  * ({@code AppHeadTexts}); these are their texts without data.
  */
