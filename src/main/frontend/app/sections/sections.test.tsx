@@ -1307,9 +1307,11 @@ describe("VOD search", () => {
 
     await user.click(moreButton());
     await user.click(moreButton());
-    expect(
-      within(byId("search-vod")).getByRole("status", { name: "Loading..." }),
-    ).toBeInTheDocument();
+    const status = within(byId("search-vod")).getByRole("status", {
+      name: "Loading...",
+    });
+    // The loaded search's container hides other statuses (sc2.css).
+    expect(status.closest(".container-loading")).toBeNull();
     gate.open();
 
     expect(await screen.findByText("map ZERG 2")).toBeInTheDocument();

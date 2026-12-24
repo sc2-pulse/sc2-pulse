@@ -120,26 +120,25 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
             isMainParticipant={isVodParticipant}
             historicalSetting={VOD_MATCHES_HISTORICAL_MMR}
             footer={
-              <>
-                <button
-                  id="load-more-matches-vod"
-                  type="button"
-                  className={
-                    shown?.next == null
-                      ? "btn btn-primary mb-3 d-none"
-                      : "btn btn-primary mb-3"
-                  }
-                  onClick={more.showMore}
-                >
-                  More matches
-                </button>
-                {/* After the button: nothing above it moves. */}
-                <LoadingIndicator status={more.status} />
-              </>
+              <button
+                id="load-more-matches-vod"
+                type="button"
+                className={
+                  shown?.next == null
+                    ? "btn btn-primary mb-3 d-none"
+                    : "btn btn-primary mb-3"
+                }
+                onClick={more.showMore}
+              >
+                More matches
+              </button>
             }
           />
         </div>
       </div>
+      {/* After the button: nothing above it moves. Outside the container, whose
+          status would hide it. */}
+      <LoadingIndicator status={more.status} />
     </>
   );
 }
