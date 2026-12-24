@@ -19,6 +19,8 @@ export type CharacterLinkType = NonNullable<
   >["type"]
 >[number];
 
+export const GROUP_ENTITIES_RESOURCE = "group-entities";
+
 const NO_ENTITIES: GroupEntities = {
   characters: [],
   clans: [],
@@ -33,7 +35,7 @@ export function groupEntitiesQuery(
 ): QueryDefinition<GroupEntities> {
   const query = groupQuery(ids);
   return {
-    queryKey: ["group-entities", query],
+    queryKey: [GROUP_ENTITIES_RESOURCE, query],
     queryFn: async () =>
       (await unwrap(client.GET("/api/entities", { params: { query } }))) ??
       NO_ENTITIES,

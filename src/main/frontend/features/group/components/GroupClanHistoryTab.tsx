@@ -1,33 +1,44 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
-import { NO_GROUP_IDS } from "../../../core/domain/group";
+import { groupSearchParams, NO_GROUP_IDS } from "../../../core/domain/group";
+import { useApiClient } from "../../../ui/api";
 import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { useCursorPages } from "../../../ui/useCursorPages";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
-import type { GroupController } from "../controller";
+import { clanHistoryPageQuery } from "../clanHistory";
 import type { ClanHistoryRow } from "../model";
 import { ClanHistoryTable } from "./ClanHistoryTable";
-import { useGroupState } from "./useGroupState";
-
-export interface GroupClanHistoryTabProps {
-  controller: GroupController;
-}
+import type { GroupTabProps } from "./tabProps";
 
 /**
  * The "Clan" tab pane `#group-clan` (legacy `GroupUtil.updateClanHistory`):
  * pages of the clan membership events of the group's characters, loaded
  * while the loading indicator is near the viewport.
  */
-export function GroupClanHistoryTab({ controller }: GroupClanHistoryTabProps) {
+export function GroupClanHistoryTab({
+  ids: loadedIds,
+  status: groupStatus,
+}: GroupTabProps) {
   const ref = useRef<HTMLHeadingElement>(null);
   const active = useIsActiveTabPane(ref);
-  const { shown } = useGroupState(controller);
-  const ids = shown?.ids ?? NO_GROUP_IDS;
-  const { items, status, observeIndicator } = useCursorPages<ClanHistoryRow>({
-    key: String(shown?.openId),
-    enabled: active && shown !== null,
-    loadPage: (after) => controller.loadClanHistory(ids, after),
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const ids = loadedIds ?? NO_GROUP_IDS;
+  const {
+    items,
+    status: pagesStatus,
+    observeIndicator,
+  } = useCursorPages<ClanHistoryRow>({
+    key: groupSearchParams(ids).toString(),
+    enabled: active && loadedIds !== undefined,
+    loadPage: (after) =>
+      queryClient.query({
+        ...clanHistoryPageQuery(client, ids, after),
+        staleTime: 0,
+      }),
   });
+  const status = loadedIds === undefined ? groupStatus : pagesStatus;
   return (
     <>
       <div>

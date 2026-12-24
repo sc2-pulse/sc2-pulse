@@ -34,24 +34,25 @@ export interface RecordedNavigation extends AppNavigation {
   readonly calls: string[];
 }
 
-/** Records URLs; the current path follows them. */
-export function recordingNavigation(path = "/"): RecordedNavigation {
+/** Records URLs; the current path and search follow them. */
+export function recordingNavigation(url = "/"): RecordedNavigation {
   const calls: string[] = [];
-  let current = path;
+  let current = new URL(url, "http://localhost");
   let currentUrl: string | null = null;
   const record = (target: string, search: URLSearchParams) => {
     const query = search.toString();
-    const url = query === "" ? target : `${target}?${query}`;
-    calls.push(`${url === currentUrl ? "replace" : "push"}: ${url}`);
-    current = target;
-    currentUrl = url;
+    const shown = query === "" ? target : `${target}?${query}`;
+    calls.push(`${shown === currentUrl ? "replace" : "push"}: ${shown}`);
+    current = new URL(shown, "http://localhost");
+    currentUrl = shown;
   };
   return {
     calls,
-    currentPath: () => current,
+    currentPath: () => current.pathname,
+    currentSearch: () => current.searchParams,
     prepareShow: () => record,
-    show: (target) => {
-      record(target, new URLSearchParams());
+    show: (target, search = new URLSearchParams()) => {
+      record(target, search);
     },
   };
 }

@@ -40,18 +40,3 @@ export function loadedSince<
     }) => (state.dataUpdatedAt >= openedAt ? Infinity : 0),
   };
 }
-
-/**
- * A tab's query of one open of the view: every open loads it again, like
- * legacy reset its tabs; within an open it's loaded once.
- */
-export function perOpen<Q extends { readonly queryKey: readonly unknown[] }>(
-  query: Q,
-  openId: number,
-): Q & { readonly staleTime: number } {
-  return {
-    ...query,
-    queryKey: [...query.queryKey, "open", openId],
-    staleTime: Infinity,
-  };
-}

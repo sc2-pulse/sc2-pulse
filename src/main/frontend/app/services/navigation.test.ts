@@ -5,7 +5,11 @@ import { createRouterNavigation, keepsScroll, isSubmitted } from "./navigation";
 function bound(contextPath: string, initial: string, path = "/") {
   const history = createMemoryHistory({ initialEntries: [initial] });
   const navigation = createRouterNavigation(contextPath);
-  navigation.bind({ history, currentPath: () => path });
+  navigation.bind({
+    history,
+    currentPath: () => path,
+    currentSearch: () => new URLSearchParams(),
+  });
   return { navigation, history };
 }
 
@@ -106,7 +110,11 @@ describe("createRouterNavigation", () => {
     function overlayNavigation(initial: string) {
       const history = createMemoryHistory({ initialEntries: [initial] });
       const navigation = createRouterNavigation("/sc2", isOverlayPath);
-      navigation.bind({ history, currentPath: () => "/" });
+      navigation.bind({
+        history,
+        currentPath: () => "/",
+        currentSearch: () => new URLSearchParams(),
+      });
       return { navigation, history };
     }
 

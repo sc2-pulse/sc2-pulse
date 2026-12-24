@@ -17,7 +17,7 @@ import {
 } from "../core/settings/storage";
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterActions } from "../features/character";
-import { createGroupController } from "../features/group";
+import { createGroupActions } from "../features/group";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
@@ -134,13 +134,7 @@ export function createAppContextFrom({
     showError: requestStatus.showError,
     reportError,
   });
-  const group = createGroupController({
-    queryClient,
-    client,
-    reportError,
-    runRequest,
-    navigation,
-  });
+  const group = createGroupActions({ queryClient, client, navigation });
   const versus = createVersusController({
     queryClient,
     client,

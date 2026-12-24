@@ -20,6 +20,7 @@ import {
   CHARACTER_RESOURCE,
   CHARACTER_SEARCH_RESOURCE,
 } from "../core/queries/characters";
+import { GROUP_ENTITIES_RESOURCE } from "../core/queries/group";
 import type { QueryDefinition } from "../core/queries/query";
 import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
 import { loadUrlQuery } from "../core/queries/urlQuery";
@@ -30,6 +31,7 @@ import {
   clanSearchRedirect,
   clanSearchUrlQuery,
 } from "../features/clan";
+import { groupUrlQuery } from "../features/group";
 import {
   defaultLadderSearch,
   FOLLOWING_LADDER_RESOURCE,
@@ -343,7 +345,9 @@ const characterUrl: RouteUrl = {
     )(context, search, params),
 };
 const groupUrl: RouteUrl = {
-  show: (context, search) => context.group.showUrl(search),
+  show: showUrlQuery(GROUP_ENTITIES_RESOURCE, groupUrlQuery, {
+    run: "runInView",
+  }),
   canonical: "group",
 };
 const teamHistoryUrl: RouteUrl = {

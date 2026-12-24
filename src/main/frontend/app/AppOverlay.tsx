@@ -1,10 +1,14 @@
-import type { ReadonlyStore } from "../core/services/store";
 import {
   CHARACTER_DEFAULT_TAB,
   CharacterOverlay,
   characterUrlQuery,
 } from "../features/character";
-import { GROUP_DEFAULT_TAB, GroupOverlay } from "../features/group";
+import {
+  GROUP_DEFAULT_TAB,
+  GroupOverlay,
+  groupUrlQuery,
+  isEmptyGroupEntities,
+} from "../features/group";
 import { VersusOverlay } from "../features/versus";
 import { NotFoundView } from "../ui/NotFoundView";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
@@ -31,14 +35,19 @@ export interface AppOverlayProps {
  * overlay's tab routes; the not-found view if its entity doesn't exist.
  */
 export function AppOverlay({ overlay, ...props }: AppOverlayProps) {
-  return overlay === "character" ? (
-    <CharacterRoute {...props} />
-  ) : (
-    <ControllerOverlay overlay={overlay} {...props} />
-  );
+  switch (overlay) {
+    case "character":
+      return <CharacterRoute {...props} />;
+    case "group":
+      return <GroupRoute {...props} />;
+    case "versus":
+      return <VersusRoute {...props} />;
+  }
 }
 
-function CharacterRoute({ context, tab }: Omit<AppOverlayProps, "overlay">) {
+type OverlayRouteProps = Omit<AppOverlayProps, "overlay">;
+
+function CharacterRoute({ context, tab }: OverlayRouteProps) {
   const { contextPath } = useRuntimeConfig();
   const id = useMatchedUrl().params["id"] ?? "";
   const { navigation, dialogs } = context;
@@ -68,50 +77,45 @@ function CharacterRoute({ context, tab }: Omit<AppOverlayProps, "overlay">) {
   );
 }
 
-interface ControllerOverlayProps extends AppOverlayProps {
-  overlay: Exclude<OverlayId, "character">;
-}
-
-// Views that aren't loaded by their URL's query yet.
-function ControllerOverlay({ context, overlay, tab }: ControllerOverlayProps) {
+function GroupRoute({ context, tab }: OverlayRouteProps) {
   const { contextPath } = useRuntimeConfig();
   const { search } = useMatchedUrl();
   const { navigation } = context;
-  const isMissing = () => {
-    switch (overlay) {
-      case "group":
-        return context.group.isMissing(new URLSearchParams(search));
-      case "versus":
-        return context.versus.isMissing(new URLSearchParams(search));
-    }
-  };
-  const controller: ReadonlyStore<unknown> = context[overlay];
-  const missing = useStoreState(controller, isMissing);
+  const { data: entities, status } = useUrlEntity(() =>
+    groupUrlQuery(context.api, new URLSearchParams(search)),
+  );
+  if (entities !== undefined && isEmptyGroupEntities(entities))
+    return <NotFoundView />;
+  return (
+    <GroupOverlay
+      search={search}
+      entities={entities}
+      status={status}
+      actions={context.group}
+      tab={tab}
+      tabHref={(id) =>
+        `${contextPath}/group` +
+        tabSegment(GROUP_TABS, id, GROUP_DEFAULT_TAB) +
+        search
+      }
+      onClose={navigation.closeOverlay}
+      onBack={navigation.back}
+    />
+  );
+}
+
+function VersusRoute({ context }: OverlayRouteProps) {
+  const { search } = useMatchedUrl();
+  const { navigation, versus } = context;
+  const missing = useStoreState(versus, () =>
+    versus.isMissing(new URLSearchParams(search)),
+  );
   if (missing) return <NotFoundView />;
-  const onClose = navigation.closeOverlay;
-  const onBack = navigation.back;
-  switch (overlay) {
-    case "group":
-      return (
-        <GroupOverlay
-          controller={context.group}
-          tab={tab}
-          tabHref={(id) =>
-            `${contextPath}/group` +
-            tabSegment(GROUP_TABS, id, GROUP_DEFAULT_TAB) +
-            search
-          }
-          onClose={onClose}
-          onBack={onBack}
-        />
-      );
-    case "versus":
-      return (
-        <VersusOverlay
-          controller={context.versus}
-          onClose={onClose}
-          onBack={onBack}
-        />
-      );
-  }
+  return (
+    <VersusOverlay
+      controller={versus}
+      onClose={navigation.closeOverlay}
+      onBack={navigation.back}
+    />
+  );
 }

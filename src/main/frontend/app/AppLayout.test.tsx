@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
+import { groupIds } from "../core/domain/group";
 import { createGate } from "../core/services/testing/fakes";
 import { parseRouteData } from "../core/queries/routeData";
 import { defaultOnlineSearch } from "../features/online";
@@ -423,6 +424,45 @@ describe("AppLayout overlays", () => {
     expect(await screen.findByText("Kestrel")).toBeInTheDocument();
     expect(requests).toHaveLength(2);
     expect(history.length).toBe(1);
+  });
+
+  it("loads the shown group again when it's opened again", async () => {
+    let requests = 0;
+    const gate = createGate();
+    const context = testAppContext({
+      fetch: async (input) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+        );
+        if (url.pathname !== "/api/entities") return Response.json([]);
+        if (++requests > 1) await gate.opened;
+        return Response.json({ clans: [{ id: 1, tag: "AURA", region: "EU" }] });
+      },
+    });
+    const history = await renderApp("/group/teams?clanId=1", context);
+    const title = () => document.getElementById("group-title");
+    await waitFor(() => {
+      expect(title()).toHaveTextContent("[AURA]");
+    });
+
+    act(() => {
+      context.group.open(groupIds({ clanId: [1] }));
+    });
+
+    await waitFor(() => {
+      expect(requests).toBe(2);
+    });
+    expect(history.location.href).toBe("/group?clanId=1");
+    expect(title()).toBeEmptyDOMElement();
+    expect(
+      within(pane("group-group")).getByLabelText("Loading..."),
+    ).toBeInTheDocument();
+    expect(context.requestStatus.getState().blocking).toBe(0);
+    gate.open();
+    await waitFor(() => {
+      expect(title()).toHaveTextContent("[AURA]");
+    });
+    expect(requests).toBe(2);
   });
 
   it("closes a directly loaded overlay to the home route", async () => {

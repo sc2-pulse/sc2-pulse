@@ -1,14 +1,24 @@
+import { useMemo, useState } from "react";
+import type { LoadingStatus } from "../../../core/domain/enums";
+import { parseGroupParams } from "../../../core/domain/group";
+import type { GroupEntities } from "../../../core/queries/group";
+import { SYSTEM_CLOCK } from "../../../core/time/clock";
 import { useNavigate } from "../../../ui/links";
 import { Modal } from "../../../ui/Modal";
 import { TabNav, TabPanes, type TabNavItem } from "../../../ui/Tabs";
-import { GROUP_MODAL_ID, type GroupController } from "../controller";
+import { useStoreState } from "../../../ui/useStoreState";
+import type { GroupActions } from "../actions";
+import { groupHeaderText } from "../model";
 import { GroupCharactersTab } from "./GroupCharactersTab";
 import { GroupClanHistoryTab } from "./GroupClanHistoryTab";
 import { GroupEntitiesTab } from "./GroupEntitiesTab";
 import { GroupLinksTab } from "./GroupLinksTab";
 import { GroupMatchesTab } from "./GroupMatchesTab";
 import { GroupTeamsTab } from "./GroupTeamsTab";
-import { GroupTitle } from "./GroupTitle";
+import type { GroupTabProps } from "./tabProps";
+
+/** The view's overlay id (legacy modal `#group`). */
+const GROUP_MODAL_ID = "group";
 
 /** The view's tabs, legacy pane ids (`#group-<tab>`) and labels. */
 export const GROUP_TABS = [
@@ -23,7 +33,13 @@ export const GROUP_TABS = [
 export const GROUP_DEFAULT_TAB = GROUP_TABS[0].id;
 
 export interface GroupOverlayProps {
-  controller: GroupController;
+  /** The URL's search, the group's ids: other ones start the view over. */
+  search: string;
+  /** Undefined until they're loaded. */
+  entities: GroupEntities | undefined;
+  /** The entities' request. */
+  status: LoadingStatus;
+  actions: GroupActions;
   /** The route's tab pane id; undefined: the default tab. */
   tab: string | undefined;
   /** A tab's route. */
@@ -34,16 +50,48 @@ export interface GroupOverlayProps {
 
 /**
  * The group view in the embedded overlay look (legacy `no-popup` modal
- * `#group`): title and the tabs as routes.
+ * `#group`): title and the tabs as routes. Another group starts empty; its tabs
+ * show the group's request as theirs.
  */
-export function GroupOverlay({
-  controller,
+export function GroupOverlay(props: GroupOverlayProps) {
+  // Legacy kept the selected season for other groups.
+  const [teamsSeason, setTeamsSeason] = useState<string | null>(null);
+  const { reopened } = useStoreState(props.actions);
+  return (
+    <GroupView
+      key={`${props.search}-${String(reopened)}`}
+      {...props}
+      teamsSeason={teamsSeason}
+      onSelectTeamsSeason={setTeamsSeason}
+    />
+  );
+}
+
+interface GroupViewProps extends GroupOverlayProps {
+  teamsSeason: string | null;
+  onSelectTeamsSeason: (season: string) => void;
+}
+
+function GroupView({
+  search,
+  entities,
+  status,
   tab,
   tabHref,
   onClose,
   onBack,
-}: GroupOverlayProps) {
+  teamsSeason,
+  onSelectTeamsSeason,
+}: GroupViewProps) {
   const navigate = useNavigate();
+  const [openedAt] = useState(() => SYSTEM_CLOCK.now());
+  const isLoaded = entities !== undefined;
+  const ids = useMemo(
+    () =>
+      isLoaded ? parseGroupParams(new URLSearchParams(search)) : undefined,
+    [isLoaded, search],
+  );
+  const tabProps: GroupTabProps = { ids, status, openedAt };
   const items: TabNavItem[] = GROUP_TABS.map(({ id, label }) => ({
     id,
     label,
@@ -60,7 +108,7 @@ export function GroupOverlay({
       size="xl"
       onClose={onClose}
       onBack={onBack}
-      title={<GroupTitle controller={controller} />}
+      title={isLoaded && groupHeaderText(entities)}
     >
       <nav aria-label="Group">
         <TabNav
@@ -80,32 +128,38 @@ export function GroupOverlay({
           {
             id: "group-group",
             className: "character-group",
-            content: <GroupEntitiesTab controller={controller} />,
+            content: <GroupEntitiesTab entities={entities} status={status} />,
           },
           {
             id: "group-teams",
             className: "group-teams",
-            content: <GroupTeamsTab controller={controller} />,
+            content: (
+              <GroupTeamsTab
+                {...tabProps}
+                selectedSeason={teamsSeason}
+                onSelectSeason={onSelectTeamsSeason}
+              />
+            ),
           },
           {
             id: "group-characters",
             className: "group-characters",
-            content: <GroupCharactersTab controller={controller} />,
+            content: <GroupCharactersTab {...tabProps} />,
           },
           {
             id: "group-matches",
             className: "group-matches",
-            content: <GroupMatchesTab controller={controller} />,
+            content: <GroupMatchesTab {...tabProps} />,
           },
           {
             id: "group-clan",
             className: "group-clan",
-            content: <GroupClanHistoryTab controller={controller} />,
+            content: <GroupClanHistoryTab {...tabProps} />,
           },
           {
             id: "group-links",
             className: "group-links",
-            content: <GroupLinksTab controller={controller} />,
+            content: <GroupLinksTab {...tabProps} />,
           },
         ]}
       />

@@ -1,12 +1,18 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  QueryCache,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { recordingNavigation } from "../../../core/services/testing/fakes";
+import { createStore } from "zustand/vanilla";
+import { createGate } from "../../../core/services/testing/fakes";
 import { createApiClient } from "../../../core/api/client";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
-import { groupIds, type GroupIds } from "../../../core/domain/group";
+import { LOADING_STATUS } from "../../../core/domain/enums";
+import { groupIds } from "../../../core/domain/group";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
 import type { GroupEntities } from "../../../core/queries/group";
 import { SettingsStore } from "../../../core/settings/settingsStore";
@@ -16,18 +22,14 @@ import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { GroupOpenerProvider } from "../../../ui/groupOpener";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import {
-  createGroupController,
-  type GroupController,
-  type GroupState,
-} from "../controller";
+import type { GroupActions } from "../actions";
 import { GroupCharactersTab } from "./GroupCharactersTab";
 import { GroupClanHistoryTab } from "./GroupClanHistoryTab";
 import { GroupEntitiesTab } from "./GroupEntitiesTab";
 import { GroupLinksTab } from "./GroupLinksTab";
 import { GroupMatchesTab } from "./GroupMatchesTab";
-import { GroupTeamsTab } from "./GroupTeamsTab";
-import { GroupTitle } from "./GroupTitle";
+import { GroupOverlay, type GroupOverlayProps } from "./GroupOverlay";
+import type { GroupTabProps } from "./tabProps";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 class FakeIntersectionObserver {
@@ -118,7 +120,7 @@ const ENTITIES: GroupEntities = {
 let requests: string[];
 let groupCharacters: LadderDistinctCharacter[];
 // Responses replacing the default ones, by path.
-let responses: Map<string, (url: URL) => Response>;
+let responses: Map<string, (url: URL) => Response | Promise<Response>>;
 
 beforeEach(() => {
   requests = [];
@@ -133,7 +135,7 @@ afterEach(() => {
 });
 
 // Answers by path; records requests with their query.
-function respond(request: Request): Response {
+function respond(request: Request): Response | Promise<Response> {
   const url = new URL(request.url);
   requests.push(url.pathname + url.search);
   const response = responses.get(url.pathname);
@@ -187,82 +189,85 @@ function respond(request: Request): Response {
 
 const CONFIG = testRuntimeConfig();
 
-function shownState(ids: GroupIds = groupIds({ clanId: [1] })): GroupState {
-  return { shown: { ids, entities: ENTITIES, openId: 1 } };
+const TAB_PROPS: GroupTabProps = {
+  ids: groupIds({ clanId: [1] }),
+  status: LOADING_STATUS.COMPLETE,
+  openedAt: 0,
+};
+
+function team(rating: number) {
+  return {
+    id: rating,
+    rating,
+    wins: 1,
+    losses: 1,
+    ties: 0,
+    divisionId: 1,
+    queueType: 201,
+    league: { type: 0, queueType: 201, teamType: 0 },
+    legacyId: "2.11.1",
+    primaryDataUpdated: "2020-01-01T00:00:00Z",
+    region: "EU",
+    season: 1,
+    lastPlayed: "2020-01-01T00:00:00Z",
+    members: [character(7).members],
+  };
 }
 
-function renderView(
-  view: (controller: GroupController) => ReactNode,
-  state: GroupState = shownState(),
-) {
+function renderView(view: ReactNode) {
   const client = createApiClient({
     contextPath: "",
     applicationVersion: "1",
     getCsrfToken: () => undefined,
     fetch: (request) => Promise.resolve(respond(request)),
   });
+  const reported: string[] = [];
   const queryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => reported.push(error.message),
+    }),
     defaultOptions: { queries: { retry: false } },
   });
   const openGroup = vi.fn();
-  const reported: string[] = [];
-  const controller: GroupController = {
-    open: vi.fn(() => Promise.resolve()),
-    showUrl: vi.fn(() => Promise.resolve()),
-    getState: () => state,
-    subscribe: () => () => undefined,
-    head: () => null,
-    isMissing: () => false,
-    loadClanHistory: createGroupController({
-      queryClient,
-      client,
-      reportError: (error) => reported.push(error.message),
-      runRequest: () => Promise.resolve(true),
-      navigation: recordingNavigation(),
-    }).loadClanHistory,
-  };
-  const result = render(
-    <section className="tab-pane">{view(controller)}</section>,
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <RuntimeConfigProvider config={CONFIG}>
-          <QueryClientProvider client={queryClient}>
-            <ApiClientProvider client={client}>
-              <SettingsProvider store={new SettingsStore(new MemoryStorage())}>
-                <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-                  <GroupOpenerProvider open={openGroup}>
-                    {children}
-                  </GroupOpenerProvider>
-                </EntityBufferProvider>
-              </SettingsProvider>
-            </ApiClientProvider>
-          </QueryClientProvider>
-        </RuntimeConfigProvider>
-      ),
-    },
+  const settings = new SettingsStore(new MemoryStorage());
+  const buffer = createEntityBuffer(() => 0);
+  const tabPane = (content: ReactNode) => (
+    <section className="tab-pane">{content}</section>
   );
+  const result = render(tabPane(view), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeConfigProvider config={CONFIG}>
+        <QueryClientProvider client={queryClient}>
+          <ApiClientProvider client={client}>
+            <SettingsProvider store={settings}>
+              <EntityBufferProvider buffer={buffer}>
+                <GroupOpenerProvider open={openGroup}>
+                  {children}
+                </GroupOpenerProvider>
+              </EntityBufferProvider>
+            </SettingsProvider>
+          </ApiClientProvider>
+        </QueryClientProvider>
+      </RuntimeConfigProvider>
+    ),
+  });
   const activate = () => {
     act(() => {
       result.container.querySelector(".tab-pane")?.classList.add("active");
     });
   };
-  return { openGroup, activate, reported };
+  const show = (next: ReactNode) => {
+    result.rerender(tabPane(next));
+  };
+  return { openGroup, activate, show, reported, queryClient };
 }
 
-describe("GroupTitle and GroupEntitiesTab", () => {
-  it("shows the title and the entities, hides empty sections", () => {
-    renderView((c) => (
-      <>
-        <h2>
-          <GroupTitle controller={c} />
-        </h2>
-        <GroupEntitiesTab controller={c} />
-      </>
-    ));
-
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
-      "[AURA] Aurora(+2)",
+describe("GroupEntitiesTab", () => {
+  it("shows the entities, hides empty sections", () => {
+    renderView(
+      <GroupEntitiesTab entities={ENTITIES} status={LOADING_STATUS.COMPLETE} />,
     );
+
     expect(
       within(
         document.getElementById("group-group-characters-table") ??
@@ -279,9 +284,9 @@ describe("GroupTitle and GroupEntitiesTab", () => {
 
   it("opens the group of a player", async () => {
     const user = userEvent.setup();
-    const { openGroup } = renderView((c) => (
-      <GroupEntitiesTab controller={c} />
-    ));
+    const { openGroup } = renderView(
+      <GroupEntitiesTab entities={ENTITIES} status={LOADING_STATUS.COMPLETE} />,
+    );
 
     const link = screen.getByRole("link", { name: "[ENCE]Serral" });
     expect(link).toHaveAttribute("href", "/group?proPlayerId=3");
@@ -292,31 +297,8 @@ describe("GroupTitle and GroupEntitiesTab", () => {
 });
 
 describe("group tab panes", () => {
-  it("loads the teams of the queue and season when the tab is shown, again for another queue", async () => {
-    const user = userEvent.setup();
-    const { activate } = renderView((c) => <GroupTeamsTab controller={c} />);
-    await screen.findAllByRole("option", { name: /2020/ });
-    expect(requests).toEqual(["/api/seasons?v=1"]);
-
-    activate();
-    await vi.waitFor(() => {
-      expect(requests).toContain(
-        "/api/character-teams?clanId=1&queue=LOTV_1V1&season=2",
-      );
-    });
-    await user.selectOptions(screen.getByLabelText("Mode"), "LOTV_2V2");
-
-    await vi.waitFor(() => {
-      expect(requests).toContain(
-        "/api/character-teams?clanId=1&queue=LOTV_2V2&season=2",
-      );
-    });
-  });
-
   it("loads the group's characters when the tab is shown", async () => {
-    const { activate } = renderView((c) => (
-      <GroupCharactersTab controller={c} />
-    ));
+    const { activate } = renderView(<GroupCharactersTab {...TAB_PROPS} />);
     expect(requests).toEqual([]);
 
     activate();
@@ -327,7 +309,7 @@ describe("group tab panes", () => {
   });
 
   it("loads match pages of the group while the indicator is in view", async () => {
-    const { activate } = renderView((c) => <GroupMatchesTab controller={c} />);
+    const { activate } = renderView(<GroupMatchesTab {...TAB_PROPS} />);
     activate();
 
     await scrollToIndicator();
@@ -348,9 +330,7 @@ describe("group tab panes", () => {
   });
 
   it("loads the clan history while the indicator is in view", async () => {
-    const { activate } = renderView((c) => (
-      <GroupClanHistoryTab controller={c} />
-    ));
+    const { activate } = renderView(<GroupClanHistoryTab {...TAB_PROPS} />);
     activate();
 
     await scrollToIndicator();
@@ -385,9 +365,9 @@ describe("group tab panes", () => {
         navigation: { after: "p2" },
       }),
     );
-    const { activate, reported } = renderView((c) => (
-      <GroupClanHistoryTab controller={c} />
-    ));
+    const { activate, reported } = renderView(
+      <GroupClanHistoryTab {...TAB_PROPS} />,
+    );
     activate();
 
     await scrollToIndicator();
@@ -403,7 +383,7 @@ describe("group tab panes", () => {
 describe("GroupLinksTab", () => {
   it("links the profiles of the group's active characters", async () => {
     groupCharacters = [character(8), character(7), character(9, false)];
-    const { activate } = renderView((c) => <GroupLinksTab controller={c} />);
+    const { activate } = renderView(<GroupLinksTab {...TAB_PROPS} />);
     activate();
 
     const link = await screen.findByRole("link", { name: "replaystats" });
@@ -419,7 +399,7 @@ describe("GroupLinksTab", () => {
 
   it("shows the active profile limit error without a link request", async () => {
     groupCharacters = Array.from({ length: 21 }, (_, i) => character(i + 1));
-    const { activate } = renderView((c) => <GroupLinksTab controller={c} />);
+    const { activate } = renderView(<GroupLinksTab {...TAB_PROPS} />);
     activate();
 
     expect(
@@ -446,7 +426,7 @@ describe("GroupLinksTab", () => {
         { playerCharacterId: 8, links: [], failedTypes: [] },
       ]),
     );
-    const { activate } = renderView((c) => <GroupLinksTab controller={c} />);
+    const { activate } = renderView(<GroupLinksTab {...TAB_PROPS} />);
     activate();
 
     const caption = await screen.findByText(/Missing replaystats characters/);
@@ -470,7 +450,7 @@ describe("GroupLinksTab", () => {
         { status: 500 },
       ),
     );
-    const { activate } = renderView((c) => <GroupLinksTab controller={c} />);
+    const { activate } = renderView(<GroupLinksTab {...TAB_PROPS} />);
     activate();
 
     expect(
@@ -479,9 +459,53 @@ describe("GroupLinksTab", () => {
     expect(screen.queryByRole("link", { name: "replaystats" })).toBeNull();
   });
 
+  it("keeps the links of an earlier open while the group's characters load again", async () => {
+    const { activate, show, queryClient } = renderView(
+      <GroupLinksTab {...TAB_PROPS} />,
+    );
+    activate();
+    const link = () => screen.queryByRole("link", { name: "replaystats" });
+    await screen.findByRole("link", { name: "replaystats" });
+    const gate = createGate();
+    responses.set("/api/characters", async () => {
+      await gate.opened;
+      return Response.json([character(7)]);
+    });
+    requests = [];
+
+    show(
+      <GroupLinksTab
+        key="reopened"
+        {...TAB_PROPS}
+        openedAt={Date.now() + 1000}
+      />,
+    );
+
+    await vi.waitFor(() => {
+      expect(requests).toEqual(["/api/characters?clanId=1"]);
+    });
+    expect(link()).toHaveAttribute(
+      "href",
+      "https://sc2replaystats.com/player/p7,p8",
+    );
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    gate.open();
+    await vi.waitFor(() => {
+      expect(link()).toHaveAttribute(
+        "href",
+        "https://sc2replaystats.com/player/p7",
+      );
+    });
+    expect(requests).toEqual([
+      "/api/characters?clanId=1",
+      "/api/character-links?type=REPLAY_STATS&characterId=7",
+    ]);
+    expect(queryClient.isFetching()).toBe(0);
+  });
+
   it("is complete without characters", async () => {
     groupCharacters = [];
-    const { activate } = renderView((c) => <GroupLinksTab controller={c} />);
+    const { activate } = renderView(<GroupLinksTab {...TAB_PROPS} />);
     activate();
 
     await vi.waitFor(() => {
@@ -489,5 +513,96 @@ describe("GroupLinksTab", () => {
     });
     expect(document.querySelector(".container-links")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("GroupOverlay", () => {
+  const ACTIONS: GroupActions = {
+    ...createStore(() => ({ reopened: 0 })),
+    open: () => undefined,
+  };
+  const overlay = (
+    shown: Pick<GroupOverlayProps, "search" | "entities" | "status" | "tab">,
+  ) => (
+    <GroupOverlay
+      {...shown}
+      actions={ACTIONS}
+      tabHref={(tab) => `/${tab}`}
+      onClose={() => undefined}
+      onBack={() => undefined}
+    />
+  );
+  const loaded = (search: string, tab?: string) =>
+    overlay({
+      search,
+      entities: ENTITIES,
+      status: LOADING_STATUS.COMPLETE,
+      tab,
+    });
+  const title = () => document.getElementById("group-title");
+
+  it("starts empty with another group, its tab shows the request", async () => {
+    const tab = "group-characters";
+    const { show } = renderView(loaded("?clanId=1", tab));
+    expect(title()).toHaveTextContent("[AURA] Aurora(+2)");
+    const pane = () => {
+      const element = document.getElementById(tab);
+      if (element === null) throw new Error("No characters tab");
+      return within(element);
+    };
+    await pane().findByText("Name8");
+
+    const other = { search: "?clanId=2", entities: undefined, tab };
+    show(overlay({ ...other, status: LOADING_STATUS.IN_PROGRESS }));
+    expect(title()).toBeEmptyDOMElement();
+    expect(pane().queryByText("Name8")).toBeNull();
+    expect(pane().getByLabelText("Loading...")).toBeInTheDocument();
+
+    show(overlay({ ...other, status: LOADING_STATUS.ERROR }));
+    expect(pane().getByLabelText("Failed to load data")).toBeInTheDocument();
+    expect(requests).not.toContain("/api/characters?clanId=2");
+
+    show(loaded("?clanId=2", tab));
+    await pane().findByText("Name8");
+    expect(requests).toContain("/api/characters?clanId=2");
+  });
+
+  it("keeps the shown teams while another queue loads, the season for other groups", async () => {
+    const user = userEvent.setup();
+    const tab = "group-teams";
+    responses.set("/api/character-teams", () => Response.json([team(1234)]));
+    const { show } = renderView(loaded("?clanId=1", tab));
+    await screen.findByText("1234");
+    expect(requests).toContain(
+      "/api/character-teams?clanId=1&queue=LOTV_1V1&season=2",
+    );
+    const gate = createGate();
+    responses.set("/api/character-teams", async () => {
+      await gate.opened;
+      return Response.json([team(4321)]);
+    });
+
+    await user.selectOptions(screen.getByLabelText("Mode"), "LOTV_2V2");
+
+    await vi.waitFor(() => {
+      expect(requests).toContain(
+        "/api/character-teams?clanId=1&queue=LOTV_2V2&season=2",
+      );
+    });
+    expect(screen.getByText("1234")).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    gate.open();
+    expect(await screen.findByText("4321")).toBeInTheDocument();
+    expect(screen.queryByText("1234")).toBeNull();
+
+    await user.selectOptions(screen.getByLabelText("Season"), "1");
+    show(loaded("?clanId=2", tab));
+    expect(screen.queryByText("4321")).toBeNull();
+    expect(screen.getByLabelText("Season")).toHaveValue("1");
+    await vi.waitFor(() => {
+      expect(requests).toContain(
+        "/api/character-teams?clanId=2&queue=LOTV_2V2&season=1",
+      );
+    });
   });
 });

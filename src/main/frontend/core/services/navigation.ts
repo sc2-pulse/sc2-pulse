@@ -7,6 +7,8 @@ export type RecordUrl = (path: string, search: URLSearchParams) => void;
 export interface AppNavigation {
   /** The shown route's path without the context path, e.g. "/ladder/race". */
   readonly currentPath: () => string;
+  /** The shown route's search. */
+  readonly currentSearch: () => URLSearchParams;
   /**
    * Call it when a request starts, the returned function once its result is
    * shown. That records the result's URL as a new history entry; the current
@@ -16,8 +18,8 @@ export interface AppNavigation {
    */
   readonly prepareShow: () => RecordUrl;
   /**
-   * Shows a view's path, which its route loads: a new history entry, the
+   * Shows a view's URL, which its route loads: a new history entry, the
    * current URL is replaced. The view scrolls itself.
    */
-  readonly show: (path: string) => void;
+  readonly show: (path: string, search?: URLSearchParams) => void;
 }

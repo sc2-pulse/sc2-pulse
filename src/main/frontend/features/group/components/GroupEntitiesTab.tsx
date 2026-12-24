@@ -1,14 +1,20 @@
+import type { LoadingStatus } from "../../../core/domain/enums";
 import { groupIds } from "../../../core/domain/group";
+import type { GroupEntities } from "../../../core/queries/group";
 import { InfoIcon } from "../../../ui/InfoIcon";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
 import { CharacterTable } from "../../character-search";
 import { ClanTable } from "../../clan";
-import type { GroupController } from "../controller";
 import { accountName, proPlayerName } from "../model";
 import { GroupLink } from "./GroupLink";
-import { useGroupState } from "./useGroupState";
 
 export interface GroupEntitiesTabProps {
-  controller: GroupController;
+  /** Undefined until they're loaded. */
+  entities: GroupEntities | undefined;
+  status: LoadingStatus;
 }
 
 const ENTITIES_INFO = "Entities used to create this group.";
@@ -17,14 +23,14 @@ const ENTITIES_INFO = "Entities used to create this group.";
  * The "Group" tab pane `#group-group` (legacy `GroupUtil.updateGroup`): the
  * entities the group was built from; sections without entities are hidden.
  */
-export function GroupEntitiesTab({ controller }: GroupEntitiesTabProps) {
-  const { shown } = useGroupState(controller);
-  const characters = shown?.entities.characters ?? [];
-  const clans = shown?.entities.clans ?? [];
-  const proPlayers = shown?.entities.proPlayers ?? [];
-  const accounts = shown?.entities.accounts ?? [];
+export function GroupEntitiesTab({ entities, status }: GroupEntitiesTabProps) {
+  const characters = entities?.characters ?? [];
+  const clans = entities?.clans ?? [];
+  const proPlayers = entities?.proPlayers ?? [];
+  const accounts = entities?.accounts ?? [];
   return (
-    <>
+    <div className="position-relative">
+      {entities !== undefined && <FloatingLoadingIndicator status={status} />}
       <h3>
         {"Group "}
         <InfoIcon text={ENTITIES_INFO} className={null} alt={ENTITIES_INFO} />
@@ -77,6 +83,7 @@ export function GroupEntitiesTab({ controller }: GroupEntitiesTabProps) {
           ))}
         </div>
       </section>
-    </>
+      {entities === undefined && <LoadingIndicator status={status} />}
+    </div>
   );
 }

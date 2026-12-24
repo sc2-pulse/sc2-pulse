@@ -37,9 +37,8 @@ import {
   createCharacterActions,
 } from "../../features/character";
 import { vodSearchUrlQuery } from "../../features/vod";
-import type { GroupController, GroupState } from "../../features/group";
+import { createGroupActions, groupUrlQuery } from "../../features/group";
 import type { VersusController, VersusState } from "../../features/versus";
-import { groupIds } from "../../core/domain/group";
 import type { LadderTeam } from "../../core/queries/teams";
 import type { LadderMatch } from "../../core/queries/matches";
 import { seasonsQuery } from "../../core/queries/seasons";
@@ -284,22 +283,15 @@ function context(): AppContext {
     navigation: createRouterNavigation(""),
   });
   // The search result's clan is shown.
-  const groupState: GroupState = {
-    shown: {
-      ids: groupIds({ clanId: [SEARCH_CLAN.id ?? 0] }),
-      entities: { characters: [SEARCH_CHARACTER], clans: [SEARCH_CLAN] },
-      openId: 1,
-    },
-  };
-  const group: GroupController = {
-    open: () => Promise.resolve(),
-    showUrl: () => Promise.resolve(),
-    getState: () => groupState,
-    subscribe: () => () => undefined,
-    head: () => null,
-    isMissing: () => false,
-    loadClanHistory: () => Promise.resolve({ items: [], after: null }),
-  };
+  queryClient.setQueryData(
+    groupUrlQuery(api, new URLSearchParams("clanId=1")).queryKey,
+    { characters: [SEARCH_CHARACTER], clans: [SEARCH_CLAN] },
+  );
+  const group = createGroupActions({
+    queryClient,
+    client: api,
+    navigation: createRouterNavigation(""),
+  });
   // The search result's clan vs its team.
   const versusState: VersusState = {
     shown: {

@@ -1,51 +1,61 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { TEAM_FORMAT } from "../../../core/domain/enums";
 import { NO_GROUP_IDS } from "../../../core/domain/group";
 import { TEAM_FORMAT_NAMES } from "../../../core/domain/teams";
 import { groupTeamsQuery } from "../../../core/queries/teams";
 import { GROUP_TEAMS_QUEUE } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
-import { LoadingIndicator } from "../../../ui/LoadingIndicator";
-import { perOpen, queryLoadingStatus } from "../../../ui/queryStatus";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
+import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
 import { useSettingState } from "../../../ui/settings";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useSeasonOptions } from "../../../ui/useSeasonOptions";
+import { useShownWhileLoading } from "../../../ui/useShownWhileLoading";
 import { TeamTable } from "../../team";
-import type { GroupController } from "../controller";
-import { useGroupState } from "./useGroupState";
+import type { GroupTabProps } from "./tabProps";
 
-export interface GroupTeamsTabProps {
-  controller: GroupController;
+export interface GroupTeamsTabProps extends GroupTabProps {
+  /** The selected season's id; null: the current one. */
+  selectedSeason: string | null;
+  onSelectSeason: (season: string) => void;
 }
 
 /**
  * The "Teams" tab pane `#group-teams` (legacy `GroupUtil.updateGroupTeams`):
  * the group's teams of a queue and season, loaded when the tab is shown and
- * again for another queue or season.
+ * again for another queue or season; the shown teams stay until then.
  */
-export function GroupTeamsTab({ controller }: GroupTeamsTabProps) {
+export function GroupTeamsTab({
+  ids,
+  status: groupStatus,
+  openedAt,
+  selectedSeason,
+  onSelectSeason,
+}: GroupTeamsTabProps) {
   const ref = useRef<HTMLElement>(null);
   const active = useIsActiveTabPane(ref);
-  const { shown } = useGroupState(controller);
   const client = useApiClient();
   const [queue, setQueue] = useSettingState(GROUP_TEAMS_QUEUE);
   const seasons = useSeasonOptions();
-  // Legacy kept the selected season for other groups.
-  const [selectedSeason, setSelectedSeason] = useState<string | null>(null);
   const season = selectedSeason ?? seasons[0]?.id ?? null;
-  const teams = useQuery({
-    ...perOpen(
-      groupTeamsQuery(
-        client,
-        shown?.ids ?? NO_GROUP_IDS,
-        queue,
-        Number(season),
-      ),
-      shown?.openId ?? 0,
+  const query = useQuery({
+    ...loadedSince(
+      groupTeamsQuery(client, ids ?? NO_GROUP_IDS, queue, Number(season)),
+      openedAt,
     ),
-    enabled: active && shown !== null && season !== null,
+    enabled: active && ids !== undefined && season !== null,
   });
+  const status = ids === undefined ? groupStatus : queryReloadStatus(query);
+  const { data: teams, dataUpdatedAt: loadedAt } = query;
+  const loaded = useMemo(
+    () => (teams === undefined ? null : { teams, loadedAt }),
+    [teams, loadedAt],
+  );
+  const shown = useShownWhileLoading(loaded, status);
   return (
     <>
       <header ref={ref}>
@@ -88,7 +98,7 @@ export function GroupTeamsTab({ controller }: GroupTeamsTabProps) {
               required
               value={season ?? ""}
               onChange={(event) => {
-                setSelectedSeason(event.target.value);
+                onSelectSeason(event.target.value);
               }}
             >
               {seasons.map((option) => (
@@ -100,14 +110,17 @@ export function GroupTeamsTab({ controller }: GroupTeamsTabProps) {
           </div>
         </form>
       </header>
-      <TeamTable
-        containerId="group-teams-table-container"
-        id="group-teams-table"
-        className="table-team teams table-selectable-row"
-        teams={teams.data ?? []}
-        loadedAt={teams.dataUpdatedAt}
-      />
-      <LoadingIndicator status={queryLoadingStatus(teams)} />
+      <div className="position-relative">
+        {shown !== null && <FloatingLoadingIndicator status={status} />}
+        <TeamTable
+          containerId="group-teams-table-container"
+          id="group-teams-table"
+          className="table-team teams table-selectable-row"
+          teams={shown?.teams ?? []}
+          loadedAt={shown?.loadedAt ?? 0}
+        />
+      </div>
+      {shown === null && <LoadingIndicator status={status} />}
     </>
   );
 }

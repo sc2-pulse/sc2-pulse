@@ -6,6 +6,7 @@ export interface NavigationRouter {
   readonly history: RouterHistory;
   /** The shown route's path without the context path. */
   readonly currentPath: () => string;
+  readonly currentSearch: () => URLSearchParams;
 }
 
 /** {@link AppNavigation} of the router, bound once the router exists. */
@@ -147,6 +148,7 @@ export function createRouterNavigation(
       });
     },
     currentPath: () => router().currentPath(),
+    currentSearch: () => router().currentSearch(),
     prepareRedirect: (scroll = true) => {
       const { __TSR_key: startKey } = router().history.location.state;
       return (search) => {
@@ -168,8 +170,8 @@ export function createRouterNavigation(
         recordShown(path, search);
       };
     },
-    show: (path) => {
-      recordShown(path, new URLSearchParams());
+    show: (path, search = new URLSearchParams()) => {
+      recordShown(path, search);
     },
     closeOverlay: () => {
       const { history } = router();

@@ -20,6 +20,11 @@ import {
 import { seasonsQuery } from "../core/queries/seasons";
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { characterHead, characterUrlQuery } from "../features/character";
+import {
+  groupHead,
+  groupUrlQuery,
+  isEmptyGroupEntities,
+} from "../features/group";
 import { ladderHead } from "../features/ladder";
 import { onlineHead } from "../features/online";
 import { teamMmrHead, teamMmrUrlQuery } from "../features/team-mmr";
@@ -69,7 +74,6 @@ function useStores(context: AppContext): void {
       setVersion((version) => version + 1);
     };
     const unsubscribers = [
-      context.group.subscribe(changed),
       context.versus.subscribe(changed),
       context.requestStatus.subscribe(changed),
     ];
@@ -112,6 +116,10 @@ export function useRouteHead(context: AppContext): PageHead | null {
       : null,
   );
 
+  const groupEntities = useUrlData(() =>
+    routeData.overlay === "group" ? groupUrlQuery(context.api, search) : null,
+  );
+
   const head = viewHead(view);
   let shown: PageHead | null;
   if (ladder) {
@@ -133,9 +141,12 @@ export function useRouteHead(context: AppContext): PageHead | null {
     if (character === undefined) shown = null;
     else if (character === null) shown = viewHead("not-found");
     else shown = characterHead(character.members, head.title);
-  } else if (routeData.overlay === "group")
-    shown = context.group.head(search, head.title);
-  else if (routeData.overlay === "versus") shown = context.versus.head(search);
+  } else if (routeData.overlay === "group") {
+    if (groupEntities === undefined) shown = null;
+    else if (isEmptyGroupEntities(groupEntities)) shown = viewHead("not-found");
+    else shown = groupHead(groupEntities, head.title);
+  } else if (routeData.overlay === "versus")
+    shown = context.versus.head(search);
   else if (routeData.section === "team-mmr") {
     if (teamMmr === undefined) shown = null;
     else if (teamMmr.teams.length === 0) shown = viewHead("not-found");

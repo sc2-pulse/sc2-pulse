@@ -13,13 +13,15 @@ import {
   groupCharactersQuery,
 } from "../../../core/queries/group";
 import { useApiClient } from "../../../ui/api";
-import { LoadingIndicator } from "../../../ui/LoadingIndicator";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
 import { LOGO_URLS } from "../../../ui/logoIcons";
-import { perOpen } from "../../../ui/queryStatus";
+import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
 import { Tooltip } from "../../../ui/Tooltip";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { CharacterTable } from "../../character-search";
-import type { GroupController } from "../controller";
 import {
   activeLimitResult,
   activeLinkCharacters,
@@ -28,7 +30,7 @@ import {
   sortLinkCharacters,
   type GroupLinkResult,
 } from "../model";
-import { useGroupState } from "./useGroupState";
+import type { GroupTabProps } from "./tabProps";
 
 const LINK_LOGOS: ReadonlyMap<SocialMedia, string> = new Map<
   SocialMedia,
@@ -47,28 +49,23 @@ const EXCLUDED_CLASSES: ReadonlyMap<SocialMedia, string> = new Map<
   string
 >([[SOCIAL_MEDIA.REPLAY_STATS, "excluded replaystats"]]);
 
-export interface GroupLinksTabProps {
-  controller: GroupController;
-}
-
 /**
  * The "Links" tab pane `#group-links` (legacy `GroupUtil.updateLinks`): one
  * link of every group character's profile per link type, when the group's
  * active characters are within the type's limit; loaded when the tab is
  * shown.
  */
-export function GroupLinksTab({ controller }: GroupLinksTabProps) {
+export function GroupLinksTab({
+  ids,
+  status: groupStatus,
+  openedAt,
+}: GroupTabProps) {
   const ref = useRef<HTMLHeadingElement>(null);
   const active = useIsActiveTabPane(ref);
-  const { shown } = useGroupState(controller);
-  const openId = shown?.openId ?? 0;
   const client = useApiClient();
   const characters = useQuery({
-    ...perOpen(
-      groupCharactersQuery(client, shown?.ids ?? NO_GROUP_IDS),
-      openId,
-    ),
-    enabled: active && shown !== null,
+    ...loadedSince(groupCharactersQuery(client, ids ?? NO_GROUP_IDS), openedAt),
+    enabled: active && ids !== undefined,
   });
   const sorted = useMemo(
     () => sortLinkCharacters(characters.data ?? []),
@@ -80,17 +77,19 @@ export function GroupLinksTab({ controller }: GroupLinksTabProps) {
   }));
   const links = useQueries({
     queries: plans.map((plan) => ({
-      ...perOpen(
+      ...loadedSince(
         characterTypeLinksQuery(
           client,
           plan.operation.linkType,
           characterIds(plan.active ?? []),
         ),
-        openId,
+        openedAt,
       ),
+      // Not for older characters while they're loaded again.
       enabled:
         active &&
         characters.isSuccess &&
+        !characters.isFetching &&
         plan.active !== null &&
         plan.active.length > 0,
     })),
@@ -109,16 +108,26 @@ export function GroupLinksTab({ controller }: GroupLinksTabProps) {
   const loaded = characters.isSuccess && sorted.length > 0;
   const shownResults =
     loaded && results.every((result) => result !== undefined) ? results : null;
+  const status =
+    ids === undefined
+      ? groupStatus
+      : linksStatus(
+          queryReloadStatus(characters),
+          links.some((link) => link.isFetching),
+          sorted.length,
+          results,
+        );
+  const isReloading =
+    shownResults !== null && status === LOADING_STATUS.IN_PROGRESS;
   return (
-    <>
+    <div className="position-relative">
+      {isReloading && <FloatingLoadingIndicator status={status} />}
       <h3 ref={ref}>Links</h3>
       <div className="links d-flex flex-column gap-1-5 mb-3">
         {shownResults !== null && <GroupLinks results={shownResults} />}
       </div>
-      <LoadingIndicator
-        status={linksStatus(characters, sorted.length, results)}
-      />
-    </>
+      {!isReloading && <LoadingIndicator status={status} />}
+    </div>
   );
 }
 
@@ -134,21 +143,14 @@ function characterIds(
 
 // Legacy: complete without characters; an error if any link type failed.
 function linksStatus(
-  characters: {
-    readonly isError: boolean;
-    readonly isSuccess: boolean;
-    readonly isFetching: boolean;
-  },
+  charactersStatus: LoadingStatus,
+  isFetchingLinks: boolean,
   characterCount: number,
   results: readonly (GroupLinkResult | undefined)[],
 ): LoadingStatus {
-  if (characters.isError) return LOADING_STATUS.ERROR;
-  if (!characters.isSuccess)
-    return characters.isFetching
-      ? LOADING_STATUS.IN_PROGRESS
-      : LOADING_STATUS.NONE;
+  if (charactersStatus !== LOADING_STATUS.COMPLETE) return charactersStatus;
   if (characterCount === 0) return LOADING_STATUS.COMPLETE;
-  if (results.some((result) => result === undefined))
+  if (isFetchingLinks || results.some((result) => result === undefined))
     return LOADING_STATUS.IN_PROGRESS;
   return results.some((result) => result?.status === LOADING_STATUS.ERROR)
     ? LOADING_STATUS.ERROR

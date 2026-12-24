@@ -1,6 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
-import { groupIds } from "../core/domain/group";
 import { createGate } from "../core/services/testing/fakes";
 import type { AppContext } from "./AppProviders";
 import { createAppRouter } from "./router";
@@ -13,7 +12,6 @@ const EMPTY_PAGE = { result: [], navigation: {} };
 const RESPONSES: Readonly<Record<string, unknown>> = {
   "/api/clans": EMPTY_PAGE,
   "/api/matches": EMPTY_PAGE,
-  "/api/entities": {},
   "/api/versus/common": { matches: EMPTY_PAGE },
 };
 
@@ -55,11 +53,6 @@ async function slowApp() {
 type Start = (context: AppContext) => Promise<void>;
 
 const REQUESTS: readonly (readonly [string, string, Start])[] = [
-  [
-    "group",
-    "/group",
-    (context) => context.group.open(groupIds({ clanId: [1] })),
-  ],
   ["versus", "/versus", (context) => context.versus.open(VERSUS)],
 ];
 
@@ -67,11 +60,6 @@ const versus = (clanId: number) => ({ ...VERSUS, clan1: [clanId] });
 
 /** Two requests of the same view: the older and the newer one. */
 const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
-  [
-    "group",
-    (context) => context.group.open(groupIds({ clanId: [1] })),
-    (context) => context.group.open(groupIds({ clanId: [2] })),
-  ],
   [
     "versus",
     (context) => context.versus.open(versus(1)),

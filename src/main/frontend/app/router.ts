@@ -27,10 +27,12 @@ export function createAppRouter(context: AppContext, history?: RouterHistory) {
   router.subscribe("onResolved", () => {
     router._scroll.n = false;
   });
+  const shownLocation = () =>
+    router.state.resolvedLocation ?? router.state.location;
   context.navigation.bind({
     history: router.history,
-    currentPath: () =>
-      (router.state.resolvedLocation ?? router.state.location).pathname,
+    currentPath: () => shownLocation().pathname,
+    currentSearch: () => new URLSearchParams(shownLocation().searchStr),
   });
   return router;
 }
