@@ -295,7 +295,6 @@ function context(): AppContext {
         matches: { navigation: {}, result: [VOD_MATCH] },
       },
       matches: [VOD_MATCH],
-      lastPageSize: 1,
       loadedAt: 0,
     },
   );

@@ -111,7 +111,8 @@ const PARAMS: VersusParams = {
   matchType: ["_1V1"],
 };
 
-const CONFIG = testRuntimeConfig();
+// One match is a full page.
+const CONFIG = testRuntimeConfig({ matchBatchSize: 1 });
 
 const SEARCH = versusSearchParams(PARAMS).toString();
 
@@ -127,7 +128,6 @@ function shown(changes: Partial<VersusShown> = {}): VersusShown {
       matches: { navigation: {}, result: [MATCH] },
     },
     matches: [MATCH],
-    lastPageSize: 1,
     loadedAt: 0,
     ...changes,
   };
@@ -288,30 +288,54 @@ describe("VersusView", () => {
       ...MATCH,
       match: { ...MATCH.match, date: "2020-01-01T00:00:00Z" },
     };
-    pages.push(Response.json({ navigation: {}, result: [next] }));
-    show(shown({ lastPageSize: CONFIG.matchBatchSize }));
+    pages.push(
+      Response.json({ navigation: {}, result: [next] }),
+      Response.json({ navigation: {}, result: [] }),
+    );
+    show(shown());
     const more = screen.getByRole("button", { name: "More matches" });
-    expect(more).not.toHaveClass("d-none");
+    const rows = () => table("matches-versus").querySelectorAll("tbody tr");
 
+    await user.click(more);
+    await waitFor(() => {
+      expect(rows()).toHaveLength(4);
+    });
+    expect(more).not.toHaveClass("d-none");
     await user.click(more);
 
     await waitFor(() => {
-      expect(table("matches-versus").querySelectorAll("tbody tr")).toHaveLength(
-        4,
-      );
+      expect(more).toHaveClass("d-none");
     });
-    expect(more).toHaveClass("d-none");
-    expect(requests).toEqual([
+    expect(rows()).toHaveLength(4);
+    const request = (date: string) =>
       "/api/versus/matches?clan1=1&clan2=2&type=_1V1" +
-        "&dateCursor=2020-01-02T00%3A00%3A00Z&typeCursor=_1V1&mapCursor=1" +
-        "&regionCursor=EU&discriminatorCursor=d",
-    ]);
+      `&dateCursor=${date}T00%3A00%3A00Z&typeCursor=_1V1&mapCursor=1` +
+      "&regionCursor=EU&discriminatorCursor=d";
+    // Each page continues after the last shown match.
+    expect(requests).toEqual([request("2020-01-02"), request("2020-01-01")]);
+  });
+
+  it("starts over with the first matches of a versus that is loaded again", async () => {
+    const user = userEvent.setup();
+    const { requests, pages, show } = setup();
+    pages.push(Response.json({ navigation: {}, result: [MATCH] }));
+    show(shown());
+    const rows = () => table("matches-versus").querySelectorAll("tbody tr");
+    await user.click(screen.getByRole("button", { name: "More matches" }));
+    await waitFor(() => {
+      expect(rows()).toHaveLength(4);
+    });
+
+    show(shown({ loadedAt: 1 }));
+
+    expect(rows()).toHaveLength(2);
+    expect(requests).toHaveLength(1);
   });
 
   it("keeps the shown matches if the next ones fail", async () => {
     const user = userEvent.setup();
     const { errors, show } = setup();
-    show(shown({ lastPageSize: CONFIG.matchBatchSize }));
+    show(shown());
 
     await user.click(screen.getByRole("button", { name: "More matches" }));
 

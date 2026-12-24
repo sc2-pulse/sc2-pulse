@@ -1,3 +1,4 @@
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import type { LoadingStatus } from "../../../core/domain/enums";
 import {
@@ -18,20 +19,16 @@ import {
   FloatingLoadingIndicator,
   LoadingIndicator,
 } from "../../../ui/LoadingIndicator";
+import { nextPageOf } from "../../../ui/nextPage";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting, useSettingState } from "../../../ui/settings";
 import { useShownWhileLoading } from "../../../ui/useShownWhileLoading";
 import { useVersusOpener } from "../../../ui/versusOpener";
 import { ClanTable } from "../../clan";
-import {
-  MatchesHeader,
-  MatchTable,
-  MatchTypeSelect,
-  useMoreMatches,
-} from "../../matches";
+import { MatchesHeader, MatchTable, MatchTypeSelect } from "../../matches";
 import { TeamTable } from "../../team";
 import { isMainVersusParticipant } from "../model";
-import { nextVersusMatchesQuery, type VersusShown } from "../urlQuery";
+import { versusMatchesPages, type VersusShown } from "../urlQuery";
 
 export interface VersusViewProps {
   /** The URL's search. */
@@ -117,12 +114,16 @@ function VersusResult({ first, showError }: VersusResultProps) {
   const { matchBatchSize } = useRuntimeConfig();
   const historical = useSetting(VERSUS_MATCHES_HISTORICAL_MMR);
   const { params, versus, loadedAt } = first;
-  const more = useMoreMatches(
-    first,
-    (shown) => nextVersusMatchesQuery(client, shown),
-    showError,
-  );
-  const { matches, lastPageSize } = more.shown ?? first;
+  const query = useInfiniteQuery({
+    ...versusMatchesPages(client, first, matchBatchSize),
+    initialData: { pages: [first.matches], pageParams: [null] },
+    // Only the button requests pages; a left versus starts over.
+    enabled: false,
+    gcTime: 0,
+  });
+  const nextPage = nextPageOf(query, showError);
+  const { pages } = query.data;
+  const matches = useMemo(() => pages.flat(), [pages]);
   const isMainParticipant = useMemo(
     () => isMainVersusParticipant(versus),
     [versus],
@@ -156,16 +157,16 @@ function VersusResult({ first, showError }: VersusResultProps) {
           id="load-more-matches-versus"
           type="button"
           className={
-            lastPageSize >= matchBatchSize
+            query.hasNextPage
               ? "btn btn-primary mb-3"
               : "btn btn-primary mb-3 d-none"
           }
-          onClick={more.showMore}
+          onClick={nextPage.show}
         >
           More matches
         </button>
         {/* After the button: nothing above it moves. */}
-        <LoadingIndicator status={more.status} />
+        <LoadingIndicator status={nextPage.status} />
       </section>
     </>
   );

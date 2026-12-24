@@ -1,8 +1,16 @@
 import type { ApiClient } from "../../core/api/client";
-import { parseVersusParams, type VersusParams } from "../../core/domain/versus";
-import type { LadderMatch } from "../../core/queries/matches";
-import type { QueryDefinition } from "../../core/queries/query";
 import {
+  parseVersusParams,
+  versusApiQuery,
+  type VersusParams,
+} from "../../core/domain/versus";
+import type { LadderMatch } from "../../core/queries/matches";
+import type {
+  InfiniteQueryDefinition,
+  QueryDefinition,
+} from "../../core/queries/query";
+import {
+  VERSUS_RESOURCE,
   versusMatchesQuery,
   versusQuery,
   type Versus,
@@ -10,18 +18,12 @@ import {
 import { SYSTEM_CLOCK } from "../../core/time/clock";
 import { checkTeamStates } from "../matches";
 
-/** A page of the versus' matches. */
-export interface VersusMatches {
-  /** Newest first. */
-  readonly matches: readonly LadderMatch[];
-  /** The size of the last loaded page: there may be more after a full one. */
-  readonly lastPageSize: number;
-}
-
-export interface VersusShown extends VersusMatches {
+export interface VersusShown {
   /** What the versus was loaded with. */
   readonly params: VersusParams;
   readonly versus: Versus;
+  /** The first ones, newest first. */
+  readonly matches: readonly LadderMatch[];
   /** Epoch millis; "last played" of the teams is relative to it. */
   readonly loadedAt: number;
 }
@@ -44,32 +46,44 @@ export function versusUrlQuery(
       return {
         params,
         versus,
-        ...matchesPage(versus.matches.result),
+        matches: checkedMatches(versus.matches.result),
         loadedAt: SYSTEM_CLOCK.now(),
       };
     },
   };
 }
 
-/** The matches after the shown ones; null without any. */
-export function nextVersusMatchesQuery(
+/**
+ * The matches of a loaded versus: a list of its own, which starts with the
+ * versus' first ones. A versus that is loaded again starts another list.
+ *
+ * @param batchSize the size of a full page: there may be more after it
+ */
+export function versusMatchesPages(
   client: ApiClient,
-  { params, matches }: VersusShown,
-): QueryDefinition<VersusMatches> | null {
-  const last = matches.at(-1);
-  if (last === undefined) return null;
-  const { queryKey, queryFn } = versusMatchesQuery(client, params, last);
+  { params, loadedAt }: VersusShown,
+  batchSize: number,
+): InfiniteQueryDefinition<readonly LadderMatch[], LadderMatch | null> {
   return {
-    queryKey,
-    queryFn: async () => matchesPage((await queryFn()).result),
+    // The resource's: the route's loader cancels it for another URL.
+    queryKey: [VERSUS_RESOURCE, "matches", versusApiQuery(params), loadedAt],
+    queryFn: async ({ pageParam: last }) => {
+      if (last === null) throw new Error("The versus has the first matches");
+      return checkedMatches(
+        (await versusMatchesQuery(client, params, last).queryFn()).result,
+      );
+    },
+    initialPageParam: null,
+    getNextPageParam: (page) =>
+      page.length < batchSize ? null : (page.at(-1) ?? null),
   };
 }
 
-function matchesPage(
+function checkedMatches(
   matches: readonly LadderMatch[] | null | undefined,
-): VersusMatches {
-  const page = matches ?? [];
+): readonly LadderMatch[] {
+  const checked = matches ?? [];
   // A broken response fails the request, before anything renders.
-  checkTeamStates(page);
-  return { matches: page, lastPageSize: page.length };
+  checkTeamStates(checked);
+  return checked;
 }
