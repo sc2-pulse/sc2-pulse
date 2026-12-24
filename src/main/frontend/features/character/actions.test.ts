@@ -1,21 +1,11 @@
 import { QueryClient } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../core/api/client";
-import { SIGNED_OUT_ACCOUNT } from "../../core/auth/myAccount";
 import {
   characterQuery,
   type LadderDistinctCharacter,
 } from "../../core/queries/characters";
-import {
-  CHARACTER_REPORTS_RESOURCE,
-  characterReportsQuery,
-  type LadderEvidenceVote,
-  type LadderPlayerCharacterReport,
-} from "../../core/queries/reports";
-import {
-  recordingNavigation,
-  recordingRequests,
-} from "../../core/services/testing/fakes";
+import { recordingNavigation } from "../../core/services/testing/fakes";
 import { createCharacterActions } from "./actions";
 
 const CHARACTER: LadderDistinctCharacter = {
@@ -34,48 +24,6 @@ const CHARACTER: LadderDistinctCharacter = {
   },
 };
 
-const DATE = "2020-01-01T00:00:00Z";
-const REPORT: LadderPlayerCharacterReport = {
-  member: CHARACTER.members,
-  report: {
-    id: 1,
-    playerCharacterId: 7,
-    type: "CHEATER",
-    status: null,
-    restrictions: false,
-    archived: false,
-    statusChangeDateTime: DATE,
-  },
-  evidence: [
-    {
-      evidence: {
-        id: 10,
-        playerCharacterReportId: 1,
-        description: "evidence",
-        archived: false,
-        created: DATE,
-        statusChangeDateTime: DATE,
-      },
-      votes: [],
-    },
-  ],
-};
-const VOTE: LadderEvidenceVote = {
-  vote: {
-    evidenceId: 10,
-    evidenceCreated: DATE,
-    voterAccountId: 2,
-    vote: true,
-    updated: DATE,
-  },
-};
-
-let requests: string[];
-
-beforeEach(() => {
-  requests = [];
-});
-
 function setup(path = "/") {
   const queryClient = new QueryClient();
   const navigation = recordingNavigation(path);
@@ -83,31 +31,15 @@ function setup(path = "/") {
     contextPath: "",
     applicationVersion: "1",
     getCsrfToken: () => undefined,
-    fetch: (request) => {
-      const { pathname } = new URL(request.url);
-      requests.push(`${request.method} ${pathname}`);
-      return Promise.resolve(
-        pathname.includes("/vote/")
-          ? Response.json([VOTE])
-          : new Response(null, { status: 200 }),
-      );
-    },
+    fetch: () => Promise.reject(new Error("no requests")),
   });
   const actions = createCharacterActions({
     queryClient,
     client,
-    account: {
-      ...SIGNED_OUT_ACCOUNT,
-      reload: () => {
-        requests.push("reload account");
-        return Promise.resolve();
-      },
-    },
-    runRequest: recordingRequests().run,
     navigation,
   });
   queryClient.setQueryData(characterQuery(client, 7).queryKey, CHARACTER);
-  return { actions, client, navigation, queryClient };
+  return { actions, navigation };
 }
 
 describe("createCharacterActions", () => {
@@ -142,35 +74,4 @@ describe("createCharacterActions", () => {
       expect(setup(path).actions.shownCharacter()).toBeNull();
     },
   );
-
-  it("follows and unfollows, reloading the signed-in account", async () => {
-    const { actions } = setup();
-
-    await actions.follow(3);
-    await actions.unfollow(3);
-
-    expect(requests).toEqual([
-      "POST /api/my/following/3",
-      "reload account",
-      "DELETE /api/my/following/3",
-      "reload account",
-    ]);
-  });
-
-  it("updates the voted evidence in every list of reports", async () => {
-    const { actions, client, queryClient } = setup();
-    const { queryKey } = characterReportsQuery(client, [7, 8]);
-    const allReportsKey = [CHARACTER_REPORTS_RESOURCE, "all"];
-    for (const key of [queryKey, allReportsKey])
-      queryClient.setQueryData(key, [REPORT]);
-
-    await actions.vote(10, true);
-
-    expect(requests).toEqual(["POST /api/character/report/vote/10/true"]);
-    for (const key of [queryKey, allReportsKey])
-      expect(
-        queryClient.getQueryData<LadderPlayerCharacterReport[]>(key)?.[0]
-          ?.evidence[0]?.votes,
-      ).toEqual([VOTE]);
-  });
 });

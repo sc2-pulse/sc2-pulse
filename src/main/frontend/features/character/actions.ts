@@ -1,7 +1,6 @@
 import type { QueryClient } from "@tanstack/query-core";
 import { createStore } from "zustand/vanilla";
 import type { ApiClient } from "../../core/api/client";
-import type { MyAccount } from "../../core/auth/myAccount";
 import { characterPath } from "../../core/domain/character";
 import { TEAM_FORMAT, type TeamFormat } from "../../core/domain/enums";
 import {
@@ -10,11 +9,8 @@ import {
   type LadderDistinctCharacter,
   type LadderTeamMember,
 } from "../../core/queries/characters";
-import { followAccount, unfollowAccount } from "../../core/queries/following";
 import type { AppNavigation } from "../../core/services/navigation";
-import type { RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
-import { voteOnReport } from "../reports";
 
 // The id and the tab segment of a character route, e.g. "/character/1/matches".
 const CHARACTER_ROUTE = /^\/character\/([^/]+)(?:\/([^/]+))?$/;
@@ -27,8 +23,8 @@ export interface CharacterViewState {
 }
 
 /**
- * What the character view does besides showing its URL (`urlQuery`), and its
- * state that outlives it.
+ * Opens the character view, which shows its URL (`urlQuery`), and its state
+ * that outlives it.
  */
 export interface CharacterActions extends ReadonlyStore<CharacterViewState> {
   /**
@@ -39,28 +35,18 @@ export interface CharacterActions extends ReadonlyStore<CharacterViewState> {
   readonly open: (characterId: number, tab?: string) => void;
   /** The URL's character, null if there's none or it isn't loaded. */
   readonly shownCharacter: () => LadderTeamMember | null;
-  /** The signed-in account follows the account. */
-  readonly follow: (accountId: number) => Promise<void>;
-  readonly unfollow: (accountId: number) => Promise<void>;
-  /** A moderator's vote on an evidence. */
-  readonly vote: (evidenceId: number, vote: boolean) => Promise<void>;
   readonly changeMmrQueue: (queue: TeamFormat) => void;
 }
 
 export interface CharacterActionsOptions {
   readonly queryClient: QueryClient;
   readonly client: ApiClient;
-  /** The signed-in account; reloaded after follow changes. */
-  readonly account: MyAccount;
-  readonly runRequest: RunRequest;
   readonly navigation: AppNavigation;
 }
 
 export function createCharacterActions({
   queryClient,
   client,
-  account,
-  runRequest,
   navigation,
 }: CharacterActionsOptions): CharacterActions {
   const store = createStore<CharacterViewState>(() => ({
@@ -94,23 +80,6 @@ export function createCharacterActions({
       const character =
         queryClient.getQueryData<LadderDistinctCharacter | null>(queryKey);
       return character?.members ?? null;
-    },
-    follow: async (accountId) => {
-      await runRequest(async () => {
-        await followAccount(client, accountId);
-        await account.reload();
-      });
-    },
-    unfollow: async (accountId) => {
-      await runRequest(async () => {
-        await unfollowAccount(client, accountId);
-        await account.reload();
-      });
-    },
-    vote: async (evidenceId, vote) => {
-      await runRequest(async () => {
-        await voteOnReport(client, queryClient, evidenceId, vote);
-      });
     },
     changeMmrQueue: (queue) => {
       store.setState({ mmrQueue: queue });

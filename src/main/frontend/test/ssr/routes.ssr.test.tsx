@@ -275,8 +275,6 @@ function context(): AppContext {
   const character = createCharacterActions({
     queryClient,
     client: api,
-    account,
-    runRequest: () => Promise.resolve(true),
     navigation: createRouterNavigation(""),
   });
   // The search result's clan is shown.

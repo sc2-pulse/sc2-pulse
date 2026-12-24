@@ -66,6 +66,7 @@ function CharacterRoute({ context, tab }: OverlayRouteProps) {
       character={character}
       status={status}
       actions={context.character}
+      runRequest={context.requestStatus.run}
       tab={tab}
       tabHref={(tabId) =>
         base + tabSegment(CHARACTER_TABS, tabId, CHARACTER_DEFAULT_TAB)

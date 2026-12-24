@@ -1,15 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
 import type { RunRequest } from "../../../core/services/requests";
 import { CHARACTER_REPORT_ONLY_UNREVIEWED } from "../../../core/settings/keys";
-import { useApiClient } from "../../../ui/api";
 import {
   FloatingLoadingIndicator,
   LoadingIndicator,
 } from "../../../ui/LoadingIndicator";
 import { loadedData, queryReloadStatus } from "../../../ui/queryStatus";
 import { useSettingState } from "../../../ui/settings";
-import { useRequestMutation } from "../../../ui/useRequestMutation";
-import { voteOnReport } from "../votes";
 import { ReportList } from "./ReportList";
 import { useAllReports } from "./useAllReports";
 
@@ -23,20 +19,12 @@ export interface AllReportsProps {
  * Refresh), loaded with the page.
  */
 export function AllReports({ runRequest }: AllReportsProps) {
-  const client = useApiClient();
-  const queryClient = useQueryClient();
   const query = useAllReports();
   const reports = loadedData(query);
   const status = queryReloadStatus(query);
   const [onlyUnreviewed, setOnlyUnreviewed] = useSettingState(
     CHARACTER_REPORT_ONLY_UNREVIEWED,
   );
-  const vote = useRequestMutation(runRequest, {
-    mutationFn: (cast: {
-      readonly evidenceId: number;
-      readonly vote: boolean;
-    }) => voteOnReport(client, queryClient, cast.evidenceId, cast.vote),
-  });
   return (
     <>
       <form
@@ -76,10 +64,7 @@ export function AllReports({ runRequest }: AllReportsProps) {
         ) : (
           <FloatingLoadingIndicator status={status} />
         )}
-        <ReportList
-          reports={reports ?? []}
-          onVote={(evidenceId, isFor) => vote.run({ evidenceId, vote: isFor })}
-        />
+        <ReportList reports={reports ?? []} runRequest={runRequest} />
       </div>
     </>
   );

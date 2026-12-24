@@ -6,15 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "zustand/vanilla";
 import { createApiClient } from "../../../core/api/client";
 import type { AccountRole } from "../../../core/auth/auth";
-import { createMyAccount } from "../../../core/auth/myAccount";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
+import { createMyAccount } from "../../../core/auth/myAccount";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import { LOADING_STATUS, TEAM_FORMAT } from "../../../core/domain/enums";
 import type {
   LadderDistinctCharacter,
   LadderTeamMember,
 } from "../../../core/queries/characters";
-import { createGate } from "../../../core/services/testing/fakes";
+import type { RunRequest } from "../../../core/services/requests";
+import {
+  createGate,
+  recordingRequests,
+} from "../../../core/services/testing/fakes";
 import type { LadderMatch } from "../../../core/queries/matches";
 import type { CommonPersonalData } from "../../../core/queries/personal";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
@@ -289,6 +293,7 @@ function config(roles: AccountRole[] = []): RuntimeConfig {
 interface ViewProps extends CharacterTabProps {
   member: LadderTeamMember;
   actions: CharacterActions;
+  runRequest: RunRequest;
 }
 
 const PRO = character(7, { proId: 1, proNickname: "Serral" });
@@ -301,10 +306,10 @@ const REPORTS = {
   onToggleReports: () => undefined,
 };
 
-const shownReports = ({ actions }: ViewProps) => ({
+const shownReports = ({ runRequest }: ViewProps) => ({
   reports: [REPORT],
   expanded: true,
-  onVote: actions.vote,
+  runRequest,
 });
 
 function renderView(
@@ -321,6 +326,7 @@ function renderView(
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const account = createMyAccount(client, accountData);
   const settings = new SettingsStore(new MemoryStorage());
   const store = createStore<CharacterViewState>(() => ({
     mmrQueue: TEAM_FORMAT._1V1,
@@ -331,9 +337,6 @@ function renderView(
     subscribe: store.subscribe,
     open: vi.fn(),
     shownCharacter: () => null,
-    follow: vi.fn(() => Promise.resolve()),
-    unfollow: vi.fn(() => Promise.resolve()),
-    vote: vi.fn(() => Promise.resolve()),
     changeMmrQueue: (mmrQueue) => {
       store.setState({ mmrQueue });
     },
@@ -345,6 +348,7 @@ function renderView(
         status: LOADING_STATUS.COMPLETE,
         openedAt: 1,
         actions,
+        runRequest: recordingRequests(requests).run,
       })}
     </section>
   );
@@ -354,7 +358,7 @@ function renderView(
         <QueryClientProvider client={queryClient}>
           <ApiClientProvider client={client}>
             <SettingsProvider store={settings}>
-              <MyAccountProvider account={createMyAccount(client, accountData)}>
+              <MyAccountProvider account={account}>
                 <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
                   <PatchesProvider
                     query={{
@@ -380,7 +384,7 @@ function renderView(
       result.container.querySelector(".tab-pane")?.classList.add("active");
     });
   };
-  return { actions, show, activate };
+  return { show, activate };
 }
 
 describe("CharacterTitle", () => {
@@ -433,15 +437,22 @@ describe("CharacterReports", () => {
 
   it("lets moderators vote", async () => {
     const user = userEvent.setup();
-    const { actions } = renderView(
-      (c) => <CharacterReports {...shownReports(c)} />,
-      PRO.members,
-      ["MODERATOR"],
+    responses.set("/api/character/report/vote/10/false", () =>
+      Response.json([]),
     );
+    renderView((c) => <CharacterReports {...shownReports(c)} />, PRO.members, [
+      "MODERATOR",
+    ]);
 
     await user.click(screen.getByRole("button", { name: "0" }));
 
-    expect(actions.vote).toHaveBeenCalledWith(10, false);
+    await vi.waitFor(() => {
+      expect(requests).toEqual([
+        "begin",
+        "/api/character/report/vote/10/false",
+        "success",
+      ]);
+    });
   });
 });
 
@@ -480,20 +491,39 @@ describe("CharacterFooter", () => {
     ).toHaveClass("d-none");
   });
 
-  it("follows an unfollowed character", async () => {
-    const user = userEvent.setup();
-    accountData = signedIn(1, [4]);
-    const { actions } = renderView((c) => (
-      <CharacterFooter {...c} {...footerActions} />
-    ));
+  it.each([
+    ["Follow", [4], [3, 4], "Unfollow"],
+    ["Unfollow", [3, 4], [4], "Follow"],
+  ] as const)(
+    "%s changes the followed accounts, then reloads the account",
+    async (name, before, after, nextName) => {
+      const user = userEvent.setup();
+      accountData = signedIn(1, before);
+      responses.set(
+        "/api/my/following/3",
+        () => new Response(null, { status: 200 }),
+      );
+      responses.set("/api/my/common", () => Response.json(signedIn(1, after)));
+      renderView((c) => <CharacterFooter {...c} {...footerActions} />);
 
-    await user.click(screen.getByRole("button", { name: "Follow" }));
+      await user.click(screen.getByRole("button", { name }));
 
-    expect(actions.follow).toHaveBeenCalledExactlyOnceWith(3);
-    expect(
-      screen.getByRole("button", { name: "Unfollow", hidden: true }),
-    ).toHaveClass("d-none");
-  });
+      await vi.waitFor(() => {
+        expect(requests).toEqual([
+          "begin",
+          "/api/my/following/3",
+          "/api/my/common",
+          "success",
+        ]);
+      });
+      expect(screen.getByRole("button", { name: nextName })).not.toHaveClass(
+        "d-none",
+      );
+      expect(screen.getByRole("button", { name, hidden: true })).toHaveClass(
+        "d-none",
+      );
+    },
+  );
 
   it("links the pro player's group", () => {
     renderView((c) => <CharacterFooter {...c} {...footerActions} />);
@@ -793,10 +823,11 @@ describe("CharacterOverlay", () => {
         "characterId" | "character" | "status" | "tab"
       >,
     ) =>
-    ({ actions }: ViewProps) => (
+    ({ actions, runRequest }: ViewProps) => (
       <CharacterOverlay
         {...shown}
         actions={actions}
+        runRequest={runRequest}
         tabHref={(tab) => `/${tab}`}
         onClose={() => undefined}
         onBack={() => undefined}

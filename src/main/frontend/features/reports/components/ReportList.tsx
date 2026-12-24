@@ -1,30 +1,43 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { hasRole } from "../../../core/auth/auth";
 import type {
   LadderEvidence,
   LadderEvidenceVote,
   LadderPlayerCharacterReport,
 } from "../../../core/queries/reports";
+import type { RunRequest } from "../../../core/services/requests";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
+import { useApiClient } from "../../../ui/api";
 import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
 import { useMyAccountData } from "../../../ui/myAccount";
 import { Popover } from "../../../ui/Popover";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
+import { useRequestMutation } from "../../../ui/useRequestMutation";
 import { PlayerLink } from "../../player";
 import { evidenceVotes } from "../model";
+import { voteOnReport } from "../votes";
 
-export type Vote = (evidenceId: number, vote: boolean) => Promise<unknown>;
+type Vote = (evidenceId: number, vote: boolean) => Promise<unknown>;
 
 export interface ReportListProps {
   reports: readonly LadderPlayerCharacterReport[];
-  onVote: Vote;
+  runRequest: RunRequest;
 }
 
 /**
  * Legacy `CharacterUtil.updateCharacterReportsSection`: the reports with their
  * evidence (headers h4 and h5), the votes and their voters; moderators vote.
  */
-export function ReportList({ reports, onVote }: ReportListProps) {
+export function ReportList({ reports, runRequest }: ReportListProps) {
+  const client = useApiClient();
+  const queryClient = useQueryClient();
+  const vote = useRequestMutation(runRequest, {
+    mutationFn: (cast: {
+      readonly evidenceId: number;
+      readonly vote: boolean;
+    }) => voteOnReport(client, queryClient, cast.evidenceId, cast.vote),
+  });
   return (
     <div className="character-reports">
       {reports.map((report) => (
@@ -32,7 +45,7 @@ export function ReportList({ reports, onVote }: ReportListProps) {
           key={report.report.id}
           report={report}
           headerLevel={4}
-          onVote={onVote}
+          onVote={(evidenceId, isFor) => vote.run({ evidenceId, vote: isFor })}
         />
       ))}
     </div>

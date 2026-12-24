@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { LoadingStatus } from "../../../core/domain/enums";
 import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import type { RunRequest } from "../../../core/services/requests";
 import { SYSTEM_CLOCK } from "../../../core/time/clock";
 import { useNavigate } from "../../../ui/links";
 import { Modal } from "../../../ui/Modal";
@@ -42,6 +43,7 @@ export interface CharacterOverlayProps {
   /** The character's request. */
   status: LoadingStatus;
   actions: CharacterActions;
+  runRequest: RunRequest;
   /** The route's tab pane id; undefined: the default tab. */
   tab: string | undefined;
   /** A tab's route. */
@@ -80,6 +82,7 @@ function CharacterView({
   character,
   status,
   actions,
+  runRequest,
   tab,
   tabHref,
   onClose,
@@ -129,7 +132,7 @@ function CharacterView({
       footer={
         <CharacterFooter
           member={member}
-          actions={actions}
+          runRequest={runRequest}
           onReport={onReport}
           onReveal={onReveal}
           onClose={onClose}
@@ -139,7 +142,7 @@ function CharacterView({
       <CharacterReports
         reports={reports}
         expanded={reportsExpanded}
-        onVote={actions.vote}
+        runRequest={runRequest}
       />
       <nav aria-label="Character">
         <TabNav

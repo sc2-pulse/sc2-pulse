@@ -2,13 +2,13 @@ import { classNames } from "../../../ui/classNames";
 import { Collapse } from "../../../ui/Collapse";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { ReportList } from "../../reports";
-import type { CharacterActions } from "../actions";
+import type { RunRequest } from "../../../core/services/requests";
 
 export interface CharacterReportsProps {
   reports: readonly LadderPlayerCharacterReport[];
   /** Toggled by the title's report flag. */
   expanded: boolean;
-  onVote: CharacterActions["vote"];
+  runRequest: RunRequest;
 }
 
 /**
@@ -19,7 +19,7 @@ export interface CharacterReportsProps {
 export function CharacterReports({
   reports,
   expanded,
-  onVote,
+  runRequest,
 }: CharacterReportsProps) {
   return (
     // Bootstrap's collapse transition, like the legacy `data-toggle` flag.
@@ -30,7 +30,7 @@ export function CharacterReports({
       className={classNames(reports.length === 0 && "d-none", "mb-3")}
     >
       <h3>Reports</h3>
-      <ReportList reports={reports} onVote={onVote} />
+      <ReportList reports={reports} runRequest={runRequest} />
     </Collapse>
   );
 }

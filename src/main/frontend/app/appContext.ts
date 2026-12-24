@@ -74,7 +74,6 @@ export function createAppContextFrom({
   const requestStatus = createRequestStatus(reportError);
   const dialogs = createDialogs();
   const navigation = createRouterNavigation(config.contextPath, isOverlayPath);
-  const runRequest = requestStatus.run;
   const account = createMyAccount(client, accountData);
   const loadPatches = patchesQuery(
     createPatchCache(client, storage, SYSTEM_CLOCK, config.patchLastBuild),
@@ -94,8 +93,6 @@ export function createAppContextFrom({
   const character = createCharacterActions({
     queryClient,
     client,
-    account,
-    runRequest,
     navigation,
   });
   const group = createGroupActions({ queryClient, client, navigation });

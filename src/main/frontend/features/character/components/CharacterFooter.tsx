@@ -2,16 +2,26 @@ import { hasRole } from "../../../core/auth/auth";
 import { groupHref, isEmptyGroup } from "../../../core/domain/group";
 import { classNames } from "../../../ui/classNames";
 import { useGroupOpener } from "../../../ui/groupOpener";
-import { useIsFollowedAccount, useMyAccountData } from "../../../ui/myAccount";
+import {
+  useIsFollowedAccount,
+  useMyAccount,
+  useMyAccountData,
+} from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { LadderTeamMember } from "../../../core/queries/characters";
-import type { CharacterActions } from "../actions";
+import {
+  followAccount,
+  unfollowAccount,
+} from "../../../core/queries/following";
+import type { RunRequest } from "../../../core/services/requests";
+import { useApiClient } from "../../../ui/api";
+import { useRequestMutation } from "../../../ui/useRequestMutation";
 import { characterGroupIds } from "../model";
 
 export interface CharacterFooterProps {
   /** Undefined until it's loaded: nothing to report or reveal. */
   member: LadderTeamMember | undefined;
-  actions: Pick<CharacterActions, "follow" | "unfollow">;
+  runRequest: RunRequest;
   onReport: () => void;
   /** Revealers only. */
   onReveal: () => void;
@@ -25,13 +35,23 @@ export interface CharacterFooterProps {
  */
 export function CharacterFooter({
   member,
-  actions,
+  runRequest,
   onReport,
   onReveal,
   onClose,
 }: CharacterFooterProps) {
   const { contextPath, roles } = useRuntimeConfig();
   const openGroup = useGroupOpener();
+  const client = useApiClient();
+  const account = useMyAccount();
+  const follow = useRequestMutation(runRequest, {
+    mutationFn: (followedId: number) => followAccount(client, followedId),
+    onSuccess: account.reload,
+  });
+  const unfollow = useRequestMutation(runRequest, {
+    mutationFn: (followedId: number) => unfollowAccount(client, followedId),
+    onSuccess: account.reload,
+  });
   const signedIn = useMyAccountData() !== null;
   const isFollowed = useIsFollowedAccount(member?.account.id);
   const accountId = member?.account.id;
@@ -49,7 +69,7 @@ export function CharacterFooter({
           followed !== false && "d-none",
         )}
         onClick={() => {
-          if (accountId != null) void actions.follow(accountId);
+          if (accountId != null) void follow.run(accountId);
         }}
       >
         Follow
@@ -59,7 +79,7 @@ export function CharacterFooter({
         type="button"
         className={classNames("btn btn-primary", followed !== true && "d-none")}
         onClick={() => {
-          if (accountId != null) void actions.unfollow(accountId);
+          if (accountId != null) void unfollow.run(accountId);
         }}
       >
         Unfollow
