@@ -544,17 +544,7 @@ public class ScreenshotFixturesIT
                 + "&clan2=2&type=_1V1",
             "/api/season/state/1578009600000/WEEK",
             "/api/maps?season=1&teamFormat=_1V1",
-            "/api/clans?activeMembersMin=&activeMembersMax="
-                + "&avgRatingMin=&avgRatingMax="
-                + "&gamesPerActiveMemberPerDayMin="
-                + "&gamesPerActiveMemberPerDayMax="
-                + "&region=&tagOrName=&sort=-activeMembers",
-            // the React clan search sends only filled filters
             "/api/clans?sort=-activeMembers",
-            // the old form's request, the app doesn't send it anymore
-            "/api/teams?queue=LOTV_1V1&league=BRONZE&race=&region=&rating="
-                + "&wins=&wins=lastPlayedTimestamp&recent=true",
-            // the React team search sends only filled fields
             "/api/teams?queue=LOTV_1V1&league=BRONZE&recent=true",
             "/api/streams?" + streamServices
                 + "&sort=-rating&identifiedOnly=false"
@@ -627,17 +617,10 @@ public class ScreenshotFixturesIT
     );
 
     /*
-        First pages of the VOD search, the recorder follows their "after"
+        First page of the VOD search, the recorder follows its "after"
         cursors ("More matches") to the last page.
      */
-    private static final List<String> VOD_SEARCH_URLS = List.of
-    (
-        // the old form's request, the app doesn't send it anymore
-        "/api/matches?race=&raceVersus=&ratingMin=&ratingMax="
-            + "&durationMin=&durationMax=&mapId=&vod=",
-        // the React form sends only filled fields
-        "/api/matches?vod=true"
-    );
+    private static final String VOD_SEARCH_URL = "/api/matches?vod=true";
 
     private static final List<String> NOT_FOUND_API_URLS = List.of
     (
@@ -683,7 +666,7 @@ public class ScreenshotFixturesIT
         List<ApiFixture> api = new ArrayList<>();
         for(String url : apiUrls(recordedAt)) api.add(recordApi(url, 200));
         api.addAll(recordCursorPages(LADDER_URL));
-        for(String url : VOD_SEARCH_URLS) api.addAll(recordCursorPages(url));
+        api.addAll(recordCursorPages(VOD_SEARCH_URL));
         for(String url : NOT_FOUND_API_URLS) api.add(recordApi(url, 404));
         api.addAll(recordCharacter(FOLLOWED_CHARACTER_ID));
         api.addAll(recordCharacter(REVEAL_CHARACTER_ID));
