@@ -6,6 +6,7 @@ package com.nephest.battlenet.sc2.web.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -29,6 +30,7 @@ import com.nephest.battlenet.sc2.model.local.dao.TeamDAO;
 import com.nephest.battlenet.sc2.model.local.inner.TeamLegacyUid;
 import com.nephest.battlenet.sc2.model.util.SC2Pulse;
 import com.nephest.battlenet.sc2.web.service.frontend.AppHeadTexts;
+import com.nephest.battlenet.sc2.web.service.frontend.AppPage;
 import com.nephest.battlenet.sc2.web.util.WebContextUtil;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.http.Cookie;
@@ -38,6 +40,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,6 +54,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.env.ConfigurableEnvironment;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -98,6 +103,12 @@ public class AppShellControllerIT
         Pattern.DOTALL
     );
 
+    private static final Pattern ANALYTICS_SCRIPT = Pattern.compile
+    (
+        "<script>(\\s*window\\.dataLayer.*?)</script>",
+        Pattern.DOTALL
+    );
+
     private static int clanId;
     private static int markupClanId;
     private static String teamUid1;
@@ -111,6 +122,9 @@ public class AppShellControllerIT
 
     @Autowired
     private WebContextUtil webContextUtil;
+
+    @Autowired
+    private ConfigurableEnvironment environment;
 
     @BeforeAll
     public static void beforeAll
@@ -942,6 +956,37 @@ public class AppShellControllerIT
 
         assertEquals(url("/character/1"), page.canonical());
         assertFalse(page.html().contains("evil.example"));
+    }
+
+    @Test
+    public void whenAnalyticsConfigured_thenItsScriptQuotesServerValues()
+    throws Exception
+    {
+        String prefix = "com.nephest.battlenet.sc2.google.analytics.";
+        MapPropertySource analytics = new MapPropertySource
+        (
+            "analytics",
+            Map.of
+            (
+                prefix + "url", "https://analytics.example/gtag.js",
+                prefix + "id", "G-TEST"
+            )
+        );
+        String script;
+        environment.getPropertySources().addFirst(analytics);
+        try
+        {
+            script = find(ANALYTICS_SCRIPT, page("/ladder", 200).html());
+        }
+        finally
+        {
+            environment.getPropertySources().remove(analytics.getName());
+        }
+
+        assertNotNull(script);
+        assertTrue(script.contains("gtag('config', 'G-TEST');"));
+        // Without quotes it's a syntax error, the browser drops the script.
+        assertTrue(script.contains("'" + AppPage.PAGE_SHOWN_EVENT + "',"));
     }
 
 }
