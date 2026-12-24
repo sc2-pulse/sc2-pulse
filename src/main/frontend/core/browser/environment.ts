@@ -67,6 +67,14 @@ export function markPageError(): void {
   document.body.classList.add("js-error-detected");
 }
 
+/**
+ * Reports a caught error like an uncaught one: the window's `error` listeners
+ * of the app shell mark the page and send it to analytics.
+ */
+export function reportPageError(error: unknown): void {
+  window.reportError(error);
+}
+
 /** Reloads the page, e.g. after a version change. */
 export function reloadPage(): void {
   location.reload();
