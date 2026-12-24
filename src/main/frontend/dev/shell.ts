@@ -11,7 +11,8 @@ export const SHELL_CONFIG = {
   sessionTimeoutSeconds: 1800,
   alternativeUpdateRegions: [],
   matchBatchSize: 10,
-  patchLastBuild: 0,
+  // The other instance's last build is unknown here, 0 would load no patches.
+  patchLastBuild: Number.MAX_SAFE_INTEGER,
   streamServices: ["TWITCH"],
   battleNetGlobalLoginEnabled: false,
   playerComplaintPolicyLink: null,
