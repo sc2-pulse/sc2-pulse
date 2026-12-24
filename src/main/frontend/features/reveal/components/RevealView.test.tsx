@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 import { LOADING_STATUS } from "../../../core/domain/enums";
+import { createGate } from "../../../core/services/testing/fakes";
 import { REVEAL_LOG_REVEALER } from "../../../core/settings/keys";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
@@ -242,5 +243,35 @@ describe("RevealView", () => {
     expect(
       entry?.querySelectorAll("tr")[2]?.querySelector("td.text-success"),
     ).toHaveTextContent("Ada Quill");
+  });
+
+  it("keeps the shown entries until another filter's replace them", async () => {
+    const user = userEvent.setup();
+    const gate = createGate();
+    const controller = revealController();
+    renderView(controller);
+    const shownAction = (name: string) =>
+      screen.queryByText(name, { selector: ".action" });
+    await waitFor(() => {
+      expect(shownAction("UPDATE")).toBeInTheDocument();
+    });
+    vi.mocked(controller.loadLogPage).mockImplementation(async () => {
+      await gate.opened;
+      return { items: [], after: null };
+    });
+
+    await user.selectOptions(screen.getByLabelText("Action"), "DELETE");
+
+    expect(controller.loadLogPage).toHaveBeenLastCalledWith(
+      { action: "DELETE", excludeSystemAuthor: true },
+      null,
+    );
+    expect(shownAction("UPDATE")).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    gate.open();
+    await waitFor(() => {
+      expect(shownAction("UPDATE")).toBeNull();
+    });
+    expect(screen.queryByLabelText("Loading...")).toBeNull();
   });
 });

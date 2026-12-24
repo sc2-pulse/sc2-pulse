@@ -1,3 +1,4 @@
+import { LOADING_STATUS } from "../../../core/domain/enums";
 import { parseIsoDateTime } from "../../../core/time/isoDate";
 import {
   AUDIT_LOG_ACTIONS,
@@ -9,7 +10,10 @@ import {
   REVEAL_LOG_REVEALER,
 } from "../../../core/settings/keys";
 import { useFormats } from "../../../ui/formats";
-import { LoadingIndicator } from "../../../ui/LoadingIndicator";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
 import { useSettingState } from "../../../ui/settings";
 import { useCursorPages } from "../../../ui/useCursorPages";
 import { accountName } from "../../group";
@@ -44,7 +48,8 @@ export interface RevealLogProps {
 /**
  * The revealer log (legacy `.log`): who revealed the shown account, the
  * filters (stored), the entries, loaded while the indicator is near the
- * viewport. Starts over with every open and filter change.
+ * viewport. Every open starts over; another filter replaces the shown entries
+ * once its first page is loaded.
  */
 export function RevealLog({ controller }: RevealLogProps) {
   const { openId, blame, revealers, logEntities } = useRevealState(controller);
@@ -52,11 +57,13 @@ export function RevealLog({ controller }: RevealLogProps) {
   const [revealer, setRevealer] = useSettingState(REVEAL_LOG_REVEALER);
   const [action, setAction] = useSettingState(REVEAL_LOG_ACTION);
   const filter = revealLogFilter(revealer, action);
-  const { items, status, observeIndicator } = useCursorPages<LogEntry>({
-    key: `${String(openId)}:${revealer}:${action}`,
-    enabled: openId > 0,
-    loadPage: (after) => controller.loadLogPage(filter, after),
-  });
+  const { items, isReplacing, status, observeIndicator } =
+    useCursorPages<LogEntry>({
+      key: String(openId),
+      filter: `${revealer}:${action}`,
+      enabled: openId > 0,
+      loadPage: (after) => controller.loadLogPage(filter, after),
+    });
   return (
     <section className="log">
       <section className="blame text-info">
@@ -122,7 +129,10 @@ export function RevealLog({ controller }: RevealLogProps) {
             </div>
           </form>
         </header>
-        <div id="reveal-log-entries-container">
+        <div id="reveal-log-entries-container" className="position-relative">
+          {isReplacing && (
+            <FloatingLoadingIndicator status={LOADING_STATUS.IN_PROGRESS} />
+          )}
           <div id="reveal-log-entries" className="log-entries">
             {items.map((entry) => (
               <RevealLogEntry
