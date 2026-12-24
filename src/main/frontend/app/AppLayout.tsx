@@ -37,7 +37,7 @@ const SECTIONS: readonly SectionId[] = [...MAIN_SECTIONS, "team-mmr"];
 /** The section shown when the app starts with an overlay route. */
 const DEFAULT_SECTION: SectionId = "stats";
 
-function mainTabLabel(id: SectionId, context: AppContext): ReactNode {
+function mainTabLabel(id: SectionId): ReactNode {
   switch (id) {
     case "stats":
       return "Stats";
@@ -52,7 +52,7 @@ function mainTabLabel(id: SectionId, context: AppContext): ReactNode {
             <PersonalTabName />
           </span>{" "}
           <span>
-            <ReportsTabAlert controller={context.reports} />
+            <ReportsTabAlert />
           </span>
         </>
       );
@@ -134,7 +134,7 @@ export function AppLayout() {
     const href = sectionHref(id);
     return {
       id,
-      label: mainTabLabel(id, context),
+      label: mainTabLabel(id),
       // Crawlers get the bare route, not another URL every day or season.
       ...(CURRENT_SECTIONS.has(id)
         ? {

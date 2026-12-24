@@ -1,15 +1,10 @@
-import { useEffect } from "react";
 import { hasRole } from "../../../core/auth/auth";
 import { classNames } from "../../../ui/classNames";
 import { useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { ReportsController } from "../controller";
+import { loadedData } from "../../../ui/queryStatus";
 import { unreviewedEvidenceCount } from "../model";
-import { useReportsState } from "./useReportsState";
-
-export interface ReportsTabAlertProps {
-  controller: ReportsController;
-}
+import { useAllReports } from "./useAllReports";
 
 /**
  * Legacy `Session.updateReportsNotifications`: the number of loaded evidence a
@@ -17,14 +12,11 @@ export interface ReportsTabAlertProps {
  * The reports tab's viewers (moderators, admins) load the reports with the
  * page, like legacy startup: the alert shows before the tab is opened.
  */
-export function ReportsTabAlert({ controller }: ReportsTabAlertProps) {
+export function ReportsTabAlert() {
   const { roles } = useRuntimeConfig();
   const accountId = useMyAccountData()?.account.id;
-  const { reports } = useReportsState(controller);
   const viewer = hasRole(roles, "MODERATOR") || hasRole(roles, "ADMIN");
-  useEffect(() => {
-    if (viewer) void controller.start();
-  }, [controller, viewer]);
+  const reports = loadedData(useAllReports(viewer)) ?? [];
   const count =
     hasRole(roles, "MODERATOR") && accountId != null
       ? unreviewedEvidenceCount(reports, accountId)

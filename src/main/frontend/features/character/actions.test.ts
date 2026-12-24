@@ -7,6 +7,7 @@ import {
   type LadderDistinctCharacter,
 } from "../../core/queries/characters";
 import {
+  CHARACTER_REPORTS_RESOURCE,
   characterReportsQuery,
   type LadderEvidenceVote,
   type LadderPlayerCharacterReport,
@@ -102,9 +103,6 @@ function setup(path = "/") {
         return Promise.resolve();
       },
     },
-    onEvidenceVotes: (votes) => {
-      requests.push(`evidence votes: ${String(votes.length)}`);
-    },
     runRequest: recordingRequests().run,
     navigation,
   });
@@ -159,20 +157,20 @@ describe("createCharacterActions", () => {
     ]);
   });
 
-  it("updates the voted evidence and tells the other views", async () => {
+  it("updates the voted evidence in every list of reports", async () => {
     const { actions, client, queryClient } = setup();
     const { queryKey } = characterReportsQuery(client, [7, 8]);
-    queryClient.setQueryData(queryKey, [REPORT]);
+    const allReportsKey = [CHARACTER_REPORTS_RESOURCE, "all"];
+    for (const key of [queryKey, allReportsKey])
+      queryClient.setQueryData(key, [REPORT]);
 
     await actions.vote(10, true);
 
-    expect(requests).toEqual([
-      "POST /api/character/report/vote/10/true",
-      "evidence votes: 1",
-    ]);
-    expect(
-      queryClient.getQueryData<LadderPlayerCharacterReport[]>(queryKey)?.[0]
-        ?.evidence[0]?.votes,
-    ).toEqual([VOTE]);
+    expect(requests).toEqual(["POST /api/character/report/vote/10/true"]);
+    for (const key of [queryKey, allReportsKey])
+      expect(
+        queryClient.getQueryData<LadderPlayerCharacterReport[]>(key)?.[0]
+          ?.evidence[0]?.votes,
+      ).toEqual([VOTE]);
   });
 });

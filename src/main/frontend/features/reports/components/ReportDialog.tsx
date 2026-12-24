@@ -1,21 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
 import { modTagsQuery } from "../../../core/queries/reports";
+import type { RunRequest } from "../../../core/services/requests";
 import { useApiClient } from "../../../ui/api";
 import { Modal, ModalCloseButton } from "../../../ui/Modal";
-import type { ReportsController } from "../controller";
 import { ReportForm } from "./ReportForm";
 
 export interface ReportDialogProps {
-  controller: ReportsController;
   open: boolean;
   onClose: () => void;
+  /** The character to report, null if none is shown. */
+  shownCharacterId: () => number | null;
+  runRequest: RunRequest;
+  /** The app's message dialog (legacy `BootstrapUtil.showGenericModal`). */
+  showMessage: (header: string, body: string) => void;
 }
 
 /**
  * Legacy `#report-character-modal`: the report form of the shown character
  * and the moderators who review it.
  */
-export function ReportDialog({ controller, open, onClose }: ReportDialogProps) {
+export function ReportDialog({
+  open,
+  onClose,
+  shownCharacterId,
+  runRequest,
+  showMessage,
+}: ReportDialogProps) {
   const client = useApiClient();
   const modTags = useQuery({ ...modTagsQuery(client), enabled: open });
   return (
@@ -38,7 +48,17 @@ export function ReportDialog({ controller, open, onClose }: ReportDialogProps) {
           {" Moderators: "}
           <span>{modTags.data?.join(", ")}</span>
         </div>
-        <ReportForm controller={controller} />
+        <ReportForm
+          shownCharacterId={shownCharacterId}
+          runRequest={runRequest}
+          onReported={() => {
+            onClose();
+            showMessage(
+              "Report submitted",
+              "Report has been submitted. It will be reviewed by moderators.",
+            );
+          }}
+        />
       </div>
     </Modal>
   );

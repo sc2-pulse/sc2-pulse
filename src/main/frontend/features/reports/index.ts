@@ -4,5 +4,4 @@ export { AllReports } from "./components/AllReports";
 export { ReportDialog } from "./components/ReportDialog";
 export { ReportList } from "./components/ReportList";
 export { ReportsTabAlert } from "./components/ReportsTabAlert";
-export { createReportsController, type ReportsController } from "./controller";
-export { withEvidenceVotes } from "./model";
+export { voteOnReport } from "./votes";

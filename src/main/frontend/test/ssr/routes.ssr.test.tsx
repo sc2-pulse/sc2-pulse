@@ -26,7 +26,7 @@ import { SortParameter } from "../../core/domain/sortParameter";
 import { SORTING_ORDER } from "../../core/domain/enums";
 import { clanSearchUrlQuery } from "../../features/clan";
 import { ladderUrlQuery } from "../../features/ladder";
-import type { ReportsController } from "../../features/reports";
+import { CHARACTER_REPORTS_RESOURCE } from "../../core/queries/reports";
 import type { RevealController } from "../../features/reveal";
 import { ladderStatsQuery } from "../../features/stats";
 import { teamSearchUrlQuery } from "../../features/team";
@@ -277,7 +277,6 @@ function context(): AppContext {
     queryClient,
     client: api,
     account,
-    onEvidenceVotes: () => undefined,
     runRequest: () => Promise.resolve(true),
     navigation: createRouterNavigation(""),
   });
@@ -322,43 +321,36 @@ function context(): AppContext {
     navigation: createRouterNavigation(""),
   });
   // A report of the search result's character.
-  const reports: ReportsController = {
-    getState: () => ({
-      reports: [
-        {
-          member: SEARCH_CHARACTER.members,
-          report: {
-            id: 1,
-            playerCharacterId: 1,
-            type: "CHEATER",
-            status: null,
-            restrictions: false,
-            archived: false,
-            statusChangeDateTime: "2020-01-01T00:00:00Z",
-          },
-          evidence: [
-            {
-              evidence: {
-                id: 1,
-                playerCharacterReportId: 1,
-                description: "Map hack",
-                archived: false,
-                created: "2020-01-01T00:00:00Z",
-                statusChangeDateTime: "2020-01-01T00:00:00Z",
-              },
-              votes: [],
-            },
-          ],
+  queryClient.setQueryData(
+    [CHARACTER_REPORTS_RESOURCE, "all"],
+    [
+      {
+        member: SEARCH_CHARACTER.members,
+        report: {
+          id: 1,
+          playerCharacterId: 1,
+          type: "CHEATER",
+          status: null,
+          restrictions: false,
+          archived: false,
+          statusChangeDateTime: "2020-01-01T00:00:00Z",
         },
-      ],
-    }),
-    subscribe: () => () => undefined,
-    start: () => Promise.resolve(),
-    load: () => Promise.resolve(),
-    vote: () => Promise.resolve(),
-    updateEvidenceVotes: () => undefined,
-    report: () => Promise.resolve(),
-  };
+        evidence: [
+          {
+            evidence: {
+              id: 1,
+              playerCharacterReportId: 1,
+              description: "Map hack",
+              archived: false,
+              created: "2020-01-01T00:00:00Z",
+              statusChangeDateTime: "2020-01-01T00:00:00Z",
+            },
+            votes: [],
+          },
+        ],
+      },
+    ],
+  );
   // The revealed search result's character: its player picked, the blame.
   const reveal: RevealController = {
     getState: () => ({
@@ -412,7 +404,6 @@ function context(): AppContext {
     api,
     account,
     oauthError: false,
-    reports,
     reveal,
     buffer: createEntityBuffer(() => 0),
     character,

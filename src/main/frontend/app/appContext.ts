@@ -18,7 +18,6 @@ import {
 import { SYSTEM_CLOCK } from "../core/time/clock";
 import { createCharacterActions } from "../features/character";
 import { createGroupActions } from "../features/group";
-import { createReportsController } from "../features/reports";
 import { createRevealController } from "../features/reveal";
 import { createVersusActions } from "../features/versus";
 import type { AppContext } from "./AppProviders";
@@ -97,23 +96,8 @@ export function createAppContextFrom({
     queryClient,
     client,
     account,
-    onEvidenceVotes: (votes) => {
-      reports.updateEvidenceVotes(votes);
-    },
     runRequest,
     navigation,
-  });
-  const reports = createReportsController({
-    client,
-    account,
-    settings,
-    shownCharacterId: () => character.shownCharacter()?.character.id ?? null,
-    onEvidenceVotes: (votes) => {
-      character.updateEvidenceVotes(votes);
-    },
-    runRequest,
-    closeReportForm: dialogs.closeReportForm,
-    showMessage: dialogs.showMessage,
   });
   const reveal = createRevealController({
     client,
@@ -142,7 +126,6 @@ export function createAppContextFrom({
     group,
     patches,
     oauthError,
-    reports,
     reveal,
     versus,
   };

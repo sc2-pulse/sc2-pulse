@@ -10,7 +10,13 @@ export function AppDialogs({ context }: { context: AppContext }) {
   return (
     <>
       <ReportDialog
-        controller={context.reports}
+        shownCharacterId={() =>
+          context.character.shownCharacter()?.character.id ?? null
+        }
+        runRequest={context.requestStatus.run}
+        showMessage={(header, body) => {
+          void dialogs.showMessage(header, body);
+        }}
         open={reportFormOpen}
         onClose={() => {
           void dialogs.closeReportForm();

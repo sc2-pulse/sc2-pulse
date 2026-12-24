@@ -84,7 +84,7 @@ function PersonalTabs({ context }: { context: AppContext }) {
   );
   const items: TabNavItem[] = tabs.map((item) => ({
     id: item.id,
-    label: personalTabLabel(item.id, context),
+    label: personalTabLabel(item.id),
     href: contextPath + item.path,
     // The ladder's has the current season.
     currentHref: () => tabHref(item),
@@ -133,7 +133,7 @@ function PersonalTabs({ context }: { context: AppContext }) {
   );
 }
 
-function personalTabLabel(id: string, context: AppContext) {
+function personalTabLabel(id: string) {
   switch (id) {
     case LADDER_TAB:
       return "Ladder";
@@ -146,7 +146,7 @@ function personalTabLabel(id: string, context: AppContext) {
         <>
           <span className="tab-name">Reports</span>{" "}
           <span>
-            <ReportsTabAlert controller={context.reports} />
+            <ReportsTabAlert />
           </span>
         </>
       );
@@ -218,7 +218,7 @@ function ReportsPane({ context }: { context: AppContext }) {
           <li>{`Mods: ${characterReportInfo.modTags.join(", ")}`}</li>
         </ul>
       )}
-      <AllReports controller={context.reports} />
+      <AllReports runRequest={context.requestStatus.run} />
     </>
   );
 }

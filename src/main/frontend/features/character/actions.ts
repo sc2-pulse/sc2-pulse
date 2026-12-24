@@ -11,16 +11,10 @@ import {
   type LadderTeamMember,
 } from "../../core/queries/characters";
 import { followAccount, unfollowAccount } from "../../core/queries/following";
-import {
-  CHARACTER_REPORTS_RESOURCE,
-  voteOnEvidence,
-  type LadderEvidenceVote,
-  type LadderPlayerCharacterReport,
-} from "../../core/queries/reports";
 import type { AppNavigation } from "../../core/services/navigation";
 import type { RunRequest } from "../../core/services/requests";
 import type { ReadonlyStore } from "../../core/services/store";
-import { withEvidenceVotes } from "../reports";
+import { voteOnReport } from "../reports";
 
 // The id and the tab segment of a character route, e.g. "/character/1/matches".
 const CHARACTER_ROUTE = /^\/character\/([^/]+)(?:\/([^/]+))?$/;
@@ -50,8 +44,6 @@ export interface CharacterActions extends ReadonlyStore<CharacterViewState> {
   readonly unfollow: (accountId: number) => Promise<void>;
   /** A moderator's vote on an evidence. */
   readonly vote: (evidenceId: number, vote: boolean) => Promise<void>;
-  /** Votes of an evidence changed elsewhere (the reports tab). */
-  readonly updateEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   readonly changeMmrQueue: (queue: TeamFormat) => void;
 }
 
@@ -60,8 +52,6 @@ export interface CharacterActionsOptions {
   readonly client: ApiClient;
   /** The signed-in account; reloaded after follow changes. */
   readonly account: MyAccount;
-  /** A vote here changed the evidence's votes (other views show it too). */
-  readonly onEvidenceVotes: (votes: readonly LadderEvidenceVote[]) => void;
   readonly runRequest: RunRequest;
   readonly navigation: AppNavigation;
 }
@@ -70,7 +60,6 @@ export function createCharacterActions({
   queryClient,
   client,
   account,
-  onEvidenceVotes,
   runRequest,
   navigation,
 }: CharacterActionsOptions): CharacterActions {
@@ -82,14 +71,6 @@ export function createCharacterActions({
   function shownRoute(): { id: number; tab: string | undefined } | null {
     const match = CHARACTER_ROUTE.exec(navigation.currentPath());
     return match === null ? null : { id: Number(match[1]), tab: match[2] };
-  }
-
-  function updateEvidenceVotes(votes: readonly LadderEvidenceVote[]): void {
-    queryClient.setQueriesData<readonly LadderPlayerCharacterReport[]>(
-      { queryKey: [CHARACTER_REPORTS_RESOURCE] },
-      (reports) =>
-        reports === undefined ? undefined : withEvidenceVotes(reports, votes),
-    );
   }
 
   return {
@@ -128,12 +109,9 @@ export function createCharacterActions({
     },
     vote: async (evidenceId, vote) => {
       await runRequest(async () => {
-        const votes = await voteOnEvidence(client, evidenceId, vote);
-        updateEvidenceVotes(votes);
-        onEvidenceVotes(votes);
+        await voteOnReport(client, queryClient, evidenceId, vote);
       });
     },
-    updateEvidenceVotes,
     changeMmrQueue: (queue) => {
       store.setState({ mmrQueue: queue });
     },

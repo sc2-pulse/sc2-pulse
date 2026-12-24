@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
-import { isReportType, type ReportType } from "../../../core/queries/reports";
+import type { ApiClient } from "../../../core/api/client";
+import { ApiError } from "../../../core/api/errors";
+import {
+  isReportType,
+  reportCharacter,
+  type NewReport,
+  type ReportType,
+} from "../../../core/queries/reports";
+import type { RunRequest } from "../../../core/services/requests";
+import { useApiClient } from "../../../ui/api";
 import { markAutofocus } from "../../../ui/autofocus";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { ReportsController } from "../controller";
+import { useRequestMutation } from "../../../ui/useRequestMutation";
 
 // The types anyone can report, in the backend's order; the first is selected.
 const REPORT_TYPES = SERVER_CONSTANTS.publicReportTypes.flatMap((type) =>
@@ -11,21 +20,56 @@ const REPORT_TYPES = SERVER_CONSTANTS.publicReportTypes.flatMap((type) =>
 );
 // Legacy `#report-character-evidence` minimum, a client-side rule only.
 const EVIDENCE_MIN_LENGTH = 10;
+// Legacy `CharacterUtil.reportCharacter` texts of the report caps.
+const REPORT_CAP_MESSAGES: ReadonlyMap<number, string> = new Map([
+  [429, "Daily report cap reached"],
+  [409, "Confirmed evidence per report cap reached"],
+]);
 
 export interface ReportFormProps {
-  controller: ReportsController;
+  /** The character to report, null if none is shown. */
+  shownCharacterId: () => number | null;
+  runRequest: RunRequest;
+  onReported: () => void;
+}
+
+/** Sends the report; names the cap if one is reached. */
+async function sendReport(client: ApiClient, report: NewReport): Promise<void> {
+  try {
+    await reportCharacter(client, report);
+  } catch (error) {
+    const capMessage =
+      error instanceof ApiError
+        ? REPORT_CAP_MESSAGES.get(error.status)
+        : undefined;
+    if (capMessage === undefined || !(error instanceof Error)) throw error;
+    throw new Error(`${error.message} ${capMessage}`, { cause: error });
+  }
 }
 
 /**
  * The report form of the legacy modal `#report-character-modal` (legacy
  * `#report-character-form`): reports the shown character.
  */
-export function ReportForm({ controller }: ReportFormProps) {
+export function ReportForm({
+  shownCharacterId,
+  runRequest,
+  onReported,
+}: ReportFormProps) {
   const { playerComplaintPolicyLink } = useRuntimeConfig();
   const [type, setType] = useState<ReportType | undefined>(
     REPORT_TYPES[0]?.name,
   );
   const [evidence, setEvidence] = useState("");
+  const client = useApiClient();
+  const report = useRequestMutation(runRequest, {
+    mutationFn: async (form: Pick<NewReport, "type" | "evidence">) => {
+      const playerCharacterId = shownCharacterId();
+      if (playerCharacterId === null) throw new Error("No character shown");
+      await sendReport(client, { playerCharacterId, ...form });
+    },
+    onSuccess: onReported,
+  });
   return (
     <form
       id="report-character-form"
@@ -33,7 +77,7 @@ export function ReportForm({ controller }: ReportFormProps) {
       method="post"
       onSubmit={(event) => {
         event.preventDefault();
-        if (type !== undefined) void controller.report({ type, evidence });
+        if (type !== undefined) void report.run({ type, evidence });
       }}
     >
       <div className="form-group">

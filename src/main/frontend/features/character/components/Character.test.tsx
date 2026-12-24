@@ -334,7 +334,6 @@ function renderView(
     follow: vi.fn(() => Promise.resolve()),
     unfollow: vi.fn(() => Promise.resolve()),
     vote: vi.fn(() => Promise.resolve()),
-    updateEvidenceVotes: vi.fn(),
     changeMmrQueue: (mmrQueue) => {
       store.setState({ mmrQueue });
     },

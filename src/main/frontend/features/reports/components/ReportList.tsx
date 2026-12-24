@@ -13,7 +13,7 @@ import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { PlayerLink } from "../../player";
 import { evidenceVotes } from "../model";
 
-export type Vote = (evidenceId: number, vote: boolean) => Promise<void>;
+export type Vote = (evidenceId: number, vote: boolean) => Promise<unknown>;
 
 export interface ReportListProps {
   reports: readonly LadderPlayerCharacterReport[];
