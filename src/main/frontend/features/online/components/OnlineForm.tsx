@@ -9,7 +9,7 @@ export interface OnlineFormProps {
   onSubmit: (fields: URLSearchParams) => void;
 }
 
-// Uncontrolled like the legacy form: the values are read on submit.
+// Uncontrolled: the values are read on submit.
 export function OnlineForm({
   period: { to, period },
   onSubmit,

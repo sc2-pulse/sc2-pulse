@@ -7,8 +7,8 @@ export type CommonPersonalData = components["schemas"]["CommonPersonalData"];
 export type LadderDiscordUser = components["schemas"]["LadderDiscordUser"];
 
 /**
- * The signed-in account (legacy `PersonalUtil.getMyAccount`). It starts with the
- * page's data, null if signed out (`ui/myAccount`).
+ * The signed-in account. It starts with the page's data, null if signed out
+ * (`ui/myAccount`).
  */
 export function myAccountQuery(
   client: ApiClient,
@@ -23,12 +23,10 @@ export function myAccountQuery(
   };
 }
 
-/** Legacy `PersonalUtil.unlinkDiscordAccount`. */
 export async function unlinkDiscordAccount(client: ApiClient): Promise<void> {
   await unwrap(client.POST("/api/my/discord/unlink", { parseAs: "text" }));
 }
 
-/** Legacy `PersonalUtil.updateDiscordAccountVisibility`. */
 export async function setDiscordAccountPublic(
   client: ApiClient,
   isPublic: boolean,
@@ -42,8 +40,8 @@ export async function setDiscordAccountPublic(
 }
 
 /**
- * Legacy `Session.getCsrf`: the CSRF token of form posts (the logout form).
- * The API client sends the cookie's token as a header instead.
+ * The CSRF token of form posts (the logout form). The API client sends the
+ * cookie's token as a header instead.
  */
 export async function fetchCsrfFormToken(
   client: ApiClient,

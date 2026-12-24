@@ -1,6 +1,4 @@
-// Team history summaries of the MMR history section, ported from legacy
-// MmrHistory.js (`updateSummaryModel`, `updateSummaryWithTeams`,
-// `createTierProgress`).
+// Team history summaries of the MMR history section.
 
 import {
   LEAGUE,
@@ -16,7 +14,7 @@ import {
 import type { TeamHistorySummary } from "../../../core/queries/teamHistories";
 import type { LadderTeam } from "../../../core/queries/teams";
 
-/** Numeric summary table columns (both y axes, legacy). */
+/** Numeric summary table columns, the same for both y axes. */
 export const NUMERIC_SUMMARY_COLUMNS: readonly TeamHistorySummaryColumn[] = [
   SUMMARY_COLUMN.GAMES,
   SUMMARY_COLUMN.RATING_LAST,
@@ -44,7 +42,7 @@ export interface SummaryRow {
 
 /**
  * Rows by max MMR descending; the region rank of current teams replaces the
- * last one (legacy `updateSummaryWithTeams`).
+ * last one.
  */
 export function summaryRows(
   summaries: readonly TeamHistorySummary[],
@@ -67,12 +65,12 @@ export function summaryRows(
           },
         };
       })
-      // Legacy subtraction: a null max counts as 0.
+      // A null max counts as 0.
       .sort((a, b) => (b.values.RATING_MAX ?? 0) - (a.values.RATING_MAX ?? 0))
   );
 }
 
-/** Legacy `MMR_Y_SUMMARY_COLUMN_FORMATTERS`: the average is floored. */
+/** The average is floored. */
 export function summaryCellText(
   column: TeamHistorySummaryColumn,
   value: number | null | undefined,
@@ -100,8 +98,8 @@ export interface TierProgress {
 }
 
 /**
- * Legacy `createTierProgress`: top% progress through the tier, rank progress
- * for Grandmasters. Null without a rank or outside of the team count.
+ * Top% progress through the tier, rank progress for Grandmasters. Null without
+ * a rank or outside of the team count.
  */
 export function tierProgress(
   rank: number | null | undefined,

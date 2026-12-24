@@ -11,14 +11,11 @@ export interface ReportDialogProps {
   /** The character to report, null if none is shown. */
   shownCharacterId: () => number | null;
   runRequest: RunRequest;
-  /** The app's message dialog (legacy `BootstrapUtil.showGenericModal`). */
+  /** The app's message dialog. */
   showMessage: (header: string, body: string) => void;
 }
 
-/**
- * Legacy `#report-character-modal`: the report form of the shown character
- * and the moderators who review it.
- */
+/** The report form of the shown character and the moderators who review it. */
 export function ReportDialog({
   open,
   onClose,

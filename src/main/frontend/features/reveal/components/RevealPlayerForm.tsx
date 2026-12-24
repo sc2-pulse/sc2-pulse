@@ -39,8 +39,8 @@ export interface RevealPlayerFormProps {
 }
 
 /**
- * Legacy `#modal-reveal-player-form`: a pro player search to reveal the shown
- * account as, or the account's pro player to unlink.
+ * A pro player search to reveal the shown account as, or the account's pro
+ * player to unlink.
  */
 export function RevealPlayerForm({
   character,
@@ -96,7 +96,7 @@ export function RevealPlayerForm({
           placeholder="Player search"
           aria-label="Player search"
           disabled={unlink}
-          // Legacy: no match makes the search invalid, the form can't submit.
+          // No match makes the search invalid, the form can't submit.
           pattern={selection.selected === null ? "" : undefined}
           value={selection.search}
           onChange={(event) => {

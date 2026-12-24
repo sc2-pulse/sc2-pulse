@@ -21,8 +21,7 @@ const withSeason = (seasonName: string | null) =>
   seasonName === null ? "" : `, ${seasonName}`;
 
 /**
- * Legacy `generateLadderTitle`: "1V1 MMR Ladder, 2025 season 4 (62)
- * (12/2025)".
+ * "1V1 MMR Ladder, 2025 season 4 (62) (12/2025)".
  *
  * @param viewTitle the tab's title
  * @param seasonName `titleSeasonName`; null if the season is unknown
@@ -43,8 +42,8 @@ export function ladderTitle(
 }
 
 /**
- * The fixed legacy `generateLadderDescription`: "MMR Ladder. Regions: US, EU.
- * Leagues: bronze, gold. Team 1V1, 2025 season 4 (62) (12/2025)."
+ * "MMR Ladder. Regions: US, EU. Leagues: bronze, gold. Team 1V1, 2025 season 4
+ * (62) (12/2025)."
  */
 export function ladderDescription(
   viewTitle: string,

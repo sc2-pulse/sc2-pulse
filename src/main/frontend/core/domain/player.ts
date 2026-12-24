@@ -1,5 +1,3 @@
-// Player name helpers ported from legacy Util.js.
-
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 
 // Barcode names (lIlIlI) hide the player; show the BattleTag name instead.
@@ -86,12 +84,12 @@ export function convertFakeName(
     : name;
 }
 
-/** Legacy rank semantics: 0, null and undefined mean "no rank". */
+/** 0, null and undefined mean "no rank". */
 export function isUndefinedRank(rank: number | null | undefined): boolean {
   return !rank;
 }
 
-// "name#123" -> "name". Legacy semantics: no "#" gives an empty string.
+// "name#123" -> "name"; no "#" gives an empty string.
 function removeDiscriminator(name: string): string {
   return name.substring(0, name.indexOf("#"));
 }

@@ -9,14 +9,14 @@ export interface RevealDialogProps {
   onClose: () => void;
   /** The shown character, null if none is shown. */
   shownCharacter: () => LadderTeamMember | null;
-  /** After a reveal or unlink: the character again, on its Links tab (legacy). */
+  /** After a reveal or unlink: the character again, on its Links tab. */
   showRevealed: (characterId: number) => void;
   runRequest: RunRequest;
   /** Shows a failed save of a pro player. */
   showError: (error: unknown) => void;
 }
 
-/** Legacy `#modal-reveal-player` (REVEALER): the reveal view. */
+/** The reveal view's dialog (REVEALER). */
 export function RevealDialog({
   open,
   onClose,

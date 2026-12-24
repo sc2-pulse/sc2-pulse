@@ -1,4 +1,4 @@
-// The reveal view's pure logic (legacy RevealUtil.js).
+// The reveal view's pure logic.
 
 import { groupIds, type GroupIds } from "../../core/domain/group";
 import { countryCodeToEmoji } from "../../core/domain/strings";
@@ -15,7 +15,7 @@ import { accountName } from "../group";
 /** The log's author name of entries without an author. */
 export const LOG_SYSTEM_USER_NAME = "System";
 
-/** Legacy `RevealUtil.renderProPlayer`: `nickname, name 🇺🇸`. */
+/** `nickname, name 🇺🇸`. */
 export function proPlayerLabel(player: ProPlayer): string {
   return (
     player.nickname +
@@ -59,7 +59,7 @@ export function parseLogEntry(entry: AuditLogEntry): RevealLogEntry {
 
 type EntityParameter = "characterId" | "accountId" | "proPlayerId" | "clanId";
 
-// The group parameters of a row's id columns (legacy `GroupUtil.PARAMETER_KEYS`).
+// The group parameters of a row's id columns.
 const ENTITY_PARAMETERS: Readonly<Record<string, EntityParameter>> = {
   character_id: "characterId",
   account_id: "accountId",
@@ -81,8 +81,7 @@ function entityIds(
 }
 
 /**
- * Legacy `RevealUtil.fillLogModel`: the entities the entries name (their
- * rows' ids and authors), each id once.
+ * The entities the entries name (their rows' ids and authors), each id once.
  */
 export function logEntityIds(entries: readonly RevealLogEntry[]): GroupIds {
   const ids: Record<EntityParameter, Set<number>> = {
@@ -104,7 +103,7 @@ export function logEntityIds(entries: readonly RevealLogEntry[]): GroupIds {
   });
 }
 
-/** Loaded log entities by id (legacy `RevealUtil` log model). */
+/** Loaded log entities by id. */
 export interface LogEntities {
   readonly accounts: ReadonlyMap<number, Account>;
   readonly proPlayers: ReadonlyMap<number, LadderProPlayer>;
@@ -137,8 +136,8 @@ export interface LogEntityLink {
 }
 
 /**
- * Legacy `RevealUtil.renderLogEntryEntities`: group links of the accounts and
- * pro players the entry names, in column order; unknown ones are skipped.
+ * Group links of the accounts and pro players the entry names, in column order;
+ * unknown ones are skipped.
  */
 export function logEntityLinks(
   entry: RevealLogEntry,
@@ -185,7 +184,6 @@ export interface LogDataRow {
   readonly changedValue: string | undefined;
 }
 
-// Legacy `RevealUtil.getLogEntryDataRenderKeys`.
 function dataColumns(entry: RevealLogEntry): readonly string[] {
   const { table, action } = entry.entry;
   const insertOrDelete = action === "INSERT" || action === "DELETE";
@@ -194,7 +192,7 @@ function dataColumns(entry: RevealLogEntry): readonly string[] {
   return Object.keys(entry.data);
 }
 
-/** Legacy `RevealUtil.renderLogEntryData`: the row's columns, changes. */
+/** The row's columns, changes. */
 export function logDataRows(entry: RevealLogEntry): readonly LogDataRow[] {
   return dataColumns(entry).map((column) => {
     const changed = entry.changedData;
@@ -209,7 +207,6 @@ export function logDataRows(entry: RevealLogEntry): readonly LogDataRow[] {
   });
 }
 
-/** Legacy `RevealUtil.getLogActionClass`. */
 export const LOG_ACTION_CLASSES: Readonly<Record<AuditLogAction, string>> = {
   INSERT: "text-success",
   UPDATE: "text-warning",
@@ -218,8 +215,8 @@ export const LOG_ACTION_CLASSES: Readonly<Record<AuditLogAction, string>> = {
 };
 
 /**
- * Legacy `RevealUtil.blame`: the entry that revealed an account, the first
- * `pro_player_account` insert of its log.
+ * The entry that revealed an account, the first `pro_player_account` insert of
+ * its log.
  */
 export function revealEntry(
   entries: readonly AuditLogEntry[],

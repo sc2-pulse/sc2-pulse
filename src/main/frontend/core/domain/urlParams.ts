@@ -114,7 +114,7 @@ export function normalizeDecimal(value: string): string {
   return sign + plain;
 }
 
-/** An enum value's full name, any case (like legacy `enumOfFullName`). */
+/** An enum value's full name, any case. */
 export function fullNameParam<V extends { readonly fullName: string }>(
   enumObj: Readonly<Record<string, V>>,
 ) {

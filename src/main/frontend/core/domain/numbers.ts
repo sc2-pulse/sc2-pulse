@@ -1,5 +1,3 @@
-// Numeric helpers ported from legacy Util.js.
-
 export function calculatePercentage(value: number, total: number): number {
   return Math.round((value / total) * 100);
 }
@@ -24,8 +22,8 @@ export function stDev(
 }
 
 /**
- * Numbers, numeric strings and nulls count; nulls are non-zero like in legacy
- * (`null != 0`), so charts keep showing datasets that only have gaps.
+ * Numbers, numeric strings and nulls count; nulls are non-zero, so charts keep
+ * showing datasets that only have gaps.
  */
 export function hasNonZeroValues(values: readonly unknown[]): boolean {
   return values.some(
@@ -35,7 +33,7 @@ export function hasNonZeroValues(values: readonly unknown[]): boolean {
 
 /**
  * Numbers and numeric strings compare numerically, everything else
- * lexicographically (legacy table sorting semantics).
+ * lexicographically.
  */
 export function compareValues(a: string | number, b: string | number): number {
   return a !== "" && b !== "" && !isNotANumber(a) && !isNotANumber(b)

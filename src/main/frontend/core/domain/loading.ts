@@ -1,4 +1,4 @@
-// Promise.allSettled helpers ported from legacy Util.js.
+// Promise.allSettled helpers.
 
 import { LOADING_STATUS } from "./enums";
 import type { LoadingStatus } from "./enums";
@@ -12,7 +12,7 @@ export function getAllSettledLoadingStatus(
     : fulfilledStatus;
 }
 
-/** Throws the first rejection reason, wrapped like legacy (`new Error(reason)`). */
+/** Throws the first rejection reason, wrapped (`new Error(reason)`). */
 export function throwFirstSettledError(
   results: readonly PromiseSettledResult<unknown>[],
 ): void {

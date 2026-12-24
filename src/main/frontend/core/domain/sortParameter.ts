@@ -1,5 +1,3 @@
-// Port of legacy SortParameter.js.
-
 import { SORTING_ORDER } from "./enums";
 import type { SortingOrder } from "./enums";
 

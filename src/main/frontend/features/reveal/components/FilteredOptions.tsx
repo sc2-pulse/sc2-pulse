@@ -13,9 +13,8 @@ export interface FilteredOptionsProps<T extends number | string> {
 }
 
 /**
- * The radios of a filtered input group (legacy `.filtered-input-group`): the
- * options matching the search; hidden without matches or once the only match
- * is picked.
+ * The radios of a filtered input group: the options matching the search; hidden
+ * without matches or once the only match is picked.
  */
 export function FilteredOptions<T extends number | string>({
   id,
@@ -51,10 +50,7 @@ export function FilteredOptions<T extends number | string>({
   );
 }
 
-/**
- * Legacy `FormUtil.onFormInputGroupFilterKeyDown`: arrows move the checked
- * match, Enter picks it (and doesn't submit).
- */
+/** Arrows move the checked match, Enter picks it (and doesn't submit). */
 export function filteredInputKeyDown<T>(
   selection: FilteredSelection<T>,
   move: (down: boolean) => void,

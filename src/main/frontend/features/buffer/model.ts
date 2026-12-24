@@ -12,9 +12,9 @@ export function bufferedTeams(state: EntityBufferState): LadderTeam[] {
 }
 
 /**
- * Legacy `BufferUtil.updateVersusLink`: the teams' legacy uids and the
- * clans' ids by group, and the versus match type select's value. Null until
- * both groups have an item.
+ * The versus of the buffer: the teams' legacy uids and the clans' ids by group,
+ * and the versus match type select's value. Null until both groups have an
+ * item.
  */
 export function bufferVersusParams(
   state: EntityBufferState,
@@ -37,16 +37,13 @@ export function bufferVersusParams(
   };
 }
 
-/** Legacy `BufferUtil.updateGroupLink`: the clans' ids; null without clans. */
+/** The clans' ids; null without clans. */
 export function bufferGroupIds(state: EntityBufferState): GroupIds | null {
   if (state.clans.size === 0) return null;
   return groupIds({ clanId: [...state.clans.keys()] });
 }
 
-/**
- * Legacy `BufferUtil.updateGenericTeamLegacyUidLink`: `root` with the teams'
- * legacy uids; null without teams.
- */
+/** `root` with the teams' legacy uids; null without teams. */
 export function teamToolHref(
   root: string,
   state: EntityBufferState,
@@ -58,7 +55,7 @@ export function teamToolHref(
   return root + params.toString();
 }
 
-/** Legacy `BufferUtil.copyCharacterId`: every member's character id. */
+/** Every member's character id. */
 export function characterIdsText(state: EntityBufferState): string {
   return bufferedTeams(state)
     .flatMap((team) => team.members ?? [])
@@ -66,15 +63,11 @@ export function characterIdsText(state: EntityBufferState): string {
     .join(",");
 }
 
-/** Legacy `BufferUtil.copyTeamLegacyUid`. */
 export function teamLegacyUidsText(state: EntityBufferState): string {
   return bufferedTeams(state).map(teamLegacyUid).join(",");
 }
 
-/**
- * Legacy `BufferUtil.copyClanId`: the members' clans, then the buffered
- * clans; duplicates are kept.
- */
+/** The members' clans, then the buffered clans; duplicates are kept. */
 export function clanIdsText(state: EntityBufferState): string {
   const memberClanIds = bufferedTeams(state)
     .flatMap((team) => team.members ?? [])

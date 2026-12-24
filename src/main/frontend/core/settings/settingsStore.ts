@@ -1,7 +1,7 @@
 // Typed settings store backed by a KeyValueStorage. Reads go to the storage
-// every time, so writes of other tabs are never stale (legacy
-// `CachedLocalStorage` needed a TTL for that); parsed values are memoized per
-// raw string, so unchanged settings keep their identity (useSyncExternalStore).
+// every time, so writes of other tabs are never stale; parsed values are
+// memoized per raw string, so unchanged settings keep their identity
+// (useSyncExternalStore).
 
 import type { Setting } from "./setting";
 import type { KeyValueStorage } from "./storage";

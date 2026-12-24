@@ -1,5 +1,3 @@
-// Ladder helpers ported from legacy Util.js.
-
 import { LEAGUE, RACE, TEAM_FORMAT, TIER_RANGE } from "./enums";
 import type { League, Race, TeamFormat, TeamType } from "./enums";
 import { enumOfNamePrefix } from "./enumUtil";

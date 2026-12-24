@@ -1,6 +1,6 @@
-// Stream filters (legacy `fragments/search :: stream-filters`): the stream
-// search tab and the featured streams filters of the settings tab store the
-// same filters under different key suffixes, with different defaults.
+// Stream filters: the stream search tab and the featured streams filters of the
+// settings tab store the same filters under different key suffixes, with
+// different defaults.
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 import {
@@ -28,7 +28,7 @@ const KEY_SUFFIXES: Readonly<Record<StreamFiltersVariant, string>> = {
   featured: "-featured",
 };
 
-/** Prefixed sort strings, e.g. "-rating" (legacy `SortParameter`). */
+/** Prefixed sort strings, e.g. "-rating". */
 export const STREAM_SORT_OPTIONS = SERVER_CONSTANTS.streamSortings.map(
   (sorting) => ({
     label: sorting.name,
@@ -39,7 +39,7 @@ export const STREAM_SORT_OPTIONS = SERVER_CONSTANTS.streamSortings.map(
   }),
 );
 
-/** "all" or a legacy `TEAM_FORMAT_TYPE` name. */
+/** "all" or a `TEAM_FORMAT_TYPE` name. */
 export const STREAM_TEAM_FORMAT_OPTIONS = [
   { label: "All", value: "all" },
   { label: "1v1", value: "1V1" },
@@ -48,7 +48,6 @@ export const STREAM_TEAM_FORMAT_OPTIONS = [
 export type StreamTeamFormatOption =
   (typeof STREAM_TEAM_FORMAT_OPTIONS)[number]["value"];
 
-/** Legacy `CommunityUtil.getStreamTeamFormats`. */
 export function streamTeamFormats(
   option: StreamTeamFormatOption,
 ): readonly TeamFormat[] {
@@ -138,7 +137,7 @@ export const STREAM_FILTER_SETTINGS: Readonly<
   featured: createStreamFilterSettings("featured"),
 });
 
-/** Stream search card layout (legacy `stream-layout` select). */
+/** Stream search card layout. */
 export const STREAM_LAYOUT = defineSetting(
   "stream-layout",
   choiceCodec(["twitch", "compact"]),

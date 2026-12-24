@@ -1,5 +1,4 @@
-// Colors of the match-up matrix's highlighted cells, ported from legacy
-// MatrixUI and StatsUtil `addMapFilmSummaryRaceColors`. The race colors differ
+// Colors of the match-up matrix's highlighted cells. The race colors differ
 // from the charts' ones (`chartColors.ts`): these are for text and cell
 // backgrounds.
 

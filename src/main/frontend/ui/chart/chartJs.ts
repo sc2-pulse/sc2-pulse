@@ -33,7 +33,7 @@ Chart.register(
   zoomPlugin,
   annotationPlugin,
 );
-// Legacy positioners, selected by the "chart-tooltip-position" setting.
+// Positioners, selected by the "chart-tooltip-position" setting.
 Tooltip.positioners.dataXCursorY = (elements, position) => {
   const element = elements[0]?.element;
   return element === undefined ? position : { x: element.x, y: position.y };

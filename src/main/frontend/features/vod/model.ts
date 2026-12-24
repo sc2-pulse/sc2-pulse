@@ -1,4 +1,4 @@
-// The VOD search (legacy VODUtil.js): ladder matches with Twitch VODs.
+// The VOD search: ladder matches with Twitch VODs.
 
 import { z } from "zod";
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
@@ -39,7 +39,7 @@ function numberInput(max: number) {
     .optional();
 }
 
-/** Labels of the ranges, as in their legacy error messages. */
+/** Labels of the ranges in error messages. */
 const RANGES = [
   { prefix: "rating", label: "MMR" },
   { prefix: "duration", label: "Duration(minutes)" },
@@ -140,8 +140,7 @@ export function submittedVodSearch(fields: VodSearchFields): VodSearchParams {
 }
 
 /**
- * Legacy `FormUtil.getFormErrors`: every max must be at least its min; the
- * form shows them without a request.
+ * Every max must be at least its min; the form shows them without a request.
  */
 export function vodSearchRangeErrors(fields: VodSearchFields): string {
   return RANGES.flatMap(({ prefix, label }) => {

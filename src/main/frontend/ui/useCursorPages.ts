@@ -31,8 +31,8 @@ export interface CursorPagesResult<T> {
   /** Another filter's items are shown while the first page loads. */
   readonly isReplacing: boolean;
   /**
-   * The next page's legacy loading status: none while more pages may load and
-   * while items are replaced, complete at the end.
+   * The next page's loading status: none while more pages may load and while
+   * items are replaced, complete at the end.
    */
   readonly status: LoadingStatus;
   /**
@@ -43,10 +43,10 @@ export interface CursorPagesResult<T> {
 }
 
 /**
- * Infinite scroll over cursor pages (legacy `ElementUtil.infiniteScroll` +
- * `Session.load`): the next page loads while the indicator is near the
- * viewport, one page at a time; a failed page stops the list. The first page
- * of another filter loads at once: the shown items keep the indicator away.
+ * Infinite scroll over cursor pages: the next page loads while the indicator is
+ * near the viewport, one page at a time; a failed page stops the list. The
+ * first page of another filter loads at once: the shown items keep the
+ * indicator away.
  */
 export function useCursorPages<T>({
   key,

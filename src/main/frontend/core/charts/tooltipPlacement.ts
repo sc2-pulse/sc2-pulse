@@ -1,5 +1,4 @@
-// HTML tooltip placement ported from legacy ChartUtil (`setTooltipPosition`,
-// `calculateTooltipPosition`).
+// HTML tooltip placement.
 
 export type TooltipPositionMode = "dataXCursorY" | "cursorXCursorY" | "average";
 export type TooltipXAlign = "left" | "center" | "right" | "auto";
@@ -28,9 +27,6 @@ export interface TooltipPlacementInput {
  * Tooltip [left, top] in the container. Modes that follow the data place the
  * tooltip on the side away from the canvas center; the cursor mode uses the
  * align settings ("auto": away from the center too).
- *
- * Deviation: legacy evaluated `stored || isMobile ? "average" : …`, so any
- * stored mode used the data placement and the align settings never applied.
  */
 export function tooltipPlacement(
   input: TooltipPlacementInput,

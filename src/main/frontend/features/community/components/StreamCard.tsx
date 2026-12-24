@@ -46,7 +46,6 @@ export interface StreamCardProps {
   loadedAt: number;
 }
 
-// Legacy `CommunityUtil.renderStream`.
 export function StreamCard({ stream, featured, loadedAt }: StreamCardProps) {
   const languageName = useLanguageName();
   const video = stream.stream;
@@ -150,8 +149,8 @@ interface StreamTeamLinkProps {
   loadedAt: number;
 }
 
-// Legacy `CommunityUtil.renderStreamTeamLink`. The team link is nested in the
-// stream link like in legacy: the compact layout's CSS grid depends on it.
+// The team link is nested in the stream link: the compact layout's CSS grid
+// depends on it.
 function StreamTeamLink({ stream, team, loadedAt }: StreamTeamLinkProps) {
   const { contextPath } = useRuntimeConfig();
   const region = team.region.toLowerCase();

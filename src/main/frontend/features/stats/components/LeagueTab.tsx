@@ -16,7 +16,7 @@ const REGION_BAR_CHART: ChartSpec = {
   yTitle: "%",
 };
 
-// Legacy `#stats-league`: league distribution by season and by region.
+// League distribution by season and by region.
 export function LeagueTab({ stats, status }: StatsTabProps) {
   return stats === undefined ? null : <League stats={stats} status={status} />;
 }

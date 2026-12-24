@@ -8,7 +8,6 @@ import type { LadderTeamMember } from "../../../core/queries/characters";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { characterTitle, reportsCheaterFlag } from "../model";
 
-// Legacy `ElementUtil.createCheaterFlag`.
 const REPORT_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
   CheaterFlag,
   string
@@ -32,7 +31,7 @@ interface TitleClanLinkProps {
   clan: { readonly id: number; readonly tag: string };
 }
 
-// Legacy `.clan-auto-search` links: the clan's group view.
+// Opens the clan's group view.
 function TitleClanLink({ id, clan }: TitleClanLinkProps) {
   const { contextPath } = useRuntimeConfig();
   const openGroup = useGroupOpener();
@@ -61,10 +60,9 @@ export interface CharacterTitleProps {
 }
 
 /**
- * The modal title `#player-info-title` (legacy `updateCharacterInfoName`):
- * region, shown name with clan or pro team, the in-game name, the pro flag
- * and the report flag, which toggles the reports, or that they failed to load.
- * Whitespace like the legacy markup's.
+ * The modal title `#player-info-title`: region, shown name with clan or pro
+ * team, the in-game name, the pro flag and the report flag, which toggles the
+ * reports, or that they failed to load.
  */
 export function CharacterTitle({
   member,

@@ -17,8 +17,8 @@ export function useThemePreference(): ThemePreference {
 }
 
 /**
- * The theme the page shows: the theme setting, "device" following the
- * browser's color scheme (legacy `Session.refreshTheme`).
+ * The theme the page shows: the theme setting, "device" following the browser's
+ * color scheme.
  */
 export function useResolvedTheme(): Theme {
   const preference = useThemePreference();

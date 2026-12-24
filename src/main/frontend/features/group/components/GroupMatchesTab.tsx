@@ -14,10 +14,9 @@ import { isMainGroupParticipant } from "../model";
 import type { GroupTabProps } from "./tabProps";
 
 /**
- * The "Matches" tab pane `#group-matches` (legacy `GroupUtil.updateMatches`):
- * pages of the group's matches, loaded while the loading indicator is near
- * the viewport. Another type replaces the shown matches once its first page is
- * loaded.
+ * The "Matches" tab pane `#group-matches`: pages of the group's matches, loaded
+ * while the loading indicator is near the viewport. Another type replaces the
+ * shown matches once its first page is loaded.
  */
 export function GroupMatchesTab({
   ids: loadedIds,

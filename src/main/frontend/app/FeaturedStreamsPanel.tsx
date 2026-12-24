@@ -8,9 +8,8 @@ import { useRuntimeConfig } from "../ui/runtimeConfig";
 export const FEATURED_STREAMS_ROOT_ID = "featured-streams-root";
 
 /**
- * Legacy `layout/base.html` side column: the featured streams with links to
- * the stream search and the settings (their filters), in the app shell's
- * server-rendered column.
+ * The side column: the featured streams with links to the stream search and the
+ * settings (their filters), in the app shell's server-rendered column.
  */
 export function FeaturedStreamsPanel() {
   const { contextPath } = useRuntimeConfig();

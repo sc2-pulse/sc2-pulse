@@ -245,7 +245,7 @@ describe("matchViews", () => {
       losses: 15,
       globalRank: 150,
       regionRank: null,
-      // Team counts stay current, like legacy.
+      // Team counts stay current.
       globalTeamCount: 1000,
       league: { type: 3 },
       tierType: 2,

@@ -7,10 +7,10 @@ import { unreviewedEvidenceCount } from "../model";
 import { useAllReports } from "./useAllReports";
 
 /**
- * Legacy `Session.updateReportsNotifications`: the number of loaded evidence a
- * moderator hasn't voted on, next to the personal and reports tab names.
- * The reports tab's viewers (moderators, admins) load the reports with the
- * page, like legacy startup: the alert shows before the tab is opened.
+ * The number of loaded evidence a moderator hasn't voted on, next to the
+ * personal and reports tab names. The reports tab's viewers (moderators,
+ * admins) load the reports with the page: the alert shows before the tab is
+ * opened.
  */
 export function ReportsTabAlert() {
   const { roles } = useRuntimeConfig();

@@ -8,7 +8,7 @@ export interface GroupLinkProps {
   children: ReactNode;
 }
 
-/** Legacy `GroupUtil.createGroupLink`: opens the group view in the page. */
+/** Opens the group view in the page. */
 export function GroupLink({ ids, children }: GroupLinkProps) {
   const { contextPath } = useRuntimeConfig();
   const openGroup = useGroupOpener();

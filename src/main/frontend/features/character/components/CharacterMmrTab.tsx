@@ -8,7 +8,7 @@ import type { CharacterActions } from "../actions";
 import { characterMmrQueueData, legacyUidRace, MMR_QUEUES } from "../model";
 import type { CharacterTabProps } from "./tabProps";
 
-/** The character's MMR history settings (legacy `mmr-*` inputs). */
+/** The character's MMR history settings. */
 const CHARACTER_MMR_HISTORY = mmrHistorySettings("mmr");
 
 export interface CharacterMmrTabProps extends CharacterTabProps {
@@ -20,9 +20,8 @@ const renderRace = (legacyUid: string) => (
 );
 
 /**
- * The "MMR" tab pane `#player-stats-mmr` (legacy `CharacterUtil.MMR_HISTORY`):
- * the MMR history of the character's teams of a format, loaded when the tab
- * is shown, once per open.
+ * The "MMR" tab pane `#player-stats-mmr`: the MMR history of the character's
+ * teams of a format, loaded when the tab is shown, once per open.
  */
 export function CharacterMmrTab({
   member,

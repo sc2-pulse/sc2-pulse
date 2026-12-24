@@ -1,4 +1,4 @@
-/** Cookie value, undefined if there is no such cookie (legacy: ""). */
+/** Cookie value, undefined if there is no such cookie. */
 export function getCookie(
   name: string,
   cookies: string = document.cookie,

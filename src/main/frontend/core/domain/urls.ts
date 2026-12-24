@@ -1,8 +1,6 @@
-// URL helpers ported from legacy Util.js.
-
 import { encodeSpace } from "./strings";
 
-/** Query params of a link's href (legacy `Util.getHrefUrlSearchParams`). */
+/** Query params of a link's href. */
 export function getHrefUrlSearchParams(href: string): URLSearchParams {
   const paramIx = href.indexOf("?");
   if (paramIx === -1) return new URLSearchParams();
@@ -21,7 +19,7 @@ export function formDataParams(formData: FormData): URLSearchParams {
   return params;
 }
 
-/** Form-urlencoded string values; files are skipped (legacy encoding). */
+/** Form-urlencoded string values; files are skipped. */
 export function urlencodeFormData(formData: FormData): string {
   const pairs: string[] = [];
   for (const [name, value] of formData.entries())

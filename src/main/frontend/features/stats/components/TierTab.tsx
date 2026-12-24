@@ -6,7 +6,7 @@ import { tierTable } from "../model/tierThresholds";
 import type { LadderStats } from "../urlQuery";
 import type { StatsTabProps } from "./ActivityTab";
 
-// Legacy `#stats-tier`: MMR ranges of league tiers by region.
+// MMR ranges of league tiers by region.
 export function TierTab({ stats, status }: StatsTabProps) {
   return (
     <div className="position-relative">

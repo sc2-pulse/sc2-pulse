@@ -1,8 +1,8 @@
 import { chunks } from "../domain/collections";
 
 /**
- * Batches of a server limit, requested in parallel like legacy
- * `SC2PulseAPI.batchExecute`; results are concatenated in order.
+ * Batches of a server limit, requested in parallel; results are concatenated in
+ * order.
  */
 export async function batched<P, T>(
   params: readonly P[],

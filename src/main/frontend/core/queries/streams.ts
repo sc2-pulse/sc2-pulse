@@ -19,8 +19,8 @@ export interface LoadedStreams {
 }
 
 /**
- * Live streams with ladder data. A 500 holds the streams of the services
- * that answered and the failed services (legacy accepted 200 and 500).
+ * Live streams with ladder data. A 500 holds the streams of the services that
+ * answered and the failed services.
  */
 export function streamsQuery(
   client: ApiClient,

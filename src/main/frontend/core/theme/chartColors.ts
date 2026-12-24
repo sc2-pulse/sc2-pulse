@@ -1,6 +1,5 @@
-// Chart colors ported from legacy SC2Restful.js (`COLORS`, `UNIQUE_COLORS`,
-// `getPredefinedOrRandomColor`). Dataset color names are lowercase enum or
-// group names ("us", "terran", "gold", "global", …).
+// Chart colors. Dataset color names are lowercase enum or group names ("us",
+// "terran", "gold", "global", …).
 
 import type { Theme } from "../domain/enums";
 import { randomRgbColorString } from "./colors";

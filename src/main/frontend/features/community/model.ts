@@ -1,5 +1,4 @@
-// Stream filters to request parameters and stream display rules, ported from
-// legacy CommunityUtil.js.
+// Stream filters to request parameters and stream display rules.
 
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
 import { SOCIAL_MEDIA, TEAM_FORMAT } from "../../core/domain/enums";
@@ -15,10 +14,10 @@ import {
   type StreamTeamFormatOption,
 } from "../../core/settings/streamFilters";
 
-/** Legacy refresh interval of both stream views. */
+/** Refresh interval of both stream views. */
 export const STREAM_REFRESH_MILLIS = 60_000;
 
-/** Typed numbers are applied after this pause (legacy `INPUT_TIMEOUT`). */
+/** Typed numbers are applied after this pause. */
 export const STREAM_INPUT_DELAY_MILLIS = 1000;
 
 export interface StreamFilterValues {
@@ -49,10 +48,7 @@ const SOCIAL_MEDIA_NAMES: ReadonlyMap<SocialMedia, SocialMediaName> = new Map(
   ]),
 );
 
-/**
- * Legacy `FormUtil.getGreaterThenErrors` of the MMR inputs; empty inputs
- * aren't compared.
- */
+/** The MMR inputs' error; empty inputs aren't compared. */
 export function ratingRangeError(
   ratingMin: string,
   ratingMax: string,
@@ -67,7 +63,6 @@ function optionalNumber(text: string): number | undefined {
   return text === "" ? undefined : Number(text);
 }
 
-/** Legacy `CommunityUtil.createStreamUrlParameters`. */
 export function streamParameters(values: StreamFilterValues): StreamParameters {
   const ratingMin = optionalNumber(values.ratingMin);
   const ratingMax = optionalNumber(values.ratingMax);
@@ -88,7 +83,7 @@ export function streamParameters(values: StreamFilterValues): StreamParameters {
     ...(values.limitPlayer === null
       ? {}
       : {
-          // Legacy used 5 for an empty input.
+          // The server's default for an empty input.
           limitPlayer:
             optionalNumber(values.limitPlayer) ??
             SERVER_CONSTANTS.featuredStreamSkilledSlotCount,
@@ -111,7 +106,7 @@ export function filterSecondaryPlayerStreams(
   });
 }
 
-/** Legacy `CharacterUtil.renderLadderProPlayer`, or the stream's user name. */
+/** The streamer's pro player name, or the stream's user name. */
 export function streamerName(stream: LadderVideoStream): string {
   const proPlayer = stream.proPlayer;
   if (proPlayer?.proPlayer == null) return stream.stream?.userName ?? "";
@@ -132,8 +127,8 @@ export function streamingMember(
 }
 
 /**
- * Whether the team played recently enough to be the streamer's current
- * team; the server shows older (inferred) teams too, legacy grays them out.
+ * Whether the team played recently enough to be the streamer's current team;
+ * the server shows older (inferred) teams too, they are grayed out.
  */
 export function isCurrentStreamTeam(team: StreamTeam, now: number): boolean {
   return (

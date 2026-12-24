@@ -36,9 +36,9 @@ function revealCharacterOf(
 }
 
 /**
- * The body of the legacy modal `#modal-reveal-player` (REVEALER): imports,
- * the reveal or unlink of the shown account, the pro player form, the log.
- * Everything is about the character shown when the view was opened.
+ * The body of the reveal dialog (REVEALER): imports, the reveal or unlink of
+ * the shown account, the pro player form, the log. Everything is about the
+ * character shown when the view was opened.
  */
 export function RevealView({
   shownCharacter,

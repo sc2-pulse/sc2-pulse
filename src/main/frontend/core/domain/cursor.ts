@@ -1,5 +1,3 @@
-// Port of legacy Cursor.js.
-
 import { NAVIGATION_DIRECTION } from "./enums";
 import type { NavigationDirection } from "./enums";
 

@@ -12,7 +12,7 @@ import { seedRouteData } from "./routeDataSeeds";
 export function startApp(): void {
   const appRoot = findAppRoot();
   if (appRoot === null) return;
-  // Like legacy `Session.onError`: a failed request marks the page.
+  // A failed request marks the page.
   const context = createAppContext({ reportError: markPageError });
   const routeData = takeRouteData();
   if (routeData !== null) seedRouteData(context, routeData);

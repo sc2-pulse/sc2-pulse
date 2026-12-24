@@ -1,4 +1,4 @@
-// Tier MMR ranges table (legacy StatsUtil `updateLeagueBoundsView`).
+// Tier MMR ranges table.
 
 import { enumOfId, findEnumOfName } from "../../../core/domain/enumUtil";
 import { LEAGUE, REGION, type League } from "../../../core/domain/enums";

@@ -4,7 +4,7 @@ import { ApiError } from "./errors";
 
 describe("errorMessage", () => {
   it.each<[unknown, string]>([
-    // Legacy only matched "409" (an empty HTTP/2 status text).
+    // An HTTP/2 response has an empty status text.
     [new ApiError(409, "", null), "409 Conflict. The entity"],
     [new ApiError(409, "Conflict", null), "409 Conflict. The entity"],
     [new ApiError(404, "Not Found", null), "404 Not Found"],

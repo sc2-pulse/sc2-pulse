@@ -14,12 +14,12 @@ export function fixedClock(epochMillis: number): Clock {
 
 export const DAY_MILLIS = 86_400_000;
 
-/** Current UTC date, "2020-01-31" (legacy `Util.currentISODateString`). */
+/** Current UTC date, "2020-01-31". */
 export function currentIsoDateString(clock: Clock = SYSTEM_CLOCK): string {
   return currentIsoDateTimeString(clock).substring(0, 10);
 }
 
-/** Current UTC date-time (legacy `Util.currentISODateTimeString`). */
+/** Current UTC date-time. */
 export function currentIsoDateTimeString(clock: Clock = SYSTEM_CLOCK): string {
   return new Date(clock.now()).toISOString();
 }

@@ -23,8 +23,8 @@ export interface PopoverProps {
   placement?: Placement;
 }
 
-// Bootstrap 4 popover; legacy popovers are hover-triggered with "auto" placement and rich
-// content (rank and games tables, report voters).
+// Bootstrap 4 popover: hover-triggered with "auto" placement and rich content
+// (rank and games tables, report voters).
 export function Popover({ title, content, children, placement }: PopoverProps) {
   const id = useId();
   const isClient = useIsClient();

@@ -1,6 +1,5 @@
-// The app's modal dialogs that features open: the report form, the reveal
-// form and the generic message dialog (legacy `#report-character-modal`,
-// `#modal-reveal-player`, `#modal-generic`).
+// The app's modal dialogs that features open: the report form, the reveal form
+// and the generic message dialog.
 
 import { createStore } from "zustand/vanilla";
 import type { ReadonlyStore } from "../../core/services/store";
@@ -21,7 +20,7 @@ export interface Dialogs extends ReadonlyStore<DialogsState> {
   readonly closeReportForm: () => Promise<void>;
   readonly openRevealForm: () => void;
   readonly closeRevealForm: () => Promise<void>;
-  /** Shows a message; resolves once it's shown (legacy `showGenericModal`). */
+  /** Shows a message; resolves once it's shown. */
   readonly showMessage: (header: string, body: string) => Promise<void>;
   readonly dismissMessage: () => void;
 }

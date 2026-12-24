@@ -16,13 +16,13 @@ import { searchKey } from "../urlQuery";
 
 interface FilterDefinition {
   readonly prefix: ClanSearchFilterPrefix;
-  /** Legacy element id prefix of the min/max inputs. */
+  /** Element id prefix of the min/max inputs. */
   readonly idRoot: string;
   readonly label: ReactNode;
   readonly step: number;
 }
 
-// Legacy `fragments/search :: search-filter` inputs, in form order.
+// In form order.
 const FILTERS: readonly FilterDefinition[] = [
   {
     prefix: "activeMembers",
@@ -48,7 +48,7 @@ const FILTERS: readonly FilterDefinition[] = [
     step: 0.1,
   },
 ];
-/** Legacy form data: a tag or name disables the other fields. */
+/** A tag or name disables the other fields. */
 function formSearch(fields: ClanSearchFields): ClanSearchParams {
   return submittedClanSearch(
     fields.tagOrName === ""
@@ -64,8 +64,8 @@ export interface ClanSearchFormProps {
 }
 
 /**
- * Legacy `#form-search-clan`: the search of the URL. Fields the user changes
- * are saved for the tab's link; a tag or name disables the others.
+ * The search of the URL. Fields the user changes are saved for the tab's link;
+ * a tag or name disables the others.
  */
 export function ClanSearchForm({ search, onSubmit }: ClanSearchFormProps) {
   const store = useSettingsStore();
@@ -91,7 +91,7 @@ export function ClanSearchForm({ search, onSubmit }: ClanSearchFormProps) {
       id="form-search-clan"
       onSubmit={(event) => {
         event.preventDefault();
-        // Disabled filters are checked too, like legacy.
+        // Disabled filters are checked too.
         const errors = clanSearchFilterErrors(
           FILTERS.map(({ prefix }) => ({
             prefix,
@@ -104,7 +104,7 @@ export function ClanSearchForm({ search, onSubmit }: ClanSearchFormProps) {
         onSubmit(formSearch(fields));
       }}
     >
-      {/* Spaces between inline blocks as in the legacy markup. */}
+      {/* Spaces between inline blocks. */}
       <div className="d-inline-block">
         {FILTERS.map((filter, index) => (
           <Fragment key={filter.prefix}>

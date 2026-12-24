@@ -6,7 +6,7 @@ import {
 } from "../core/browser/environment";
 import type { OverlayId } from "./routeData";
 
-/** The overlays' element ids (legacy modal ids). */
+/** The overlays' element ids. */
 const OVERLAY_ELEMENT_IDS: Readonly<Record<OverlayId, string>> = {
   character: "player-info",
   group: "group",
@@ -14,8 +14,8 @@ const OVERLAY_ELEMENT_IDS: Readonly<Record<OverlayId, string>> = {
 };
 
 /**
- * Legacy `BootstrapUtil.showModal` of embedded modals: a shown overlay
- * scrolls into view; closing it restores the section's scroll position.
+ * A shown overlay scrolls into view; closing it restores the section's scroll
+ * position.
  */
 export function useOverlayScroll(overlay: OverlayId | undefined): void {
   const sectionScroll = useRef(0);

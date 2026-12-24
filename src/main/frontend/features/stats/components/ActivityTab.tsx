@@ -49,7 +49,7 @@ export interface LoadedStatsProps extends StatsTabProps {
   stats: LadderStats;
 }
 
-// Legacy `#stats-global` ("Activity"): population per season.
+// The "Activity" tab: population per season.
 export function ActivityTab({ stats, status }: StatsTabProps) {
   return stats === undefined ? null : (
     <Activity stats={stats} status={status} />

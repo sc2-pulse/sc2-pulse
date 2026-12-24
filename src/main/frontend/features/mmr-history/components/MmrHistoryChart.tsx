@@ -63,20 +63,18 @@ export interface MmrHistoryChartProps {
   onHoverPoint: (point: HistoryPoint | null) => void;
 }
 
-// Legacy `fragments/section :: chartjs` of the MMR history (`updateHistoryView`,
-// ChartUtil MMR options): created with the first history, hidden without one.
+// The MMR chart: created with the first history, hidden without one.
 export function MmrHistoryChart(props: MmrHistoryChartProps) {
   const { prefix, history, status } = props;
-  // Legacy created the chart (and its zoom control) with the first history.
+  // The chart (and its zoom control) is created with the first history.
   const [created, setCreated] = useState(false);
   if (history !== null && !created) setCreated(true);
   if (!created)
     return (
       <div className="container-chart-outer">
         <div className="container-chart-components" />
-        {/* Legacy: an empty canvas until the first load hides it. The page
-            keeps its legacy height while the browser scrolls to the tab pane
-            that legacy startup puts in the URL. */}
+        {/* An empty canvas until the first load hides it, so the page keeps
+            its height while it scrolls to the tab. */}
         <div
           id={`${prefix}-chart-container`}
           className={classNames(
@@ -195,7 +193,7 @@ function LoadedMmrHistoryChart({
       spec={spec}
       table={data?.table ?? null}
       containerClassName={history === null ? "d-none" : undefined}
-      // Legacy "Zoom" means a y axis fitting the data, not starting at zero.
+      // "Zoom" means a y axis fitting the data, not starting at zero.
       beginAtZero={!zoom}
       yRange={topPercent && !zoom ? { min: 0, max: 100 } : undefined}
       yReversed={topPercent}
@@ -215,7 +213,7 @@ function LoadedMmrHistoryChart({
   );
 }
 
-/** Legacy `data-chart-tooltip-table-headers` after the team header. */
+/** The tooltip table's headers after the team header. */
 const TOOLTIP_HEADERS = [
   "Season",
   "League",
@@ -288,8 +286,7 @@ interface MmrTooltipTableProps {
   formats: Formats;
 }
 
-// Legacy `appendVerticalTooltipData`/`appendHorizontalTooltipData` with
-// `MmrHistory.getAdditionalHistoryData` lines.
+// The tooltip: the hovered points' values.
 function MmrTooltipTable({
   state,
   data,
@@ -370,7 +367,7 @@ function tooltipLines(
 ): ReactNode[] {
   const value = (column: (typeof COLUMN)[keyof typeof COLUMN]) =>
     pointValue(point, column, complete);
-  // Legacy `value || "-"`: 0 shows the placeholder too.
+  // 0 shows the placeholder too.
   const text = (column: (typeof COLUMN)[keyof typeof COLUMN]) => {
     const columnValue = value(column);
     return columnValue === null || columnValue === 0
@@ -411,7 +408,6 @@ function tooltipLines(
   ];
 }
 
-// Legacy `createHistoryGames`.
 function Games({ games, wins }: { games: number | null; wins: number | null }) {
   if (games === null)
     return <TwoLines first={PLACEHOLDER} second={PLACEHOLDER} />;
@@ -427,7 +423,6 @@ function Games({ games, wins }: { games: number | null; wins: number | null }) {
   );
 }
 
-// Legacy `createHistoryRank`.
 function Rank({
   rank,
   teamCount,

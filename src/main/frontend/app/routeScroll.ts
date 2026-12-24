@@ -1,10 +1,9 @@
 // Scroll positions of route changes: a new URL's content (direct load, in-app
-// link) scrolls into view once loaded, like legacy
-// `HistoryUtil.restoreState`; back/forward and reloads restore the entry's
-// position, like the browser does for pages; tab switches and in-place loads
-// keep the position. A submitted form scrolls to its result, also if its
-// URL was shown. Views that record their URL after showing it (form
-// results, pages) scroll themselves.
+// link) scrolls into view once loaded; back/forward and reloads restore the
+// entry's position, like the browser does for pages; tab switches and in-place
+// loads keep the position. A submitted form scrolls to its result, also if its
+// URL was shown. Views that record their URL after showing it (form results,
+// pages) scroll themselves.
 
 import {
   pageScrollY,

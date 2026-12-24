@@ -21,7 +21,6 @@ const EMPTY_VERSUS: Versus = {
 
 const EMPTY_PAGE: MatchPage = { navigation: {}, result: [] };
 
-/** Legacy `VersusUtil.updateVersusModel`. */
 export function versusQuery(
   client: ApiClient,
   params: VersusParams,
@@ -35,10 +34,7 @@ export function versusQuery(
   };
 }
 
-/**
- * Legacy `VersusUtil.loadNextMatchesModel`: the matches after `last`, the
- * last loaded one, newest first.
- */
+/** The matches after `last`, the last loaded one, newest first. */
 export function versusMatchesQuery(
   client: ApiClient,
   params: VersusParams,

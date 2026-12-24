@@ -5,9 +5,9 @@ export type LazyImageProps = Omit<ComponentProps<"img">, "loading" | "alt"> & {
   alt: string;
 };
 
-// A lazy image with legacy's placeholder background until it has loaded
-// (`ElementUtil.addLoadClassWatcher`, `img[loading="lazy"]:not(.loaded)`).
-// A new source starts unloaded again.
+// A lazy image with a placeholder background until it has loaded
+// (`img[loading="lazy"]:not(.loaded)` in sc2.css). A new source starts unloaded
+// again.
 export function LazyImage(props: LazyImageProps) {
   return <LoadedClassImage key={props.src} {...props} />;
 }

@@ -1,13 +1,12 @@
-// The entity buffer (legacy `Buffer.js`, `BufferUtil.js`): teams and clans
-// collected from any table to use together: versus, group and team MMR
-// views, copied ids, tool links. Page memory only, like legacy.
+// The entity buffer: teams and clans collected from any table to use together:
+// versus, group and team MMR views, copied ids, tool links. Page memory only.
 
 import { createStore } from "zustand/vanilla";
 import type { Clan } from "../queries/clans";
 import type { LadderTeam } from "../queries/teams";
 import type { ReadonlyStore } from "../services/store";
 
-/** The versus side of an item (legacy `bufferGroup`, "G1"/"G2"). */
+/** The versus side of an item. */
 export type BufferGroup = 1 | 2;
 
 export interface BufferEntry<T> {
@@ -20,8 +19,8 @@ export interface EntityBufferState {
   readonly teams: ReadonlyMap<number, BufferEntry<LadderTeam>>;
   readonly clans: ReadonlyMap<number, BufferEntry<Clan>>;
   /**
-   * Epoch millis of the last added or removed item. Legacy re-rendered the
-   * buffer tables then, so "last played" is relative to it.
+   * Epoch millis of the last added or removed item; "last played" is relative
+   * to it.
    */
   readonly changedAt: number;
 }

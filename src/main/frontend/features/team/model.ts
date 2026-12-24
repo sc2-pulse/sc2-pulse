@@ -1,5 +1,4 @@
-// The team search (legacy TeamUtil.js): a fuzzy search of recently active
-// teams.
+// The team search: a fuzzy search of recently active teams.
 
 import { z } from "zod";
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
@@ -28,9 +27,7 @@ export interface TeamSearchParams {
   readonly winsMax: number | null;
 }
 
-/** Legacy `TeamUtil.TEAM_SEARCH_MMR_OFFSET`. */
 export const TEAM_SEARCH_MMR_OFFSET = 50;
-/** Legacy `TeamUtil.TEAM_SEARCH_GAMES_OFFSET`. */
 export const TEAM_SEARCH_GAMES_OFFSET = 2;
 /** The wins input's max. */
 export const TEAM_SEARCH_WINS_MAX = 9999;
@@ -54,10 +51,7 @@ const SELECT_SHAPE = {
 /** HTML's valid floating-point number: what number inputs submit. */
 const NUMBER_PATTERN = /^-?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?$/;
 
-/**
- * A number input: empty or an integer in its range. 0 is no filter, like
- * legacy (`parseInt` is falsy).
- */
+/** A number input: empty or an integer in its range. 0 is no filter. */
 function numberInput(max: number) {
   return z
     .string()
@@ -117,9 +111,8 @@ export function parseTeamSearchParams(
 }
 
 /**
- * The search of the form's fields. Legacy `TeamUtil.fuzzyTeamSearchParams`:
- * MMR ± {@link TEAM_SEARCH_MMR_OFFSET} (at least 1), wins down to
- * {@link TEAM_SEARCH_GAMES_OFFSET} fewer (at least 0).
+ * The search of the form's fields: MMR ± {@link TEAM_SEARCH_MMR_OFFSET} (at
+ * least 1), wins down to {@link TEAM_SEARCH_GAMES_OFFSET} fewer (at least 0).
  *
  * @throws InvalidUrlParamsError for invalid values
  */
@@ -217,7 +210,7 @@ export type TeamSearchFields = Readonly<
   Record<"queue" | "league" | "race" | "region" | "rating" | "wins", string>
 >;
 
-/** Race filters apply to 1v1 only (legacy `data-state-link-values`). */
+/** Race filters apply to 1v1 only. */
 export function hasRaceFilter({ queue }: Pick<TeamSearchFields, "queue">) {
   return queue === TEAM_FORMAT._1V1.fullName;
 }
@@ -276,10 +269,7 @@ function lastPlayedMillis(team: LadderTeam): number {
     : Date.parse(team.lastPlayed);
 }
 
-/**
- * Legacy `TeamUtil.sortTeamSearchModel`: descending by the last game or MMR;
- * teams without a last game go last.
- */
+/** Descending by the last game or MMR; teams without a last game go last. */
 export function sortTeams(
   teams: readonly LadderTeam[],
   sort: TeamSearchSort,
@@ -290,14 +280,12 @@ export function sortTeams(
   return teams.toSorted((a, b) => value(b) - value(a) || 0);
 }
 
-// Team rows (legacy `TeamUtil.updateTeamsTable`).
+// Team rows.
 
-/** Legacy `TeamUtil.TEAM_ONLINE_DURATION`. */
 export const TEAM_ONLINE_MILLIS = 40 * 60 * 1000;
-/** Legacy `TeamUtil.TEAM_OLD_DURATION`. */
 export const TEAM_OLD_MILLIS = 14 * 24 * 60 * 60 * 1000;
 
-/** Legacy `TeamUtil.isCheaterTeam`: a member is a confirmed cheater. */
+/** A member is a confirmed cheater. */
 export function isCheaterTeam(team: LadderTeam): boolean {
   return (team.members ?? []).some((member) => member.restrictions === true);
 }

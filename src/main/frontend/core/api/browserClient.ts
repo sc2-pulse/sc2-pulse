@@ -10,9 +10,8 @@ export interface BrowserApi {
 }
 
 /**
- * The page's API client: requests go through the cross-tab rate limiter
- * shared with legacy code. Create once per page; the app entry passes the
- * core/browser parts.
+ * The page's API client: requests go through the cross-tab rate limiter. Create
+ * once per page; the app entry passes the core/browser parts.
  */
 export function createBrowserApi(
   config: Pick<RuntimeConfig, "contextPath" | "applicationVersion">,

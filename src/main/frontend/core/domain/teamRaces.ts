@@ -1,5 +1,4 @@
-// Member race display rules ported from legacy TeamUtil.createRacesElem and
-// ElementUtil.createSegmentedBar.
+// Member race display rules.
 
 import { RACE, type Race } from "./enums";
 import { enumOfFullName } from "./enumUtil";
@@ -24,8 +23,8 @@ export interface MemberRaces {
 }
 
 /**
- * The `multi-race-main-race-threshold` setting text; legacy parsed it with
- * `parseInt` and used 75 for invalid and zero values.
+ * The `multi-race-main-race-threshold` setting text; 75 for invalid and zero
+ * values.
  */
 export function parseMainRaceThreshold(text: string): number {
   return Number.parseInt(text, 10) || DEFAULT_MAIN_RACE_THRESHOLD;

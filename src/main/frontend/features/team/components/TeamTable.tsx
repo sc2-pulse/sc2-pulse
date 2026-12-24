@@ -35,24 +35,21 @@ export interface TeamTableProps {
   teams: readonly LadderTeam[];
   /** Epoch millis the teams were loaded at; "last played" is relative to it. */
   loadedAt: number;
-  /**
-   * The team format column (legacy `data-ladder-format-show`); rows of a new
-   * format start a section.
-   */
+  /** The team format column; rows of a new format start a section. */
   showFormat?: boolean;
   /** Content before the misc cell's links, e.g. the buffer's group select. */
   miscPrefix?: (team: LadderTeam) => ReactNode;
-  /** The rank's top% (legacy `TeamUtil.appendRankInfo`), global by default. */
+  /** The rank's top%, global by default. */
   rankTopPercentage?: RankTopPercentage;
-  /** From this breakpoint on, two members share a line (legacy `multiRow`). */
+  /** From this breakpoint on, two members share a line. */
   membersBreakpoint?: "lg" | "xl" | undefined;
 }
 
 /**
  * - global: of the global rank
- * - none: hidden (legacy cursor pages: no page size)
- * - position: of the position among the table's non-cheater teams (legacy
- * page meta of a whole list)
+ * - none: hidden (cursor pages have no page size)
+ * - position: of the position among the table's non-cheater teams (a whole
+ * list)
  */
 export type RankTopPercentage = "global" | "none" | "position";
 
@@ -69,7 +66,6 @@ function topPercentages(
   );
 }
 
-// Legacy `fragments/table :: team` filled by `TeamUtil.updateTeamsTable`.
 export function TeamTable({
   containerId,
   id,
@@ -139,10 +135,7 @@ export function TeamTable({
 
 export interface TeamRowProps {
   team: LadderTeam;
-  /**
-   * Epoch millis "last played" is relative to; null hides the column
-   * (legacy `data-ladder-last-played-show="false"`).
-   */
+  /** Epoch millis "last played" is relative to; null hides the column. */
   loadedAt: number | null;
   className?: string | undefined;
   /** Cells before the rank: the format, a match's cells. */
@@ -151,7 +144,7 @@ export interface TeamRowProps {
   ratingSuffix?: ReactNode;
   /** Classes of the team (members) cell. */
   teamClassName?: string | undefined;
-  /** From this breakpoint on, two members share a line (legacy `multiRow`). */
+  /** From this breakpoint on, two members share a line. */
   membersBreakpoint?: "lg" | "xl" | undefined;
   /** Content before the misc cell's links. */
   miscPrefix?: ReactNode;
@@ -159,7 +152,6 @@ export interface TeamRowProps {
   topPercentage?: number | null | undefined;
 }
 
-/** A row of legacy `TeamUtil.updateTeamsTable`. */
 export function TeamRow({
   team,
   loadedAt,
@@ -217,8 +209,7 @@ interface TeamCellProps {
   team: LadderTeam;
 }
 
-// Legacy `TeamUtil.appendRankInfo` and `createDynamicRankTable`. Cheaters
-// have no rank.
+// The rank and its top%, all ranks on hover. Cheaters have no rank.
 function RankCell({
   team,
   cheater,
@@ -290,7 +281,7 @@ interface RankRowProps {
   teamCount: number | null | undefined;
 }
 
-// Legacy `TeamUtil.createRankRow`.
+// A scope's row of the ranks on hover.
 function RankRow({ scope, rank, teamCount }: RankRowProps) {
   const formats = useFormats();
   const count = teamCount == null ? null : formats.number.format(teamCount);
@@ -309,8 +300,7 @@ function RankRow({ scope, rank, teamCount }: RankRowProps) {
   );
 }
 
-// Legacy `TeamUtil.appendLeagueDiv` and `createDynamicLeagueTable`: the
-// league, and the leagues the global and region ranks would have.
+// The league, and the leagues the global and region ranks would have.
 function LeagueCell({ team }: TeamCellProps) {
   return (
     <Popover
@@ -364,8 +354,7 @@ const MEMBER_CLASS_NAMES = {
   },
 } as const;
 
-// Legacy `TeamUtil.createMembersCell`: one member per line on medium
-// screens, two per line from the breakpoint on.
+// One member per line on medium screens, two per line from the breakpoint on.
 function MembersCell({
   team,
   className,
@@ -393,7 +382,7 @@ function MembersCell({
   );
 }
 
-// Legacy `TeamUtil.appendGamesInfo` and `createDynamicGamesTable`.
+// The games, their details on hover.
 function GamesCell({ team }: TeamCellProps) {
   return (
     <Popover
@@ -423,8 +412,7 @@ function GamesRow({ type, count }: { type: string; count: number }) {
   );
 }
 
-// Legacy `TeamUtil.createLastPlayedCell` and
-// `createDynamicLastPlayedContent`.
+// When the team played last, the details on hover.
 function LastPlayedCell({
   team,
   loadedAt,
@@ -459,8 +447,7 @@ function LastPlayedCell({
   );
 }
 
-// Legacy `TeamUtil.createMiscCell`: the team MMR history link and the buffer
-// toggle.
+// The team MMR history link and the buffer toggle.
 function MiscCell({ team, prefix }: TeamCellProps & { prefix: ReactNode }) {
   const { contextPath } = useRuntimeConfig();
   return (

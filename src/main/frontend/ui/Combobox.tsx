@@ -35,8 +35,8 @@ function searchWidth(search: string, placeholderShown: boolean): string {
   return placeholderShown ? "100%" : `${String(search.length * 0.75 + 0.75)}em`;
 }
 
-// Multi-select replacing select2 (legacy: stats match-up leagues). Renders select2 4.0
-// markup so select2.min.css and select2.css keep the look.
+// A multi-select. Renders select2 4.0 markup so select2.min.css and select2.css
+// style it.
 export function Combobox({
   id,
   options,

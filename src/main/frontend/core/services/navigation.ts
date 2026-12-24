@@ -7,9 +7,8 @@ export interface AppNavigation {
   /** The shown route's search. */
   readonly currentSearch: () => URLSearchParams;
   /**
-   * Shows a view's URL, which its route loads: a new history entry, the
-   * current URL is replaced, like legacy history skipped repeated states. The view
-   * scrolls itself.
+   * Shows a view's URL, which its route loads: a new history entry, the current
+   * URL is replaced. The view scrolls itself.
    */
   readonly show: (path: string, search?: URLSearchParams) => void;
 }

@@ -144,8 +144,8 @@ export function AppLayout() {
         : { href }),
     };
   });
-  // Legacy hid `.no-popup-hide` and deactivated the main tabs while an
-  // embedded view was shown; the section stays active underneath.
+  // An overlay and the not-found view hide `.no-popup-hide`, and no main tab is
+  // active under an overlay; the section stays active underneath.
   const hidden = overlay !== undefined || notFound;
   const noPopupHide = (className?: string) =>
     classNames(className, "no-popup-hide", hidden && "d-none");

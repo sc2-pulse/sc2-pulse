@@ -7,8 +7,7 @@ export type Season = components["schemas"]["Season"];
 /**
  * Seasons of every region. The response is cached until the current season
  * ends; `v` (the application version, not part of the API) keeps responses of
- * other versions out, and it is the URL legacy requests, so both share the
- * browser's cached response.
+ * other versions out.
  */
 export function seasonsQuery(
   client: ApiClient,

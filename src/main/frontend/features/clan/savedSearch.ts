@@ -1,6 +1,6 @@
 // The last filters, region and order the user chose in the clan search form,
-// kept as settings (legacy `.serializable` inputs). The tab's link opens them;
-// the form itself shows its URL's search.
+// kept as settings. The tab's link opens them; the form itself shows its URL's
+// search.
 
 import {
   CLAN_SEARCH_ACTIVE_MEMBERS_MAX,

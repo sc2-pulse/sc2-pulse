@@ -20,9 +20,9 @@ const TABS: readonly { readonly id: string; readonly label: string }[] = [
 ];
 
 /**
- * Legacy `fragments/main-section :: team-mmr` (the team-history page): the
- * teams' MMR history and the teams, tabs linking `/team/history[/teams]`
- * with the shown teams. Teams that don't exist show the not-found view.
+ * The team history page: the teams' MMR history and the teams, tabs linking
+ * `/team/history[/teams]` with the shown teams. Teams that don't exist show the
+ * not-found view.
  */
 export function TeamHistorySection() {
   const { contextPath } = useRuntimeConfig();

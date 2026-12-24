@@ -7,8 +7,8 @@ export interface HoverTriggerHandlers {
   onBlur: () => void;
 }
 
-// Legacy tooltips and popovers open on hover; keyboard focus opens them too, and Esc hides
-// them without moving focus (WCAG 1.4.13).
+// Tooltips and popovers open on hover; keyboard focus opens them too, and Esc
+// hides them without moving focus (WCAG 1.4.13).
 export function useHoverTrigger(): {
   visible: boolean;
   handlers: HoverTriggerHandlers;

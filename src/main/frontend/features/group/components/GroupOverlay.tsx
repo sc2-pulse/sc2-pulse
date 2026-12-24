@@ -17,10 +17,10 @@ import { GroupMatchesTab } from "./GroupMatchesTab";
 import { GroupTeamsTab } from "./GroupTeamsTab";
 import type { GroupTabProps } from "./tabProps";
 
-/** The view's overlay id (legacy modal `#group`). */
+/** The view's overlay id. */
 const GROUP_MODAL_ID = "group";
 
-/** The view's tabs, legacy pane ids (`#group-<tab>`) and labels. */
+/** The view's tabs: pane ids (`#group-<tab>`) and labels. */
 export const GROUP_TABS = [
   { id: "group-group", label: "Group" },
   { id: "group-teams", label: "Teams" },
@@ -49,12 +49,11 @@ export interface GroupOverlayProps {
 }
 
 /**
- * The group view in the embedded overlay look (legacy `no-popup` modal
- * `#group`): title and the tabs as routes. Another group starts empty; its tabs
- * show the group's request as theirs.
+ * The group view in the embedded overlay look: title and the tabs as routes.
+ * Another group starts empty; its tabs show the group's request as theirs.
  */
 export function GroupOverlay(props: GroupOverlayProps) {
-  // Legacy kept the selected season for other groups.
+  // The selected season stays for other groups.
   const [teamsSeason, setTeamsSeason] = useState<string | null>(null);
   const { reopened } = useStoreState(props.actions);
   return (

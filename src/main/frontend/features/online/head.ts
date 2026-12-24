@@ -18,8 +18,8 @@ const PERIOD_DURATIONS: Readonly<
 };
 
 /**
- * Legacy `generateOnlineTitle` in UTC: "Online 2025-01-01T00:00:00.000Z -
- * 2025-01-02T00:00:00.000Z"; month ends clamp like Java's `minusMonths`.
+ * "Online 2025-01-01T00:00:00.000Z - 2025-01-02T00:00:00.000Z" in UTC; month
+ * ends clamp like Java's `minusMonths`.
  *
  * @param viewTitle the online tab's title
  */

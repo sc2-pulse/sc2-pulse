@@ -45,8 +45,7 @@ export interface MmrSummaryTablesProps {
   renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
 }
 
-// Legacy `mmr-history` summary and tier progress tables
-// (`updateGamesAndAverageMmrTable`, `updateTierProgressTable`).
+// The summary and tier progress tables.
 export function MmrSummaryTables({
   prefix,
   teamNameHeader,
@@ -56,7 +55,7 @@ export function MmrSummaryTables({
     summary === null ? null : shownTeamName(summary.teams, legacyUid),
 }: MmrSummaryTablesProps) {
   const rows = summary?.rows ?? null;
-  // Legacy set the progress table's team header with the first summary.
+  // The progress table has its team header from the first summary on.
   const [summaryShown, setSummaryShown] = useState(false);
   if (rows !== null && !summaryShown) setSummaryShown(true);
   return (
@@ -148,7 +147,7 @@ export function MmrSummaryTables({
   );
 }
 
-// Legacy `createTierProgress` with `ElementUtil.createProgressBar`.
+// The progress bar through the tier.
 function TierProgressBar({ progress }: { progress: TierProgress }) {
   const { decimal } = useFormats();
   const { current, next, min, max, value, percent } = progress;

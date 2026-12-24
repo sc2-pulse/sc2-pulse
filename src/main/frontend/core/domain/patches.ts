@@ -1,6 +1,5 @@
-// Port of legacy MetaUtil.js: game patches cached in
-// localStorage, fetched incrementally (only builds newer than the cached
-// ones) and dropped weekly. Users have stored data: keep the
+// Game patches cached in localStorage, fetched incrementally (only builds newer
+// than the cached ones) and dropped weekly. Users have stored data: keep the
 // keys and the JSON format.
 
 import { z } from "zod";
@@ -52,12 +51,14 @@ export class PatchCache {
     return this.#patches;
   }
 
-  /** Legacy `MetaUtil.loadPatchesIfNeeded`; undefined if there are none. */
+  /**
+   * The patches, loaded if there are newer ones; undefined if there are none.
+   */
   async loadIfNeeded(): Promise<readonly LadderPatch[] | undefined> {
     this.resetIfNeeded();
     const { storage, patchLastBuild } = this.#options;
     if (patchLastBuild === 0) return undefined;
-    // Legacy compared the stored string with `<`: null and "" count as 0.
+    // A missing or empty stored build counts as 0.
     if (Number(storage.getItem(PATCHES_BUILD_LAST_KEY) ?? 0) < patchLastBuild)
       return this.load();
 

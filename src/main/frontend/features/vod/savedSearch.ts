@@ -1,6 +1,5 @@
-// The last filters the user chose in the VOD search form, kept as settings
-// (legacy `.serializable` inputs). The tab's link opens them; the form itself
-// shows its URL's search.
+// The last filters the user chose in the VOD search form, kept as settings. The
+// tab's link opens them; the form itself shows its URL's search.
 
 import {
   VOD_SEARCH_DURATION_MAX,

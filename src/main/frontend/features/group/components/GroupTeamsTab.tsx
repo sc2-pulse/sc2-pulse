@@ -25,9 +25,9 @@ export interface GroupTeamsTabProps extends GroupTabProps {
 }
 
 /**
- * The "Teams" tab pane `#group-teams` (legacy `GroupUtil.updateGroupTeams`):
- * the group's teams of a queue and season, loaded when the tab is shown and
- * again for another queue or season; the shown teams stay until then.
+ * The "Teams" tab pane `#group-teams`: the group's teams of a queue and season,
+ * loaded when the tab is shown and again for another queue or season; the shown
+ * teams stay until then.
  */
 export function GroupTeamsTab({
   ids,

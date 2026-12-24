@@ -28,8 +28,8 @@ export interface AppRouteData {
   /** The section's or overlay's tab pane id, e.g. "stats-race". */
   readonly tab?: string;
   /**
-   * The element a new URL of the route scrolls to once loaded (legacy
-   * `HistoryUtil.restoreState` targets): the results the URL shows.
+   * The element a new URL of the route scrolls to once loaded: the results the
+   * URL shows.
    */
   readonly scrollTo?: string;
   /**

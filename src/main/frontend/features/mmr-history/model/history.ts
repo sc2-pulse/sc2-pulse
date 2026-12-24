@@ -1,6 +1,4 @@
-// Team history data of the MMR history section, ported from legacy
-// MmrHistory.js (`filterHistory`, `updateHistoryView`,
-// `getAdditionalHistoryData`, `decorateMmrPointsIndex`).
+// Team history data of the MMR history section.
 
 import type { ChartTable } from "../../../core/charts/datasets";
 import {
@@ -64,7 +62,7 @@ interface YAxisOperations {
   readonly columns: readonly TeamHistoryHistoryColumn[];
 }
 
-// Legacy `MMR_Y_VALUE_OPERATIONS` and `MMR_Y_REQUIRED_HISTORY_COLUMNS`.
+// The y axes' values and the history columns they need.
 const Y_AXIS_OPERATIONS: Readonly<Record<MmrYAxis, YAxisOperations>> = {
   mmr: {
     value: (history, index) =>
@@ -118,7 +116,7 @@ export function parseDepth(raw: string): number | "" | null {
   return days >= 1 && days <= DEPTH_MAX ? days : null;
 }
 
-/** History columns the filters need (legacy `updateHistory`). */
+/** History columns the filters need. */
 export function requiredHistoryColumns(
   filters: Pick<HistoryFilters, "yAxis" | "showLeagues" | "endOfSeason">,
 ): TeamHistoryHistoryColumn[] {
@@ -155,7 +153,7 @@ function selectPoints(
   return { ...history, columns, length: indexes.length };
 }
 
-/** The last point of every season (legacy `filterHistoryLastSeason`). */
+/** The last point of every season. */
 export function lastSeasonPoints(history: TeamHistoryData): TeamHistoryData {
   const seasons = history.columns.SEASON;
   if (seasons === undefined) return history;
@@ -166,7 +164,7 @@ export function lastSeasonPoints(history: TeamHistoryData): TeamHistoryData {
   return selectPoints(history, indexes);
 }
 
-/** The history with the best value (legacy `filterHistoryBestRace`). */
+/** The history with the best value. */
 function bestHistory(
   histories: readonly TeamHistoryData[],
   yAxis: MmrYAxis,
@@ -186,7 +184,7 @@ function bestHistory(
   return best === undefined ? [] : [best[0]];
 }
 
-/** Legacy `filterHistory`, applied to the loaded histories. */
+/** Applied to the loaded histories. */
 export function filterHistories(
   histories: readonly TeamHistoryData[],
   filters: HistoryFilters,
@@ -217,23 +215,19 @@ export interface MmrChartData<L extends number | string> {
 
 export interface MmrChartOptions<L extends number | string> {
   readonly yAxis: MmrYAxis;
-  /** Dataset labels: one per team, legacy keyed datasets by it. */
+  /** Dataset labels: one per team. */
   readonly teamName: (legacyUid: string) => string;
-  /** Legacy sorted 1v1 races; others by the first letter, descending. */
+  /** By the first letter, descending, by default. */
   readonly compareHeaders?: ((a: string, b: string) => number) | undefined;
   /** x values from epoch seconds. */
   readonly rowHeader: (timestamp: number) => L;
 }
 
-/** Legacy `TableUtil.updateVirtualColRowTable` default header order. */
 export function compareFirstLetterDescending(a: string, b: string): number {
   return b.charAt(0).localeCompare(a.charAt(0));
 }
 
-/**
- * Rows by timestamp ascending (legacy object keys of epoch seconds iterate
- * in ascending order), a dataset per team (legacy `updateHistoryView`).
- */
+/** Rows by timestamp ascending, a dataset per team. */
 export function mmrChartData<L extends number | string>(
   histories: readonly TeamHistoryData[],
   options: MmrChartOptions<L>,
@@ -287,7 +281,7 @@ export interface LeaguePoint<L extends number | string> {
   readonly y: number;
 }
 
-/** Legacy `decorateMmrPointsIndex`: the first point of every league. */
+/** The first point of every league. */
 export function leaguePoints<L extends number | string>(
   data: MmrChartData<L>,
 ): LeaguePoint<L>[] {
@@ -332,8 +326,8 @@ export type CompletePoints = ReadonlyMap<
 >;
 
 /**
- * A point's tooltip values: the fetched complete point if there is one
- * (legacy copied it over the point), else the loaded columns.
+ * A point's tooltip values: the fetched complete point if there is one, else
+ * the loaded columns.
  */
 export function pointValue(
   point: HistoryPoint,
@@ -348,7 +342,6 @@ export function pointValue(
     : historyValue(point.history, column, point.index);
 }
 
-/** Legacy `isHistoryEntryComplete`. */
 export function isCompletePoint(
   point: HistoryPoint,
   complete: CompletePoints,

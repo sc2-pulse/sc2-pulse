@@ -27,7 +27,7 @@ export interface TooltipProps {
   placement?: Placement;
 }
 
-// Bootstrap 4 tooltip (legacy: hover trigger, "auto" placement, appended to body).
+// Bootstrap 4 tooltip: hover trigger, "auto" placement, appended to body.
 export function Tooltip({ content, children, open, placement }: TooltipProps) {
   const id = useId();
   const isClient = useIsClient();

@@ -1,6 +1,4 @@
-// Legacy `Util` of the public util bundle: the same members, backed by the
-// core ports. A few differ from legacy on purpose, e.g. `addStringTail` keeps
-// a longer string instead of throwing.
+// `Util` of the public util bundle, backed by core.
 
 import { STATUS_MESSAGES } from "../core/api/errorMessages";
 import { CSRF_HEADER } from "../core/api/middleware";
@@ -90,7 +88,6 @@ export const Util = {
   unmaskName: player.unmaskName,
   isUndefinedRank: player.isUndefinedRank,
   isFakeBattleTag: player.isFakeBattleTag,
-  /** Legacy referenced an undefined map and always threw. */
   escapeHtml: (value: unknown) =>
     String(value).replace(/[&<>"'`=/]/g, (s) => HTML_ENTITY_MAP[s] ?? s),
   parseIsoDate: isoDate.parseIsoDate,
@@ -137,7 +134,6 @@ export const Util = {
   throwFirstSettledError,
   getHrefUrlSearchParams: (element: AttributeSource) => {
     const href = element.getAttribute("href");
-    // Legacy failed on `null.indexOf`.
     if (href === null) throw new TypeError("No href attribute");
     return getHrefUrlSearchParams(href);
   },

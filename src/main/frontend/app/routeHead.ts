@@ -73,8 +73,8 @@ export function routeViewId({
 }
 
 /**
- * The matched route's head; null while its data loads (the previous title
- * stays, like legacy, which updated it after loading).
+ * The matched route's head; null while its data loads (the previous title stays
+ * until then).
  */
 export function useRouteHead(context: AppContext): PageHead | null {
   const routeData = useRouteData();

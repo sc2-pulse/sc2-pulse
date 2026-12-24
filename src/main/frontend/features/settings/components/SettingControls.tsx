@@ -3,8 +3,7 @@ import type { RadioGroup } from "../../../core/settings/radioGroup";
 import type { Setting } from "../../../core/settings/setting";
 import { useRadioGroupSetting, useSettingState } from "../../../ui/settings";
 
-// Settings tab controls. Element ids are the setting keys, like the legacy
-// `.serializable` inputs they replace.
+// Settings tab controls. Element ids are the setting keys.
 
 export interface SettingRadioGroupProps<V extends string> {
   group: RadioGroup<V>;

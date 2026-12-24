@@ -26,7 +26,7 @@ export type TierThresholds = Readonly<
   Record<string, Readonly<Record<string, Readonly<Record<string, number[]>>>>>
 >;
 
-/** The ladder form's filter (legacy `form-ladder`). */
+/** The ladder form's filter. */
 export interface LadderFilter {
   readonly season: number;
   readonly queue: QueueTypeName;

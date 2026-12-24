@@ -1,8 +1,8 @@
-// Browser environment queries ported from legacy Util.js and Session.js.
+// Browser environment queries.
 
 const PREFERS_DARK_QUERY = "(prefers-color-scheme: dark)";
 
-/** Legacy `Util.isMobile`: any touch support. */
+/** Any touch support. */
 export function isTouchDevice(): boolean {
   return (
     navigator.maxTouchPoints > 0 || "ontouchstart" in document.documentElement
@@ -21,7 +21,7 @@ export function getPreferredLanguages(): readonly string[] {
     : [navigator.language];
 }
 
-/** Legacy `Util.getCurrentPathInContext`: the path without the context path. */
+/** The path without the context path. */
 export function getCurrentPathInContext(contextPath: string): string {
   return "/" + location.pathname.substring(contextPath.length + 1);
 }
@@ -60,14 +60,14 @@ export function hasLocationSearchParam(name: string): boolean {
 }
 
 /**
- * Marks the page like legacy `Session.onError`: the body class
- * `js-error-detected`, which Selenium checks, for failures nothing else shows.
+ * Marks the page for failures nothing else shows: the body class
+ * `js-error-detected`, which Selenium checks.
  */
 export function markPageError(): void {
   document.body.classList.add("js-error-detected");
 }
 
-/** Reloads the page (legacy `Session.reload`, e.g. after a version change). */
+/** Reloads the page, e.g. after a version change. */
 export function reloadPage(): void {
   location.reload();
 }

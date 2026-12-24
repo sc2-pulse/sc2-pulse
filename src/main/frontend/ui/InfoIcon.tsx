@@ -5,9 +5,9 @@ import { Tooltip } from "./Tooltip";
 export interface InfoIconProps {
   /** Tooltip text; also the icon's accessible description. */
   text: string;
-  /** Legacy form labels use "form-icon" (the default), headers none (null). */
+  /** "form-icon" (for form labels) by default, null for none (headers). */
   className?: string | null | undefined;
-  /** Legacy form labels use "?", headers the text. */
+  /** "?" (for form labels) by default; headers use the text. */
   alt?: string | undefined;
 }
 
@@ -32,7 +32,7 @@ function TooltipIcon({
   );
 }
 
-// Legacy `<img src="info.svg" class="form-icon" data-toggle="tooltip">` next to form labels.
+// An info icon next to form labels.
 export function InfoIcon({
   text,
   className = "form-icon",
@@ -48,7 +48,7 @@ export function InfoIcon({
   );
 }
 
-// Legacy `<img src="filter.svg" data-toggle="tooltip">`: filters that don't apply.
+// Marks filters that don't apply.
 export function FilterIcon({ text, className, alt }: InfoIconProps) {
   return (
     <TooltipIcon

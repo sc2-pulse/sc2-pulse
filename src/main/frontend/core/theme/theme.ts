@@ -1,5 +1,4 @@
-// Theme selection ported from legacy Session.js (`refreshTheme`, `setTheme`,
-// `setChartTheme`).
+// Theme selection.
 
 import { THEME } from "../domain/enums";
 import type { Theme } from "../domain/enums";

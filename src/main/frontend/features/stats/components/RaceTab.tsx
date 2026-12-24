@@ -37,7 +37,7 @@ export const LEAGUE_BAR_CHART: ChartSpec = {
 
 const REGIONS = ["us", "eu", "kr", "cn"] as const;
 
-// Legacy `#stats-race`: race distribution by season and by league.
+// Race distribution by season and by league.
 export function RaceTab({ stats, status }: StatsTabProps) {
   return stats === undefined ? null : <Race stats={stats} status={status} />;
 }
@@ -176,7 +176,7 @@ function Race({ stats, status }: LoadedStatsProps) {
           title={header(
             <>
               , distribution by league,{" "}
-              {/* Legacy shows the season after every region, Global included. */}
+              {/* The season after every region, Global included. */}
               <span>
                 <span>Global</span> (
                 <span className="season-current">{season}</span>)

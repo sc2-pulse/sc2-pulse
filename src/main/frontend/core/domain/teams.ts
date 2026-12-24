@@ -1,5 +1,3 @@
-// Team helpers ported from legacy TeamUtil.js.
-
 import {
   LEAGUE,
   RACE,
@@ -26,7 +24,6 @@ export interface TeamLegacyUidSource {
   readonly legacyId: string;
 }
 
-/** Legacy `TeamUtil.getTeamLegacyUid`. */
 export function teamLegacyUid(team: TeamLegacyUidSource): string {
   return [
     team.queueType,
@@ -36,7 +33,7 @@ export function teamLegacyUid(team: TeamLegacyUidSource): string {
   ].join("-");
 }
 
-/** Legacy `TeamUtil.getTeamMmrHistoryHref` of one team. */
+/** The team MMR history link of one team. */
 export function teamHistoryHref(
   contextPath: string,
   team: TeamLegacyUidSource,
@@ -44,7 +41,7 @@ export function teamHistoryHref(
   return teamsHistoryHref(contextPath, [team]);
 }
 
-/** Legacy `TeamUtil.getTeamMmrHistoryHref`. */
+/** The team MMR history link of the teams. */
 export function teamsHistoryHref(
   contextPath: string,
   teams: readonly TeamLegacyUidSource[],
@@ -55,7 +52,7 @@ export function teamsHistoryHref(
   return `${contextPath}/team/history?${params.toString()}`;
 }
 
-/** Legacy `Util.isUndefinedRank`: ranks start at 1, 0 means none. */
+/** Ranks start at 1, 0 means none. */
 export function isDefinedRank(rank: number | null | undefined): rank is number {
   return rank != null && rank !== 0;
 }
@@ -69,9 +66,8 @@ export interface TeamRanks {
 }
 
 /**
- * Legacy `TeamUtil.getGlobalLeagueRange`: the league the global rank would
- * have, the top teams of every region are Grandmasters. Undefined without a
- * rank.
+ * The league the global rank would have, the top teams of every region are
+ * Grandmasters. Undefined without a rank.
  */
 export function globalLeagueRange(team: TeamRanks): LeagueRange | undefined {
   const { globalRank, globalTeamCount } = team;
@@ -85,10 +81,7 @@ export function globalLeagueRange(team: TeamRanks): LeagueRange | undefined {
   );
 }
 
-/**
- * Legacy `TeamUtil.getTeamRegionLeagueRange`: the league the region rank
- * would have. Undefined without a rank.
- */
+/** The league the region rank would have. Undefined without a rank. */
 export function regionLeagueRange(team: TeamRanks): LeagueRange | undefined {
   const { regionRank, regionTeamCount } = team;
   if (!isDefinedRank(regionRank) || regionTeamCount == null) return undefined;
@@ -103,7 +96,7 @@ export interface RaceGames {
   readonly randomGamesPlayed?: number | null;
 }
 
-/** Legacy `TeamUtil.getFavoriteRace`: most games, terran on ties. */
+/** The most played race, terran on ties. */
 export function favoriteRace(member: RaceGames): Race {
   let result: Race = RACE.TERRAN;
   let highestCount = member.terranGamesPlayed ?? 0;
@@ -123,10 +116,7 @@ export interface TeamNameSource {
   readonly members?: readonly (UnmaskableMember & RaceGames)[] | null;
 }
 
-/**
- * Legacy `TeamUtil.generateTeamName`: "1V1, Name(masked name, r), id", the
- * masked name only if it differs.
- */
+/** "1V1, Name(masked name, r), id", the masked name only if it differs. */
 export function teamName(team: TeamNameSource, includeId = true): string {
   const parts: string[] = [enumOfId(team.queueType ?? 0, TEAM_FORMAT).name];
   for (const member of team.members ?? []) {
@@ -143,7 +133,7 @@ export function teamName(team: TeamNameSource, includeId = true): string {
   return parts.join(", ");
 }
 
-/** Legacy `TeamUtil.getRegion`: the teams' only region, else the default. */
+/** The teams' only region, else the default. */
 export function teamsRegion(
   teams: readonly { readonly region: string }[],
   defaultRegion: string = REGION.EU.fullName,
@@ -153,7 +143,7 @@ export function teamsRegion(
   return regions.size === 1 && region !== undefined ? region : defaultRegion;
 }
 
-/** Option text of a queue: Java `TeamFormat.getName()` (legacy `team-format-options`). */
+/** Option text of a queue: Java `TeamFormat.getName()`. */
 export const TEAM_FORMAT_NAMES: Readonly<
   Record<TeamFormat["fullName"], string>
 > = Object.freeze({

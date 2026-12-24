@@ -37,18 +37,18 @@ const TEAM_STATS_VERIFICATION_ROOT =
 const COLLAPSE_ID = "team-buffer-top-container";
 
 /**
- * Legacy `#team-buffer` (`BufferUtil`): the sticky bar of the entity buffer
- * with its links and actions, and the buffered teams and clans. Renders
- * nothing while the buffer is empty; its container hides then (`:empty`).
+ * The sticky bar of the entity buffer with its links and actions, and the
+ * buffered teams and clans. Renders nothing while the buffer is empty; its
+ * container hides then (`:empty`).
  */
 export function EntityBufferPanel({
   showError,
 }: {
-  /** A failed copy (legacy error dialog). */
+  /** Shows why copying failed. */
   showError: (error: unknown) => void;
 }) {
   const state = useEntityBufferState();
-  // Kept while the buffer is empty, like legacy's hidden bar.
+  // Kept while the buffer is empty.
   const [open, setOpen] = useState(false);
   if (state.teams.size === 0 && state.clans.size === 0) return null;
   return (
@@ -71,7 +71,7 @@ export function EntityBufferPanel({
         >
           Buffer(<span id="team-buffer-count">{state.teams.size}</span> teams,{" "}
           <span id="team-buffer-clan-count">{state.clans.size}</span> clans)
-          {/* The legacy markup's space before the ::after arrow. */}{" "}
+          {/* A space before the ::after arrow. */}{" "}
         </a>
         <span className="d-flex gap-1">
           <ToolsDropdown state={state} />
@@ -212,7 +212,7 @@ function GroupLink({ state }: StateProps) {
       className="table-image-unicode text-decoration-none text-primary"
       role="button"
       onClick={(event) => {
-        // Legacy: every click opens the view in the page.
+        // Every click opens the view in the page.
         event.preventDefault();
         openGroup(ids);
       }}
@@ -237,7 +237,7 @@ function VersusLink({ state }: StateProps) {
       className="font-weight-bold d-inline-block"
       role="button"
       onClick={(event) => {
-        // Legacy: every click opens the view in the page.
+        // Every click opens the view in the page.
         event.preventDefault();
         openVersus(versus);
       }}
@@ -292,7 +292,7 @@ interface GroupSelectProps {
   onChange: (group: BufferGroup) => void;
 }
 
-// Legacy `BufferUtil.createGroupSelect`: the item's versus side.
+// The item's versus side.
 function GroupSelect({ group, onChange }: GroupSelectProps) {
   return (
     <select

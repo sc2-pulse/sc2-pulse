@@ -7,7 +7,7 @@ import { ClanTagLink } from "../../clan";
 import { PlayerLink } from "../../player";
 import type { ClanHistoryRow } from "../model";
 
-// Legacy `ElementUtil.createIcoFontElement` of the event type.
+// The event type's icon.
 const EVENT_ICON_CLASSES: ReadonlyMap<ClanMemberEventType, string> = new Map<
   ClanMemberEventType,
   string
@@ -21,8 +21,6 @@ export interface ClanHistoryTableProps {
   rows: readonly ClanHistoryRow[];
 }
 
-// Legacy `fragments/table :: clan-history` filled by
-// `ClanUtil.updateClanHistoryTable`.
 export function ClanHistoryTable({ id, rows }: ClanHistoryTableProps) {
   const formats = useFormats();
   return (

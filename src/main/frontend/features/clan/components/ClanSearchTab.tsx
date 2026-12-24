@@ -44,8 +44,8 @@ function urlSearch(search: string): ClanSearchParams | null {
   }
 }
 
-// Legacy `fragments/search :: search` clan tab (`#search-clan`). The route's
-// loader requests the URL's search; the form and the pages change the URL.
+// The clan search tab. The route's loader requests the URL's search; the form
+// and the pages change the URL.
 export function ClanSearchTab({ search, showError }: ClanSearchTabProps) {
   const client = useApiClient();
   const form = useUrlForm(CLAN_SEARCH_PATH);
@@ -87,8 +87,8 @@ export function ClanSearchTab({ search, showError }: ClanSearchTabProps) {
     <>
       <header>
         <h2>Clan search</h2>
-        {/* One text node per run between the strong parts, like the legacy
-            markup: split text nodes render a few pixels differently. */}
+        {/* One text node per run between the strong parts: split text nodes
+            render a few pixels differently. */}
         <p>
           {"Only clans that have "}
           <strong>{`${String(MIN_MEMBERS)} or more members`}</strong>

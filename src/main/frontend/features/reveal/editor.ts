@@ -1,5 +1,5 @@
-// The pro player form of the reveal view (legacy `#reveal-player-edit-form`):
-// its fields as typed, filled from and converted to the API's pro player.
+// The pro player form of the reveal view: its fields as typed, filled from and
+// converted to the API's pro player.
 
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
 import type { LadderProPlayer } from "../../core/queries/characters";
@@ -15,7 +15,7 @@ const COUNTRY_NAMES = new Intl.DisplayNames(["en-US"], { type: "region" });
 
 /**
  * The countries a pro player may have (server `CountryAlpha2Validator`), in
- * code order like legacy; names in US English (legacy: Java's names).
+ * code order; names in US English.
  */
 export const COUNTRY_OPTIONS: readonly FilteredOption<string>[] = Object.freeze(
   SERVER_CONSTANTS.countryCodes.map((code) => ({
@@ -35,7 +35,7 @@ export interface LinkDraft {
   readonly url: string;
 }
 
-/** The form's inputs (legacy `pro-player-*` fields, `link-url` inputs). */
+/** The form's inputs. */
 export interface ProPlayerDraft {
   readonly id: string;
   readonly version: string;
@@ -49,7 +49,7 @@ export interface ProPlayerDraft {
   readonly nextLinkKey: number;
 }
 
-/** Legacy `FormUtil.resetForm`: a new player. */
+/** The form of a new player. */
 export const EMPTY_DRAFT: ProPlayerDraft = Object.freeze({
   id: "",
   version: "",
@@ -66,7 +66,7 @@ function text(value: number | string | null | undefined): string {
   return value == null ? "" : String(value);
 }
 
-/** Legacy `RevealUtil.editProPlayer`: the player and its editable links. */
+/** The form of the player with its editable links. */
 export function draftOf(player: LadderProPlayer): ProPlayerDraft {
   const proPlayer = player.proPlayer;
   const urls = (player.links ?? [])
@@ -113,7 +113,7 @@ export function withLinkUrl(
   };
 }
 
-// Legacy `FormUtil.formDataToObject(…, true)`: trimmed, empty is null.
+// Trimmed, empty is null.
 function trimmedOrNull(value: string): string | null {
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
@@ -125,8 +125,8 @@ function numberOrNull(value: string): number | null {
 }
 
 /**
- * Legacy `RevealUtil.onSaveProPlayer`: the request of the form; the name's
- * whitespace runs become single spaces, empty links are left out.
+ * The request of the form; the name's whitespace runs become single spaces,
+ * empty links are left out.
  */
 export function proPlayerFormOf(draft: ProPlayerDraft): ProPlayerForm {
   const id = numberOrNull(draft.id);

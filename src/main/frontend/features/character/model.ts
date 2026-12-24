@@ -45,7 +45,7 @@ export function parseCharacterParams(search: URLSearchParams): number {
   return parseUrlParams(CHARACTER_SCHEMA, search).id;
 }
 
-/** Legacy `CharacterUtil.updateCharacterInfoName`: the modal title's parts. */
+/** The view title's parts. */
 export interface CharacterTitle {
   /** The shown name; fake names are replaced by the character id. */
   readonly name: string | number;
@@ -63,7 +63,7 @@ export interface CharacterTitle {
 
 export function characterTitle(member: LadderTeamMember): CharacterTitle {
   const fullName = member.character.name;
-  // Legacy substring semantics, also for names without a discriminator.
+  // An empty name without a discriminator.
   const hashIndex = fullName.indexOf("#");
   const nameWithoutHash = fullName.substring(0, hashIndex);
   const clan =
@@ -103,7 +103,7 @@ export function characterTitle(member: LadderTeamMember): CharacterTitle {
   };
 }
 
-/** Legacy `ElementUtil.generateCharacterTitle` without the tab title. */
+/** The page title without the tab title. */
 export function characterPageTitle(title: CharacterTitle): string {
   const tag = (value: string | null | undefined) =>
     value == null ? "" : `[${value}]`;
@@ -115,10 +115,6 @@ export function characterPageTitle(title: CharacterTitle): string {
   );
 }
 
-/**
- * Legacy `ElementUtil.generateCharacterDescription`. Legacy read the BattleTag
- * of the links tab, empty until it was shown.
- */
 export function characterDescription(member: LadderTeamMember): string {
   const battleTag = isFakeBattleTag(member.account.battleTag)
     ? ""
@@ -144,10 +140,7 @@ export function characterHead(
   };
 }
 
-/**
- * Legacy `CharacterUtil.createTopCharacterGroupIdParameters`: the pro player,
- * or the account if the member isn't one.
- */
+/** The pro player, or the account if the member isn't one. */
 export function characterGroupIds(member: LadderTeamMember): GroupIds {
   return member.proId != null
     ? groupIds({ proPlayerId: [member.proId] })
@@ -156,7 +149,7 @@ export function characterGroupIds(member: LadderTeamMember): GroupIds {
       });
 }
 
-/** Legacy `CharacterUtil.getCheaterFlag` of the character's reports. */
+/** The cheater flag of the character's reports. */
 export function reportsCheaterFlag(
   reports: readonly LadderPlayerCharacterReport[],
 ): CheaterFlag | null {
@@ -175,7 +168,7 @@ export function profileSuffix(member: LadderTeamMember): string {
   return `/${String(REGION[region].code)}/${String(realm)}/${String(battlenetId)}`;
 }
 
-/** The pro player table (legacy `#pro-player-*` rows), rows with a value. */
+/** The pro player table, rows with a value. */
 export interface ProPlayerFields {
   readonly name: string | null;
   readonly birthday: Date | null;
@@ -197,7 +190,7 @@ export function proPlayerFields(player: LadderProPlayer): ProPlayerFields {
   };
 }
 
-/** Team formats of the MMR tab's filter (legacy `#mmr-queue-filter`). */
+/** Team formats of the MMR tab's filter. */
 export const MMR_QUEUES: readonly TeamFormat[] = [
   TEAM_FORMAT._1V1,
   TEAM_FORMAT._2V2,
@@ -205,12 +198,12 @@ export const MMR_QUEUES: readonly TeamFormat[] = [
   TEAM_FORMAT._4V4,
 ];
 
-/** Legacy `MmrHistory.ALL_RACE`: the name of a team without a race. */
+/** The name of a team without a race. */
 export const ALL_RACE_NAME = "all";
 
 /**
- * Legacy `CharacterUtil.getCharacterMmrQueueData`: 1v1 teams of every race,
- * otherwise the character's random team; named by race.
+ * 1v1 teams of every race, otherwise the character's random team; named by
+ * race.
  */
 export function characterMmrQueueData(
   member: LadderTeamMember,

@@ -26,8 +26,8 @@ export interface ReportListProps {
 }
 
 /**
- * Legacy `CharacterUtil.updateCharacterReportsSection`: the reports with their
- * evidence (headers h4 and h5), the votes and their voters; moderators vote.
+ * The reports with their evidence (headers h4 and h5), the votes and their
+ * voters; moderators vote.
  */
 export function ReportList({ reports, runRequest }: ReportListProps) {
   const client = useApiClient();
@@ -58,7 +58,6 @@ interface ReportProps {
   onVote: Vote;
 }
 
-// Legacy `CharacterUtil.createReportElement`.
 function Report({ report, headerLevel, onVote }: ReportProps) {
   const Header = `h${String(headerLevel)}` as "h4";
   return (
@@ -89,7 +88,6 @@ interface EvidenceProps {
   onVote: Vote;
 }
 
-// Legacy `CharacterUtil.createEvidenceElement`.
 function Evidence({ evidence, onVote }: EvidenceProps) {
   const formats = useFormats();
   const { created } = evidence.evidence;
@@ -132,9 +130,8 @@ interface VotesProps {
 }
 
 /**
- * Legacy `CharacterUtil.createVotesCell`: the vote count, the signed-in
- * account's own vote highlighted; the voters on hover; moderators vote by
- * clicking it.
+ * The vote count, the signed-in account's own vote highlighted; the voters on
+ * hover; moderators vote by clicking it.
  */
 function Votes({ evidence, vote, onVote }: VotesProps) {
   const { roles } = useRuntimeConfig();
@@ -176,7 +173,6 @@ function Votes({ evidence, vote, onVote }: VotesProps) {
   );
 }
 
-// Legacy `CharacterUtil.createDynamicVotersTable`.
 function VotersTable({ votes }: { votes: readonly LadderEvidenceVote[] }) {
   const formats = useFormats();
   return (
@@ -201,7 +197,6 @@ function VotersTable({ votes }: { votes: readonly LadderEvidenceVote[] }) {
   );
 }
 
-// Legacy `CharacterUtil.createReportStatus`.
 const STATUS_CLASSES = {
   confirmed: "status px-1 rounded text-success border-success",
   denied: "status px-1 rounded text-danger border-danger",

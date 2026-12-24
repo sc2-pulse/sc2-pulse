@@ -15,15 +15,12 @@ function sharedFormats(language: string): Formats {
   return formats;
 }
 
-/** Number and date formats of the browser language (legacy Util formats). */
+/** Number and date formats of the browser language. */
 export function useFormats(): Formats {
   return useMemo(() => sharedFormats(getLanguage()), []);
 }
 
-/**
- * Language names in the browser language (legacy `Util.LANGUAGE_NAMES`);
- * invalid codes are returned as is.
- */
+/** Language names in the browser language; invalid codes are returned as is. */
 export function useLanguageName(): (code: string) => string {
   return useMemo(() => {
     const names = new Intl.DisplayNames([getLanguage()], { type: "language" });

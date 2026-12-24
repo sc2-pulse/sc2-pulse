@@ -1,6 +1,5 @@
-// User-initiated requests (legacy `Session.setGeneratingStatus` and
-// `Session.onPersonalException`): the app shows its loading status while one
-// runs and its error dialog when one fails.
+// User-initiated requests: the app shows its loading status while one runs and
+// its error dialog when one fails.
 
 /**
  * Runs `task` as a user request. Never rejects: a failure is shown by the

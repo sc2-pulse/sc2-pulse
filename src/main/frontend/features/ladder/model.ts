@@ -1,5 +1,3 @@
-// Port of legacy LadderUtil.js (without the DOM).
-
 import { z } from "zod";
 import { NAVIGATION_DIRECTION } from "../../core/domain/enums";
 import type { NavigationDirection } from "../../core/domain/enums";
@@ -14,7 +12,7 @@ import {
   ladderFilterUrlParams,
 } from "./filter";
 
-/** The only sortable field; legacy always sent the default. */
+/** The only sortable field. */
 export type LadderSort = "rating" | "-rating";
 export const DEFAULT_LADDER_SORT: LadderSort = "-rating";
 
@@ -52,8 +50,7 @@ const LADDER_SCHEMA = z
   });
 
 /**
- * A `?type=ladder` link (legacy `HistoryUtil.restoreState`). A missing sort
- * is the default, like the API's.
+ * A `?type=ladder` link. A missing sort is the default, like the API's.
  *
  * @throws InvalidUrlParamsError
  */
@@ -73,7 +70,7 @@ export function parseLadderParams(search: URLSearchParams): LadderParams {
   };
 }
 
-/** The form's errors (legacy `FormUtil.getFormErrors`); "" if none. */
+/** The form's errors; "" if none. */
 export function ladderFormErrors(fields: URLSearchParams): string {
   const errors: string[] = [];
   for (const name of LADDER_FILTER_ARRAYS)

@@ -6,7 +6,7 @@ type SearchStats = LadderDistinctCharacter["currentStats"];
 
 /**
  * The query the search sends: trimmed, and an unclosed clan tag ("[tag") is
- * closed like legacy `CharacterUtil.autoCompleteIfClanSearch`.
+ * closed.
  */
 export function normalizeSearchName(name: string): string {
   const trimmed = name.trim();
@@ -64,7 +64,7 @@ export function shownSearchStats(
   character: LadderDistinctCharacter,
   includePrevious: boolean,
 ): ShownSearchStats {
-  // Legacy semantics: a 0 rating means no current stats.
+  // A 0 rating means no current stats.
   const current = Boolean(character.currentStats.rating);
   return {
     stats:

@@ -41,15 +41,15 @@ function urlSearch(search: string): TeamSearchParams | null {
   }
 }
 
-// Legacy `fragments/search :: search` team tab (`#search-team`). The route's
-// loader requests the URL's search; a submit only changes the URL.
+// The team search tab. The route's loader requests the URL's search; a submit
+// only changes the URL.
 export function TeamSearchTab({ search, showError }: TeamSearchTabProps) {
   const client = useApiClient();
   const form = useUrlForm(TEAM_SEARCH_PATH);
   const { data: shown, status } = useUrlQuery(() =>
     teamSearchUrlQuery(client, new URLSearchParams(search)),
   );
-  // Changing the sort reorders the shown teams, like legacy.
+  // Changing the sort reorders the shown teams.
   const sort = useSetting(TEAM_SEARCH_SORT);
   const teams = useMemo(
     () => (shown === undefined ? [] : sortTeams(shown.teams, sort)),

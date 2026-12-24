@@ -1,5 +1,5 @@
-// Legacy `EnumUtil` of the public util bundle. Lookups by id and property
-// keep the legacy loose equality (`"1"` finds code 1); core uses strict ports.
+// `EnumUtil` of the public util bundle. Lookups by id and property use loose
+// equality (`"1"` finds code 1), core compares strictly.
 
 import {
   enumOfFullName,
@@ -11,7 +11,7 @@ import { browserLocalStorage } from "../core/settings/storage";
 type EnumObject<V> = Readonly<Record<string, V>>;
 
 function enumOfId<V extends object>(id: unknown, enumObj: EnumObject<V>): V {
-  // Loose equality on purpose: legacy contract.
+  // Loose equality on purpose: external contract.
   const value = Object.values(enumObj).find(
     (v) => Reflect.get(v, "code") == id,
   );
@@ -49,7 +49,7 @@ function enumOfProperty<V extends object>(
   enumObj: EnumObject<V>,
 ): V {
   const found = Object.values(enumObj).find(
-    // Loose equality on purpose: legacy contract.
+    // Loose equality on purpose: external contract.
     (v) => Reflect.get(v, property) == value,
   );
   if (found === undefined) throw new Error("Invalid " + property);

@@ -1,9 +1,6 @@
 import { useEffect, useState, type RefObject } from "react";
 
-/**
- * Whether the element's Bootstrap tab pane is the active one. Legacy ran
- * lazy tab tasks when their tab was shown (`ElementUtil.ELEMENT_TASKS`).
- */
+/** Whether the element's Bootstrap tab pane is the active one. */
 export function useIsActiveTabPane(ref: RefObject<Element | null>): boolean {
   const [active, setActive] = useState(false);
   useEffect(() => {

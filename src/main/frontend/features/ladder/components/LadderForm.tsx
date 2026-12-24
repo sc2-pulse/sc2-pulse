@@ -17,7 +17,6 @@ import {
 } from "../filter";
 import { ladderFormErrors } from "../model";
 
-/** Legacy option text. */
 const TEAM_FORMAT_OPTIONS: readonly (readonly [string, string])[] = [
   [TEAM_FORMAT._1V1.fullName, "1V1"],
   [TEAM_FORMAT._2V2.fullName, "2V2"],
@@ -69,7 +68,7 @@ function toggled(
 }
 
 export interface LadderFormProps {
-  /** Legacy form id, the prefix of the input ids. */
+  /** The form's id, the prefix of the input ids. */
   idPrefix: string;
   /** The requested filter (submitted or restored); null: the defaults. */
   filter: LadderFilter | null;
@@ -81,9 +80,8 @@ export interface LadderFormProps {
 }
 
 /**
- * Legacy `fragments/generator-form :: form`: season, format, team type,
- * regions and leagues. It follows the requested filter, like legacy
- * `LadderUtil.restoreLadderFormState`.
+ * Season, format, team type, regions and leagues. It follows the requested
+ * filter.
  */
 export function LadderForm({
   idPrefix,
@@ -101,7 +99,7 @@ export function LadderForm({
     setStateKey(filterKey);
     setState(stateOf(filter));
   }
-  // null: never checked (legacy shows an empty block); "" valid (hidden).
+  // null: never checked (an empty block); "" valid (hidden).
   const [errors, setErrors] = useState<string | null>(null);
   const seasons = useSeasonOptions();
   const arrangedOnly = ARRANGED_ONLY.has(state.queue);
@@ -156,7 +154,7 @@ export function LadderForm({
               setState({
                 ...state,
                 queue,
-                // Legacy `onLadderFormTeamFormatChange`.
+                // Some formats have arranged teams only.
                 teamType: ARRANGED_ONLY.has(queue)
                   ? TEAM_TYPE.ARRANGED.fullName
                   : state.teamType,
@@ -256,7 +254,7 @@ interface CheckboxIconProps {
   iconClassName: string;
 }
 
-// Legacy markup has whitespace between the inline items: a gap.
+// Spaces between the inline items.
 function CheckboxIcon(props: CheckboxIconProps) {
   return (
     <>

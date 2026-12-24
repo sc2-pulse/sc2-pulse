@@ -1,6 +1,6 @@
 /**
  * Category tick text: the part in the last parentheses of a label, the whole
- * label otherwise (legacy ChartUtil x tick callback).
+ * label otherwise.
  */
 export function categoryTickText(label: string): string {
   const start = label.lastIndexOf("(");

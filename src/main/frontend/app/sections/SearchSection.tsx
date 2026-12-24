@@ -30,7 +30,7 @@ function isSearchTab(tab: string | undefined): tab is SearchTab {
   return SEARCH_TABS.some(({ id }) => id === tab);
 }
 
-/** Legacy `fragments/search :: search`: the search tools. */
+/** The search tools. */
 export function SearchSection({ context }: { context: AppContext }) {
   const { contextPath } = useRuntimeConfig();
   const navigate = useNavigate();

@@ -1,7 +1,6 @@
-// Typed setting definitions. Keys and serialization must stay identical to
-// legacy, or users lose the settings they saved with it.
+// Typed setting definitions. Keys and serialization must not change, or users
+// lose their saved settings.
 
-/** Legacy `Session.multiValueInputSeparator`. */
 export const MULTI_VALUE_SEPARATOR = "\t";
 
 export interface SettingCodec<T> {
@@ -24,7 +23,7 @@ export function defineSetting<T>(
   return Object.freeze({ key, codec, defaultValue });
 }
 
-/** Legacy checks `=== "true"`, any other value is false. */
+/** Any value other than "true" is false. */
 export const BOOLEAN_CODEC: SettingCodec<boolean> = Object.freeze({
   parse: (raw: string) => raw === "true",
   serialize: (value: boolean) => String(value),
@@ -35,7 +34,7 @@ export const STRING_CODEC: SettingCodec<string> = Object.freeze({
   serialize: (value: string) => value,
 });
 
-/** `parseInt` semantics like legacy ("12px" is 12). */
+/** `parseInt` semantics ("12px" is 12). */
 export const INTEGER_CODEC: SettingCodec<number> = Object.freeze({
   parse: (raw: string) => {
     const value = Number.parseInt(raw, 10);
@@ -44,7 +43,7 @@ export const INTEGER_CODEC: SettingCodec<number> = Object.freeze({
   serialize: (value: number) => String(value),
 });
 
-/** Multi-select values, tab separated (legacy `.serializable[multiple]`). */
+/** Multi-select values, tab separated. */
 export const MULTI_VALUE_CODEC: SettingCodec<readonly string[]> = Object.freeze(
   {
     parse: (raw: string) =>

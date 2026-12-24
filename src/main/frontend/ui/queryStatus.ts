@@ -1,6 +1,6 @@
 import { LOADING_STATUS, type LoadingStatus } from "../core/domain/enums";
 
-/** A query's legacy loading status; disabled queries (inactive tabs): none. */
+/** A query's loading status; disabled queries (inactive tabs): none. */
 export function queryLoadingStatus(query: {
   readonly isError: boolean;
   readonly isSuccess: boolean;

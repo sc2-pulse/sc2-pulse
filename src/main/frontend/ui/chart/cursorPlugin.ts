@@ -9,8 +9,7 @@ export function setCursorTheme(chart: Chart, theme: Theme): void {
   themes.set(chart, theme.name);
 }
 
-// Legacy ChartUtil.CURSOR_PLUGIN: a dotted vertical line at the hovered x of
-// line charts, behind the datasets.
+// A dotted vertical line at the hovered x of line charts, behind the datasets.
 export const CURSOR_PLUGIN: Plugin = {
   id: "cursor",
   afterDraw: (chart: Chart) => {

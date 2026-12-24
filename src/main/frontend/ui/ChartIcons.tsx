@@ -9,7 +9,7 @@ import { RACE_ICON_URLS } from "./raceIcons";
 
 const CLASS_NAME = "icon-chart table-image table-image-square";
 
-// Legacy `SC2Restful.IMAGES` league icon (sized, titled by name).
+// A league icon (sized, titled by name).
 export function LeagueChartIcon({ league }: { league: League }) {
   const [width, height] = LEAGUE_ICON_SIZES.get(league) ?? [
     TIER_ICON_SIZE,
@@ -27,7 +27,7 @@ export function LeagueChartIcon({ league }: { league: League }) {
   );
 }
 
-// Legacy `SC2Restful.IMAGES` "tier-N" icon; tierType is 0-based.
+// A "tier-N" icon; tierType is 0-based.
 export function TierChartIcon({ tierType }: { tierType: number }) {
   const name = `tier-${String(tierType + 1)}`;
   return (
@@ -42,8 +42,7 @@ export function TierChartIcon({ tierType }: { tierType: number }) {
   );
 }
 
-// Legacy `ElementUtil.createRaceImage`: the `SC2Restful.IMAGES` race icon, or
-// a "no specific race" placeholder.
+// A race icon, or a "no specific race" placeholder.
 export function RaceChartIcon({ race }: { race: Race | null }) {
   if (race === null)
     return (

@@ -7,13 +7,12 @@ export interface TableProps {
   className?: string;
   caption?: ReactNode;
   headers: readonly ReactNode[];
-  /** Wrapped in `.table-responsive` (legacy default). */
+  /** Wrapped in `.table-responsive` (default). */
   responsive?: boolean;
   /** Table body rows. */
   children?: ReactNode;
 }
 
-// Legacy `fragments/table` and TableUtil.createTable markup.
 export function Table({
   id,
   className,

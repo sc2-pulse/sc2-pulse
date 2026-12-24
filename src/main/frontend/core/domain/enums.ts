@@ -1,6 +1,5 @@
-// Port of legacy enum.js. Names, codes and order must match the backend enums;
-// the values are part of the util bundle's public contract
-// (test/utilLib.test.ts).
+// Names, codes and order must match the backend enums; the values are part of
+// the util bundle's public contract (test/utilLib.test.ts).
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 
@@ -394,10 +393,7 @@ export const CHEATER_FLAG = Object.freeze({
 } as const);
 export type CheaterFlag = EnumValue<typeof CHEATER_FLAG>;
 
-/**
- * Legacy `createElement` is UI; the icon and its text class are kept as data
- * so `ui/` can render the same icon.
- */
+/** The icon and its text class are data: `ui/` renders the icon. */
 export const CLAN_MEMBER_EVENT_TYPE = Object.freeze({
   JOIN: {
     name: "join",

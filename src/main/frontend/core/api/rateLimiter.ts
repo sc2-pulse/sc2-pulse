@@ -1,7 +1,7 @@
-// Port of legacy RequestRateLimiter.js: a token bucket shared by all tabs. The
-// leader tab (Web Locks) owns the bucket, other tabs ask it for tokens over a
-// BroadcastChannel. Open tabs may run other versions of the site: keep the
-// channel name, lock name and messages compatible.
+// A token bucket shared by all tabs. The leader tab (Web Locks) owns the
+// bucket, other tabs ask it for tokens over a BroadcastChannel. Open tabs may
+// run other versions of the site: keep the channel name, lock name and messages
+// compatible.
 
 export const RATE_LIMITER_CHANNEL = "request-rate-limiter";
 
@@ -141,7 +141,7 @@ export class RequestRateLimiter {
   #tryResetRefillTimer(): void {
     if (this.#refillTimer !== null) return;
 
-    // Legacy waited for the elapsed time instead of the remaining time.
+    // The remaining time of the interval.
     const delay = Math.max(
       0,
       this.#lastRefillTimestamp +

@@ -30,8 +30,7 @@ function groupsOf(search: string): string {
 }
 
 /**
- * The versus view in the embedded overlay look (legacy `no-popup` modal
- * `#versus-modal` with its single "Versus" tab). Another match type of the same
+ * The versus view in the embedded overlay look. Another match type of the same
  * groups keeps the shown versus until it's loaded.
  */
 export function VersusOverlay({

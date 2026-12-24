@@ -1,4 +1,4 @@
-// ISO date parsing ported from legacy Util.js.
+// ISO date parsing.
 
 export const ISO_DATE_STRING_LENGTH = 10;
 

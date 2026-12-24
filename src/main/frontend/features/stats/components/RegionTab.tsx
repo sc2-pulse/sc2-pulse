@@ -5,7 +5,7 @@ import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
 import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
 
-// Legacy `#stats-region`: region distribution by season.
+// Region distribution by season.
 export function RegionTab({ stats, status }: StatsTabProps) {
   return stats === undefined ? null : <Region stats={stats} status={status} />;
 }

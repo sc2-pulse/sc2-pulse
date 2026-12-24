@@ -1,5 +1,5 @@
-// Port of legacy IntervalExecutor.js: runs a task on an
-// interval while a condition holds, and stops after `maxFails` checks failed.
+// Runs a task on an interval while a condition holds, and stops after
+// `maxFails` checks failed.
 
 export class IntervalExecutor {
   readonly #task: () => void;
@@ -38,7 +38,7 @@ export class IntervalExecutor {
     if (this.#failCount >= this.#maxFails) this.stop();
   }
 
-  /** Like legacy, the fail count only resets when a schedule is stopped. */
+  /** The fail count only resets when a schedule is stopped. */
   stop(): void {
     if (this.#intervalId === null) return;
 
@@ -48,7 +48,7 @@ export class IntervalExecutor {
   }
 
   schedule(): void {
-    // Legacy overwrote the previous interval id and leaked the interval.
+    // Stops the previous interval.
     this.stop();
     this.#intervalId = setInterval(() => {
       this.execute();

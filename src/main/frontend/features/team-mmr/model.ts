@@ -1,6 +1,4 @@
-// Team MMR history parameters, title and description, ported from legacy
-// TeamUtil.js (`updateTeamMmr`, `generateTeamMmrTitle`,
-// `generateTeamMmrDescription`).
+// Team MMR history parameters, title and description.
 
 import { z } from "zod";
 import { viewHead, type PageHead } from "../../core/domain/pageHead";
@@ -8,7 +6,6 @@ import { teamName } from "../../core/domain/teams";
 import { parseUrlParams } from "../../core/domain/urlParams";
 import type { LadderTeam } from "../../core/queries/teams";
 
-/** Legacy `MMR_HISTORY_TEAM_LEGACY_UID_COUNT_MAX`. */
 export const TEAM_LEGACY_UID_COUNT_MAX = 500;
 
 /** The server's `teamLegacyUid` pattern. */
@@ -22,7 +19,7 @@ const URL_SCHEMA = z.object({
  * The teams of a team history link (`/team/history?teamLegacyUid=…`).
  *
  * @throws InvalidUrlParamsError for malformed uids; Error for a uid count
- * outside 1-500, with the legacy message
+ * outside 1-500
  */
 export function parseTeamMmrParams(search: URLSearchParams): string[] {
   const { teamLegacyUid } = parseUrlParams(URL_SCHEMA, search, {
@@ -61,7 +58,7 @@ export function canonicalTeamMmrSearch(
   return teamMmrUrlParams(parseTeamMmrParams(search));
 }
 
-/** Legacy order: MMR descending. */
+/** MMR descending. */
 export function sortTeamsByRating(teams: readonly LadderTeam[]): LadderTeam[] {
   return [...teams].sort((a, b) => b.rating - a.rating);
 }

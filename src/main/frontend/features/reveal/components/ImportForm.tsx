@@ -4,7 +4,7 @@ import type { RunRequest } from "../../../core/services/requests";
 import { useApiClient } from "../../../ui/api";
 import { useRequestMutation } from "../../../ui/useRequestMutation";
 
-// Legacy `#modal-reveal-import-player-form` URL rule.
+// An Aligulac profile URL.
 const ALIGULAC_PROFILE_PATTERN = String.raw`^https?://aligulac.com/players/(\d+)(-.*)?/?$`;
 
 export interface ImportFormProps {

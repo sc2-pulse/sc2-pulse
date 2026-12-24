@@ -42,7 +42,7 @@ export interface RouterNavigation extends AppNavigation {
    * or to the home route if it wasn't opened in the app.
    */
   readonly closeOverlay: () => void;
-  /** The overlays' back button (legacy `close-left`). */
+  /** The overlays' back button. */
   readonly back: () => void;
 }
 

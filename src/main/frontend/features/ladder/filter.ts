@@ -1,5 +1,4 @@
-// The ladder form's filter, which also selects the stats (legacy
-// `Util.getFormParameters()` of `form-ladder`).
+// The ladder form's filter, which also selects the stats.
 
 import { z } from "zod";
 import {
@@ -90,8 +89,8 @@ export function parseLadderFilter(params: URLSearchParams): LadderFilter {
 }
 
 /**
- * The form's parameters, in its order (legacy form data); regions and leagues
- * in enum order without duplicates, left out if all are selected.
+ * The form's parameters, in its order; regions and leagues in enum order
+ * without duplicates, left out if all are selected.
  */
 export function ladderFilterUrlParams(filter: LadderFilter): URLSearchParams {
   const params = new URLSearchParams({

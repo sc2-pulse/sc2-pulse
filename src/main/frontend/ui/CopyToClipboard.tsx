@@ -3,7 +3,6 @@ import { copyTextToClipboard } from "../core/browser/clipboard";
 import { classNames } from "./classNames";
 import { Tooltip } from "./Tooltip";
 
-// Legacy ElementUtil.MANUAL_TOOLTIP_TIMEOUT.
 export const COPIED_TOOLTIP_MILLIS = 1000;
 
 export interface CopyToClipboardProps {
@@ -12,8 +11,8 @@ export interface CopyToClipboardProps {
   className?: string;
 }
 
-// Legacy `.copy-to-clipboard`: copies its text and confirms with a "Copied!" tooltip. A
-// button instead of the legacy span, styled to look like text.
+// Copies its text and confirms with a "Copied!" tooltip. A button, styled to
+// look like text.
 export function CopyToClipboard({ text, className }: CopyToClipboardProps) {
   const [copyCount, setCopyCount] = useState<number | null>(null);
   useEffect(() => {

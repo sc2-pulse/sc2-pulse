@@ -1,7 +1,6 @@
-// Port of legacy TeamLegacyIdEntry.js, TeamLegacyId.js and TeamLegacyUid.js.
 // Pulse strings are part of URLs and API params, the format must not change:
-// uid "queue-teamType-region-legacyId", legacyId "entry~entry~...",
-// entry "realm.id.raceCode" with an empty race code for unknown races.
+// uid "queue-teamType-region-legacyId", legacyId "entry~entry~...", entry
+// "realm.id.raceCode" with an empty race code for unknown races.
 
 import { REGION, RACE, TEAM_FORMAT, TEAM_TYPE } from "./enums";
 import type { Race, Region, TeamFormat, TeamType } from "./enums";

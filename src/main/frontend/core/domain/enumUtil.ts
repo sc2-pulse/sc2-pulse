@@ -1,6 +1,5 @@
-// Port of legacy EnumUtil.js. Lookups ignore case like the
-// legacy versions. "of" functions throw on a miss, "find" functions return
-// undefined. The localStorage-backed lookup belongs to core/settings.
+// Enum lookups, ignoring case. "of" functions throw on a miss, "find" functions
+// return undefined. The localStorage-backed lookup belongs to core/settings.
 
 import { TEAM_TYPE } from "./enums";
 import type { TeamFormat, TeamType } from "./enums";

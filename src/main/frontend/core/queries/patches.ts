@@ -4,7 +4,7 @@ import type { KeyValueStorage } from "../settings/storage";
 import type { Clock } from "../time/clock";
 import type { QueryDefinition } from "./query";
 
-/** Game patches, cached in storage and shared with legacy (MetaUtil.js). */
+/** Game patches, cached in storage. */
 export function createPatchCache(
   client: ApiClient,
   storage: KeyValueStorage,
@@ -22,7 +22,7 @@ export function createPatchCache(
   });
 }
 
-/** Legacy `MetaUtil.loadPatchesIfNeeded`; empty without patches. */
+/** The game patches; empty without patches. */
 export function patchesQuery(
   cache: PatchCache,
 ): QueryDefinition<readonly LadderPatch[]> {

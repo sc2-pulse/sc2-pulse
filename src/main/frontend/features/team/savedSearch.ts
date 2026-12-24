@@ -1,6 +1,6 @@
 // The last format, league and region the user chose in the team search form,
-// kept as settings (legacy `.serializable` selects). The tab's link opens them;
-// the form itself shows its URL's search.
+// kept as settings. The tab's link opens them; the form itself shows its URL's
+// search.
 
 import {
   TEAM_SEARCH_LEAGUE,

@@ -35,7 +35,7 @@ export interface DropdownToggleProps {
 }
 
 export interface DropdownProps {
-  /** Renders the toggle (a button, or a legacy-styled `span role="button"`). */
+  /** Renders the toggle (a button, or a `span role="button"`). */
   toggle: (toggleProps: DropdownToggleProps) => ReactNode;
   children: ReactNode;
   direction?: keyof typeof CONTAINER_CLASSES;

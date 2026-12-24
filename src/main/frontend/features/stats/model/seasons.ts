@@ -1,6 +1,4 @@
-// Season lookups of the stats charts (legacy SeasonUtil `seasonIdTranslator`,
-// `isCurrentSeason`, `isAbnormalSeason` and StatsUtil `calculateDailyStats`
-// over `Session.currentSeasons*`).
+// Season lookups of the stats charts.
 
 import {
   calculateAbnormalSeasons,
@@ -22,7 +20,7 @@ export interface StatsSeasons {
   readonly isAbnormal: (seasonId: number) => boolean;
 }
 
-/** Seasons of the region with the most seasons, like legacy. */
+/** Seasons of the region with the most seasons. */
 export function statsSeasons(
   seasons: readonly SeasonData[],
   nowMillis: number,

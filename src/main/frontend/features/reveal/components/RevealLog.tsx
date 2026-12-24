@@ -26,9 +26,8 @@ import { RevealLogEntry } from "./RevealLogEntry";
 const EXCLUDE_SYSTEM = "EXCLUDE_SYSTEM";
 
 /**
- * Legacy `RevealUtil.updateLogEntries`: a revealer's entries (a numeric
- * account id), every author's but the system's, or everyone's; one action or
- * all.
+ * A revealer's entries (a numeric account id), every author's but the system's,
+ * or everyone's; one action or all.
  */
 export function revealLogFilter(
   revealer: string,
@@ -48,10 +47,9 @@ export interface RevealLogProps {
 }
 
 /**
- * The revealer log (legacy `.log`): who revealed the shown account, the
- * filters (stored), the entries, loaded while the indicator is near the
- * viewport. Another filter replaces the shown entries once its first page is
- * loaded.
+ * The revealer log: who revealed the shown account, the filters (stored), the
+ * entries, loaded while the indicator is near the viewport. Another filter
+ * replaces the shown entries once its first page is loaded.
  */
 export function RevealLog({ revealedAccountId }: RevealLogProps) {
   const client = useApiClient();

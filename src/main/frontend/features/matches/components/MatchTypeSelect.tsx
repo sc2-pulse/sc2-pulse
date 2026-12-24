@@ -13,7 +13,7 @@ const MATCH_TYPE_OPTIONS: readonly (readonly [MatchType, string])[] = [
 ];
 
 export interface MatchTypeSelectProps {
-  /** Legacy id suffix, e.g. "-versus": `#matches-type-versus`. */
+  /** Id suffix, e.g. "-versus": `#matches-type-versus`. */
   suffix: string;
   /** "all" or a match type. */
   value: string;

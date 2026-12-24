@@ -36,11 +36,11 @@ export interface MmrHistorySectionProps {
   teamsStatus?: LoadingStatus | undefined;
   /** "Team"; the character tab names races. */
   teamNameHeader: string;
-  /** Legacy `mmr-history-s` (side panel) or `mmr-history-l` (stacked). */
+  /** Side panel (s) or stacked (l). */
   size: "s" | "l";
   /** Id of the element the fullscreen toggle enlarges. */
   fullscreenTargetId: string;
-  /** The section's id (legacy `<prefix>-history`) if it isn't the tab pane's. */
+  /** The section's id if it isn't the tab pane's. */
   id?: string | undefined;
   /** The character tab's team format filter, with the best race control. */
   queueSelect?: MmrQueueSelect | undefined;
@@ -48,7 +48,6 @@ export interface MmrHistorySectionProps {
   renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
 }
 
-// Legacy `fragments/section :: mmr-history` with MmrHistory.js.
 export function MmrHistorySection({
   prefix,
   keys,
@@ -125,7 +124,7 @@ export function MmrHistorySection({
   );
 }
 
-/** Legacy `createFilterText`: "(1V1, from - to, 10 entries)". */
+/** "(1V1, from - to, 10 entries)". */
 function createFilterText(history: ShownHistory, formats: Formats): string {
   const parts: string[] = [];
   const { queue } = history.teams;

@@ -1,4 +1,4 @@
-// User-facing error texts ported from legacy `Util.ERROR_MESSAGES`.
+// User-facing error texts.
 
 import { ApiError } from "./errors";
 

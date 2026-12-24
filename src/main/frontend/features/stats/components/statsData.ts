@@ -11,7 +11,7 @@ import type { LadderStats } from "../urlQuery";
 
 /**
  * The seasons as of the stats, undefined without them: the charts stay empty
- * then, like legacy. The route's loader requests them.
+ * then. The route's loader requests them.
  */
 export function useStatsSeasons({
   loadedAt,
@@ -34,8 +34,8 @@ export function useStatsSeasons({
 }
 
 /**
- * Links the tab pane heights when the chart tab is shown with new stats,
- * like legacy chart tabs (not if the tab's stats failed to load).
+ * Links the tab pane heights when the chart tab is shown with new stats (not if
+ * the tab's stats failed to load).
  */
 export function useLinkedTabHeight(
   stats: LadderStats,

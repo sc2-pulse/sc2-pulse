@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 
-// Legacy ElementUtil.INFINITE_SCROLL_OPTIONS: load when within 10% of the viewport height.
+// Load when within 10% of the viewport height.
 const ROOT_MARGIN = "10% 0px";
 
 /**

@@ -28,7 +28,7 @@ const NO_ENTITIES: GroupEntities = {
   accounts: [],
 };
 
-/** Legacy `GroupUtil.getGroup`: the group's characters, clans, players and accounts. */
+/** The group's characters, clans, players and accounts. */
 export function groupEntitiesQuery(
   client: ApiClient,
   ids: GroupIds,
@@ -42,7 +42,7 @@ export function groupEntitiesQuery(
   };
 }
 
-/** Legacy `GroupUtil.getCharacters`: every character of the group (404: none). */
+/** Every character of the group (404: none). */
 export function groupCharactersQuery(
   client: ApiClient,
   ids: GroupIds,
@@ -74,8 +74,8 @@ export function clanHistoryQuery(
 }
 
 /**
- * Legacy `GroupUtil.loadCharacterLinks`: links of a type for each character.
- * Legacy accepted 500, a result that lists the failed link types.
+ * Links of a type for each character. A 500 can hold a result that lists the
+ * failed link types.
  */
 export function characterTypeLinksQuery(
   client: ApiClient,

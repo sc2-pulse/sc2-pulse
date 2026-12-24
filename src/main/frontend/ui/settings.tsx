@@ -116,7 +116,7 @@ export function useSettingState<T>(
   return [value, setValue];
 }
 
-/** The selected option of a legacy radio group and a setter writing every radio. */
+/** The selected option of a radio group and a setter writing every radio. */
 export function useRadioGroupSetting<V extends string>(
   group: RadioGroup<V>,
 ): [V, (value: V) => void] {

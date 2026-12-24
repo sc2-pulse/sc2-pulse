@@ -11,9 +11,9 @@ declare module "chart.js" {
 let loading: Promise<typeof Chart> | undefined;
 
 /**
- * Chart.js with the legacy plugins, loaded once: it stays out of the main
- * bundle, and the zoom plugin's hammerjs touches `window` on import. A failed
- * load isn't kept, the next chart tries again.
+ * Chart.js with its plugins, loaded once: it stays out of the main bundle, and
+ * the zoom plugin's hammerjs touches `window` on import. A failed load isn't
+ * kept, the next chart tries again.
  */
 export function loadChartJs(): Promise<typeof Chart> {
   loading ??= import("./chartJs")

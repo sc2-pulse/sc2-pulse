@@ -18,9 +18,9 @@ import { useRequestMutation } from "../../../ui/useRequestMutation";
 const REPORT_TYPES = SERVER_CONSTANTS.publicReportTypes.flatMap((type) =>
   isReportType(type.name) ? [{ ...type, name: type.name }] : [],
 );
-// Legacy `#report-character-evidence` minimum, a client-side rule only.
+// A client-side rule only.
 const EVIDENCE_MIN_LENGTH = 10;
-// Legacy `CharacterUtil.reportCharacter` texts of the report caps.
+// Texts of the report caps.
 const REPORT_CAP_MESSAGES: ReadonlyMap<number, string> = new Map([
   [429, "Daily report cap reached"],
   [409, "Confirmed evidence per report cap reached"],
@@ -47,10 +47,7 @@ async function sendReport(client: ApiClient, report: NewReport): Promise<void> {
   }
 }
 
-/**
- * The report form of the legacy modal `#report-character-modal` (legacy
- * `#report-character-form`): reports the shown character.
- */
+/** The report form: reports the shown character. */
 export function ReportForm({
   shownCharacterId,
   runRequest,

@@ -16,13 +16,13 @@ import { useCurrentMaps } from "../useCurrentMaps";
 
 interface FilterDefinition {
   readonly prefix: "rating" | "duration";
-  /** Legacy element id prefix of the min/max inputs. */
+  /** Element id prefix of the min/max inputs. */
   readonly idRoot: string;
   readonly label: string;
   readonly max: number;
 }
 
-// Legacy `fragments/search :: search-filter` inputs, in form order.
+// In form order.
 const FILTERS: readonly FilterDefinition[] = [
   {
     prefix: "rating",
@@ -50,7 +50,7 @@ function formKey(fields: VodSearchFields): string | null {
   }
 }
 
-/** Legacy option text: Java `Race.getName()`. */
+/** Option text: Java `Race.getName()`. */
 function raceName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
@@ -64,9 +64,9 @@ export interface VodSearchFormProps {
 }
 
 /**
- * Legacy `#form-search-vod`: the search of the URL. A field the user changes is
- * saved for the tab's link. The map list (the current 1v1 maps) loads when the
- * tab is first shown; the map select and the submit wait for it.
+ * The search of the URL. A field the user changes is saved for the tab's link.
+ * The map list (the current 1v1 maps) loads when the tab is first shown; the
+ * map select and the submit wait for it.
  */
 export function VodSearchForm({
   active,
@@ -108,7 +108,7 @@ export function VodSearchForm({
         if (errors === "") onSubmit(fields);
       }}
     >
-      {/* Spaces between inline blocks as in the legacy markup. */}
+      {/* Spaces between inline blocks. */}
       <RaceSelect
         id="vod-search-race"
         name="race"

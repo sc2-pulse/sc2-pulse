@@ -35,7 +35,7 @@ export function createApiClient(config: ApiClientConfig): ApiClient {
 }
 
 export interface UnwrapOptions {
-  /** Legacy semantics: other statuses fail even if they are 2xx. */
+  /** Other statuses fail even if they are 2xx. */
   readonly allowedStatuses?: readonly number[];
 }
 

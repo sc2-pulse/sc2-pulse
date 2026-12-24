@@ -4,7 +4,7 @@ import { Chart } from "../../../ui/chart/Chart";
 import type { ChartSpec } from "../../../ui/chart/chartConfig";
 import { classNames } from "../../../ui/classNames";
 
-/** Legacy line charts of `fragments/section :: stats`: values by season. */
+/** Values by season. */
 export function seasonLineChart(yTitle: string): ChartSpec {
   return {
     kind: "line",
@@ -23,11 +23,14 @@ export interface StatsChartSectionProps {
   /** Undefined: the stats failed to load. */
   table: ChartTable<string> | undefined;
   hidden?: boolean;
-  /** Legacy `statsFull` sections; `stats-league-region` ones have none. */
+  /**
+   * Has the `stats-section` look (default); the charts by league and region
+   * don't.
+   */
   statsSection?: boolean;
 }
 
-// Legacy `fragments/section :: statsFull` (half width, auto height).
+// A chart section: half width, auto height.
 export function StatsChartSection({
   id,
   title,

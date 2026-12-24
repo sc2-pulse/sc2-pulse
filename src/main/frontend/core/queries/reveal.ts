@@ -33,14 +33,13 @@ export interface RevealLogFilter {
   readonly accountId?: number;
   readonly authorAccountId?: number;
   readonly action?: AuditLogAction;
-  /** Sent only when set, like legacy. */
+  /** Sent only when set. */
   readonly excludeSystemAuthor?: boolean;
 }
 
-// Legacy `RevealUtil.getLog` page size.
 export const REVEAL_LOG_PAGE_SIZE = 30;
 
-/** Every pro player (legacy: server-rendered into the reveal modal). */
+/** Every pro player. */
 export function proPlayersQuery(
   client: ApiClient,
 ): QueryDefinition<readonly ProPlayer[]> {
@@ -51,7 +50,7 @@ export function proPlayersQuery(
   };
 }
 
-/** Legacy `RevealUtil.reveal`: links (POST) or unlinks (DELETE) an account. */
+/** Links (POST) or unlinks (DELETE) an account. */
 export async function setAccountProPlayer(
   client: ApiClient,
   accountId: number,
@@ -72,10 +71,7 @@ export async function setAccountProPlayer(
   );
 }
 
-/**
- * Legacy `RevealUtil.importProfile`: imports an Aligulac profile, a form body.
- * 404: nothing to import.
- */
+/** Imports an Aligulac profile, a form body. 404: nothing to import. */
 export async function importProPlayer(
   client: ApiClient,
   url: string,
@@ -90,7 +86,7 @@ export async function importProPlayer(
   return player;
 }
 
-/** Legacy `RevealUtil.saveProPlayer`: creates or edits a pro player. */
+/** Creates or edits a pro player. */
 export async function editProPlayer(
   client: ApiClient,
   form: ProPlayerForm,
@@ -103,8 +99,7 @@ export async function editProPlayer(
 }
 
 /**
- * Legacy `RevealUtil.getLog`: a page of the revealer log, newest first, after
- * the cursor. 404: no entries.
+ * A page of the revealer log, newest first, after the cursor. 404: no entries.
  */
 export async function fetchRevealLog(
   client: ApiClient,
@@ -128,7 +123,7 @@ export async function fetchRevealLog(
   return page?.result ?? [];
 }
 
-/** Legacy `RevealUtil.getRevealers`: accounts with the REVEALER role, by id. */
+/** Accounts with the REVEALER role, by id. */
 export function revealersQuery(
   client: ApiClient,
 ): QueryDefinition<readonly Account[]> {

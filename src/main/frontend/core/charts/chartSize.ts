@@ -1,5 +1,4 @@
-// Chart sizes by the "Chart height" setting (legacy ChartUtil
-// `updateAspectRatioFromLocalStorage`).
+// Chart sizes by the "Chart height" setting.
 
 export type ChartHeight = "high" | "medium" | "low";
 

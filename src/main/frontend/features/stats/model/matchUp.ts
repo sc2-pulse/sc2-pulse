@@ -1,6 +1,4 @@
-// Match-up stats from balance report films (legacy StatsUtil
-// `loadMapStatsFilmModel`, `transformMapStatsFilm`, `deriveMapFilmSummary`,
-// `deriveMapFilmDuration`, `calculateMapFrame`, `getWinRateFoV`).
+// Match-up stats from balance report films.
 
 import {
   addObjectColumns,
@@ -103,7 +101,7 @@ type ResolvedFilms = Map<
   Map<string, { frames: SummedRecord[]; unknownDuration: SummedRecord }>
 >;
 
-/** Summed frames of every match-up and map (legacy `transformMapStatsFilm`). */
+/** Summed frames of every match-up and map. */
 export function resolveFilms(film: LadderMapStatsFilm): ResolvedFilms {
   const films = film.films ?? {};
   const frames = new Map<number, SummedRecord[]>();
@@ -137,7 +135,7 @@ export function resolveFilms(film: LadderMapStatsFilm): ResolvedFilms {
     const spec = film.specs?.[String(specId)];
     if (spec === undefined) continue;
     const matchUp = `${spec.race.charAt(0)}v${spec.versusRace.charAt(0)}`;
-    // Legacy replaced match-ups of several specs.
+    // The last spec of a match-up wins.
     const resolvedMaps = new Map<
       string,
       { frames: SummedRecord[]; unknownDuration: SummedRecord }
@@ -258,8 +256,7 @@ export function durationSeriesColor(series: MatchUpSeries): string {
 
 /**
  * Half the win rate chart's y range: the setting if positive, otherwise the
- * largest deviation from 50 plus a margin. Gaps are ignored (legacy counted
- * them as 0, a deviation of 50).
+ * largest deviation from 50 plus a margin. Gaps are ignored.
  */
 export function winRateFov(
   setting: number,

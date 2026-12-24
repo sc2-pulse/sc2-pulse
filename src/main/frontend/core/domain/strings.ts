@@ -1,5 +1,3 @@
-// String helpers ported from legacy Util.js.
-
 export function kebabCaseToCamelCase(str: string): string {
   return str
     .toLowerCase()

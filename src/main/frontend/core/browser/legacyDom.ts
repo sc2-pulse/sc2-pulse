@@ -1,8 +1,7 @@
-// DOM helpers of the public util bundle: legacy `Util` and `ElementUtil`
-// behavior, kept for the bundle's external users. App code uses ui/ components
-// instead.
+// DOM helpers of the public util bundle (`Util`, `ElementUtil`), kept as they
+// are for its external users. App code uses ui/ components instead.
 
-/** Legacy `Util.getFormData`: the ladder form by default. */
+/** `Util.getFormData`: the ladder form by default. */
 export function getFormData(form?: HTMLFormElement | null): FormData {
   const element = form ?? document.getElementById("form-ladder");
   if (!(element instanceof HTMLFormElement))
@@ -10,19 +9,19 @@ export function getFormData(form?: HTMLFormElement | null): FormData {
   return new FormData(element);
 }
 
-/** Legacy `Util.scrollIntoViewById`; throws without such element. */
+/** `Util.scrollIntoViewById`; throws without such element. */
 export function scrollIntoViewById(id: string): void {
   const element = document.getElementById(id);
   if (element === null) throw new TypeError("No element with id " + id);
   element.scrollIntoView();
 }
 
-/** Legacy `Util.isMobile`: the touch point count, or touch event support. */
+/** `Util.isMobile`: the touch point count, or touch event support. */
 export function isMobile(): number | boolean {
   return navigator.maxTouchPoints || "ontouchstart" in document.documentElement;
 }
 
-/** Legacy `Util.formatDateTimes`: formats `.datetime-iso` texts once. */
+/** `Util.formatDateTimes`: formats `.datetime-iso` texts once. */
 export function formatDateTimes(dateTimeFormat: Intl.DateTimeFormat): void {
   for (const element of document.querySelectorAll(".datetime-iso")) {
     element.textContent = dateTimeFormat.format(new Date(element.textContent));
@@ -30,7 +29,7 @@ export function formatDateTimes(dateTimeFormat: Intl.DateTimeFormat): void {
   }
 }
 
-/** Legacy `ElementUtil.createIcoFontElement`. */
+/** `ElementUtil.createIcoFontElement`. */
 export function createIcoFontElement(
   name: string,
   title?: string | null,

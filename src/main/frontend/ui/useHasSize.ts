@@ -1,9 +1,8 @@
 import { useEffect, useState, type RefObject } from "react";
 
 /**
- * Whether the element is laid out with a non-zero size; false while it is
- * in a hidden tab. Legacy created charts once their canvas got a size
- * (`ChartUtil.observeCharts`).
+ * Whether the element is laid out with a non-zero size; false while it is in a
+ * hidden tab.
  */
 export function useHasSize(ref: RefObject<Element | null>): boolean {
   const [hasSize, setHasSize] = useState(false);

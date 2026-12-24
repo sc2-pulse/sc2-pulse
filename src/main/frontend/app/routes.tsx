@@ -301,8 +301,7 @@ function route(path: string, staticData: AppRouteData, url?: RouteUrl) {
           },
         }),
     loaderDeps: ({ search }) => ({ search }),
-    // Not awaited: the section renders at once with its loading status, like
-    // legacy pages loading their URL after rendering.
+    // Not awaited: the section renders at once with its loading status.
     ...(show === undefined
       ? {}
       : {
@@ -346,9 +345,9 @@ function tabRoutes(
   });
 }
 
-/** Legacy results of the ladder and the stats (`generated-info-all`). */
+/** The results of the ladder and the stats. */
 const LADDER_RESULTS = "generated-info-all";
-/** The search tools' results (legacy `HistoryUtil.restoreState`). */
+/** The search tools' results. */
 const SEARCH_RESULTS: Readonly<Record<string, string>> = {
   players: "search-result-all",
   clans: "search-result-clan-all",

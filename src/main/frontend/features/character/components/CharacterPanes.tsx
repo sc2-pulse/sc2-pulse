@@ -181,7 +181,8 @@ function LinkedCharactersView({
         characters={characters ?? []}
         activeCharacterId={activeCharacterId}
       />
-      {/* One text node per legacy one: split nodes render differently. */}
+      {/* One text node per run between the links: split nodes render
+          differently. */}
       <p>
         {"Are some of your characters missing? "}
         <a href={`${contextPath}/data/battle-net`}>
@@ -195,10 +196,9 @@ function LinkedCharactersView({
 }
 
 /**
- * The "Matches" tab pane `#player-stats-matches` (legacy
- * `CharacterUtil.updateNextMatches`): pages of the character's matches,
- * loaded while the loading indicator is near the viewport. Another type
- * replaces the shown matches once its first page is loaded.
+ * The "Matches" tab pane `#player-stats-matches`: pages of the character's
+ * matches, loaded while the loading indicator is near the viewport. Another
+ * type replaces the shown matches once its first page is loaded.
  */
 export function CharacterMatchesTab({
   member,

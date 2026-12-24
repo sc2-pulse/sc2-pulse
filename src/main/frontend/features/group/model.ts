@@ -1,4 +1,4 @@
-// The group view's pure logic (legacy GroupUtil.js).
+// The group view's pure logic.
 
 import {
   CLAN_MEMBER_EVENT_TYPE,
@@ -27,12 +27,12 @@ import type { IsMainParticipant } from "../matches";
 type Account = NonNullable<GroupEntities["accounts"]>[number];
 type Clan = NonNullable<GroupEntities["clans"]>[number];
 
-/** Legacy `ClanUtil.generateClanName(clan, true)`. */
+/** The clan's tag and name. */
 export function clanName(clan: Clan): string {
   return `[${clan.tag}]` + (clan.name ? ` ${clan.name}` : "");
 }
 
-/** Legacy `CharacterUtil.renderLadderProPlayer`: `[team]nickname`. */
+/** `[team]nickname`. */
 export function proPlayerName(player: LadderProPlayer): string {
   const shortName = player.proTeam?.shortName;
   return (
@@ -41,7 +41,7 @@ export function proPlayerName(player: LadderProPlayer): string {
   );
 }
 
-/** Legacy `CharacterUtil.renderAccount`: the BattleTag, the id if it's fake. */
+/** The BattleTag, the id if it's fake. */
 export function accountName(account: Account): string {
   return isFakeBattleTag(account.battleTag)
     ? String(account.id ?? "")
@@ -49,8 +49,8 @@ export function accountName(account: Account): string {
 }
 
 /**
- * Legacy `GroupUtil.createHeaderText`: the first clan, pro player, account or
- * character, `(+N)` for the other entities; empty for an empty group.
+ * The first clan, pro player, account or character, `(+N)` for the other
+ * entities; empty for an empty group.
  */
 export function groupHeaderText(entities: GroupEntities): string {
   const clans = entities.clans ?? [];
@@ -97,8 +97,8 @@ export function groupHead(entities: GroupEntities, tabTitle: string): PageHead {
 }
 
 /**
- * Legacy `GroupUtil.isMainMatchParticipant`: members of the group's clans and
- * the group's characters; unknown participants never.
+ * Members of the group's clans and the group's characters; unknown participants
+ * never.
  */
 export function isMainGroupParticipant(ids: GroupIds): IsMainParticipant {
   const clanIds = new Set(ids.clanId);
@@ -115,7 +115,7 @@ export function isMainGroupParticipant(ids: GroupIds): IsMainParticipant {
   };
 }
 
-// Links tab (legacy GroupUtil.LINK_OPERATIONS).
+// Links tab.
 
 /** A link type of the Links tab and its limit of active characters (-1: none). */
 export interface GroupLinkOperation {
@@ -127,7 +127,6 @@ export interface GroupLinkOperation {
   readonly baseUserUrl: string;
 }
 
-/** Legacy `GroupUtil.LINK_OPERATIONS`. */
 export const GROUP_LINK_OPERATIONS: readonly GroupLinkOperation[] = [
   {
     type: SOCIAL_MEDIA.REPLAY_STATS,
@@ -152,10 +151,7 @@ export interface GroupLinkResult {
   readonly excluded: readonly LadderDistinctCharacter[];
 }
 
-/**
- * Legacy `GroupUtil.updateLinks` order: by current, then previous season
- * games, then total games, descending.
- */
+/** By current, then previous season games, then total games, descending. */
 export function sortLinkCharacters(
   characters: readonly LadderDistinctCharacter[],
 ): LadderDistinctCharacter[] {
@@ -175,8 +171,8 @@ function hasSeasonRating(character: LadderDistinctCharacter): boolean {
 }
 
 /**
- * Legacy `GroupUtil.getActiveCharacters`: the sorted characters up to the
- * limit if the rest have no rating this or last season; null otherwise.
+ * The sorted characters up to the limit if the rest have no rating this or last
+ * season; null otherwise.
  */
 export function activeLinkCharacters(
   sorted: readonly LadderDistinctCharacter[],
@@ -190,7 +186,7 @@ export function activeLinkCharacters(
     : null;
 }
 
-/** Legacy `GroupUtil.getLinksFromCharacters`' limit error. */
+/** The error of more active characters than the limit. */
 export function activeLimitResult(
   operation: GroupLinkOperation,
   sorted: readonly LadderDistinctCharacter[],
@@ -209,9 +205,8 @@ export function activeLimitResult(
 }
 
 /**
- * Legacy `groupLinkData`, `calculateMissingCharacters` and the REPLAY_STATS
- * `generate`: one link with every character's profile id (sorted), unless a
- * request failed or no profile exists.
+ * One link with every character's profile id (sorted), unless a request failed
+ * or no profile exists.
  */
 export function linkResult(
   operation: GroupLinkOperation,
@@ -246,7 +241,7 @@ export function linkResult(
   };
 }
 
-// Clan tab (legacy ClanUtil.updateClanHistoryTable).
+// Clan tab.
 
 type ClanHistory = NonNullable<ClanHistoryPage["result"]>;
 type ClanMemberEvent = NonNullable<ClanHistory["events"]>[number];
@@ -261,7 +256,7 @@ export interface ClanHistoryRow {
 
 /**
  * The page's events with their characters and clans. A missing one fails the
- * page (legacy threw a TypeError while rendering).
+ * page.
  */
 export function clanHistoryRows(history: ClanHistory): ClanHistoryRow[] {
   const characters = new Map(

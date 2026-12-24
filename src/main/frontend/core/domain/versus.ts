@@ -1,5 +1,5 @@
-// A versus: two groups of clans and teams and their matches against each
-// other (server `VersusController`, legacy `VersusUtil`).
+// A versus: two groups of clans and teams and their matches against each other
+// (server `VersusController`).
 
 import { z } from "zod";
 import { InvalidUrlParamsError, int32Param, parseUrlParams } from "./urlParams";
@@ -91,10 +91,7 @@ export function canonicalVersusSearch(
 
 export const VERSUS_PATH = "/versus";
 
-/**
- * The versus view's link: its route with the parameters (legacy
- * `VersusUtil.apiParamsToUrlParams`).
- */
+/** The versus view's link: its route with the parameters. */
 export function versusHref(contextPath: string, params: VersusParams): string {
   return `${contextPath}${VERSUS_PATH}?${versusSearchParams(params).toString()}`;
 }
@@ -119,8 +116,7 @@ export function versusApiQuery(params: VersusParams): VersusQuery {
 }
 
 /**
- * The versus' match type select value (legacy: the first type, "all" for
- * every type).
+ * The versus' match type select value: the first type, "all" for every type.
  */
 export function versusMatchTypeValue(params: VersusParams): string {
   return params.matchType[0] ?? ALL_MATCH_TYPES;

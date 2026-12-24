@@ -23,7 +23,6 @@ import {
   SettingSelect,
 } from "./SettingControls";
 
-// Legacy `fragments/main-section :: settings`.
 export function SettingsTab() {
   return (
     <>

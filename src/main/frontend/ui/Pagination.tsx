@@ -7,12 +7,12 @@ export interface PaginationProps {
   label: string;
   /** Extra list classes, e.g. "pagination-ladder". */
   className?: string;
-  /** Hash of the element to scroll to after navigating (legacy `data-pagination-anchor`). */
+  /** Hash of the element to scroll to after navigating. */
   anchor: string;
   onNavigate: (button: PaginationButton) => void;
 }
 
-// Legacy cursor pagination (First, <, >, Last). Keeps `data-page-count` and
+// Cursor pagination (First, <, >, Last). Keeps `data-page-count` and
 // `data-page-number`: GeneralSeleniumIT selects buttons by them.
 export function Pagination({
   buttons,

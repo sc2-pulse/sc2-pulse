@@ -57,10 +57,7 @@ export function characterQuery(
   };
 }
 
-/**
- * Characters of the member's pro player, or of its account if it isn't one
- * (legacy `CharacterUtil.createTopCharacterGroupIdParameters`).
- */
+/** Characters of the member's pro player, or of its account if it isn't one. */
 export function linkedCharactersQuery(
   client: ApiClient,
   member: LadderTeamMember,
@@ -78,7 +75,7 @@ export function linkedCharactersQuery(
   };
 }
 
-/** Legacy `RevealUtil.getPlayer`: a pro player with team and links. */
+/** A pro player with team and links. */
 export function proPlayerQuery(
   client: ApiClient,
   proPlayerId: number,
@@ -97,8 +94,8 @@ export function proPlayerQuery(
 }
 
 /**
- * Generated profile links of a character (Battle.net, SC2ReplayStats).
- * Legacy accepted 500, a partial result that lists the failed link types.
+ * Generated profile links of a character (Battle.net, SC2ReplayStats). A 500
+ * can hold a partial result that lists the failed link types.
  */
 export function characterLinksQuery(
   client: ApiClient,

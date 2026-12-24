@@ -1,5 +1,5 @@
-// The match list (legacy MatchUtil.js): matches with one row per team,
-// shared by the VOD search, the character, group and versus views.
+// The match list: matches with one row per team, shared by the VOD search, the
+// character, group and versus views.
 
 import { SERVER_CONSTANTS } from "../../core/config/serverConstants";
 import { TEAM_FORMAT } from "../../core/domain/enums";
@@ -15,10 +15,7 @@ import type { LadderTeam } from "../../core/queries/teams";
 type LadderTeamMember = NonNullable<LadderTeam["members"]>[number];
 export type MatchDecision = LadderMatchParticipant["participant"]["decision"];
 
-/**
- * A match participant as the views' main participant predicate sees it
- * (legacy `isMainParticipant`: a `{team, member}` or a character id).
- */
+/** A match participant as the views' main participant predicate sees it. */
 export type MatchParticipantRef =
   | {
       readonly kind: "member";
@@ -32,7 +29,7 @@ export type IsMainParticipant = (participant: MatchParticipantRef) => boolean;
 /** A team of a match: the team (or its state at the match) and the match. */
 export interface MatchTeam {
   readonly team: LadderTeam;
-  /** The team's first participant (legacy `team.matchParticipant`). */
+  /** The team's first participant. */
   readonly participant: LadderMatchParticipant;
 }
 
@@ -50,7 +47,7 @@ export type MatchRow =
       readonly vod: { readonly url: string; readonly subOnly: boolean } | null;
     }
   | {
-      /** A participant without a team (unknown team, legacy alternative data). */
+      /** A participant without a team (unknown team). */
       readonly kind: "unknown";
       readonly characterId: number;
       readonly decision: MatchDecision;
@@ -59,7 +56,7 @@ export type MatchRow =
 
 export interface MatchView {
   readonly match: LadderMatch;
-  /** Legacy `MatchUtil.generateMatchLengthString`, e.g. "12m"; may be empty. */
+  /** E.g. "12m"; may be empty. */
   readonly length: string;
   readonly rows: readonly MatchRow[];
 }
@@ -67,13 +64,13 @@ export interface MatchView {
 /** Where the versus links of a match's other teams lead from. */
 export type VersusLinks =
   /**
-   * The match's first team with a main participant (the only main team), of
-   * the match type select's value (legacy `VersusUtil.getVersusUrl`).
+   * The match's first team with a main participant (the only main team), of the
+   * match type select's value.
    */
   | { readonly kind: "main-team"; readonly matchTypeValue: string }
   /**
-   * The versus view's first group (legacy `versusLinkPrefix`); every team
-   * with a main participant is a main team.
+   * The versus view's first group; every team with a main participant is a main
+   * team.
    */
   | { readonly kind: "group"; readonly from: VersusParams };
 
@@ -118,8 +115,8 @@ export function checkTeamStates(matches: readonly LadderMatch[]): void {
 }
 
 /**
- * Legacy `TeamUtil.createTeamFromSnapshot`: the team as it was at the match.
- * Ranks, rating and wins come from the state; team counts stay current.
+ * The team as it was at the match. Ranks, rating and wins come from the state;
+ * team counts stay current.
  *
  * @throws MissingTeamStateError
  */
@@ -128,7 +125,7 @@ export function teamAtMatch(
   participant: LadderMatchParticipant,
 ): LadderTeam {
   const { state, league, tier } = stateAtMatch(participant);
-  // Legacy kept the current wins and losses without state wins (0 too).
+  // The current wins and losses without state wins (0 too).
   const record =
     state.wins == null || state.wins === 0
       ? { wins: team.wins, losses: team.losses }
@@ -147,10 +144,8 @@ export function teamAtMatch(
 }
 
 /**
- * Legacy `MatchUtil.updateMatchTable` and `decorateTeams`: participants by
- * decision (descending), one row per team, unknown participants as their
- * own rows.
- *
+ * Participants by decision (descending), one row per team, unknown participants
+ * as their own rows.
  */
 export function matchViews(
   matches: readonly LadderMatch[],
@@ -239,8 +234,8 @@ function matchRows(
 }
 
 /**
- * Legacy `MatchUtil.appendVersusLink`: the main team (or the versus view's
- * first group) vs the other team; null without a main team.
+ * The main team (or the versus view's first group) vs the other team; null
+ * without a main team.
  */
 function versusLink(
   versusLinks: VersusLinks,
@@ -260,7 +255,7 @@ function versusLink(
   };
 }
 
-/** Legacy `MatchUtil.getDecisionClass`. */
+/** The decision's text class. */
 export function decisionClassName(decision: MatchDecision): string {
   return decision === "WIN"
     ? "bg-success-fade-1"
@@ -269,15 +264,15 @@ export function decisionClassName(decision: MatchDecision): string {
       : "bg-secondary-fade-1";
 }
 
-/** Legacy match type text: the Java name without underscores, e.g. "1V1". */
+/** Match type text: the Java name without underscores, e.g. "1V1". */
 export function matchTypeText(match: LadderMatch): string {
   return match.match.type.replace(/_/g, "");
 }
 
 /**
- * Legacy `MatchUtil.generateMatchLengthString`: the recorded duration of
- * complete matches of a team format, otherwise the time since the next
- * (older) match minus the server's duration offset; empty if unknown.
+ * The recorded duration of complete matches of a team format, otherwise the
+ * time since the next (older) match minus the server's duration offset; empty
+ * if unknown.
  */
 export function matchLength(
   matches: readonly LadderMatch[],
@@ -298,7 +293,7 @@ export function matchLength(
   return seconds === null ? "" : `${String(Math.round(seconds / 60))}m`;
 }
 
-/** Legacy `MatchUtil.calculateMatchLengthSeconds`; null if unknown. */
+/** Null if unknown. */
 function sinceNextMatchSeconds(
   matches: readonly LadderMatch[],
   index: number,

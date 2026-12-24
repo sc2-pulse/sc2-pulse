@@ -6,10 +6,9 @@ import { useStoreState } from "../ui/useStoreState";
 import type { Dialogs } from "./services/dialogs";
 import type { RequestStatus } from "./services/requestStatus";
 
-/** Legacy `SC2Restful.REDIRECT_PAGE_TIMEOUT_MILLIS`. */
 export const VERSION_RELOAD_MILLIS = 3500;
 
-// Legacy `Session.reload`: reloads once no request runs.
+// Reloads once no request runs.
 function useVersionReload(versionChanged: boolean, pending: number): void {
   useEffect(() => {
     if (!versionChanged || pending > 0) return;
@@ -21,9 +20,8 @@ function useVersionReload(versionChanged: boolean, pending: number): void {
 }
 
 /**
- * The app's request status (legacy `fragments/app :: modal-essential` and
- * `#status-generating-fullscreen`): the loading overlay, the error dialog,
- * the version update dialog and the generic message dialog.
+ * The app's request status: the loading overlay, the error dialog, the version
+ * update dialog and the generic message dialog.
  */
 export function RequestStatusView({
   status,

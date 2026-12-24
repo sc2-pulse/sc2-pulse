@@ -17,9 +17,8 @@ import { CharacterTable } from "../../character-search";
 import type { GroupTabProps } from "./tabProps";
 
 /**
- * The "Characters" tab pane `#group-characters` (legacy
- * `GroupUtil.updateCharacters`): every character of the group, loaded when
- * the tab (or the Links tab, which needs them too) is shown.
+ * The "Characters" tab pane `#group-characters`: every character of the group,
+ * loaded when the tab (or the Links tab, which needs them too) is shown.
  */
 export function GroupCharactersTab({
   ids,

@@ -11,7 +11,7 @@ describe("theme", () => {
     [{ "theme-device": "true" }, "device"],
     [{ "theme-light": "true", "theme-dark": "false" }, THEME.LIGHT],
     [{ "theme-light": "false", "theme-dark": "true" }, THEME.DARK],
-    // Legacy checks light first.
+    // Light is checked first.
     [{ "theme-light": "true", "theme-dark": "true" }, THEME.LIGHT],
   ])("preference of %j is %j", (items, expected) => {
     const settings = new SettingsStore(new MemoryStorage(items));

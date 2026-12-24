@@ -1,7 +1,7 @@
 import { useMyAccountData } from "../../../ui/myAccount";
 import { CharacterTable } from "../../character-search";
 
-/** Characters of the followed accounts (legacy `updateFollowingCharactersView`). */
+/** Characters of the followed accounts. */
 export function FollowingCharacters() {
   const data = useMyAccountData();
   return (

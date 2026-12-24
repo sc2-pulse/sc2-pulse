@@ -1,4 +1,4 @@
-// Authentication state ported from legacy Session.js.
+// Authentication state.
 
 import type { components } from "@generated/api-schema";
 
@@ -24,7 +24,7 @@ export function isAccountRole(role: string): role is AccountRole {
 /** Spring Security's principal name of anonymous requests. */
 const ANONYMOUS_NAME = "anonymousUser";
 
-/** Legacy `Session.isAuthenticated`, from the runtime config's name. */
+/** From the runtime config's name. */
 export function isAuthenticated(
   authenticatedName: string | null | undefined,
 ): boolean {
@@ -42,7 +42,7 @@ export function hasRole(
   return roles?.includes(role) ?? false;
 }
 
-/** Roles as the account section lists them (legacy sorted in place). */
+/** Roles as the account section lists them. */
 export function formatRoles(roles: readonly AccountRole[]): string {
   return [...roles].sort((a, b) => a.localeCompare(b)).join(", ");
 }

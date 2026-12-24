@@ -2,7 +2,7 @@ import { useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { CharacterTable } from "../../character-search";
 
-/** The signed-in account's characters (legacy `updatePersonalCharactersView`). */
+/** The signed-in account's characters. */
 export function PersonalCharacters() {
   const { contextPath } = useRuntimeConfig();
   const data = useMyAccountData();

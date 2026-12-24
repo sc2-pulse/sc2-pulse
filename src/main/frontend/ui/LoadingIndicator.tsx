@@ -4,12 +4,11 @@ import { Tooltip } from "./Tooltip";
 
 export interface LoadingIndicatorProps {
   status: LoadingStatus;
-  /** Infinite scroll observes the indicator (legacy `indicator-loading-scroll-infinite`). */
+  /** Infinite scroll observes the indicator. */
   ref?: Ref<HTMLDivElement>;
 }
 
-// Legacy `fragments/section :: loading-indicator`: a spinner while loading, a red cross on
-// error, nothing otherwise.
+// A spinner while loading, a red cross on error, nothing otherwise.
 export function LoadingIndicator({ status, ref }: LoadingIndicatorProps) {
   return (
     <div

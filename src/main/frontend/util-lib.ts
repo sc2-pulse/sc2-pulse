@@ -52,7 +52,7 @@ export { EnumUtil } from "./util-lib/enumUtil";
 export { Util } from "./util-lib/util";
 export { UrlRequestRateLimiter as RequestRateLimiter };
 
-/** Legacy shape: `createElement` instead of the icon data of core. */
+/** The bundle's shape: `createElement` instead of the icon data of core. */
 export const CLAN_MEMBER_EVENT_TYPE = Object.freeze(
   Object.fromEntries(
     Object.entries(enums.CLAN_MEMBER_EVENT_TYPE).map(
@@ -70,7 +70,7 @@ export const CLAN_MEMBER_EVENT_TYPE = Object.freeze(
   ),
 );
 
-/** Legacy defaults: the public API and a rate limiter per instance. */
+/** The bundle's defaults: the public API and a rate limiter per instance. */
 export class SC2PulseAPI extends Sc2PulseApi {
   constructor({
     requestRateLimiter = new UrlRequestRateLimiter(),

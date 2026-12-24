@@ -96,9 +96,9 @@ function ladderSearchOf(
 }
 
 /**
- * Legacy `#stats` section: the ladder form, and the ladder and the stats of the
- * URL's filter. The routes' loaders request them; a submit only changes the
- * URL of the shown tab.
+ * The stats section: the ladder form, and the ladder and the stats of the URL's
+ * filter. The routes' loaders request them; a submit only changes the URL of
+ * the shown tab.
  */
 export function StatsSection({ context }: { context: AppContext }) {
   const { contextPath } = useRuntimeConfig();
@@ -156,7 +156,7 @@ export function StatsSection({ context }: { context: AppContext }) {
             role="button"
             onClick={(event) => {
               event.preventDefault();
-              // Legacy `data-scroll-to`: opening scrolls to the toggle.
+              // Opening scrolls to the toggle.
               if (!formOpen) scrollIntoViewById(FORM_TOGGLE_ID);
               setFormOpen(!formOpen);
             }}

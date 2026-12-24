@@ -62,7 +62,7 @@ export function readShell(shell: ShellFixture): Promise<string> {
   return readFile(join(FIXTURES_ROOT, "shells", shell.file), "utf8");
 }
 
-// Query parameter order doesn't matter (the React code needn't repeat legacy requests verbatim).
+// Query parameter order doesn't matter.
 export function apiRequestKey(
   method: string,
   path: string,

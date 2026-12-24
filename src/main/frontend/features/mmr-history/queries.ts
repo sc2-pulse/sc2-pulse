@@ -26,8 +26,8 @@ import { SUMMARY_COLUMNS, summaryRows, type SummaryRow } from "./model/summary";
 export interface MmrQueueData {
   readonly legacyUids: readonly string[];
   /**
-   * Chart and table names by legacy uid (legacy `getTeamNameFn`). Histories
-   * or summaries of other uids fail their part of the load.
+   * Chart and table names by legacy uid. Histories or summaries of other uids
+   * fail their part of the load.
    */
   readonly teamNames: ReadonlyMap<string, string>;
   /** Region of the season and patch marks. */
@@ -169,7 +169,7 @@ function depthRange(
     : { from: now - depth * DAY_MILLIS, to: now };
 }
 
-// Legacy threw naming them; a loud failure instead of a silent fallback.
+// A loud failure instead of a silent fallback.
 function requireTeamNames(
   loaded: readonly { readonly legacyUid: string }[],
   teamNames: ReadonlyMap<string, string>,

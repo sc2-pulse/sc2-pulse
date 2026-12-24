@@ -33,7 +33,7 @@ export interface RevealLogItem {
   readonly entities: LogEntities;
 }
 
-/** Legacy `RevealUtil.blame`: who revealed the account, when. */
+/** Who revealed the account, when. */
 export interface RevealBlame {
   readonly author: string;
   readonly created: string;
@@ -91,7 +91,7 @@ export function revealLogPageQuery(
       const last = entries.at(-1);
       return {
         items: entries.map((entry) => ({ entry, entities })),
-        // Legacy: pages until an empty one.
+        // Pages load until an empty one.
         after: last === undefined ? null : encodeCursor(last.entry),
       };
     },

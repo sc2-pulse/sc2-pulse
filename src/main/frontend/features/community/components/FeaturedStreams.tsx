@@ -17,18 +17,17 @@ export interface FeaturedStreamsProps {
   container: Element;
 }
 
-// Legacy `CommunityUtil.enhanceFeaturedStreams`: streams of the featured
-// filters (settings tab) in the desktop side column, refreshed every minute
-// while the page is visible.
+// Streams of the featured filters (settings tab) in the desktop side column,
+// refreshed every minute while the page is visible.
 export function FeaturedStreams({ container }: FeaturedStreamsProps) {
   const containerRef = useRef(container);
-  // Deviation: legacy also loaded them for screens without the side column.
+  // Not loaded for screens without the side column.
   const displayed = useIsDisplayed(containerRef);
   const values = useStreamFilterValues("featured");
   const parameters = useMemo(() => streamParameters(values), [values]);
   const query = useQuery({
     ...streamsQuery(useApiClient(), parameters),
-    // Deviation: legacy sent invalid ranges, the server rejects them.
+    // The server rejects invalid ranges.
     enabled:
       displayed &&
       ratingRangeError(values.ratingMin, values.ratingMax) === null,

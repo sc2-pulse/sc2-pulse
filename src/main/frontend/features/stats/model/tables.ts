@@ -1,13 +1,11 @@
-// Chart tables of the stats tabs. Legacy filled hidden `chartable` tables
-// (TableUtil `updateColRowTable`) and ChartUtil charted them; these build the
-// same rows and columns directly.
+// Chart tables of the stats tabs.
 
 import { chartTable, type ChartTable } from "../../../core/charts/datasets";
 
 /** Row label → column header → value; null is a gap. */
 export type ColRowData = Map<string, Map<string, number | null>>;
 
-/** Legacy default header order: first characters, descending. */
+/** The default header order. */
 export function compareFirstCharacterDescending(a: string, b: string): number {
   return b.charAt(0).localeCompare(a.charAt(0));
 }
@@ -18,7 +16,7 @@ export function orderComparator(
   return (a, b) => order(a) - order(b);
 }
 
-/** NaN (legacy "NaN" cells) becomes a gap. */
+/** NaN becomes a gap. */
 export function colRowTable(
   data: ColRowData,
   compareHeaders: (

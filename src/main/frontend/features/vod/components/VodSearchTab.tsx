@@ -25,7 +25,7 @@ import {
 } from "../urlQuery";
 import { VodSearchForm } from "./VodSearchForm";
 
-/** Legacy: the first team with a VOD is the main one (bold). */
+/** The first team with a VOD is the main one (bold). */
 const isVodParticipant: IsMainParticipant = (participant) =>
   participant.kind === "member" &&
   participant.team.participant.twitchVodUrl != null;
@@ -46,8 +46,8 @@ function urlSearch(search: string): VodSearchParams | null {
   }
 }
 
-// Legacy `fragments/search :: search` VOD tab (`#search-vod`). The route's
-// loader requests the URL's search; a submit only changes the URL.
+// The VOD search tab. The route's loader requests the URL's search; a submit
+// only changes the URL.
 export function VodSearchTab({ search, showError }: VodSearchTabProps) {
   const client = useApiClient();
   const { contextPath } = useRuntimeConfig();

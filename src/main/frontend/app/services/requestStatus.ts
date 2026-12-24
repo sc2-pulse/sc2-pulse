@@ -11,11 +11,11 @@ export interface RequestStatusState {
   readonly blocking: number;
   /** The error dialog's text; null when the dialog is closed. */
   readonly error: string | null;
-  /** The server runs a newer version: the page reloads (legacy). */
+  /** The server runs a newer version: the page reloads. */
   readonly versionChanged: boolean;
 }
 
-/** The app's user requests (legacy `Session.setGeneratingStatus`). */
+/** The app's user requests. */
 export interface RequestStatus extends ReadonlyStore<RequestStatusState> {
   readonly run: RunRequest;
   /** {@link run} without the overlay: the view shows its own indicator. */
@@ -25,10 +25,7 @@ export interface RequestStatus extends ReadonlyStore<RequestStatusState> {
   readonly dismissError: () => void;
 }
 
-/**
- * @param onError every shown failure, e.g. to mark the page (legacy
- * `Session.onError`)
- */
+/** @param onError every shown failure, e.g. to mark the page */
 export function createRequestStatus(
   onError: (error: unknown) => void = () => undefined,
 ): RequestStatus {
@@ -39,7 +36,7 @@ export function createRequestStatus(
     versionChanged: false,
   }));
   const showError = (error: unknown) => {
-    // Not an error: legacy shows the update dialog and reloads.
+    // Not an error: the update dialog is shown and the page reloads.
     if (error instanceof ApiVersionChangedError) {
       store.setState({ versionChanged: true });
       return;

@@ -18,9 +18,8 @@ export interface RevealLogEntryProps {
 }
 
 /**
- * Legacy `RevealUtil.renderLogEntry`: author, action, table and time; links
- * to the accounts and players the entry names (new tabs); the row's data with
- * the changed values.
+ * Author, action, table and time; links to the accounts and players the entry
+ * names (new tabs); the row's data with the changed values.
  */
 export function RevealLogEntry({ entry, entities }: RevealLogEntryProps) {
   const { contextPath } = useRuntimeConfig();

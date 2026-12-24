@@ -37,9 +37,8 @@ function rememberedHref(
 }
 
 /**
- * The last URL of every tab: a tab leads back to where it was, like legacy
- * tabs restored their section's parameters (`Session.sectionParams`), except
- * for values of the moment (`AppRouteData.rememberedSearch`).
+ * The last URL of every tab: a tab leads back to where it was, except for
+ * values of the moment (`AppRouteData.rememberedSearch`).
  *
  * @param activeId the shown tab, undefined if none of these
  * @returns the remembered href of a tab with the context path, like the

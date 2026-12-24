@@ -1,5 +1,4 @@
-// Online tab logic ported from legacy SeasonUtil (`enhanceSeasonStateForm`,
-// `updateSeasonStateViewPart`).
+// The online tab's parameters and chart data.
 
 import { DateTime } from "luxon";
 import { z } from "zod";
@@ -94,7 +93,7 @@ export function canonicalOnlineSearch(
   return params === null ? new URLSearchParams() : onlineSearchParams(params);
 }
 
-/** The form's defaults: the week up to today (UTC, like legacy). */
+/** The form's defaults: the week up to today (UTC). */
 export function defaultOnlineParams(): OnlineParams {
   return {
     to: exclusiveEnd(currentIsoDateString()),
@@ -125,8 +124,7 @@ export function rememberedOnlineSearch(
 
 /**
  * The API's exclusive "to" for the inclusive date the user picks: the next
- * local midnight. Deviation: legacy computed it from the UTC midnight of the
- * date, so in negative UTC offsets it excluded the picked day.
+ * local midnight.
  */
 export function exclusiveEnd(isoDate: string): number {
   return DateTime.fromISO(isoDate).plus({ days: 1 }).toMillis();
@@ -139,7 +137,7 @@ export function inclusiveDate(to: number): string {
 
 type CountField = "playerCount" | "gamesPlayed";
 
-/** One dataset per region (legacy order), one row per period start. */
+/** One dataset per region, one row per period start. */
 export function onlineChartTable(
   states: readonly LadderSeasonState[],
   field: CountField,

@@ -1,5 +1,4 @@
-// Migrates users' stored settings of older versions, ported from legacy
-// SC2Restful.js.
+// Migrates users' stored settings of older versions.
 
 import { CLAN_CURSOR, SORTING_ORDER } from "../domain/enums";
 import { enumOfFullName } from "../domain/enumUtil";
@@ -46,8 +45,7 @@ function convertClanSearchSort(storage: KeyValueStorage): void {
   const sortBy = storage.getItem(key);
   if (sortBy === null) return;
 
-  // Legacy threw on unknown values and stopped the page script; those are
-  // removed instead, so the default applies.
+  // Unknown values are removed, so the default applies.
   try {
     storage.setItem(key, enumOfFullName(sortBy, CLAN_CURSOR).field);
   } catch {

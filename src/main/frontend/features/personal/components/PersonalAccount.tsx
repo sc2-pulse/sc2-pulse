@@ -18,10 +18,7 @@ export interface PersonalAccountProps {
   showError: (error: unknown) => void;
 }
 
-/**
- * The account pane (legacy `PersonalUtil.updateMyAccount`): BattleTag, roles,
- * log out and the linked services.
- */
+/** The account pane: BattleTag, roles, log out and the linked services. */
 export function PersonalAccount({
   runRequest,
   showError,
@@ -63,7 +60,7 @@ interface LogoutFormProps {
   showError: (error: unknown) => void;
 }
 
-// A form post like legacy `.form-csrf` forms: the server redirects.
+// A form post: the server redirects.
 function LogoutForm({ showError }: LogoutFormProps) {
   const { contextPath } = useRuntimeConfig();
   const client = useApiClient();
@@ -104,11 +101,7 @@ interface LinkedServicesProps {
   data: CommonPersonalData | null;
 }
 
-/**
- * Legacy `PersonalUtil.updateAccountConnections`. Accounts without
- * characters are ineligible (legacy checked a missing list, which the API
- * never sends).
- */
+/** Accounts without characters are ineligible. */
 function LinkedServices({ runRequest, data }: LinkedServicesProps) {
   const eligible = data !== null && data.characters.length > 0;
   return (

@@ -26,8 +26,8 @@ export interface CharacterTableProps {
   /** A string is the caption's heading. */
   caption?: ReactNode;
   /**
-   * Headers of legacy `CharacterUtil.createCharacterTable` ("Best All
-   * League", …); the rows are the same.
+   * Headers for the best stats of all formats ("Best All League", …); the rows
+   * are the same.
    */
   allQueueHeaders?: boolean;
   characters: readonly LadderDistinctCharacter[];
@@ -35,8 +35,6 @@ export interface CharacterTableProps {
   activeCharacterId?: number | undefined;
 }
 
-// Legacy `fragments/table :: player-search` filled by
-// `CharacterUtil.updateCharacters`.
 export function CharacterTable({
   id,
   className,

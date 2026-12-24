@@ -1,5 +1,5 @@
-// Legacy ChartUtil `createMmrMetaAnnotations` and dataset annotations of the
-// MMR chart: tier thresholds, season starts, patches and league changes.
+// Annotations of the MMR chart: tier thresholds, season starts, patches and
+// league changes.
 
 import type { Chart } from "chart.js";
 import type {
@@ -35,7 +35,7 @@ export interface LeagueMark {
 
 export interface MmrAnnotationOptions {
   readonly tierThresholds: boolean;
-  /** Ordered like legacy: seasons as the API sends them. */
+  /** As the API sends them. */
   readonly seasons: readonly TimeMark[];
   /** By release, ascending. */
   readonly patches: readonly TimeMark[];
@@ -43,12 +43,10 @@ export interface MmrAnnotationOptions {
   readonly yReversed: boolean;
 }
 
-/** Legacy `PATCH_ANNOTATION_BUILD_MIN`. */
 export const PATCH_ANNOTATION_BUILD_MIN = 39576;
 const FOLDING_MIN_SPACE_BETWEEN = 2;
 const LABEL_WIDTH_COEFFICIENT = 0.6;
 const DEFAULT_FONT_SIZE = 12;
-/** Legacy `DEFAULT_Y_AXIS_LABEL_OFFSET`. */
 const Y_AXIS_LABEL_OFFSET_PX = 4 * 16;
 const SEASON_LABEL_PADDING = 2;
 const PATCH_LABEL_PADDING = 3;
@@ -87,8 +85,8 @@ function labelWidth(name: string, padding: number): number {
 }
 
 /**
- * Legacy `foldAnnotations`: marks whose labels would overlap the next shown
- * one are folded, approximated from the label length. Shown flags by mark.
+ * Marks whose labels would overlap the next shown one are folded, approximated
+ * from the label length. Shown flags by mark.
  */
 function foldMarks(
   marks: readonly TimeMark[],

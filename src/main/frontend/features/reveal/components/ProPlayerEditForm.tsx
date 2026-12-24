@@ -54,9 +54,8 @@ export interface ProPlayerEditFormProps {
 }
 
 /**
- * The fields of the pro player form (legacy `#reveal-player-edit-form`) and
- * their unsaved changes. Another player needs another `key`, so a slow save
- * of this one can't change its form.
+ * The fields of the pro player form and their unsaved changes. Another player
+ * needs another `key`, so a slow save of this one can't change its form.
  */
 export function ProPlayerEditForm({
   searched,
@@ -70,7 +69,7 @@ export function ProPlayerEditForm({
   const [draft, setDraft] = useState(() =>
     player === null ? EMPTY_DRAFT : draftOf(player),
   );
-  // Today (UTC) on first render, like the legacy page's server-rendered range.
+  // Today (UTC) on first render.
   const [birthdays] = useState(() => birthdayRange(currentIsoDateString()));
   // These callbacks run even if the form is gone when the answer arrives.
   const save = useMutation({

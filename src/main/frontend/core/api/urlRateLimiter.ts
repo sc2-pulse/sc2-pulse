@@ -1,5 +1,5 @@
-// Legacy `RequestRateLimiter` API of the public util bundle: options-only
-// constructor and `fetch(url, options)`, on top of the port.
+// `RequestRateLimiter` of the public util bundle: options-only constructor and
+// `fetch(url, options)`, on top of `rateLimiter.ts`.
 
 import { browserRateLimiterApis } from "../browser/rateLimiterApis";
 import { RequestRateLimiter } from "./rateLimiter";

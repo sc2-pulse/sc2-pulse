@@ -9,12 +9,12 @@ import { classNames } from "./classNames";
 import { isPlainLeftClick } from "./links";
 
 export interface TabNavItem {
-  /** Pane id; the tab link's id is `<id>-tab`. Keep legacy ids. */
+  /** Pane id; the tab link's id is `<id>-tab`. */
   id: string;
   label: ReactNode;
   /**
-   * The tab's URL, for route tabs: a real link (new tab, crawlers). Without
-   * it the link is the legacy `#<id>` hash.
+   * The tab's URL, for route tabs: a real link (new tab, crawlers). Without it
+   * the link is the `#<id>` hash.
    */
   href?: string;
   /**
@@ -28,12 +28,11 @@ export interface TabNavItem {
 export interface TabPane {
   id: string;
   content: ReactNode;
-  /** Extra pane classes, e.g. a legacy pane's loading container. */
+  /** Extra pane classes, e.g. a loading container. */
   className?: string | undefined;
   /**
-   * Renders before the pane is first shown, like the legacy panes rendered
-   * with the page: hidden height-linked panes (`c-height-linked`) are
-   * measured by their siblings.
+   * Renders before the pane is first shown: hidden height-linked panes
+   * (`c-height-linked`) are measured by their siblings.
    */
   eager?: boolean | undefined;
   /** Accessible name of a pane without a tab link, which names it otherwise. */
@@ -168,8 +167,7 @@ export function TabNav({
 
 /**
  * Bootstrap 4 tab panes. Panes mount on first activation (or at once, `eager`)
- * and stay mounted, like the legacy panes whose content was rendered once:
- * form drafts, results and charts survive tab switches.
+ * and stay mounted: form drafts, results and charts survive tab switches.
  */
 export function TabPanes({
   panes,

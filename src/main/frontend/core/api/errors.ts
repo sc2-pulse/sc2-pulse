@@ -5,7 +5,7 @@ export class ApiError extends Error {
   readonly body: unknown;
 
   constructor(status: number, statusText: string, body: unknown) {
-    // Legacy message format, user-visible in error dialogs.
+    // User-visible in error dialogs.
     super(`${String(status)} ${statusText}`);
     this.name = "ApiError";
     this.status = status;

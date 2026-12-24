@@ -51,7 +51,7 @@ function uidsKey(legacyUids: readonly string[]): string {
   return teamMmrUrlParams(legacyUids).toString();
 }
 
-/** The shown teams' MMR history; named like legacy `TeamUtil.generateTeamName`. */
+/** The shown teams' MMR history, named by `teamName`. */
 export function teamMmrQueueData(
   legacyUids: readonly string[],
   teams: readonly LadderTeam[],

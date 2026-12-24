@@ -2,8 +2,7 @@ import { useEffect, useState, type RefObject } from "react";
 
 /**
  * Whether the element's Bootstrap tab pane and every enclosing tab pane are
- * active, i.e. the user looks at the tab. Legacy compared the URL hash, which
- * names the deepest shown tab.
+ * active, i.e. the user looks at the tab.
  */
 export function useIsTabPaneShown(ref: RefObject<Element | null>): boolean {
   const [shown, setShown] = useState(false);

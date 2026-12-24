@@ -12,8 +12,8 @@ export interface MemberRacesProps {
   raceGames: Readonly<Record<string, number>> | null | undefined;
 }
 
-// Legacy `TeamUtil.createRacesElem`: the favorite race, plus a vertical bar of
-// every played race when no race is dominant.
+// The favorite race, plus a vertical bar of every played race when no race is
+// dominant.
 export function MemberRaces({ raceGames }: MemberRacesProps) {
   const threshold = parseMainRaceThreshold(
     useSetting(MULTI_RACE_MAIN_RACE_THRESHOLD),

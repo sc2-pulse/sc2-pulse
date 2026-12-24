@@ -1,6 +1,6 @@
 import { unwrap, type ApiClient } from "../api/client";
 
-/** Legacy `FollowUtil.follow`: the signed-in account follows the account. */
+/** The signed-in account follows the account. */
 export async function followAccount(
   client: ApiClient,
   accountId: number,
@@ -13,7 +13,7 @@ export async function followAccount(
   );
 }
 
-/** Legacy `FollowUtil.unfollow`. */
+/** The signed-in account stops following the account. */
 export async function unfollowAccount(
   client: ApiClient,
   accountId: number,

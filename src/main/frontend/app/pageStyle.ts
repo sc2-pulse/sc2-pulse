@@ -7,17 +7,15 @@ import { useRuntimeConfig } from "../ui/runtimeConfig";
 import { useRadioGroupSetting, useSetting } from "../ui/settings";
 import { useThemePreference } from "../ui/theme";
 
-/** Legacy `Session.updateCheaterVisibility` rule. */
 export const CHEATER_VISIBILITY_SELECTOR =
   "#cheater-visibility, #ladder .team-cheater";
-/** Legacy `Session.updateChartAspectRatio` rule: chart placeholders. */
+/** Chart placeholders have the charts' aspect ratio. */
 export const CHART_ASPECT_RATIO_SELECTOR =
   "#chart-aspect-ratio, .container-chart";
 
 /**
- * The page's settings outside React's markup (legacy `Session.refreshTheme`,
- * `updateStyleOverride`): the document theme, the ladder's cheater rows,
- * chart placeholder sizes.
+ * The page's settings outside React's markup: the document theme, the ladder's
+ * cheater rows, chart placeholder sizes.
  */
 export function usePageStyle(): void {
   const { contextPath } = useRuntimeConfig();

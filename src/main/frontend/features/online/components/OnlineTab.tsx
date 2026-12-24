@@ -34,8 +34,8 @@ function urlPeriod(search: string): OnlineParams | null {
   }
 }
 
-// Legacy `fragments/main-section :: online`. The route's loader requests the
-// URL's period; a submit only changes the URL.
+// The online tab. The route's loader requests the URL's period; a submit only
+// changes the URL.
 export function OnlineTab({ search, showError }: OnlineTabProps) {
   const client = useApiClient();
   const form = useUrlForm(ONLINE_PATH);

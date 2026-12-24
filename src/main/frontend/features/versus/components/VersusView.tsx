@@ -42,9 +42,8 @@ export interface VersusViewProps {
 }
 
 /**
- * The versus view `section[data-view-name="versus"]` (legacy
- * `fragments/versus :: versus`, `VersusUtil.updateVersusView`): the matches
- * form, the groups with the summary, the matches.
+ * The versus view `section[data-view-name="versus"]`: the matches form, the
+ * groups with the summary, the matches.
  */
 export function VersusView({
   search,
@@ -172,7 +171,7 @@ function VersusResult({ first, showError }: VersusResultProps) {
   );
 }
 
-// Legacy `VersusUtil.updateVersusClans`: hidden without clans.
+// Hidden without clans.
 function VersusClans({
   index,
   clans,
@@ -198,7 +197,7 @@ interface VersusTeamsProps {
   loadedAt: number;
 }
 
-// Legacy `VersusUtil.updateVersusTeams`: hidden without teams.
+// Hidden without teams.
 function VersusTeams({ index, teams, loadedAt }: VersusTeamsProps) {
   return (
     <div>
@@ -208,8 +207,7 @@ function VersusTeams({ index, teams, loadedAt }: VersusTeamsProps) {
         className={teams.length === 0 ? "d-none" : undefined}
         teams={teams}
         loadedAt={loadedAt}
-        // Like the character Teams tab; legacy meant to (the fragment's
-        // format flag), but compared it with a string, so it never did.
+        // Like the character Teams tab.
         showFormat
         membersBreakpoint="xl"
       />

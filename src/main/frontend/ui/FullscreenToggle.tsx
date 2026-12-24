@@ -12,8 +12,8 @@ function toggleFullscreen(targetId: string): void {
   }
 }
 
-// Legacy `<span class="fullscreen-toggle">`; sc2.css replaces its content with
-// the enlarge/shrink icon (a span like legacy: a button would size differently).
+// sc2.css replaces the span's content with the enlarge/shrink icon (a button
+// would size differently).
 export function FullscreenToggle({
   targetId,
   label = "Toggle fullscreen",

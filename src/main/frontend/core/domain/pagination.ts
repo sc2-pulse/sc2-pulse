@@ -1,7 +1,5 @@
-// Cursor pagination model ported from legacy Pagination.js and
-// PaginationUtil.js (without the DOM). Every pagination of the site has 0
-// side buttons, so only the four fixed buttons are ported:
-// First, "<", ">", Last.
+// Cursor pagination model. Every pagination has the same four buttons: First,
+// "<", ">", Last.
 
 import { NAVIGATION_DIRECTION, PAGE_TYPE } from "./enums";
 import type { NavigationDirection, PageType } from "./enums";
@@ -21,9 +19,9 @@ export type PageParams = Readonly<Partial<Record<"before" | "after", string>>>;
 export interface PaginationButton {
   readonly pageType: PageType;
   readonly label: string;
-  /** Pages to move: -1 back, 1 forward (legacy `data-page-count`). */
+  /** Pages to move: -1 back, 1 forward. */
   readonly count: number;
-  /** Legacy `data-page-number`: 0 for First, the current page otherwise. */
+  /** 0 for First, the current page otherwise. */
   readonly pageNumber: number;
   readonly enabled: boolean;
   readonly params: PageParams;
@@ -35,7 +33,7 @@ export interface CursorMeta {
   readonly isLastPage: boolean;
 }
 
-/** Legacy `Pagination.update` params; First/Last have none. */
+/** The page's cursor in the direction; First/Last have none. */
 export function pageParams(
   navigation: CursorNavigation,
   direction: NavigationDirection,
@@ -44,7 +42,6 @@ export function pageParams(
   return value == null ? {} : { [direction.relativePosition]: value };
 }
 
-/** Legacy `PaginationUtil.updatePagination` with 0 side buttons. */
 export function paginationButtons(
   navigation: CursorNavigation,
   currentPage: number,
@@ -78,7 +75,7 @@ export function paginationButtons(
       enabled: !isLastPage,
       params: forward,
     },
-    // Legacy never enables Last: cursors can't jump to the end.
+    // Last is never enabled: cursors can't jump to the end.
     {
       pageType: PAGE_TYPE.LAST,
       label: "Last",
@@ -95,7 +92,6 @@ interface CursorResult {
   readonly navigation?: CursorNavigation | null;
 }
 
-/** Legacy `PaginationUtil.createCursorMeta`. */
 export function createCursorMeta(
   result: CursorResult | null | undefined,
   isFirstPage: boolean,

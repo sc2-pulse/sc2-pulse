@@ -39,9 +39,8 @@ import {
   type MmrQueueData,
 } from "../queries";
 
-/** Legacy `ElementUtil.INPUT_TIMEOUT`: depth input changes apply after it. */
+/** Depth input changes apply after it. */
 export const DEPTH_INPUT_TIMEOUT_MILLIS = 1000;
-/** Legacy `MMR_HISTORY_COMPLETE_POINT_TIMEOUT`. */
 export const COMPLETE_POINT_TIMEOUT_MILLIS = 100;
 
 const NO_COMPLETE_POINTS: CompletePoints = new Map();
@@ -79,11 +78,11 @@ export interface MmrHistoryView {
 }
 
 /**
- * The MMR history of the teams by the form's settings (legacy MmrHistory.js).
- * Its queries' keys have everything a request depends on, so an outdated
- * answer never replaces a newer one; settings that need no other data only
- * filter. The query client reports failures. The shown data keeps its own teams
- * and settings until the new one replaces it.
+ * The MMR history of the teams by the form's settings. Its queries' keys have
+ * everything a request depends on, so an outdated answer never replaces a newer
+ * one; settings that need no other data only filter. The query client reports
+ * failures. The shown data keeps its own teams and settings until the new one
+ * replaces it.
  *
  * @param teams null if there are none (yet)
  * @param enabled false while nothing should be loaded, e.g. an inactive tab;

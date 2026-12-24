@@ -26,15 +26,15 @@ export interface PlayerLinkProps {
   member: LadderTeamMember;
   /** Adds `c-divider` to the name, for content after it. */
   nameDivider?: boolean;
-  /** The race icons before the name (legacy `appendRaces`). */
+  /** The race icons before the name. */
   races?: boolean;
   /** Rendered after the name and flags, e.g. the BattleTag. */
   children?: ReactNode;
 }
 
 /**
- * Legacy `TeamUtil.createPlayerLink`: races, name and flags; opens the
- * character modal. Followed players are highlighted.
+ * Races, name and flags; opens the character modal. Followed players are
+ * highlighted.
  */
 export function PlayerLink({
   member,
@@ -101,8 +101,7 @@ interface PlayerNameProps {
   divider: boolean;
 }
 
-// Legacy `TeamUtil.createNameElem`: the shown name and team, plus the in-game
-// ones when they differ.
+// The shown name and team, plus the in-game ones when they differ.
 function PlayerName({ member, divider }: PlayerNameProps) {
   const unmasked = unmaskName(member);
   const masked =

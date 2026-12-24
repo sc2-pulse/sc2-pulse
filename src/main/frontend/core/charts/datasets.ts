@@ -1,14 +1,12 @@
-// Chart data ported from legacy ChartUtil (`collectChartJSData`,
-// `decorateChartData`) and TableUtil (`updateVirtualColRowTable`), without
-// the hidden tables legacy collected it from. Plain types: core/ doesn't
-// import Chart.js, ui/chart maps these to Chart.js datasets.
+// Chart data as plain types: core/ doesn't import Chart.js, ui/chart maps these
+// to Chart.js datasets.
 
 import { changeFullRgbaAlpha } from "../theme/colors";
 import { chartColor } from "../theme/chartColors";
 
 export type ChartKind = "bar" | "line";
 
-/** Legacy "table data": one column (dataset) per header, one row per label. */
+/** One column (dataset) per header, one row per label. */
 export interface ChartTable<L extends number | string> {
   /** Dataset labels; lowercase, they also name the dataset colors. */
   readonly headers: readonly string[];
@@ -16,7 +14,7 @@ export interface ChartTable<L extends number | string> {
   readonly rowHeaders: readonly L[];
   /** values[header][row]; null is a gap. */
   readonly values: readonly (readonly (number | null)[])[];
-  /** Color names by header (legacy `customColors`); the headers by default. */
+  /** Color names by header; the headers by default. */
   readonly colors?: readonly string[];
 }
 
@@ -48,15 +46,13 @@ const BAR_BORDER_WIDTH: BorderWidth = Object.freeze({
 });
 const BAR_ALPHA = 0.7;
 
-/** Legacy `Util.hasNonZeroValues`. */
 export function hasNonZeroValues(values: readonly (number | null)[]): boolean {
   return values.some((value) => value !== null && value !== 0);
 }
 
 /**
- * Rows keyed by x value, columns by header, like legacy
- * `updateVirtualColRowTable`: headers sorted by `compareHeaders`, rows in key
- * insertion order, missing cells null.
+ * Rows keyed by x value, columns by header: headers sorted by `compareHeaders`,
+ * rows in key insertion order, missing cells null.
  */
 export function chartTable<L extends number | string>(
   rows: ReadonlyMap<L, ReadonlyMap<string, number | null>>,
@@ -74,7 +70,7 @@ export function chartTable<L extends number | string>(
   };
 }
 
-/** Legacy `data-chart-performance="fast"` line width and point radius. */
+/** Line widths of the MMR chart: thick over tier thresholds, thin otherwise. */
 export const THIN_LINE_BORDER_WIDTH = 1.25;
 export const THICK_LINE_BORDER_WIDTH = 3;
 

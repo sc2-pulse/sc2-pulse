@@ -1,9 +1,6 @@
-// Port of legacy LuxonConfig.js, which patched
-// `luxon.Duration.prototype`. A plain function instead of a prototype patch.
-
 import type { Duration } from "luxon";
 
-// Legacy passes "month" (singular); Luxon normalizes it to "months".
+// Largest first.
 const LARGEST_UNIT_ORDER = [
   "years",
   "months",

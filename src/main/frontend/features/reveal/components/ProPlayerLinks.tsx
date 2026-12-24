@@ -1,7 +1,7 @@
 import { SERVER_CONSTANTS } from "../../../core/config/serverConstants";
 import type { LinkDraft } from "../editor";
 
-// Legacy `link-url` title: the editable link services.
+// The editable link services.
 const LINK_TITLE = SERVER_CONSTANTS.proPlayerEditAllowedLinkNames.join(", ");
 
 export interface ProPlayerLinksProps {
@@ -11,7 +11,7 @@ export interface ProPlayerLinksProps {
   onChange: (key: number, url: string) => void;
 }
 
-/** The pro player form's link inputs (legacy cloned `link-url` rows). */
+/** The pro player form's link inputs. */
 export function ProPlayerLinks({
   links,
   onAdd,

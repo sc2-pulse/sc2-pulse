@@ -23,7 +23,7 @@ function useTeams(search: string) {
   );
 }
 
-// The "History" tab (legacy `fragments/main-section :: team-mmr`).
+// The "History" tab.
 export function TeamMmrHistory({ search }: TeamMmrTabProps) {
   const { data: shown, status } = useTeams(search);
   const legacyUids = shown?.legacyUids;

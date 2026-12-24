@@ -1,4 +1,4 @@
-// CSS color helpers ported from legacy Util.js.
+// CSS color helpers.
 
 /** "rgba(r,g,b,1)" -> "rgba(r,g,b,alpha)"; other colors are returned as is. */
 export function changeFullRgbaAlpha(color: string, alpha: number): string {

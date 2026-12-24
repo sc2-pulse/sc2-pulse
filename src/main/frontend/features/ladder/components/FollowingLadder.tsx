@@ -39,7 +39,7 @@ export interface FollowingLadderTableProps {
 export interface FollowingLadderFiltersProps
   extends FollowingLadderTableProps, Pick<LadderFormProps, "showError"> {}
 
-// Legacy `#form-following-ladder` (the personal tab's ladder filters).
+// The personal tab's ladder filters.
 export function FollowingLadderFilters({
   search,
   showError,
@@ -62,8 +62,8 @@ export function FollowingLadderFilters({
   );
 }
 
-// Legacy `#following-ladder`: teams of the followed players, hidden until
-// they are loaded. Top% is the position among them (legacy page meta).
+// Teams of the followed players, hidden until they are loaded. Top% is the
+// position among them.
 export function FollowingLadderTable({ search }: FollowingLadderTableProps) {
   const client = useApiClient();
   const { data: shown, status: queryStatus } = useUrlQuery(() =>

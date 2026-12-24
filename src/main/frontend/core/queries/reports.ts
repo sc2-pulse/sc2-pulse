@@ -11,8 +11,8 @@ export type LadderEvidenceVote = components["schemas"]["LadderEvidenceVote"];
 export const CHARACTER_REPORTS_RESOURCE = "character-reports";
 
 /**
- * Reports of the characters (legacy `CharacterUtil.getCharacterReports`).
- * Staff also gets the ones that aren't confirmed; 404: none.
+ * Reports of the characters. Staff also gets the ones that aren't confirmed;
+ * 404: none.
  */
 export function characterReportsQuery(
   client: ApiClient,
@@ -47,10 +47,7 @@ export async function voteOnEvidence(
   );
 }
 
-/**
- * Every report with its evidence and votes, for moderators (legacy
- * `CharacterUtil.updateAllCharacterReportsModel`).
- */
+/** Every report with its evidence and votes, for moderators. */
 export async function fetchAllReports(
   client: ApiClient,
 ): Promise<readonly LadderPlayerCharacterReport[]> {
@@ -65,9 +62,8 @@ export type NewReport = Omit<
 export type ReportType = NewReport["type"];
 
 /**
- * A new report or evidence (legacy `CharacterUtil.reportCharacter`), a form
- * body. 429: the reporter's daily cap; 409: the report's confirmed evidence
- * cap.
+ * A new report or evidence, a form body. 429: the reporter's daily cap; 409:
+ * the report's confirmed evidence cap.
  */
 export async function reportCharacter(
   client: ApiClient,

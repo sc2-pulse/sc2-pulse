@@ -18,7 +18,7 @@ export const LADDER_RESULTS_ID = "generated-info-all";
 
 export type LadderFiltersProps = Omit<LadderFormProps, "idPrefix" | "label">;
 
-// Legacy `#form-ladder` (the stats section's filters).
+// The stats section's filters.
 export function LadderFilters(props: LadderFiltersProps) {
   return (
     <LadderForm idPrefix="form-ladder" label="Ladder filters" {...props} />
@@ -30,8 +30,8 @@ export interface LadderTabProps {
   search: string;
 }
 
-// Legacy `#ladder-top` tab pane: the ladder page between two paginations. The
-// route's loader requests the URL's page; the pagination changes the URL.
+// The ladder page between two paginations. The route's loader requests the
+// URL's page; the pagination changes the URL.
 export function LadderTab({ search }: LadderTabProps) {
   const client = useApiClient();
   const form = useUrlForm(LADDER_PATH);

@@ -28,9 +28,9 @@ import {
 import type { CharacterTabProps } from "./tabProps";
 
 /**
- * The "Links" tab pane `#player-stats-player` (legacy
- * `CharacterUtil.updateCharacterLinks`): pro player info, social and profile
- * links, the BattleTag and linked accounts; loaded when the tab is shown.
+ * The "Links" tab pane `#player-stats-player`: pro player info, social and
+ * profile links, the BattleTag and linked accounts; loaded when the tab is
+ * shown.
  */
 export function CharacterLinksTab({
   member,
@@ -98,7 +98,7 @@ function CharacterLinks({ member, openedAt, enabled }: CharacterLinksProps) {
       {queryReloadStatus(proPlayer) === LOADING_STATUS.ERROR && (
         <LoadingIndicator status={LOADING_STATUS.ERROR} />
       )}
-      {/* Legacy kept it `loading-none`, which hides the indicators inside it. */}
+      {/* `loading-none` hides the indicators inside it. */}
       <section
         id="character-links-section"
         className="container-loading loading-none"
@@ -253,7 +253,7 @@ function SocialLink({ id, href, className, title, children }: SocialLinkProps) {
   );
 }
 
-// Legacy `CharacterUtil.doUpdateCharacterProInfo`: rows with a value.
+// Rows with a value.
 function ProPlayerInfo({ player }: { player: LadderProPlayer }) {
   const formats = useFormats();
   const fields = proPlayerFields(player);
@@ -298,8 +298,7 @@ function ProPlayerInfo({ player }: { player: LadderProPlayer }) {
   );
 }
 
-// The pro player's social links, in the legacy markup's order; the last link
-// of a type wins, like legacy.
+// The pro player's social links in display order; the last link of a type wins.
 const SOCIAL_LINKS: readonly (readonly [string, string, ReactNode])[] = [
   [
     "LIQUIPEDIA",
@@ -359,8 +358,8 @@ function ProPlayerLinks({ player }: { player: LadderProPlayer }) {
   });
 }
 
-// Legacy `#revealed-report`: how to fix missing data. One text node per
-// legacy one: split nodes render differently.
+// How to fix missing data. One text node per run between the links: split nodes
+// render differently.
 function RevealedReport() {
   const { contextPath } = useRuntimeConfig();
   return (

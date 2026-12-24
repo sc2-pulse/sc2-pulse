@@ -1,6 +1,4 @@
-// Page-wide style rules of settings, ported from legacy
-// `Session.getStyleOverride` (`#personal-style-override`): one rule per
-// selector.
+// Page-wide style rules of settings: one rule per selector.
 
 const STYLE_ID = "personal-style-override";
 

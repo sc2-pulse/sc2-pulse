@@ -1,6 +1,5 @@
-// Port of legacy SC2PulseAPI.js, the public API client of the util bundle. Its
-// names, parameters and results are an external contract. The app itself uses
-// the typed client (client.ts).
+// The public API client of the util bundle. Its names, parameters and results
+// are an external contract. The app itself uses the typed client (client.ts).
 
 import { SERVER_CONSTANTS } from "../config/serverConstants";
 import { Cursor } from "../domain/cursor";
@@ -101,7 +100,7 @@ export class Sc2PulseApi {
     this.#errorCodeOnInvalidVersion = errorCodeOnInvalidVersion;
   }
 
-  /** Rejects (never throws) like the legacy async method. */
+  /** Rejects, never throws: external contract. */
   verifyResponse(
     resp: Response,
     { validStatuses = [200] }: ValidStatuses = {},
@@ -215,7 +214,7 @@ export class Sc2PulseApi {
       this.#baseUrl + "/teams" + parameterString(params),
     );
     const navigation = isRecord(json) ? json["navigation"] : undefined;
-    // Legacy threw a TypeError for responses without navigation.
+    // A TypeError: external contract.
     if (!isRecord(navigation))
       throw new TypeError("No navigation in the team ladder response");
     navigation["cursors"] = Cursor.parseNavigation(

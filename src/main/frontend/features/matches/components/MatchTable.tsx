@@ -36,7 +36,6 @@ export interface MatchTableProps {
   versusFrom?: VersusParams | undefined;
 }
 
-// Legacy `fragments/table :: match` filled by `MatchUtil.updateMatchTable`.
 export function MatchTable({
   id,
   matches,
@@ -44,7 +43,7 @@ export function MatchTable({
   historical,
   versusFrom,
 }: MatchTableProps) {
-  // Legacy `VersusUtil.getVersusUrl("matches-type")` in every other view.
+  // Used by every view except the versus view.
   const matchTypeValue = useSetting(CHARACTER_MATCH_TYPE);
   const views = useMemo(() => {
     const versusLinks: VersusLinks =
@@ -178,7 +177,7 @@ function MatchCells({ view }: { view: MatchView }) {
   );
 }
 
-// Legacy `MatchUtil.createMmrChangeElem`.
+// The rating change of a member.
 function RatingChange({ change }: { change: number }) {
   const formats = useFormats();
   return (
@@ -193,7 +192,7 @@ function RatingChange({ change }: { change: number }) {
   );
 }
 
-// Legacy `MatchUtil.prependTwitchVodLink`.
+// A link to the Twitch VOD.
 function VodLink({
   vod,
 }: {
@@ -215,7 +214,7 @@ function VodLink({
   );
 }
 
-// Legacy `MatchUtil.appendVersusLink`: opens the versus view.
+// Opens the versus view.
 function VersusLink({ versus }: { versus: VersusParams }) {
   const { contextPath } = useRuntimeConfig();
   const openVersus = useVersusOpener();
@@ -227,7 +226,7 @@ function VersusLink({ versus }: { versus: VersusParams }) {
       target="_blank"
       role="button"
       onClick={(event) => {
-        // Legacy: every click opens the view in the page.
+        // Every click opens the view in the page.
         event.preventDefault();
         openVersus(versus);
       }}
@@ -244,8 +243,7 @@ interface UnknownParticipantRowProps {
   teamClassName: string;
 }
 
-// Legacy `MatchUtil.appendUnknownMatchParticipant`: a participant without a
-// team, a link to its character.
+// A participant without a team, a link to its character.
 function UnknownParticipantRow({
   characterId,
   className,

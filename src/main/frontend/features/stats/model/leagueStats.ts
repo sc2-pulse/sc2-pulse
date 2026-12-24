@@ -1,6 +1,5 @@
-// The selected season's league stats: race by league (Race tab) and league
-// by region (League tab). Legacy StatsUtil `updateLadderStatsCurrentRaceView`,
-// `updateLadderStatsCurrentLeagueView`.
+// The selected season's league stats: race by league (Race tab) and league by
+// region (League tab).
 
 import type { ChartTable } from "../../../core/charts/datasets";
 import { enumOfId, findEnumOfName } from "../../../core/domain/enumUtil";
@@ -27,7 +26,7 @@ export const RACE_TEAM_COUNT_MESSAGE =
   "Only in 1v1 mode each race has a separate team. Team can have multiple " +
   "races in other modes(2v2, 3v3, 4v4, Archon).";
 
-/** Race team counts are only meaningful in 1v1 (legacy `setRaceStatsStatus`). */
+/** Race team counts are only meaningful in 1v1. */
 export function raceStatsAvailable(
   type: LadderRaceStatsType,
   teamFormat: TeamFormat,
@@ -119,7 +118,7 @@ export function raceLeagueTables(
       const shares = new Map<string, number | null>();
       for (const race of RACES) {
         const value = raceValue(stats.leagueStats, race, type);
-        // Legacy skipped zero values: no column, or NaN once normalized.
+        // Zero values are left out: no column, or a gap once normalized.
         if (value === 0) continue;
         globalLeague.set(race.name, (globalLeague.get(race.name) ?? 0) + value);
         shares.set(

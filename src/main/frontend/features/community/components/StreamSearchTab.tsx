@@ -27,14 +27,14 @@ const STREAMS_CLASSES = {
   compact: "streams compact d-flex flex-wrap-gap-1-5 justify-content-center",
 } as const;
 
-// Legacy `#search-stream`: live streams of the filters, refreshed every
-// minute while the tab is shown and the page is visible.
+// Live streams of the filters, refreshed every minute while the tab is shown
+// and the page is visible.
 export function StreamSearchTab() {
   const ref = useRef<HTMLDivElement>(null);
   const shown = useIsTabPaneShown(ref);
   const touch = useIsTouchDevice();
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
-  // Collapsed on mobile (legacy `data-collapse-on="mobile"`).
+  // Collapsed on mobile.
   const open = formOpen ?? !touch;
   const [layout, setLayout] = useSettingState(STREAM_LAYOUT);
 
@@ -49,7 +49,7 @@ export function StreamSearchTab() {
     placeholderData: keepPreviousData,
   });
 
-  // Legacy skipped invalid filters as if they had loaded.
+  // Invalid filters load nothing.
   const status: LoadingStatus =
     formError !== null
       ? LOADING_STATUS.COMPLETE
@@ -76,7 +76,7 @@ export function StreamSearchTab() {
               setFormOpen(!open);
             }}
           >
-            {/* Legacy markup ends with a space before the arrow. */}
+            {/* A space before the arrow. */}
             {"Stream search "}
           </a>
         </h2>

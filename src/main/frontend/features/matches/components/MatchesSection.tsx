@@ -10,7 +10,7 @@ import { MatchTable } from "./MatchTable";
 import { MatchTypeSelect } from "./MatchTypeSelect";
 
 export interface MatchesSectionProps {
-  /** Legacy id suffix, e.g. "-vod": `#matches-vod`, `#matches-form-vod`. */
+  /** Id suffix, e.g. "-vod": `#matches-vod`, `#matches-form-vod`. */
   suffix: string;
   matches: readonly LadderMatch[];
   /** Other matches load, these stay until then. */
@@ -24,8 +24,6 @@ export interface MatchesSectionProps {
   footer?: ReactNode;
 }
 
-// Legacy `fragments/section :: matches`. Legacy's "More matches" button
-// (`loadMoreCtl`) was the VOD search's only.
 export function MatchesSection({
   suffix,
   matches,
@@ -65,14 +63,14 @@ export function MatchesSection({
 }
 
 export interface MatchesHeaderProps {
-  /** Legacy id suffix, e.g. "-vod": `#matches-form-vod`. */
+  /** Id suffix, e.g. "-vod": `#matches-form-vod`. */
   suffix: string;
   historicalSetting: Setting<boolean>;
   /** The `MatchTypeSelect`; none if the matches have no type filter. */
   typeSelect?: ReactNode;
 }
 
-/** Legacy `fragments/section :: matches-header`: the warning and the form. */
+/** The warning and the form. */
 export function MatchesHeader({
   suffix,
   historicalSetting,

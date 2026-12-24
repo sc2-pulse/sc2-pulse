@@ -62,7 +62,7 @@ import { MatchUpMatrix } from "./MatchUpMatrix";
 
 const FORM_ID = "stats-match-up-form";
 
-/** Legacy option order: leagues from the highest, then tiers. */
+/** Leagues from the highest, then tiers. */
 const LEAGUE_OPTIONS = Object.values(LEAGUE)
   .toReversed()
   .flatMap((league) =>
@@ -98,7 +98,7 @@ const FOV_INFO = `Y scales length of the win rate/duration chart, starting from 
 const GROUP_DURATION_INFO = `Duration of chart groups(points), minutes. Low duration provides fine grained stats, but smaller sample size. High duration provides generalized stats and larger sample size. Default: ${String(DEFAULT_GROUP_DURATION)}`;
 const THRESHOLD_INFO = `Deviation from 50 at which the highlight is set to 100% intensity. For example 5 threshold means that win rates of 45% and below and 55% and above will be highlighted with max intensity. Default: ${String(DEFAULT_WIN_RATE_HIGHLIGHT_THRESHOLD)}`;
 
-/** Stored in option order, like legacy `option:checked`. */
+/** Stored in option order. */
 function sortLeagues(values: readonly string[]): string[] {
   return [...values].sort(
     (a, b) =>
@@ -106,10 +106,7 @@ function sortLeagues(values: readonly string[]): string[] {
   );
 }
 
-/**
- * The value while the input is valid, otherwise the last valid one (legacy
- * ignored invalid input).
- */
+/** The value while the input is valid, otherwise the last valid one. */
 function useLastValid(value: number, valid: boolean): number {
   const [last, setLast] = useState(value);
   if (valid && value !== last) setLast(value);
@@ -134,12 +131,12 @@ export interface MatchUpTabProps {
   filter: LadderFilter | null;
 }
 
-// Legacy `#stats-match-up`: match-up win rates by map and duration of the
-// selected league tiers, loaded when the tab is shown.
+// Match-up win rates by map and duration of the selected league tiers, loaded
+// when the tab is shown.
 export function MatchUpTab({ filter }: MatchUpTabProps) {
   const touch = useIsTouchDevice();
   const [formOpen, setFormOpen] = useState<boolean | null>(null);
-  // Collapsed on mobile (legacy `data-collapse-on="mobile"`).
+  // Collapsed on mobile.
   const open = formOpen ?? !touch;
   const [leagues, setLeagues] = useSettingState(STATS_MATCH_UP_LEAGUE);
   const orderedLeagues = useMemo(() => sortLeagues(leagues), [leagues]);
@@ -200,7 +197,7 @@ export function MatchUpTab({ filter }: MatchUpTabProps) {
             setFormOpen(!open);
           }}
         >
-          {/* Legacy markup ends with a space before the arrow. */}
+          {/* A space before the arrow. */}
           {"Match-up stats "}
         </a>
       </h3>
@@ -490,8 +487,6 @@ function MatchUpData({
               season: filter.season,
               queue: filter.queue,
               teamType: filter.teamType,
-              // Deviation: legacy never sent the ladder form's regions
-              // (`urlParams.get("us")` is always null).
               regions: filter.regions,
               league: league.fullName,
               tier: tier.fullName,

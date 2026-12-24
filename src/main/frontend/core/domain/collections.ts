@@ -1,5 +1,3 @@
-// Collection helpers ported from legacy Util.js.
-
 export function groupBy<T, K>(
   items: Iterable<T>,
   keyGetter: (item: T) => K,
@@ -109,7 +107,7 @@ export type SummedRecord = Record<string, number | null>;
 
 /**
  * Sums numeric properties. A property stays null only if there is nothing to
- * add; nulls add as 0 and missing values make the sum NaN (legacy semantics).
+ * add; nulls add as 0 and missing values make the sum NaN.
  */
 export function addObjects(
   objects: readonly NumericRecord[],
@@ -217,7 +215,7 @@ export function forObjectValues<T extends object>(
   return obj;
 }
 
-/** Consecutive slices of at most `size` items (legacy API batches). */
+/** Consecutive slices of at most `size` items. */
 export function chunks<T>(items: readonly T[], size: number): T[][] {
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size)

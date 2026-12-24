@@ -29,8 +29,7 @@ export interface SeasonOption {
 }
 
 /**
- * Seasons of the region with the most seasons, newest first (legacy
- * `SeasonUtil.updateSeasons`, `.season-picker` options); names are as of
+ * Seasons of the region with the most seasons, newest first; names are as of
  * their loading.
  */
 export function useSeasonOptions(): readonly SeasonOption[] {

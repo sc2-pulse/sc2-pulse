@@ -1,6 +1,4 @@
-// Data parts of legacy SeasonUtil.js. Legacy mutated API
-// objects in place and kept the result in `Session.currentSeasons*`; here the
-// functions return new values and take "now" explicitly.
+// Season names, durations and lookups. The functions take "now" explicitly.
 
 import { stDev } from "./numbers";
 import { groupBy } from "./collections";
@@ -31,8 +29,7 @@ export type SeasonWithMeta<S extends SeasonData = SeasonData> = Omit<
 };
 
 /**
- * "2020 season 4 (44) (11.2020)". The month is today's for unfinished seasons
- * (legacy behavior).
+ * "2020 season 4 (44) (11.2020)". The month is today's for unfinished seasons.
  */
 export function describeSeason(
   season: Pick<SeasonData, "year" | "number" | "pulseSeasonId"> & {
@@ -86,7 +83,6 @@ export function titleSeasonName(
   );
 }
 
-/** Legacy `SeasonUtil.updateSeasonMeta`. */
 export function withSeasonMeta<S extends SeasonData>(
   season: S,
   nowMillis: number,
@@ -126,14 +122,13 @@ function largest<T extends { readonly length: number } | { size: number }>(
 ): T {
   const size = (v: T) => ("length" in v ? v.length : v.size);
   let max: T | undefined;
-  // Legacy reduce kept the later of equal-size values.
+  // The later one of equal-size values.
   for (const value of values)
     if (max === undefined || !(size(max) > size(value))) max = value;
   if (max === undefined) throw new Error("No seasons");
   return max;
 }
 
-/** Legacy `SeasonUtil.updateSeasons` (without the DOM part). */
 export function indexSeasons<
   S extends Pick<SeasonData, "region" | "pulseSeasonId">,
 >(seasons: readonly S[]): SeasonIndex<S> {
@@ -162,7 +157,7 @@ export function currentSeasonId(
   return indexSeasons(seasons).seasons[0]?.pulseSeasonId ?? null;
 }
 
-/** Legacy `SeasonUtil.isCurrentSeason`: the max season id. */
+/** The current season's id: the max one. */
 export function maxSeasonId(byId: ReadonlyMap<SeasonId, unknown>): number {
   return Math.max(...Array.from(byId.keys(), Number));
 }

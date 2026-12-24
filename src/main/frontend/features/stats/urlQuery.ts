@@ -31,7 +31,7 @@ export interface LadderStats {
 
 /**
  * The stats of the filter's tabs, shown at once. A failed request doesn't
- * reject: the stats that loaded are shown, like legacy.
+ * reject: the stats that loaded are shown.
  */
 export function ladderStatsQuery(
   client: ApiClient,

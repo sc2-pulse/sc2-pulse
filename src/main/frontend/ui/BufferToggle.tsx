@@ -8,10 +8,7 @@ interface BufferToggleProps {
   onToggle: () => void;
 }
 
-/**
- * Legacy `BufferUtil.createToggleElement`: "+" adds the item to the compare
- * buffer, "-" removes it.
- */
+/** "+" adds the item to the compare buffer, "-" removes it. */
 function BufferToggle({ buffered, onToggle }: BufferToggleProps) {
   return (
     <div

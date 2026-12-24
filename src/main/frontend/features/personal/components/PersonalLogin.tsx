@@ -6,10 +6,7 @@ export interface PersonalLoginProps {
   oauthError: boolean;
 }
 
-/**
- * The personal tab when signed out (legacy `.login-anonymous`,
- * `fragments/main-section :: login`); nothing when signed in.
- */
+/** The personal tab when signed out; nothing when signed in. */
 export function PersonalLogin({ oauthError }: PersonalLoginProps) {
   const { contextPath, battleNetGlobalLoginEnabled } = useRuntimeConfig();
   const data = useMyAccountData();

@@ -23,7 +23,7 @@ export interface CollapseProps {
   open: boolean;
   id: string;
   className?: string | undefined;
-  /** The element, e.g. a legacy collapsible `section`. */
+  /** The element, e.g. a `section`. */
   as?: "div" | "section";
   children?: ReactNode;
 }
@@ -37,7 +37,7 @@ export function collapseTriggerProps(id: string, open: boolean) {
   } as const;
 }
 
-// Children stay mounted while collapsed, like legacy collapsible sections.
+// Children stay mounted while collapsed.
 export function Collapse({
   open,
   id,

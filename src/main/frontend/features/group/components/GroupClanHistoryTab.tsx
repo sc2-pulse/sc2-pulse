@@ -10,9 +10,8 @@ import { ClanHistoryTable } from "./ClanHistoryTable";
 import type { GroupTabProps } from "./tabProps";
 
 /**
- * The "Clan" tab pane `#group-clan` (legacy `GroupUtil.updateClanHistory`):
- * pages of the clan membership events of the group's characters, loaded
- * while the loading indicator is near the viewport.
+ * The "Clan" tab pane `#group-clan`: pages of the clan membership events of the
+ * group's characters, loaded while the loading indicator is near the viewport.
  */
 export function GroupClanHistoryTab({
   ids: loadedIds,
@@ -36,7 +35,7 @@ export function GroupClanHistoryTab({
     <>
       <div>
         <h3 ref={ref}>Clan history</h3>
-        {/* One text node per legacy one: split nodes render differently. */}
+        {/* One text node: split nodes render differently. */}
         <p className="text-warning font-weight-bold">
           {"Clan history of inactive players can lag behind(up to "}
           <span>{SERVER_CONSTANTS.clanMemberInactiveAfterWords}</span>

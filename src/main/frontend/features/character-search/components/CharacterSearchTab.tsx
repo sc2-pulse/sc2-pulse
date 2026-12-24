@@ -25,8 +25,8 @@ export interface CharacterSearchTabProps {
   showError: (error: unknown) => void;
 }
 
-// Legacy `fragments/search :: search` player tab (`#search`). The route's
-// loader requests the URL's search; a submit only changes the URL.
+// The player search tab. The route's loader requests the URL's search; a submit
+// only changes the URL.
 export function CharacterSearchTab({
   search,
   showError,
@@ -61,7 +61,7 @@ export function CharacterSearchTab({
           <br />
           Some BattleTags and in-game profiles may be missing.
         </p>
-        {/* Uncontrolled like legacy: history restoration leaves the input. */}
+        {/* Uncontrolled: back and forward leave the input as typed. */}
         <form
           id="form-search"
           className="form-inline justify-content-center"
@@ -75,15 +75,15 @@ export function CharacterSearchTab({
           </label>
           <input
             type="search"
-            // Legacy tab activation focuses `.c-autofocus` inputs.
+            // Showing the tab focuses `.c-autofocus` inputs.
             className="form-control mb-3 c-autofocus"
             id="search-player-name"
             name="name"
             placeholder={PLACEHOLDER}
             required
             onKeyDown={(event) => {
-              // Picking an autocomplete entry sends a key event without a
-              // key; search right away like legacy.
+              // Picking an autocomplete entry sends a key event without a key;
+              // search right away.
               if (event.nativeEvent.key) return;
               const form = event.currentTarget.form;
               setTimeout(() => form?.requestSubmit(), 1);

@@ -1,5 +1,5 @@
-// Legacy radio groups store every radio's `checked` under the radio's id
-// (`.serializable` radios), not one value per group.
+// Every radio's `checked` is stored under the radio's id, not one value per
+// group: users have settings stored this way.
 
 import type { Setting } from "./setting";
 import type { SettingsStore } from "./settingsStore";
@@ -10,9 +10,9 @@ export interface RadioOption<V extends string> {
 }
 
 export interface RadioGroup<V extends string> {
-  /** In form order; legacy writes them in this order. */
+  /** In form order; stored in this order. */
   readonly options: readonly RadioOption<V>[];
-  /** Selected unless another option is checked (legacy readers check the others first). */
+  /** Selected unless another option is checked. */
   readonly fallback: V;
 }
 

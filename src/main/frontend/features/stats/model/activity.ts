@@ -1,7 +1,4 @@
-// Per-season stats of the Activity, Race, League and Region tabs (legacy
-// StatsUtil `updateQueueStatsPlayerCount`, `updateQueueStatsActivity`,
-// `updateLadderStatsView`, `filterStats`, `applyUserSettings`,
-// `calculateDailyStats`).
+// Per-season stats of the Activity, Race, League and Region tabs.
 
 import type { ChartTable } from "../../../core/charts/datasets";
 import { enumOfId, findEnumOfName } from "../../../core/domain/enumUtil";
@@ -29,7 +26,7 @@ export interface SeasonFilter {
   readonly removeAbnormal: boolean;
 }
 
-/** A total and its daily rate (legacy "global" and "day" tables). */
+/** A total and its daily rate. */
 export interface TotalAndDaily {
   readonly total: ChartTable<string>;
   readonly daily: ChartTable<string>;
@@ -105,7 +102,7 @@ function totalAndDaily(
   };
 }
 
-/** Seasons in ascending order, like legacy objects keyed by season ids. */
+/** Seasons in ascending order. */
 function ascending<T extends { readonly season: number }>(
   items: readonly T[],
 ): T[] {
@@ -176,9 +173,8 @@ function seasonEntries(
 }
 
 /**
- * @param matchParticipants games are divided by it and rounded (legacy
- * "games played" setting: a match counts once, not per participant), 1 keeps
- * them
+ * @param matchParticipants games are divided by it and rounded (a match counts
+ * once, not per participant), 1 keeps them
  */
 export function ladderStatsTables(
   ladderStats: Readonly<Record<string, LadderStatsResult>>,

@@ -1,6 +1,5 @@
-// The match-up × map summary matrix (legacy MatrixUI and StatsUtil
-// `addMapFilmSummaryRaceColors`, `setMapFilmHighlight`): totals, cell
-// highlight ranges and colors. Rendering is in the components.
+// The match-up × map summary matrix: totals, cell highlight ranges and colors.
+// Rendering is in the components.
 
 import { addObjects } from "../../../core/domain/collections";
 import type { Race, Theme } from "../../../core/domain/enums";
@@ -135,7 +134,7 @@ function highlightRanges(
     row.forEach((cell, columnIndex) => {
       if (cell === undefined) return;
       const type = cellType(rowIndex, columnIndex);
-      // Legacy Math.min/max counted nulls as 0.
+      // Nulls count as 0.
       values.set(type, [
         ...(values.get(type) ?? []),
         Number(cell[highlight.parameter]),

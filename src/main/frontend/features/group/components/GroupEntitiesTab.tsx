@@ -20,8 +20,8 @@ export interface GroupEntitiesTabProps {
 const ENTITIES_INFO = "Entities used to create this group.";
 
 /**
- * The "Group" tab pane `#group-group` (legacy `GroupUtil.updateGroup`): the
- * entities the group was built from; sections without entities are hidden.
+ * The "Group" tab pane `#group-group`: the entities the group was built from;
+ * sections without entities are hidden.
  */
 export function GroupEntitiesTab({ entities, status }: GroupEntitiesTabProps) {
   const characters = entities?.characters ?? [];

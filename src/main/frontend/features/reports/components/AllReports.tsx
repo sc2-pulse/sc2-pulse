@@ -14,9 +14,9 @@ export interface AllReportsProps {
 }
 
 /**
- * The moderators' reports tab (legacy `#all-character-reports`): every report
- * or the evidence the moderator hasn't voted on ("Only unreviewed", applied by
- * Refresh), loaded with the page.
+ * The moderators' reports tab: every report or the evidence the moderator
+ * hasn't voted on ("Only unreviewed", applied by Refresh), loaded with the
+ * page.
  */
 export function AllReports({ runRequest }: AllReportsProps) {
   const query = useAllReports();

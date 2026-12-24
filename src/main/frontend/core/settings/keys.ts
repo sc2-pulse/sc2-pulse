@@ -1,4 +1,4 @@
-// The app's settings, with the keys and form defaults of legacy.
+// The app's settings. Users have stored values: keep the keys.
 
 import { defineRadioGroup } from "./radioGroup";
 import {
@@ -9,7 +9,7 @@ import {
   STRING_CODEC,
 } from "./setting";
 
-// The theme radio group: legacy stores every radio's `checked` by element id.
+// The theme radio group: every radio's `checked` is stored by its element id.
 export const THEME_DEVICE = defineSetting("theme-device", BOOLEAN_CODEC, false);
 export const THEME_LIGHT = defineSetting("theme-light", BOOLEAN_CODEC, false);
 export const THEME_DARK = defineSetting("theme-dark", BOOLEAN_CODEC, false);
@@ -91,8 +91,8 @@ export const PLAYER_SEARCH_STATS_GRAY_OUT_PREVIOUS = defineSetting(
 );
 
 /**
- * Number input text, stored as typed (legacy readers `parseInt` it, 0 disables
- * the bar, an empty value means the default).
+ * Number input text, stored as typed: 0 disables the bar, an empty value means
+ * the default.
  */
 export const MULTI_RACE_MAIN_RACE_THRESHOLD = defineSetting(
   "multi-race-main-race-threshold",
@@ -113,8 +113,8 @@ export const EMBED_BACKDROP_CLOSE = defineSetting(
   false,
 );
 
-// Stats tabs (legacy StatsUtil). Number inputs are stored as typed, like
-// legacy; readers parse them and fall back to the defaults.
+// Stats tabs. Number inputs are stored as typed; readers parse them and fall
+// back to the defaults.
 
 export const STATS_GLOBAL_MODE = defineSetting(
   "stats-global-mode",
@@ -210,8 +210,8 @@ export const STATS_MATCH_UP_COLOR = defineSetting(
   "race",
 );
 
-// Clan search form (legacy ClanUtil); number inputs are stored as typed, an
-// empty value means no filter.
+// Clan search form; number inputs are stored as typed, an empty value means no
+// filter.
 
 export const CLAN_SEARCH_ACTIVE_MEMBERS_MIN = defineSetting(
   "clan-search-active-members-min",
@@ -249,7 +249,10 @@ export const CLAN_SEARCH_REGION = defineSetting(
   choiceCodec(["", "US", "EU", "KR", "CN"]),
   "",
 );
-/** A `CLAN_CURSOR` field; settings migration converts legacy full names. */
+/**
+ * A `CLAN_CURSOR` field; settings migration converts the full names of older
+ * versions.
+ */
 export const CLAN_SEARCH_SORT_BY = defineSetting(
   "clan-search-sort-by",
   choiceCodec([
@@ -261,7 +264,7 @@ export const CLAN_SEARCH_SORT_BY = defineSetting(
   "activeMembers",
 );
 
-// Team search form (legacy TeamUtil `.serializable` selects).
+// Team search form.
 
 export const TEAM_SEARCH_QUEUE = defineSetting(
   "search-team-queue",
@@ -295,9 +298,8 @@ export const TEAM_SEARCH_SORT = defineSetting(
 );
 
 /**
- * The MMR history form of a section (legacy `fragments/section ::
- * form-mmr-history`), keyed by its id prefix: "team-mmr" (team MMR history),
- * "mmr" (the character MMR tab).
+ * The MMR history form of a section, keyed by its id prefix: "team-mmr" (team
+ * MMR history), "mmr" (the character MMR tab).
  */
 export function mmrHistorySettings(prefix: string) {
   return Object.freeze({
@@ -336,12 +338,11 @@ export const VERSUS_MATCH_TYPE = defineSetting(
   "all",
 );
 
-// Match lists (legacy MatchUtil users).
+// Match lists.
 
 /**
- * The character match type select (`matches-type`, "all" or a match type
- * name). Match table versus links pass it on in every view (legacy
- * `VersusUtil.getVersusUrl("matches-type")`).
+ * The character match type select (`matches-type`, "all" or a match type name).
+ * Match table versus links pass it on in every view.
  */
 export const CHARACTER_MATCH_TYPE = defineSetting(
   "matches-type",
@@ -349,8 +350,8 @@ export const CHARACTER_MATCH_TYPE = defineSetting(
   "all",
 );
 
-// VOD search form (legacy VODUtil `.serializable` inputs); number inputs are
-// stored as typed, an empty value means no filter.
+// VOD search form; number inputs are stored as typed, an empty value means no
+// filter.
 
 const VOD_RACE_CODEC = choiceCodec(["", "TERRAN", "PROTOSS", "ZERG", "RANDOM"]);
 
@@ -395,13 +396,13 @@ export const VOD_SEARCH_INCLUDE_SUB_ONLY = defineSetting(
   BOOLEAN_CODEC,
   false,
 );
-/** The character's matches' teams as they were at the match (legacy default on). */
+/** The character's matches' teams as they were at the match. */
 export const CHARACTER_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr",
   BOOLEAN_CODEC,
   true,
 );
-/** The group view's Teams tab queue (legacy `#group-teams-queue`). */
+/** The group view's Teams tab queue. */
 export const GROUP_TEAMS_QUEUE = defineSetting(
   "group-teams-queue",
   choiceCodec(["LOTV_1V1", "LOTV_2V2", "LOTV_3V3", "LOTV_4V4", "LOTV_ARCHON"]),
@@ -413,33 +414,33 @@ export const GROUP_MATCH_TYPE = defineSetting(
   STRING_CODEC,
   "all",
 );
-/** The group matches' teams as they were at the match (legacy default on). */
+/** The group matches' teams as they were at the match. */
 export const GROUP_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr-group",
   BOOLEAN_CODEC,
   true,
 );
-/** The versus matches' teams as they were at the match (legacy default on). */
+/** The versus matches' teams as they were at the match. */
 export const VERSUS_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr-versus",
   BOOLEAN_CODEC,
   true,
 );
-/** The VOD matches' teams as they were at the match (legacy default on). */
+/** The VOD matches' teams as they were at the match. */
 export const VOD_MATCHES_HISTORICAL_MMR = defineSetting(
   "matches-historical-mmr-vod",
   BOOLEAN_CODEC,
   true,
 );
-/** The moderators' reports tab shows only unreviewed evidence (legacy `#character-report-only-unreviewed`). */
+/** The moderators' reports tab shows only unreviewed evidence. */
 export const CHARACTER_REPORT_ONLY_UNREVIEWED = defineSetting(
   "character-report-only-unreviewed",
   BOOLEAN_CODEC,
   false,
 );
 
-// The reveal view's log filter (legacy serializable selects): "ALL",
-// "EXCLUDE_SYSTEM" or a revealer's account id; "ALL" or an action.
+// The reveal view's log filter: "ALL", "EXCLUDE_SYSTEM" or a revealer's account
+// id; "ALL" or an action.
 export const REVEAL_LOG_REVEALER = defineSetting(
   "reveal-log-revealer",
   STRING_CODEC,

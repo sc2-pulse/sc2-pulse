@@ -7,7 +7,7 @@ export const RUNTIME_CONFIG_ELEMENT_ID = "sc2pulse-config";
 
 /**
  * Java enum names are the keys of the domain enum objects (`fullName` can
- * differ: `SOCIAL_MEDIA.UNKNOWN` has an empty one, like legacy).
+ * differ: `SOCIAL_MEDIA.UNKNOWN` has an empty one).
  */
 function enumOfJavaName<V>(enumObj: Readonly<Record<string, V>>) {
   return z.string().transform((name, ctx) => {

@@ -16,7 +16,7 @@ export function createAppRouter(context: AppContext, history?: RouterHistory) {
       context.config.contextPath === "" ? "/" : context.config.contextPath,
     parseSearch: parseUrlSearch,
     stringifySearch: stringifyUrlSearch,
-    // Sections keep their scroll position like legacy tab panes.
+    // Sections keep their scroll position.
     scrollRestoration: false,
   });
   // No scroll to the top after navigations: `routeScroll.ts` scrolls to new

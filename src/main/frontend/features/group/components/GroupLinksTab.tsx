@@ -50,10 +50,9 @@ const EXCLUDED_CLASSES: ReadonlyMap<SocialMedia, string> = new Map<
 >([[SOCIAL_MEDIA.REPLAY_STATS, "excluded replaystats"]]);
 
 /**
- * The "Links" tab pane `#group-links` (legacy `GroupUtil.updateLinks`): one
- * link of every group character's profile per link type, when the group's
- * active characters are within the type's limit; loaded when the tab is
- * shown.
+ * The "Links" tab pane `#group-links`: one link of every group character's
+ * profile per link type, when the group's active characters are within the
+ * type's limit; loaded when the tab is shown.
  */
 export function GroupLinksTab({
   ids,
@@ -141,7 +140,7 @@ function characterIds(
   );
 }
 
-// Legacy: complete without characters; an error if any link type failed.
+// Complete without characters; an error if any link type failed.
 function linksStatus(
   charactersStatus: LoadingStatus,
   isFetchingLinks: boolean,
@@ -157,7 +156,6 @@ function linksStatus(
     : LOADING_STATUS.COMPLETE;
 }
 
-// Legacy `GroupUtil.updateLinksView`.
 function GroupLinks({ results }: { results: readonly GroupLinkResult[] }) {
   const linked = results.filter((result) => result.url !== null);
   const errors = results.flatMap((result) =>
@@ -244,7 +242,6 @@ interface MissingCharactersProps {
   className: string | undefined;
 }
 
-// Legacy `GroupUtil.renderMissingLinkCharacters`.
 function MissingCharacters({
   characters,
   title,

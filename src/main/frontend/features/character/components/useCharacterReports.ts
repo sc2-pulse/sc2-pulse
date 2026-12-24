@@ -24,9 +24,8 @@ export interface ShownReports {
 }
 
 /**
- * Reports of the character's linked characters (legacy
- * `updateCharacterReports`). Failures don't open the error dialog; the query
- * client reports them.
+ * Reports of the character's linked characters. Failures don't open the error
+ * dialog; the query client reports them.
  *
  * @param member undefined until it's loaded
  * @param openedAt when the view was opened

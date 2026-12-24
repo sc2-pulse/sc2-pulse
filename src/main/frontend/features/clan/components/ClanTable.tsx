@@ -20,7 +20,6 @@ export interface ClanTableProps {
   miscPrefix?: (clan: Clan) => ReactNode;
 }
 
-// Legacy `fragments/table :: clan` filled by `ClanUtil.updateClanTable`.
 export function ClanTable({
   containerId,
   id,

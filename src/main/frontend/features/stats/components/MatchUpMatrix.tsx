@@ -31,8 +31,8 @@ export interface MatchUpMatrixProps {
   formats: Formats;
 }
 
-// Legacy MatrixUI `render`: match-ups × maps, each cell with its win rate and
-// games, the highlighted parameter emphasized.
+// Match-ups × maps, each cell with its win rate and games, the highlighted
+// parameter emphasized.
 export function MatchUpMatrix({
   matrix,
   highlight,

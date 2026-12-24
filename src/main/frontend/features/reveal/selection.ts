@@ -1,5 +1,4 @@
-// A radio group filtered by a search input (legacy `.filtered-input-filter`
-// + `.filtered-input-group`, `FormUtil`): the reveal view's players and the
+// A radio group filtered by a search input: the reveal view's players and the
 // pro player form's countries.
 
 /** An option of a filtered radio group. */
@@ -22,9 +21,8 @@ export function emptySelection<T>(): FilteredSelection<T> {
 }
 
 /**
- * Legacy `FormUtil.filterFormInputGroup`: options whose label contains the
- * search term, case-insensitive; none for an empty term. `trim`: the term
- * without surrounding whitespace (legacy `data-trim`).
+ * Options whose label contains the search term, case-insensitive; none for an
+ * empty term. `trim`: the term without surrounding whitespace.
  */
 export function matchingOptions<T>(
   options: readonly FilteredOption<T>[],
@@ -37,8 +35,8 @@ export function matchingOptions<T>(
 }
 
 /**
- * Legacy filter input: the checked option stays checked if it still matches,
- * the first match is checked otherwise.
+ * The checked option stays checked if it still matches, the first match is
+ * checked otherwise.
  */
 export function searchSelection<T>(
   selection: FilteredSelection<T>,
@@ -54,9 +52,8 @@ export function searchSelection<T>(
 }
 
 /**
- * Legacy `FormUtil.setInputGroupFilterByValue`: the option's label becomes
- * the search, the option is checked; the options hide if it's the only match.
- * An unknown value leaves an empty search.
+ * The option's label becomes the search, the option is checked; the options
+ * hide if it's the only match. An unknown value leaves an empty search.
  */
 export function pickSelection<T>(
   options: readonly FilteredOption<T>[],
@@ -75,7 +72,7 @@ export function pickSelection<T>(
   return { ...picked, shown: picked.shown && matches.length !== 1 };
 }
 
-/** Legacy `FormUtil.navigateInputGroupOptions`: the next or previous match. */
+/** The next or previous match. */
 export function moveSelection<T>(
   selection: FilteredSelection<T>,
   options: readonly FilteredOption<T>[],

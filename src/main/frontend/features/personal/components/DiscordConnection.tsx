@@ -16,9 +16,8 @@ export interface DiscordConnectionProps {
 }
 
 /**
- * The Discord row's cells after the logo (legacy
- * `PersonalUtil.updateDiscordConnection`): name, effects, public flag, link
- * or unlink.
+ * The Discord row's cells after the logo: name, effects, public flag, link or
+ * unlink.
  */
 export function DiscordConnection({
   runRequest,
@@ -77,7 +76,7 @@ export function DiscordConnection({
   );
 }
 
-/** Legacy: the name, plus the discriminator of pre-2023 Discord names. */
+/** The name, plus the discriminator of pre-2023 Discord names. */
 function discordName(discordUser: LadderDiscordUser): string {
   const name = discordUser.user?.name ?? "";
   const discriminator = discordUser.user?.discriminator;
@@ -91,8 +90,7 @@ interface PublicToggleProps {
   isPublic: boolean;
 }
 
-// Shows the clicked value until the reloaded account replaces it, like the
-// legacy native checkbox.
+// Shows the clicked value until the reloaded account replaces it.
 function PublicToggle({ runRequest, isPublic }: PublicToggleProps) {
   const client = useApiClient();
   const reloadAccount = useReloadMyAccount();

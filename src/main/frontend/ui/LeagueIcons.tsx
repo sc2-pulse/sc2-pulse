@@ -9,7 +9,6 @@ export interface LeagueIconsProps {
   className?: string;
 }
 
-// Legacy `TeamUtil.createLeagueDivFromEnum`.
 export function LeagueIcons({ league, tierType, className }: LeagueIconsProps) {
   const tierName = `tier-${String(tierType != null ? tierType + 1 : 1)}`;
   return (

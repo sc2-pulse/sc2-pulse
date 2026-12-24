@@ -20,7 +20,7 @@ export interface ChartTooltipRow extends ChartPoint {
   readonly values: readonly string[];
 }
 
-/** Legacy `data-layout`: a row per dataset, or a column per dataset. */
+/** A row per dataset, or a column per dataset. */
 export type ChartTooltipLayout = "horizontal" | "vertical";
 
 export interface ChartTooltipState {
@@ -48,8 +48,8 @@ export interface ChartTooltipProps {
 
 const FLAG_SIZE_PX = 16;
 
-// Legacy ChartUtil HTML tooltip (`createHtmlTooltip`, horizontal layout): a
-// table row per dataset with its color, label and value.
+// The horizontal tooltip: a table row per dataset with its color, label and
+// value.
 export function ChartTooltip({
   id,
   state,

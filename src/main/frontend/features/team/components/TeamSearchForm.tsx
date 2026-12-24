@@ -27,7 +27,7 @@ function formKey(fields: TeamSearchFields): string | null {
   }
 }
 
-/** Legacy option text: Java `Race.getName()`. */
+/** Option text: Java `Race.getName()`. */
 function raceName(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
@@ -39,9 +39,9 @@ export interface TeamSearchFormProps {
 }
 
 /**
- * Legacy `#form-search-team`: the search of the URL. A format, league or region
- * the user chooses is saved for the tab's link. The sort is a setting, not a
- * search field: it orders the shown teams.
+ * The search of the URL. A format, league or region the user chooses is saved
+ * for the tab's link. The sort is a setting, not a search field: it orders the
+ * shown teams.
  */
 export function TeamSearchForm({ search, onSubmit }: TeamSearchFormProps) {
   const store = useSettingsStore();

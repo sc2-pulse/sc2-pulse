@@ -34,11 +34,11 @@ const LADDER_TAB = "personal-following";
 interface PersonalTab {
   readonly id: string;
   readonly path: string;
-  /** Moderators' tab (legacy `sec:authorize`). */
+  /** Moderators' tab. */
   readonly moderators?: boolean;
 }
 
-// Tab order (legacy `#personal-tabs`).
+// In tab order.
 const PERSONAL_TABS: readonly PersonalTab[] = [
   { id: LADDER_TAB, path: FOLLOWING_LADDER_PATH },
   { id: "personal-following-characters", path: "/personal/following" },
@@ -53,7 +53,7 @@ const PERSONAL_TABS: readonly PersonalTab[] = [
 const isPersonalTab = (tab: string | undefined) =>
   PERSONAL_TABS.some(({ id }) => id === tab);
 
-/** Legacy `#personal`: the login, or the signed-in user's tabs. */
+/** The login, or the signed-in user's tabs. */
 export function PersonalSection({ context }: { context: AppContext }) {
   const signedIn = useMyAccountData() !== null;
   return (
@@ -175,7 +175,7 @@ function FollowingLadderPane({
           role="button"
           onClick={(event) => {
             event.preventDefault();
-            // Legacy `data-scroll-to`: opening scrolls to the toggle.
+            // Opening scrolls to the toggle.
             if (!formOpen) scrollIntoViewById(FORM_TOGGLE_ID);
             setFormOpen(!formOpen);
           }}
@@ -190,7 +190,7 @@ function FollowingLadderPane({
         />
       </Collapse>
       <p>
-        {/* One text node like the server-rendered legacy paragraph. */}
+        {/* One text node: split text nodes render a few pixels differently. */}
         {`This ladder consists of players you follow. You can follow a player by clicking the "Follow" button in the player info section(click on a player to get there, the button is located at the bottom of the section). When following a player, you will follow all their profiles in all regions. You can follow ${String(followingMax)} players max.`}
       </p>
       <FollowingLadderTable search={search} />

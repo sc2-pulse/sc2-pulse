@@ -49,26 +49,23 @@ import {
 import { setCursorTheme } from "./cursorPlugin";
 import { loadChartJs, preloadChartJs } from "./loadChartJs";
 
-/** A tooltip with its own content (legacy `additionalDataGetter`). */
+/** A tooltip with its own content. */
 export interface CustomChartTooltip {
   readonly layout: ChartTooltipLayout;
   readonly render: (state: ChartTooltipState) => ReactNode;
 }
 
 export interface ChartProps {
-  /** Element ids derive from it, like legacy `chartjs(name)`. */
+  /** Element ids derive from it. */
   id: string;
   spec: ChartSpec;
-  /**
-   * Null: no data to chart (a failed request). The canvas stays undrawn, like
-   * legacy charts of tables that never got data.
-   */
+  /** Null: no data to chart (a failed request). The canvas stays undrawn. */
   table: ChartTable<number | string> | null;
   /** Extra classes of the chart container. */
   containerClassName?: string | undefined;
   /** A fixed y axis range; the data range by default. */
   yRange?: ChartYRange | undefined;
-  /** Overrides the "begin at zero" setting (legacy zoom checkboxes). */
+  /** Overrides the "begin at zero" setting. */
   beginAtZero?: boolean | undefined;
   yReversed?: boolean | undefined;
   /** Horizontal grid lines; shown by default. */
@@ -82,9 +79,8 @@ export interface ChartProps {
 }
 
 const ZOOM_HINT = `${ZOOM_MODIFIER_KEY}+mouse wheel/${ZOOM_MODIFIER_KEY}+mouse drag to zoom, mouse drag to pan`;
-// Legacy `fragments/section :: chartjs` plus ChartUtil: owns the Chart.js
-// instance (created once the container is visible), follows the
-// chart settings and the theme, and renders the zoom control and tooltip.
+// Owns the Chart.js instance (created once the container is visible), follows
+// the chart settings and the theme, and renders the zoom control and tooltip.
 export function Chart({
   id,
   spec,
@@ -352,7 +348,7 @@ function tooltipState(
   };
 }
 
-/** Legacy legend colors: border color, else background; never patterns. */
+/** A legend color as CSS; patterns have none. */
 function cssColor(color: unknown): string | undefined {
   return typeof color === "string" ? color : undefined;
 }

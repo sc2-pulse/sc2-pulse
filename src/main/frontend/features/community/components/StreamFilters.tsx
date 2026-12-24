@@ -21,8 +21,7 @@ export interface StreamFiltersProps {
   variant: StreamFiltersVariant;
 }
 
-// Legacy `fragments/search :: stream-filters`. Every control is a setting;
-// element ids are the setting keys, like legacy `.serializable` inputs.
+// Every control is a setting; element ids are the setting keys.
 export function StreamFilters({ variant }: StreamFiltersProps) {
   const settings = STREAM_FILTER_SETTINGS[variant];
   const { streamServices } = useRuntimeConfig();

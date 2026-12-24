@@ -1,5 +1,5 @@
-// The versus view (legacy `VersusUtil`): two groups of clans and teams, their
-// summary and matches against each other.
+// The versus view: two groups of clans and teams, their summary and matches
+// against each other.
 
 import type { PageHead } from "../../core/domain/pageHead";
 import { teamLegacyUid, teamName } from "../../core/domain/teams";
@@ -7,18 +7,14 @@ import type { VersusParams } from "../../core/domain/versus";
 import type { Versus } from "../../core/queries/versus";
 import type { IsMainParticipant } from "../matches";
 
-/** The view's overlay id (legacy modal `#versus-modal`). */
+/** The view's overlay id. */
 export const VERSUS_MODAL_ID = "versus-modal";
 
-/** Legacy `ClanUtil.generateClanName(clan)`. */
 function clanTag(clan: { readonly tag: string }): string {
   return `[${clan.tag}]`;
 }
 
-/**
- * Legacy `VersusUtil.generateVersusTitle`: the first group's clans and teams,
- * "VS", the second group's.
- */
+/** The first group's clans and teams, "VS", the second group's. */
 export function versusTitle(versus: Versus): string {
   return [
     ...versus.clansGroup1.map(clanTag),
@@ -69,8 +65,8 @@ export function versusHead(versus: Versus, params: VersusParams): PageHead {
 }
 
 /**
- * Legacy `VersusUtil.updateVersusView`'s main participants: members of the
- * first group's clans and the first group's teams; unknown participants never.
+ * The main participants: members of the first group's clans and the first
+ * group's teams; unknown participants never.
  */
 export function isMainVersusParticipant(versus: Versus): IsMainParticipant {
   const clanIds = new Set(versus.clansGroup1.map((clan) => clan.id));

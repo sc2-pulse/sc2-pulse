@@ -1,6 +1,5 @@
-// Number/date formats ported from legacy Util.js constants. Legacy built them
-// at load time from `navigator.language`; here the locale and time zone are
-// parameters (SSR-safe). core/browser supplies the browser values.
+// Number/date formats. The locale and time zone are parameters (SSR-safe),
+// core/browser supplies the browser values.
 
 export const DATE_OPTIONS: Readonly<Intl.DateTimeFormatOptions> = Object.freeze(
   { day: "2-digit", month: "2-digit", year: "numeric" },
@@ -26,7 +25,7 @@ export interface Formats {
 }
 
 export interface FormatOptions {
-  /** BCP 47 locale(s); legacy used `navigator.language`. */
+  /** BCP 47 locale(s). */
   readonly locale: string | readonly string[];
   /** IANA zone; the browser zone in CSR. */
   readonly timeZone?: string;
@@ -55,10 +54,7 @@ export function createFormats({ locale, timeZone }: FormatOptions): Formats {
   });
 }
 
-/**
- * Language names in the display locale(s), e.g. "en" -> "English". Legacy
- * used the runtime default locale.
- */
+/** Language names in the display locale(s), e.g. "en" -> "English". */
 export function createLanguageNames(
   locale: string | readonly string[],
 ): Intl.DisplayNames {

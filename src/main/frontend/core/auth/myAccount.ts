@@ -1,13 +1,11 @@
-// The signed-in account's data (legacy `Session.currentAccount`,
-// `currentFollowing`, `currentRoles` and the personal tables). The page shell
-// embeds it (no request on load); `myAccountQuery` reloads it after changes.
+// The signed-in account's data. The page shell embeds it (no request on load);
+// `myAccountQuery` reloads it after changes.
 
 import type { CommonPersonalData } from "../queries/personal";
 
 /** Element id of the account block rendered by the page shell. */
 export const ACCOUNT_DATA_ELEMENT_ID = "sc2pulse-account";
 
-/** Legacy `TeamUtil.createPlayerLink` highlight, `updateFollowAccountCtl`. */
 export function isFollowedAccount(
   data: CommonPersonalData | null,
   accountId: number,

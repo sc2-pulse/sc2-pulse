@@ -15,7 +15,7 @@ import {
 } from "../../core/domain/urlParams";
 import type { Clan, ClanCursorQuery, ClanSort } from "../../core/queries/clans";
 
-/** A clan search as legacy keeps it in the URL. */
+/** A clan search as in the URL. */
 export interface ClanSearchParams {
   /** The submitted form fields, URL-encoded in form order. */
   readonly formParams: string;
@@ -155,9 +155,8 @@ function parseForm(formParams: string) {
 }
 
 /**
- * The form's search, from its fields in form order (legacy `FormData`:
- * disabled fields are left out). `sortBy` becomes the descending sort, which
- * the search validates.
+ * The form's search, from its fields in form order without the disabled ones.
+ * `sortBy` becomes the descending sort, which the search validates.
  */
 export function submittedClanSearch(
   fields: Iterable<readonly [string, string]>,
@@ -296,7 +295,7 @@ export function pageCursor(params: PageParams): Cursor | null {
   return null;
 }
 
-/** Labels of the stats filters, as in their legacy error messages. */
+/** Labels of the stats filters in error messages. */
 export const CLAN_SEARCH_FILTER_LABELS: Readonly<
   Record<ClanSearchFilterPrefix, string>
 > = Object.freeze({
@@ -312,7 +311,7 @@ export interface ClanSearchFilterRange {
   readonly max: string;
 }
 
-/** Legacy `FormUtil.getFormErrors`: every max must be at least its min. */
+/** Every max must be at least its min. */
 export function clanSearchFilterErrors(
   ranges: readonly ClanSearchFilterRange[],
 ): string {

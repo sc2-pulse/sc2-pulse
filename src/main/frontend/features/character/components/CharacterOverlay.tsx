@@ -21,10 +21,10 @@ import { CharacterTitle } from "./CharacterTitle";
 import type { CharacterTabProps } from "./tabProps";
 import { useCharacterReports } from "./useCharacterReports";
 
-/** The view's overlay id (legacy modal `#player-info`). */
+/** The view's overlay id. */
 const CHARACTER_MODAL_ID = "player-info";
 
-/** The view's tabs, legacy pane ids (`#player-stats-<tab>`) and labels. */
+/** The view's tabs: pane ids (`#player-stats-<tab>`) and labels. */
 export const CHARACTER_TABS = [
   { id: "player-stats-mmr", label: "MMR" },
   { id: "player-stats-history", label: "Teams" },
@@ -55,12 +55,12 @@ export interface CharacterOverlayProps {
 }
 
 /**
- * The character view in the embedded overlay look (legacy `no-popup` modal
- * `#player-info`): title, reports, the tabs as routes, the footer. Another
- * character starts empty; its tabs show the character's request as theirs.
+ * The character view in the embedded overlay look: title, reports, the tabs as
+ * routes, the footer. Another character starts empty; its tabs show the
+ * character's request as theirs.
  */
 export function CharacterOverlay(props: CharacterOverlayProps) {
-  // Legacy kept the selected season for other characters.
+  // The selected season stays for other characters.
   const [teamsSeason, setTeamsSeason] = useState<string | null>(null);
   const { reopened } = useStoreState(props.actions);
   return (

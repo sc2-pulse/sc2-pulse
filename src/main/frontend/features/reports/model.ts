@@ -12,7 +12,7 @@ export function evidenceVotes(
   return evidence.votes.filter((entry) => entry.vote.vote === vote);
 }
 
-/** The reports with an evidence's new votes (legacy `onEvidenceVote`). */
+/** The reports with an evidence's new votes. */
 export function withEvidenceVotes(
   reports: readonly LadderPlayerCharacterReport[],
   votes: readonly LadderEvidenceVote[],
@@ -40,8 +40,8 @@ function isReviewedBy(evidence: LadderEvidence, accountId: number): boolean {
 }
 
 /**
- * Legacy `CharacterUtil.filterCharacterReports`: the evidence the account
- * hasn't voted on, reports without such evidence left out.
+ * The evidence the account hasn't voted on, reports without such evidence left
+ * out.
  */
 export function unreviewedReports(
   reports: readonly LadderPlayerCharacterReport[],
@@ -55,7 +55,7 @@ export function unreviewedReports(
   });
 }
 
-/** Legacy `Session.updateReportsNotifications`: evidence without the account's vote. */
+/** Evidence without the account's vote. */
 export function unreviewedEvidenceCount(
   reports: readonly LadderPlayerCharacterReport[],
   accountId: number,

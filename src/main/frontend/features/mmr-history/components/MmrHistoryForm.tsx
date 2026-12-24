@@ -11,7 +11,7 @@ const Y_AXIS_NAMES: Readonly<Record<MmrYAxis, string>> = {
   "percent-region": "Top% Region",
 };
 
-/** The character tab's team format filter (legacy `<prefix>-queue-filter`). */
+/** The character tab's team format filter. */
 export interface MmrQueueSelect {
   readonly value: TeamFormat;
   readonly options: readonly TeamFormat[];
@@ -25,9 +25,8 @@ export interface MmrHistoryFormProps {
   queueSelect?: MmrQueueSelect | undefined;
 }
 
-// Legacy `fragments/section :: form-mmr-history`. Every control except the
-// team format is a setting; the queries follow the data settings, the chart
-// the others.
+// Every control except the team format is a setting; the queries follow the
+// data settings, the chart the others.
 export function MmrHistoryForm({
   prefix,
   keys,
@@ -117,7 +116,7 @@ export function MmrHistoryForm({
       <SettingCheck prefix={prefix} id="season-last" setting={keys.endOfSeason}>
         End of season
       </SettingCheck>
-      {/* Spaces between the inline checks, like the legacy markup. */}{" "}
+      {/* Spaces between the inline checks. */}{" "}
       <SettingCheck prefix={prefix} id="x-type" setting={keys.timeAxis}>
         Time axis
       </SettingCheck>{" "}
@@ -162,7 +161,7 @@ interface SettingCheckProps {
   prefix: string;
   id: string;
   setting: Setting<boolean>;
-  /** Legacy `data-state-link-*`: disabled while the linked control says so. */
+  /** Disabled while the linked control says so. */
   disabled?: boolean;
   /** An info icon after the label. */
   info?: string;

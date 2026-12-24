@@ -12,9 +12,8 @@ export interface CharacterReportsProps {
 }
 
 /**
- * Legacy `#character-reports`: reports of the character and its linked
- * characters, collapsed until the title's report flag expands them; hidden
- * without reports.
+ * Reports of the character and its linked characters, collapsed until the
+ * title's report flag expands them; hidden without reports.
  */
 export function CharacterReports({
   reports,
@@ -22,7 +21,7 @@ export function CharacterReports({
   runRequest,
 }: CharacterReportsProps) {
   return (
-    // Bootstrap's collapse transition, like the legacy `data-toggle` flag.
+    // Bootstrap's collapse transition.
     <Collapse
       as="section"
       id="character-reports"

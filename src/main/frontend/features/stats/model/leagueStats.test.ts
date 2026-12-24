@@ -66,7 +66,7 @@ describe("raceLeagueTables", () => {
     expect(us?.headers).toEqual(["terran", "protoss", "zerg", "random"]);
     expect(us?.values[0]?.[0]).toBeCloseTo((0.75 / 1.25) * 100 - 25);
     expect(us?.values[2]?.[0]).toBeCloseTo((0.5 / 1.25) * 100 - 25);
-    // Races without teams were NaN cells in legacy: gaps.
+    // Races without teams are gaps.
     expect(tables.regions.get("eu")?.values).toEqual([
       [75],
       [null],

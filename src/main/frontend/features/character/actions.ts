@@ -16,7 +16,7 @@ import type { ReadonlyStore } from "../../core/services/store";
 const CHARACTER_ROUTE = /^\/character\/([^/]+)(?:\/([^/]+))?$/;
 
 export interface CharacterViewState {
-  /** The MMR tab's team format (legacy `#mmr-queue-filter`, not stored). */
+  /** The MMR tab's team format. */
   readonly mmrQueue: TeamFormat;
   /** Increments when the shown character is opened again: it starts over. */
   readonly reopened: number;
@@ -29,8 +29,7 @@ export interface CharacterViewState {
 export interface CharacterActions extends ReadonlyStore<CharacterViewState> {
   /**
    * Shows the character's route: the given tab segment, else the shown
-   * character tab (legacy kept the active tab). The shown character is loaded
-   * again.
+   * character tab. The shown character is loaded again.
    */
   readonly open: (characterId: number, tab?: string) => void;
   /** The URL's character, null if there's none or it isn't loaded. */

@@ -1,6 +1,5 @@
-// Chart.js configuration ported from legacy ChartUtil `createGenericChart`
-// (bar and line charts, a reference line, custom annotations; percentage
-// tooltips come with the features that use them).
+// Chart.js configuration: bar and line charts, a reference line, custom
+// annotations.
 
 import type {
   Chart,
@@ -38,7 +37,7 @@ declare module "chart.js" {
 
 export type ChartZoomMode = "x" | "y" | "xy";
 
-/** What legacy declared with `data-chart-*` attributes. */
+/** What a chart shows and how. */
 export interface ChartSpec {
   readonly kind: ChartKind;
   readonly stacked: boolean;
@@ -47,12 +46,9 @@ export interface ChartSpec {
   readonly zoom: ChartZoomMode | null;
   readonly xTitle: string;
   readonly yTitle: string;
-  /** A horizontal reference line at this y (legacy `customAnnotations`). */
+  /** A horizontal reference line at this y. */
   readonly yLine?: number;
-  /**
-   * Legacy `data-chart-performance="fast"`: no points, straight lines,
-   * sampled x ticks.
-   */
+  /** No points, straight lines, sampled x ticks. */
   readonly fast?: boolean;
 }
 
@@ -75,7 +71,7 @@ export interface ChartEnvironment {
   readonly beginAtZero: boolean;
   /** Top% axes: the best (lowest) value on top. */
   readonly yReversed: boolean;
-  /** Horizontal grid lines (legacy hides them under tier thresholds). */
+  /** Horizontal grid lines; hidden under tier thresholds. */
   readonly yGrid: boolean;
   readonly tooltipPosition: keyof TooltipPositionerMap;
   readonly numberFormat: Intl.NumberFormat;
@@ -90,11 +86,10 @@ export interface ChartCallbacks {
   readonly onZoom: () => void;
   /** False cancels panning (the zoom modifier key is down). */
   readonly onPanStart: (event: { srcEvent?: { ctrlKey?: boolean } }) => boolean;
-  /** Legacy `createCustomAnnotationsCallback`. */
   readonly annotations?: ChartAnnotations | undefined;
 }
 
-/** Zoom with ctrl + wheel/drag, pan with drag (legacy `CHART_ZOOM_MOD_KEY`). */
+/** Zoom with ctrl + wheel/drag, pan with drag. */
 export const ZOOM_MODIFIER_KEY = "ctrl";
 
 export interface ChartContent {
@@ -205,8 +200,8 @@ function annotationPlugin(
     return spec.yLine === undefined
       ? {}
       : { annotation: { clip: true, annotations: yLine } };
-  // The plugin resolves its `annotations` option as scriptable (legacy
-  // relied on it); its types don't say so.
+  // The plugin resolves its `annotations` option as scriptable; its types don't
+  // say so.
   const scriptable = (context: { chart: Chart }): AnnotationRecord => ({
     ...yLine,
     ...annotations(context.chart),
@@ -233,7 +228,7 @@ export function chartData(
   };
 }
 
-/** Panning and zooming stay within the data (legacy `updateChartZoomLimits`). */
+/** Panning and zooming stay within the data. */
 export const ORIGINAL_LIMITS = Object.freeze({
   x: { min: "original", max: "original" },
   y: { min: "original", max: "original" },
@@ -244,7 +239,7 @@ function autoSkipPadding(spec: ChartSpec): number {
   return spec.kind === "bar" ? 3 : 20;
 }
 
-/** Blanks the last tick label (legacy `trimTicks`). */
+/** Blanks the last tick label. */
 function trimLastTick(scale: Scale): void {
   const last = scale.ticks.at(-1);
   if (scale.ticks.length <= 1 || last === undefined) return;
@@ -263,7 +258,7 @@ function tooltipLabel(
   return [item.dataset.label ?? "", format.format(value)];
 }
 
-/** Legacy `onLegendClick`. */
+/** Hides or shows the clicked dataset. */
 function toggleDataset(
   this: { chart: Chart },
   _: ChartEvent,
@@ -322,10 +317,10 @@ function xScale(spec: ChartSpec): XScaleOptions {
     : { ...common, type: "category" };
 }
 
-// Imperative updates of a live chart (legacy `updateChart`, theme/height/
-// begin-at-zero handlers), outside components: Chart.js mutates in place.
+// Imperative updates of a live chart, outside components: Chart.js mutates in
+// place.
 
-/** Undoes zoom and pan (legacy `resetZoom`). */
+/** Undoes zoom and pan. */
 export function resetChartZoom(chart: Chart<ChartKind>): void {
   chart.resetZoom("zoom");
   const zoomOptions = chart.options.plugins?.zoom;
@@ -343,7 +338,7 @@ export function replaceChartContent(
 
 /**
  * Applies changed settings and theme; the caller updates the chart. True if
- * begin-at-zero changed (legacy then resets the zoom).
+ * begin-at-zero changed (the zoom is reset then).
  */
 export function applyChartEnvironment(
   chart: Chart<ChartKind>,

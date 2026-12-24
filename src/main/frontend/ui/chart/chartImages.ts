@@ -8,8 +8,8 @@ import {
 const leagueImages = new Map<League, HTMLImageElement>();
 
 /**
- * League icons for canvas point styles (legacy `SC2Restful.IMAGES`); created
- * on first use and shared, so they are loaded once.
+ * League icons for canvas point styles; created on first use and shared, so
+ * they are loaded once.
  */
 export function leagueChartImage(league: League): HTMLImageElement {
   let image = leagueImages.get(league);
