@@ -2,6 +2,7 @@ import babel from "@rolldown/plugin-babel";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+import { remoteApi } from "./src/main/frontend/dev/remoteApi.ts";
 
 const root = fileURLToPath(new URL("src/main/frontend", import.meta.url));
 const outDir = fileURLToPath(
@@ -9,6 +10,9 @@ const outDir = fileURLToPath(
 );
 // Caches go to the root node_modules (git-ignored), not under the Vite root.
 const cacheDir = fileURLToPath(new URL("node_modules/.vite", import.meta.url));
+
+// Frontend-only dev mode: the instance that answers the API requests.
+const remoteApiUrl = process.env.SC2PULSE_API_URL ?? "";
 
 // `vite build --mode util-lib`: the public ESM util bundle.
 const utilLibConfig = {
@@ -31,7 +35,7 @@ const utilLibConfig = {
   },
 };
 
-export default defineConfig(({ command, mode }) =>
+export default defineConfig(({ command, mode, isPreview }) =>
   mode === "util-lib"
     ? utilLibConfig
     : {
@@ -39,7 +43,15 @@ export default defineConfig(({ command, mode }) =>
         cacheDir,
         // Relative in builds: the app may be deployed under a servlet context path.
         base: command === "build" ? "./" : "/",
-        plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+        plugins: [
+          react(),
+          babel({ presets: [reactCompilerPreset()] }),
+          command === "serve" &&
+            mode !== "test" &&
+            !isPreview &&
+            remoteApiUrl !== "" &&
+            remoteApi(remoteApiUrl),
+        ],
         server: {
           port: 5173,
           strictPort: true,

@@ -27,5 +27,5 @@
     "noEmit": true
   },
   "include": ["src/main/frontend"],
-  "exclude": ["src/main/frontend/test/screenshots"]
+  "exclude": ["src/main/frontend/test/screenshots", "src/main/frontend/dev"]
 }

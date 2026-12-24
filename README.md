@@ -159,11 +159,19 @@ Source layout:
 * `ui/` shared components
 * `features/` one directory per feature, other code uses only its `index.ts`
 * `app/` routes, layout, startup
+* `dev/` Vite plugin of the frontend-only dev mode, runs in Node
 * `api/openapi.json` OpenAPI snapshot, the source of the API types. Update it after API changes with
 `mvn verify -Dit.test=FrontendFixturesIT -Dfixtures.update=true`.
 
 Hot reload: run the `dev` npm script and set the `com.nephest.battlenet.sc2.frontend.dev-server-url` app property to
 `http://localhost:5173`.
+
+Frontend only, without a local backend: set the `SC2PULSE_API_URL` environment variable to the root URL of another
+instance(including its context path) and open `http://localhost:5173`:
+`SC2PULSE_API_URL=https://sc2pulse.nephest.com/sc2 npm run dev`
+* The dev server forwards `/api/**` to that instance, no CORS setup is needed. Everything else is local.
+* You are always signed out. Pages rendered by the backend(contacts, login, etc.) aren't available.
+* Run `mvn generate-resources` once before that, it unpacks the Bootstrap styles.
 
 #### Screenshot tests
 Playwright tests compare the pages with local baselines. They need Docker/Podman, but no running backend: pages and API

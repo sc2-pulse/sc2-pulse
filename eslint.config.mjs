@@ -99,7 +99,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["vite.config.mts", "eslint.config.mjs"],
+    files: ["vite.config.mts", "eslint.config.mjs", `${FE}/dev/**`],
     languageOptions: {
       globals: globals.node,
       parserOptions: {

@@ -10,6 +10,7 @@
     "allowJs": true,
     "checkJs": false,
     "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
     "noEmit": true
   },
   "include": ["vite.config.mts", "eslint.config.mjs"]
