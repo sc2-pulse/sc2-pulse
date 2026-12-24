@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { classNames } from "./classNames";
+import { ErrorBoundary, ErrorResetScope } from "./ErrorBoundary";
 import { isPlainLeftClick } from "./links";
 
 export interface TabNavItem {
@@ -167,7 +168,8 @@ export function TabNav({
 
 /**
  * Bootstrap 4 tab panes. Panes mount on first activation (or at once, `eager`)
- * and stay mounted: form drafts, results and charts survive tab switches.
+ * and stay mounted: form drafts, results and charts survive tab switches. A
+ * pane that fails to render shows the error mark, the others stay usable.
  */
 export function TabPanes({
   panes,
@@ -200,7 +202,11 @@ export function TabPanes({
               pane.paneLabel === undefined ? tabLinkId(pane.id) : undefined
             }
           >
-            {(pane.eager === true || visited.has(pane.id)) && pane.content}
+            {(pane.eager === true || visited.has(pane.id)) && (
+              <ErrorResetScope shown={active}>
+                <ErrorBoundary>{pane.content}</ErrorBoundary>
+              </ErrorResetScope>
+            )}
           </section>
         );
       })}

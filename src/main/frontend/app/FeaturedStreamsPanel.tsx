@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FeaturedStreams } from "../features/community";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { AppLink } from "../ui/links";
 import { PortalInto } from "../ui/PortalInto";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
@@ -34,7 +35,11 @@ export function FeaturedStreamsPanel() {
         ref={setContainer}
         className="streams-featured d-flex flex-wrap-gap-1-5 justify-content-center"
       >
-        {container !== null && <FeaturedStreams container={container} />}
+        {container !== null && (
+          <ErrorBoundary>
+            <FeaturedStreams container={container} />
+          </ErrorBoundary>
+        )}
       </div>
     </PortalInto>
   );

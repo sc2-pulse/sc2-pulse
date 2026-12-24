@@ -7,6 +7,11 @@ import { PersonalTabName } from "../features/personal";
 import { ReportsTabAlert } from "../features/reports";
 import { SettingsTab } from "../features/settings";
 import { classNames } from "../ui/classNames";
+import {
+  ErrorBoundary,
+  ErrorResetProvider,
+  ErrorResetScope,
+} from "../ui/ErrorBoundary";
 import { AppLink, NavigatorProvider, type Navigate } from "../ui/links";
 import { NotFoundView } from "../ui/NotFoundView";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
@@ -25,7 +30,7 @@ import { useOverlayScroll } from "./overlayScroll";
 import { usePageStyle } from "./pageStyle";
 import { RequestStatusView } from "./RequestStatusView";
 import { useDocumentHead } from "./routeHead";
-import { useRouteData, useSectionSearch } from "./routeHooks";
+import { useLoadedUrl, useRouteData, useSectionSearch } from "./routeHooks";
 import { useRememberedHrefs } from "./sectionHrefs";
 import { PersonalSection } from "./sections/PersonalSection";
 import { SearchSection } from "./sections/SearchSection";
@@ -111,6 +116,24 @@ function sectionContent(id: SectionId, context: AppContext): ReactNode {
   }
 }
 
+/**
+ * Failed views retry once another URL is loaded: until then they may still get
+ * the data they failed with.
+ */
+function ErrorResets({
+  context,
+  children,
+}: {
+  context: AppContext;
+  children: ReactNode;
+}) {
+  return (
+    <ErrorResetProvider resetKey={useLoadedUrl(context.requestStatus)}>
+      {children}
+    </ErrorResetProvider>
+  );
+}
+
 export function AppLayout() {
   const router = useRouter();
   const context = router.options.context;
@@ -156,68 +179,76 @@ export function AppLayout() {
 
   return (
     <NavigatorProvider navigate={navigate}>
-      <div>
-        <header>
-          <nav aria-label="Main">
-            <TabNav
-              items={mainTabs}
-              activeId={activeMainTab}
-              onSelect={(id) => {
-                const target = MAIN_SECTIONS.find((item) => item === id);
-                if (target !== undefined)
-                  navigate(sectionHref(target), { scroll: false });
-              }}
-              navId="main-tabs"
-              navClassName="nav-fill nav-pills-main mb-3 justify-content-center"
-            />
-          </nav>
-          <h1 className={noPopupHide("text-dark")}>
-            <AppLink href={`${config.contextPath}/`}>
-              <img
-                src={`${config.contextPath}/static/icon/misc/pulse.svg`}
-                className="mr-1"
-                alt="Pulse"
+      <ErrorResets context={context}>
+        <div>
+          <header>
+            <nav aria-label="Main">
+              <TabNav
+                items={mainTabs}
+                activeId={activeMainTab}
+                onSelect={(id) => {
+                  const target = MAIN_SECTIONS.find((item) => item === id);
+                  if (target !== undefined)
+                    navigate(sectionHref(target), { scroll: false });
+                }}
+                navId="main-tabs"
+                navClassName="nav-fill nav-pills-main mb-3 justify-content-center"
               />
-              <span> SC2 Pulse</span>
-            </AppLink>
-          </h1>
-          <ServerSlot id="slot-ad-mobile" hidden={hidden} />
-          <ServerSlot id="slot-global-message" hidden={hidden} />
-          <div className={noPopupHide("c-divider-hr")}></div>
-          <ServerSlot id="slot-ad-small-header" onInserted={pushAdSlots} />
-        </header>
-        <main>
-          <TabPanes
-            panes={SECTIONS.map((id) => ({
-              id,
-              content: sectionContent(id, context),
-              // No main tab leads to it.
-              paneLabel: id === "team-mmr" ? "Team MMR history" : undefined,
-            }))}
-            activeId={shownSection}
-            className={noPopupHide("tab-content-main")}
+            </nav>
+            <h1 className={noPopupHide("text-dark")}>
+              <AppLink href={`${config.contextPath}/`}>
+                <img
+                  src={`${config.contextPath}/static/icon/misc/pulse.svg`}
+                  className="mr-1"
+                  alt="Pulse"
+                />
+                <span> SC2 Pulse</span>
+              </AppLink>
+            </h1>
+            <ServerSlot id="slot-ad-mobile" hidden={hidden} />
+            <ServerSlot id="slot-global-message" hidden={hidden} />
+            <div className={noPopupHide("c-divider-hr")}></div>
+            <ServerSlot id="slot-ad-small-header" onInserted={pushAdSlots} />
+          </header>
+          <main>
+            <ErrorResetScope shown={!hidden}>
+              <TabPanes
+                panes={SECTIONS.map((id) => ({
+                  id,
+                  content: sectionContent(id, context),
+                  // No main tab leads to it.
+                  paneLabel: id === "team-mmr" ? "Team MMR history" : undefined,
+                }))}
+                activeId={shownSection}
+                className={noPopupHide("tab-content-main")}
+              />
+            </ErrorResetScope>
+            <div className={noPopupHide("c-divider-hr")}></div>
+            {overlay !== undefined && (
+              <ErrorBoundary>
+                <AppOverlay context={context} overlay={overlay} tab={tab} />
+              </ErrorBoundary>
+            )}
+            {notFound && <NotFoundView />}
+          </main>
+          <RequestStatusView
+            status={context.requestStatus}
+            dialogs={context.dialogs}
           />
-          <div className={noPopupHide("c-divider-hr")}></div>
-          {overlay !== undefined && (
-            <AppOverlay context={context} overlay={overlay} tab={tab} />
-          )}
-          {notFound && <NotFoundView />}
-        </main>
-        <RequestStatusView
-          status={context.requestStatus}
-          dialogs={context.dialogs}
-        />
-        <AppDialogs context={context} />
-        <section
-          id="team-buffer"
-          aria-label="Buffer"
-          className="sticky-bottom border-top border-primary"
-          data-view-name="team-buffer"
-        >
-          <EntityBufferPanel showError={context.requestStatus.showError} />
-        </section>
-      </div>
-      <FeaturedStreamsPanel />
+          <AppDialogs context={context} />
+          <section
+            id="team-buffer"
+            aria-label="Buffer"
+            className="sticky-bottom border-top border-primary"
+            data-view-name="team-buffer"
+          >
+            <ErrorBoundary>
+              <EntityBufferPanel showError={context.requestStatus.showError} />
+            </ErrorBoundary>
+          </section>
+        </div>
+        <FeaturedStreamsPanel />
+      </ErrorResets>
     </NavigatorProvider>
   );
 }

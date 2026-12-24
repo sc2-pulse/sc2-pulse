@@ -1,7 +1,9 @@
 import { useMatches } from "@tanstack/react-router";
 import { useState } from "react";
 import { urlSearchParamsOf, type UrlSearch } from "../core/domain/urlSearch";
+import { useStoreState } from "../ui/useStoreState";
 import type { AppRouteData, SectionId } from "./routeData";
+import type { RequestStatus } from "./services/requestStatus";
 
 /** The matched route's static data. */
 export function useRouteData(): AppRouteData {
@@ -59,4 +61,23 @@ export function useSectionSearch(shown: boolean): string {
   const [last, setLast] = useState(shown ? search : "");
   if (shown && search !== last) setLast(search);
   return shown ? search : last;
+}
+
+/**
+ * The URL whose data the views show: the previous one until the requests of a
+ * new one end.
+ */
+export function useLoadedUrl(requestStatus: RequestStatus): string {
+  const url = useMatches({
+    select: (matches) => {
+      const match = matches.at(-1);
+      if (match === undefined) return "";
+      const search = urlSearchParamsOf(match.search as UrlSearch);
+      return `${match.pathname}?${search.toString()}`;
+    },
+  });
+  const loading = useStoreState(requestStatus, ({ pending }) => pending > 0);
+  const [loaded, setLoaded] = useState(url);
+  if (!loading && url !== loaded) setLoaded(url);
+  return loading ? loaded : url;
 }
