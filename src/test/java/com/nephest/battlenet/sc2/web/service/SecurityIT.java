@@ -46,7 +46,7 @@ public class SecurityIT
     ({
         "GET, /verify/discord, 401",
         "GET, /verify/discord/linked-roles, 401",
-        "GET, /settings/advanced, 401",
+        "GET, /personal/settings/advanced, 401",
         "GET, /personal/settings, 200",
     })
     public void testNotAuthenticatedSecurity(String method, String path, int status)
@@ -59,7 +59,7 @@ public class SecurityIT
     @CsvSource
     ({
         "GET, /admin, 403",
-        "GET, /settings/advanced, 200",
+        "GET, /personal/settings/advanced, 200",
     })
     @WithBlizzardMockUser(partition =  Partition.GLOBAL, username = "user", roles = {SC2PulseAuthority.USER})
     public void testUserSecurity(String method, String path, int status)
@@ -71,8 +71,8 @@ public class SecurityIT
     @ParameterizedTest
     @CsvSource
     ({
-        "GET, /settings/advanced, 401",
-        "DELETE, /settings/advanced, 401",
+        "GET, /personal/settings/advanced, 401",
+        "DELETE, /personal/settings/advanced, 401",
         "GET, /data/battle-net, 401",
         "POST, /data/battle-net, 401"
     })

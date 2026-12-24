@@ -104,7 +104,7 @@ public class AccountServiceIT
 
         mvc.perform
         (
-            delete("/settings/advanced")
+            delete("/personal/settings/advanced")
                 .param("action", "invalidate-sessions")
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(csrf())

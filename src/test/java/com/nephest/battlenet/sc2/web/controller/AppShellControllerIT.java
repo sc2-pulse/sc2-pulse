@@ -313,6 +313,7 @@ public class AppShellControllerIT
         "/search/player",
         "/personal/following-characters",
         "/settings",
+        "/settings/advanced",
         "/character/abc",
         "/character/1/history",
         "/character/1/player",

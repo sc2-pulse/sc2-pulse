@@ -48,7 +48,7 @@ export function PersonalAccount({
         {" to fix it."}
       </p>
       <LinkedServices runRequest={runRequest} data={data} />
-      <a className="mb-3" href={`${contextPath}/settings/advanced`}>
+      <a className="mb-3" href={`${contextPath}/personal/settings/advanced`}>
         Advanced settings
       </a>
       <div id="account-additional-info" className="mb-3" />

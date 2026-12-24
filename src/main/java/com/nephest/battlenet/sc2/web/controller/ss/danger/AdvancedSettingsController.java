@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMethod;
 @Controller
 @HtmlController
 @Hidden
-@RequestMapping("/settings/advanced")
+@RequestMapping("/personal/settings/advanced")
 public class AdvancedSettingsController
 {
 
