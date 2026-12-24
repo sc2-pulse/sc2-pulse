@@ -1,5 +1,4 @@
-import { useQueryClient } from "@tanstack/react-query";
-import type { QueryDefinition } from "../core/queries/query";
+import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useNavigate } from "./links";
 import { useRuntimeConfig } from "./runtimeConfig";
 
@@ -13,7 +12,7 @@ export interface UrlForm {
    */
   readonly submit: (
     search: URLSearchParams,
-    ...queries: readonly QueryDefinition<unknown>[]
+    ...queries: readonly { readonly queryKey: QueryKey }[]
   ) => void;
   /** Another page of the shown search: requested unless shown. */
   readonly showPage: (search: URLSearchParams) => void;

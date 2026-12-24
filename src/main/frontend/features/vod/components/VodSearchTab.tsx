@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { VOD_MATCHES_HISTORICAL_MMR } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
 import { classNames } from "../../../ui/classNames";
@@ -9,12 +9,8 @@ import {
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useUrlForm } from "../../../ui/useUrlForm";
-import { useUrlQuery } from "../../../ui/useUrlQuery";
-import {
-  MatchesSection,
-  useMoreMatches,
-  type IsMainParticipant,
-} from "../../matches";
+import { useUrlPages } from "../../../ui/useUrlQuery";
+import { MatchesSection, type IsMainParticipant } from "../../matches";
 import {
   parseVodSearchParams,
   submittedVodSearch,
@@ -24,8 +20,8 @@ import {
 } from "../model";
 import {
   VOD_SEARCH_PATH,
-  vodSearchQuery,
-  vodSearchUrlQuery,
+  vodSearchPages,
+  vodSearchUrlPages,
 } from "../urlQuery";
 import { VodSearchForm } from "./VodSearchForm";
 
@@ -56,14 +52,17 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
   const client = useApiClient();
   const { contextPath } = useRuntimeConfig();
   const form = useUrlForm(VOD_SEARCH_PATH);
-  const { data: firstPage, status } = useUrlQuery(() =>
-    vodSearchUrlQuery(client, new URLSearchParams(search)),
-  );
-  const more = useMoreMatches(
-    firstPage,
-    ({ params, next }) =>
-      next === null ? null : vodSearchQuery(client, params, next),
+  const {
+    data: pages,
+    status,
+    nextPage,
+  } = useUrlPages(
+    () => vodSearchUrlPages(client, new URLSearchParams(search)),
     showError,
+  );
+  const matches = useMemo(
+    () => pages?.flatMap((page) => page.matches) ?? [],
+    [pages],
   );
   const headerRef = useRef<HTMLElement>(null);
   const active = useIsActiveTabPane(headerRef);
@@ -79,10 +78,9 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
       showError(error);
       return;
     }
-    form.submit(vodSearchUrlParams(params), vodSearchQuery(client, params));
+    form.submit(vodSearchUrlParams(params), vodSearchPages(client, params));
   };
 
-  const { shown } = more;
   return (
     <>
       <header ref={headerRef}>
@@ -104,7 +102,7 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
           status.className,
         )}
       >
-        {shown === undefined ? (
+        {pages === undefined ? (
           <LoadingIndicator status={status} />
         ) : (
           <FloatingLoadingIndicator status={status} />
@@ -112,11 +110,11 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
         {/* Hidden until a search is loaded. */}
         <div
           id="search-result-vod-all"
-          className={shown === undefined ? "d-none" : undefined}
+          className={pages === undefined ? "d-none" : undefined}
         >
           <MatchesSection
             suffix="-vod"
-            matches={shown?.matches ?? []}
+            matches={matches}
             isMainParticipant={isVodParticipant}
             historicalSetting={VOD_MATCHES_HISTORICAL_MMR}
             footer={
@@ -124,11 +122,11 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
                 id="load-more-matches-vod"
                 type="button"
                 className={
-                  shown?.next == null
+                  pages?.at(-1)?.next == null
                     ? "btn btn-primary mb-3 d-none"
                     : "btn btn-primary mb-3"
                 }
-                onClick={more.showMore}
+                onClick={nextPage.show}
               >
                 More matches
               </button>
@@ -138,7 +136,7 @@ export function VodSearchTab({ search, showError }: VodSearchTabProps) {
       </div>
       {/* After the button: nothing above it moves. Outside the container, whose
           status would hide it. */}
-      <LoadingIndicator status={more.status} />
+      <LoadingIndicator status={nextPage.status} />
     </>
   );
 }

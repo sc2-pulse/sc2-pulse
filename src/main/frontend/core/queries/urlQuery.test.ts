@@ -1,9 +1,13 @@
-import { QueryClient, QueryObserver } from "@tanstack/query-core";
+import {
+  InfiniteQueryObserver,
+  QueryClient,
+  QueryObserver,
+} from "@tanstack/query-core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createGate, type Gate } from "../services/testing/fakes";
-import type { QueryDefinition } from "./query";
+import type { InfiniteQueryDefinition, QueryDefinition } from "./query";
 import { seedQuery } from "./seeds";
-import { loadUrlQuery } from "./urlQuery";
+import { loadUrlPages, loadUrlQuery } from "./urlQuery";
 
 const RESOURCE = "search";
 
@@ -176,5 +180,109 @@ describe("loadUrlQuery", () => {
         throw new Error("invalid");
       }),
     ).rejects.toThrow("invalid");
+  });
+});
+
+describe("loadUrlPages", () => {
+  /** Pages "1" to "3" of a search; their data has the number of the request. */
+  function pagesOf(name: string): InfiniteQueryDefinition<string> {
+    return {
+      queryKey: [RESOURCE, "pages", name],
+      queryFn: ({ pageParam }) =>
+        search(`${name}${pageParam ?? "1"}`).queryFn(),
+      initialPageParam: null,
+      getNextPageParam: (page) =>
+        page.startsWith(`${name}1`)
+          ? "2"
+          : page.startsWith(`${name}2`)
+            ? "3"
+            : null,
+    };
+  }
+  const loadPages = (name: string) =>
+    loadUrlPages(queryClient, RESOURCE, () => pagesOf(name));
+  const pages = (name: string) =>
+    queryClient.getQueryData<{ pages: readonly string[] }>(
+      pagesOf(name).queryKey,
+    )?.pages;
+
+  function list(name: string) {
+    const observer = new InfiniteQueryObserver(queryClient, {
+      ...pagesOf(name),
+      enabled: false,
+    });
+    const leave = observer.subscribe(() => undefined);
+    removals.push(leave);
+    return {
+      leave,
+      showNext: () => observer.fetchNextPage({ throwOnError: true }),
+    };
+  }
+  const resubmit = (name: string) => {
+    void queryClient.invalidateQueries({
+      queryKey: pagesOf(name).queryKey,
+      refetchType: "none",
+    });
+    return loadPages(name);
+  };
+
+  it("loads the first page; shown pages aren't requested again", async () => {
+    const { showNext } = list("a");
+    await loadPages("a");
+    await showNext();
+
+    await loadPages("a");
+
+    expect(pages("a")).toEqual(["a1 1", "a2 2"]);
+    expect(requests).toEqual(["a1", "a2"]);
+  });
+
+  it("refreshes every loaded page when the URL is shown again", async () => {
+    const { leave, showNext } = list("a");
+    await loadPages("a");
+    await showNext();
+    leave();
+    await loadPages("b");
+
+    await loadPages("a");
+
+    expect(requests).toEqual(["a1", "a2", "b1", "a1", "a2"]);
+    expect(pages("a")).toEqual(["a1 4", "a2 5"]);
+  });
+
+  it("starts over with the first page for a resubmitted form", async () => {
+    const { showNext } = list("a");
+    await loadPages("a");
+    await showNext();
+    const gate = createGate();
+    gates.set("a1", gate);
+
+    const loading = resubmit("a");
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(pages("a")).toEqual(["a1 1", "a2 2"]);
+    gate.open();
+    await loading;
+    expect(pages("a")).toEqual(["a1 3"]);
+    await showNext();
+    expect(pages("a")).toEqual(["a1 3", "a2 4"]);
+  });
+
+  it.each([
+    ["a resubmitted form", () => resubmit("a"), ["a1 3"]],
+    ["another URL", () => loadPages("b"), ["a1 1"]],
+  ])("drops a running next page for %s", async (_, show, expected) => {
+    const { showNext } = list("a");
+    await loadPages("a");
+    const gate = createGate();
+    gates.set("a2", gate);
+    const next = showNext();
+
+    await show();
+    gate.open();
+    await next;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(pages("a")).toEqual(expected);
   });
 });

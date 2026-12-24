@@ -1375,6 +1375,58 @@ describe("VOD search", () => {
     expect(await screen.findByText("map ALL 2")).toBeInTheDocument();
   });
 
+  it("shows every loaded page again on back, then refreshes them", async () => {
+    const { api, history, user } = await renderVods("/search/vods");
+    await screen.findByText("map ALL 1");
+    await user.click(moreButton());
+    await screen.findByText("map ALL 2");
+    history.push("/search/vods?race=ZERG");
+    await screen.findByText("map ZERG 1");
+    expect(screen.queryByText(/map ALL/)).toBeNull();
+    const gate = createGate();
+    api.gates.set("ALL 2", gate);
+
+    history.back();
+
+    expect(await screen.findByText("map ALL 2")).toBeInTheDocument();
+    expect(
+      within(byId("search-vod")).getByRole("status", { name: "Loading..." }),
+    ).toBeInTheDocument();
+    gate.open();
+    await waitFor(() => {
+      expect(
+        within(byId("search-vod")).queryByRole("status", {
+          name: "Loading...",
+        }),
+      ).toBeNull();
+    });
+    expect(api.requests).toHaveLength(5);
+    expect(screen.getByText("map ALL 1")).toBeInTheDocument();
+    expect(screen.getByText("map ALL 2")).toBeInTheDocument();
+  });
+
+  it("starts over with the first page when the search is submitted again", async () => {
+    const { api, user } = await renderVods("/search/vods");
+    await screen.findByText("map ALL 1");
+    await user.click(moreButton());
+    await screen.findByText("map ALL 2");
+    const find = within(byId("search-vod")).getByRole("button", {
+      name: "Find",
+    });
+    await waitFor(() => {
+      expect(find).toBeEnabled();
+    });
+
+    await user.click(find);
+
+    await waitFor(() => {
+      expect(screen.queryByText("map ALL 2")).toBeNull();
+    });
+    expect(screen.getByText("map ALL 1")).toBeInTheDocument();
+    expect(moreButton()).not.toHaveClass("d-none");
+    expect(api.requests).toHaveLength(3);
+  });
+
   it("drops a next page and its failure once another search is shown", async () => {
     const { api, context, history, user } = await renderVods("/search/vods");
     await screen.findByText("map ALL 1");

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createApiClient } from "../../core/api/client";
-import { vodSearchUrlQuery } from "./urlQuery";
+import { vodSearchUrlPages } from "./urlQuery";
 
-describe("vodSearchUrlQuery", () => {
+describe("vodSearchUrlPages", () => {
   it("rejects a team participant without its team state", async () => {
     const match = {
       map: { id: 1, name: "Amber Basin LE" },
@@ -23,7 +23,9 @@ describe("vodSearchUrlQuery", () => {
     });
 
     await expect(
-      vodSearchUrlQuery(client, new URLSearchParams()).queryFn(),
+      vodSearchUrlPages(client, new URLSearchParams()).queryFn({
+        pageParam: null,
+      }),
     ).rejects.toThrow("No team state of character 7 in match 4");
   });
 });

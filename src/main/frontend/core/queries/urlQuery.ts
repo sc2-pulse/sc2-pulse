@@ -5,9 +5,11 @@
 import {
   CancelledError,
   notifyManager,
+  type InfiniteData,
   type QueryClient,
+  type QueryKey,
 } from "@tanstack/query-core";
-import type { QueryDefinition } from "./query";
+import type { InfiniteQueryDefinition, QueryDefinition } from "./query";
 import { seededStaleTime } from "./seeds";
 
 /**
@@ -22,12 +24,45 @@ import { seededStaleTime } from "./seeds";
  * route). It may throw for invalid parameters: the promise rejects.
  * @returns the URL's data; undefined without a query or if it was cancelled
  */
-export async function loadUrlQuery<T>(
+export function loadUrlQuery<T>(
   queryClient: QueryClient,
   resource: string,
   urlQuery: () => QueryDefinition<T> | null,
 ): Promise<T | undefined> {
-  let query: QueryDefinition<T> | null = null;
+  return loadUrl(queryClient, resource, urlQuery, (query, staleTime) =>
+    queryClient.query({ ...query, staleTime }),
+  );
+}
+
+/**
+ * {@link loadUrlQuery} for a list of pages. Returning to a URL refreshes every
+ * loaded page, in order; a resubmitted form starts over with the first one. The
+ * older pages stay until the new ones replace them at once.
+ */
+export function loadUrlPages<TPage>(
+  queryClient: QueryClient,
+  resource: string,
+  urlPages: () => InfiniteQueryDefinition<TPage> | null,
+): Promise<InfiniteData<TPage, string | null> | undefined> {
+  return loadUrl(queryClient, resource, urlPages, async (query, staleTime) => {
+    const { queryKey } = query;
+    const isResubmitted =
+      queryClient.getQueryState(queryKey)?.isInvalidated === true;
+    if (!isResubmitted)
+      return queryClient.infiniteQuery({ ...query, staleTime });
+    // The request of a next page would be used for this one.
+    await queryClient.cancelQueries({ queryKey, exact: true });
+    return queryClient.infiniteQuery({ ...query, staleTime, pages: 1 });
+  });
+}
+
+async function loadUrl<T, Q extends { readonly queryKey: QueryKey }>(
+  queryClient: QueryClient,
+  resource: string,
+  urlQuery: () => Q | null,
+  request: (query: Q, staleTime: number) => Promise<T>,
+): Promise<T | undefined> {
+  let query: Q | null = null;
   try {
     query = urlQuery();
   } finally {
@@ -38,7 +73,7 @@ export async function loadUrlQuery<T>(
   if (isShown(queryClient, query))
     return queryClient.getQueryData<T>(query.queryKey);
   try {
-    return await queryClient.query({ ...query, staleTime });
+    return await request(query, staleTime);
   } catch (error) {
     if (!(error instanceof CancelledError)) throw error;
     return undefined;
@@ -51,7 +86,7 @@ export async function loadUrlQuery<T>(
 function cancelOthers(
   queryClient: QueryClient,
   resource: string,
-  query: QueryDefinition<unknown> | null,
+  query: { readonly queryKey: QueryKey } | null,
 ): void {
   const current =
     query === null
@@ -65,7 +100,7 @@ function cancelOthers(
 
 function isShown(
   queryClient: QueryClient,
-  { queryKey }: QueryDefinition<unknown>,
+  { queryKey }: { readonly queryKey: QueryKey },
 ): boolean {
   const query = queryClient.getQueryCache().find({ queryKey });
   return (

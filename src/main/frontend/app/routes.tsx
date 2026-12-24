@@ -21,9 +21,12 @@ import {
   CHARACTER_SEARCH_RESOURCE,
 } from "../core/queries/characters";
 import { GROUP_ENTITIES_RESOURCE } from "../core/queries/group";
-import type { QueryDefinition } from "../core/queries/query";
+import type {
+  InfiniteQueryDefinition,
+  QueryDefinition,
+} from "../core/queries/query";
 import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
-import { loadUrlQuery } from "../core/queries/urlQuery";
+import { loadUrlPages, loadUrlQuery } from "../core/queries/urlQuery";
 import { VERSUS_RESOURCE } from "../core/queries/versus";
 import { characterUrlQuery } from "../features/character";
 import { characterSearchUrlQuery } from "../features/character-search";
@@ -62,7 +65,7 @@ import {
 } from "../features/team";
 import { TEAM_MMR_RESOURCE, teamMmrUrlQuery } from "../features/team-mmr";
 import { versusUrlQuery } from "../features/versus";
-import { VOD_SEARCH_RESOURCE, vodSearchUrlQuery } from "../features/vod";
+import { VOD_SEARCH_RESOURCE, vodSearchUrlPages } from "../features/vod";
 import { AppLayout } from "./AppLayout";
 import {
   isBareSearch,
@@ -187,6 +190,21 @@ function showUrlQuery<T>(
   { run = "run", ...options }: UrlQueryOptions<T> = {},
 ): ShowUrl {
   return showUrlLoads(run, [urlQueryLoad(resource, urlQuery, options)]);
+}
+
+/** Shows the pages of a list in the view; it reads them with `useUrlPages`. */
+function showUrlPages<TPage>(
+  resource: string,
+  urlPages: (
+    client: ApiClient,
+    search: URLSearchParams,
+  ) => InfiniteQueryDefinition<TPage>,
+): ShowUrl {
+  return showUrlLoads("runInView", [
+    async ({ queryClient, api }, search) => {
+      await loadUrlPages(queryClient, resource, () => urlPages(api, search));
+    },
+  ]);
 }
 
 /** A route's URL: how it's shown and its canonical form. */
@@ -445,9 +463,7 @@ const SEARCH_URLS: Readonly<Record<string, RouteUrl>> = {
     defaultSearch: defaultTeamSearch,
   },
   vods: {
-    show: showUrlQuery(VOD_SEARCH_RESOURCE, vodSearchUrlQuery, {
-      run: "runInView",
-    }),
+    show: showUrlPages(VOD_SEARCH_RESOURCE, vodSearchUrlPages),
     canonical: "vods",
   },
 };

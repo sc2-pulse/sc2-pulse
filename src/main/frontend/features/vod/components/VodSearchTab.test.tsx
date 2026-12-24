@@ -17,7 +17,7 @@ import { EntityBufferProvider } from "../../../ui/entityBuffer";
 import { NavigatorProvider } from "../../../ui/links";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import { vodSearchUrlQuery } from "../urlQuery";
+import { vodSearchUrlPages } from "../urlQuery";
 import { VodSearchTab } from "./VodSearchTab";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
@@ -142,8 +142,11 @@ function renderTab({
     defaultOptions: { queries: { retry: false } },
   });
   if (matches !== undefined) {
-    const query = vodSearchUrlQuery(client, new URLSearchParams(search));
-    queryClient.setQueryData(query.queryKey, { matches, next: null });
+    const query = vodSearchUrlPages(client, new URLSearchParams(search));
+    queryClient.setQueryData(query.queryKey, {
+      pages: [{ matches, next: null }],
+      pageParams: [null],
+    });
   }
   const wrapper = ({ children }: { children: ReactNode }) => (
     <RuntimeConfigProvider config={CONFIG}>

@@ -33,7 +33,7 @@ import {
   characterUrlQuery,
   createCharacterActions,
 } from "../../features/character";
-import { vodSearchUrlQuery } from "../../features/vod";
+import { vodSearchUrlPages } from "../../features/vod";
 import { createGroupActions, groupUrlQuery } from "../../features/group";
 import { createVersusActions, versusUrlQuery } from "../../features/versus";
 import type { LadderTeam } from "../../core/queries/teams";
@@ -224,19 +224,9 @@ function context(): AppContext {
     loadedAt: Date.parse("2020-01-02T00:00:00Z"),
   });
   const vodSearch = new URLSearchParams();
-  queryClient.setQueryData(vodSearchUrlQuery(api, vodSearch).queryKey, {
-    params: {
-      race: null,
-      raceVersus: null,
-      ratingMin: null,
-      ratingMax: null,
-      durationMin: null,
-      durationMax: null,
-      mapId: null,
-      includeSubOnly: false,
-    },
-    matches: [VOD_MATCH],
-    next: "token",
+  queryClient.setQueryData(vodSearchUrlPages(api, vodSearch).queryKey, {
+    pages: [{ matches: [VOD_MATCH], next: "token" }],
+    pageParams: [null],
   });
   // The stream search, whatever its filters.
   queryClient.setQueryDefaults(["streams"], {
