@@ -1772,13 +1772,16 @@ describe("Following ladder", () => {
     expect(ranks).toEqual(["1 (25.00%)", "-", "3 (50.00%)", "4 (75.00%)"]);
   });
 
-  it("shows the login only on the bare route when signed out", async () => {
+  it.each([
+    ["bare route", PATH],
+    ["full URL", FIRST],
+  ])("shows the login only on the %s when signed out", async (_, path) => {
     const api = followingApi();
     const context = testAppContext({ fetch: api.fetch });
-    const history = await renderApp(PATH, context);
+    const history = await renderApp(path, context);
     await settled(context);
 
-    expect(history.location.href).toBe(PATH);
+    expect(history.location.href).toBe(path);
     expect(api.requests).toEqual([]);
     expect(context.requestStatus.getState().error).toBeNull();
   });

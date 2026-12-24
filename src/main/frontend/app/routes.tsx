@@ -419,12 +419,17 @@ const ladderFilterUrl: RouteUrl = {
     rememberedLadderFilterSearch(search, loadedSeasons(context)),
 };
 const isSignedIn = ({ accountData }: AppContext) => accountData !== null;
+const showFollowingLadder = showUrlQuery(
+  FOLLOWING_LADDER_RESOURCE,
+  followingLadderUrlQuery,
+  { run: "runInView" },
+);
+// Signed out, the route shows the login only.
 const followingLadderUrl: RouteUrl = {
-  show: showUrlQuery(FOLLOWING_LADDER_RESOURCE, followingLadderUrlQuery, {
-    run: "runInView",
-  }),
+  show: async (context, search, params) => {
+    if (isSignedIn(context)) await showFollowingLadder(context, search, params);
+  },
   canonical: "ladderFilter",
-  // Signed out, the bare route shows the login only.
   defaultSearch: (context) =>
     isSignedIn(context) ? defaultLadderSearch(loadedSeasons(context)) : null,
   loadDefaults: async (context) => {
