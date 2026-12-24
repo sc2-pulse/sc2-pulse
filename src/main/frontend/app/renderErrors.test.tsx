@@ -1,6 +1,7 @@
 import { act, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
+import { documentTitle, viewHead } from "../core/domain/pageHead";
 import type { LadderTeam } from "../core/queries/teams";
 import { createGate } from "../core/services/testing/fakes";
 import type { AppContext } from "./AppProviders";
@@ -282,6 +283,34 @@ it("keeps the page when an overlay fails outside its tabs", async () => {
   expect(
     within(element).queryByRole("status", { name: "Failed to load data" }),
   ).toBeNull();
+});
+
+it("keeps the page when its title can't be built", async () => {
+  const { members } = CHARACTER;
+  const unnamed = { ...members.character, name: undefined };
+  const { user } = await mount(
+    "/character/1",
+    apiContext({
+      "/api/characters": [
+        { ...CHARACTER, members: { ...members, character: unnamed } },
+      ],
+    }),
+  );
+
+  // The title and the view, which has the same name.
+  await waitFor(() => {
+    expect(reported).toHaveLength(2);
+  });
+  expect(document.getElementById("app-error")).toBeNull();
+  expect(document.title).toBe(
+    documentTitle(viewHead("player-stats-mmr").title),
+  );
+  await user.click(tab("main-tabs", "Settings"));
+
+  await waitFor(() => {
+    expect(byId("settings")).toHaveClass("active");
+  });
+  expect(reported).toHaveLength(2);
 });
 
 it("keeps the page when the buffer fails", async () => {

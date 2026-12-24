@@ -4,12 +4,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   currentLocation,
   dispatchPageShown,
   setDocumentHead,
 } from "../core/browser/documentHead";
+import { reportPageError } from "../core/browser/environment";
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
 import {
   documentTitle,
@@ -72,11 +73,15 @@ export function routeViewId({
   return isAppViewId(id) ? id : "stats";
 }
 
-/**
- * The matched route's head; null while its data loads (the previous title stays
- * until then).
- */
-export function useRouteHead(context: AppContext): PageHead | null {
+interface RouteHead {
+  /** Null while its data loads (the previous title stays until then). */
+  readonly head: PageHead | null;
+  /** Why the head has only the view's texts, e.g. unexpected data. */
+  readonly failure?: { readonly error: unknown };
+}
+
+/** The matched route's head. */
+function useRouteHead(context: AppContext): RouteHead {
   const routeData = useRouteData();
   const { params, search: searchString } = useMatchedUrl();
   const search = new URLSearchParams(searchString);
@@ -117,57 +122,74 @@ export function useRouteHead(context: AppContext): PageHead | null {
   );
 
   const head = viewHead(view);
-  let shown: PageHead | null;
-  if (ladder) {
-    if (seasons.isPending) return null;
-    // The bare route opens the current season: one page view, with its title.
-    const isLadder = view === "ladder-top";
-    if (
-      isBareSearch(isLadder ? "ladder" : "ladderFilter", search) &&
-      (seasons.data ?? []).length > 0
-    )
-      return null;
-    return ladderHead(head, search, isLadder, seasons.data, now);
-  } else if (following) {
-    // Like the bare ladder: one page view.
-    const isOpening = seasons.isPending || (seasons.data ?? []).length > 0;
-    return isBareSearch("ladderFilter", search) && isOpening ? null : head;
-  } else if (view === "online") return onlineHead(head, search);
-  else if (routeData.overlay === "character") {
-    if (character === undefined) shown = null;
-    else if (character === null) shown = viewHead("not-found");
-    else shown = characterHead(character.members, head.title);
-  } else if (routeData.overlay === "group") {
-    if (groupEntities === undefined) shown = null;
-    else if (isEmptyGroupEntities(groupEntities)) shown = viewHead("not-found");
-    else shown = groupHead(groupEntities, head.title);
-  } else if (routeData.overlay === "versus") {
-    if (versus === undefined) shown = null;
-    else if (isMissingVersus(versus.versus)) shown = viewHead("not-found");
-    else shown = versusHead(versus.versus, versus.params);
-  } else if (routeData.section === "team-mmr") {
-    if (teamMmr === undefined) shown = null;
-    else if (teamMmr.teams.length === 0) shown = viewHead("not-found");
-    else shown = teamMmrHead(teamMmr.teams);
-  } else return head;
-  // A failed load has no data: the view's texts.
-  if (shown === null && !isLoading) return head;
-  return shown;
+  const buildHead = (): PageHead | null => {
+    let shown: PageHead | null;
+    if (ladder) {
+      if (seasons.isPending) return null;
+      // The bare route opens the current season: one page view, with its title.
+      const isLadder = view === "ladder-top";
+      if (
+        isBareSearch(isLadder ? "ladder" : "ladderFilter", search) &&
+        (seasons.data ?? []).length > 0
+      )
+        return null;
+      return ladderHead(head, search, isLadder, seasons.data, now);
+    } else if (following) {
+      // Like the bare ladder: one page view.
+      const isOpening = seasons.isPending || (seasons.data ?? []).length > 0;
+      return isBareSearch("ladderFilter", search) && isOpening ? null : head;
+    } else if (view === "online") return onlineHead(head, search);
+    else if (routeData.overlay === "character") {
+      if (character === undefined) shown = null;
+      else if (character === null) shown = viewHead("not-found");
+      else shown = characterHead(character.members, head.title);
+    } else if (routeData.overlay === "group") {
+      if (groupEntities === undefined) shown = null;
+      else if (isEmptyGroupEntities(groupEntities))
+        shown = viewHead("not-found");
+      else shown = groupHead(groupEntities, head.title);
+    } else if (routeData.overlay === "versus") {
+      if (versus === undefined) shown = null;
+      else if (isMissingVersus(versus.versus)) shown = viewHead("not-found");
+      else shown = versusHead(versus.versus, versus.params);
+    } else if (routeData.section === "team-mmr") {
+      if (teamMmr === undefined) shown = null;
+      else if (teamMmr.teams.length === 0) shown = viewHead("not-found");
+      else shown = teamMmrHead(teamMmr.teams);
+    } else return head;
+    // A failed load has no data: the view's texts.
+    if (shown === null && !isLoading) return head;
+    return shown;
+  };
+  // The layout calls this outside the views' error boundaries.
+  try {
+    return { head: buildHead() };
+  } catch (error) {
+    return { head, failure: { error } };
+  }
 }
 
 /**
  * Keeps the document's title and description in sync with the route and
  * reports every page a client navigation shows, once its title is final.
  * The first page isn't reported: the analytics' own page view has the
- * server's title.
+ * server's title. A title that can't be built is reported; the page shows the
+ * view's one.
  */
 export function useDocumentHead(context: AppContext): void {
-  const head = useRouteHead(context);
+  const { head, failure } = useRouteHead(context);
   // Undefined during a navigation: the head may be the next URL's already.
   const href = useRouterState({
     select: ({ location, resolvedLocation }) =>
       resolvedLocation?.href === location.href ? location.href : undefined,
   });
+  const reportFailure = useEffectEvent(() => {
+    if (failure !== undefined) reportPageError(failure.error);
+  });
+  const isFailed = failure !== undefined;
+  useEffect(() => {
+    if (isFailed && href !== undefined) reportFailure();
+  }, [isFailed, href]);
   const shown = useRef<{ href: string | undefined; location: string } | null>(
     null,
   );
