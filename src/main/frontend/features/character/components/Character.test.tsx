@@ -866,6 +866,30 @@ describe("CharacterOverlay", () => {
     expect(flag).toHaveAttribute("aria-expanded", "true");
   });
 
+  it("flags confirmed reports of other types as just reported", async () => {
+    responses.set("/api/character/report/list/7,8", () =>
+      Response.json([
+        {
+          ...REPORT,
+          report: {
+            ...REPORT.report,
+            type: "GRIEFER",
+            status: true,
+            restrictions: true,
+          },
+        },
+      ]),
+    );
+    renderView(loaded(7));
+
+    expect(
+      await screen.findByRole("button", { name: "REPORTED" }),
+    ).toHaveAttribute(
+      "title",
+      "This player or one of their linked characters has a confirmed report.",
+    );
+  });
+
   it.each(["/api/character/report/list/7,8", "/api/characters"])(
     "marks failed reports in the title if %s fails",
     async (path) => {

@@ -149,17 +149,35 @@ export function characterGroupIds(member: LadderTeamMember): GroupIds {
       });
 }
 
-/** The cheater flag of the character's reports. */
+/**
+ * The flag of the character's reports. Only confirmed cheater reports make a
+ * player suspicious or a cheater, any other report is just "reported".
+ */
 export function reportsCheaterFlag(
   reports: readonly LadderPlayerCharacterReport[],
 ): CheaterFlag | null {
   if (reports.length === 0) return null;
-  const confirmed = reports.filter((report) => report.report.status === true);
-  if (confirmed.some((report) => report.report.restrictions))
-    return CHEATER_FLAG.CHEATER;
-  if (confirmed.some((report) => !report.report.restrictions))
-    return CHEATER_FLAG.SUSPICIOUS;
-  return CHEATER_FLAG.REPORTED;
+  const confirmed = reports.filter(
+    ({ report }) => report.type === "CHEATER" && report.status === true,
+  );
+  if (confirmed.length === 0) return CHEATER_FLAG.REPORTED;
+  return confirmed.some(({ report }) => report.restrictions)
+    ? CHEATER_FLAG.CHEATER
+    : CHEATER_FLAG.SUSPICIOUS;
+}
+
+/**
+ * The description of the reports' flag. The one of "reported" says that nothing
+ * is confirmed yet, which is wrong for confirmed reports of other types.
+ */
+export function reportsFlagDescription(
+  flag: CheaterFlag,
+  reports: readonly LadderPlayerCharacterReport[],
+): string {
+  return flag === CHEATER_FLAG.REPORTED &&
+    reports.some(({ report }) => report.status === true)
+    ? "This player or one of their linked characters has a confirmed report."
+    : flag.description;
 }
 
 /** Profile path of the character on community sites (`/region/realm/id`). */

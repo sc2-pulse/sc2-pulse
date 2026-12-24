@@ -6,7 +6,11 @@ import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import type { LadderTeamMember } from "../../../core/queries/characters";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
-import { characterTitle, reportsCheaterFlag } from "../model";
+import {
+  characterTitle,
+  reportsCheaterFlag,
+  reportsFlagDescription,
+} from "../model";
 
 const REPORT_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
   CheaterFlag,
@@ -117,7 +121,7 @@ export function CharacterTitle({
           <button
             type="button"
             className={classNames(REPORT_FLAG_CLASSES.get(flag))}
-            title={flag.description}
+            title={reportsFlagDescription(flag, reports)}
             aria-expanded={reportsExpanded}
             aria-controls="character-reports"
             onClick={onToggleReports}

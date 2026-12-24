@@ -30,13 +30,14 @@ function member(overrides: Partial<LadderTeamMember> = {}): LadderTeamMember {
 function report(
   status: boolean | null,
   restrictions: boolean,
+  type: LadderPlayerCharacterReport["report"]["type"] = "CHEATER",
 ): LadderPlayerCharacterReport {
   return {
     member: member(),
     report: {
       id: 1,
       playerCharacterId: 7,
-      type: "CHEATER",
+      type,
       status,
       restrictions,
       archived: false,
@@ -124,6 +125,18 @@ describe("reportsCheaterFlag", () => {
     [[report(null, true), report(false, true)], CHEATER_FLAG.REPORTED],
     [[report(true, false), report(null, true)], CHEATER_FLAG.SUSPICIOUS],
     [[report(true, false), report(true, true)], CHEATER_FLAG.CHEATER],
+    [
+      [
+        report(true, false, "LINK"),
+        report(true, true, "GRIEFER"),
+        report(true, true, "ACQUITTAL"),
+      ],
+      CHEATER_FLAG.REPORTED,
+    ],
+    [
+      [report(true, false), report(true, true, "GRIEFER")],
+      CHEATER_FLAG.SUSPICIOUS,
+    ],
   ])("flags %j as %j", (reports, flag) => {
     expect(reportsCheaterFlag(reports)).toBe(flag);
   });
