@@ -35,9 +35,8 @@ export interface LeagueMark {
 
 export interface MmrAnnotationOptions {
   readonly tierThresholds: boolean;
-  /** As the API sends them. */
+  /** In any order, like the patches. */
   readonly seasons: readonly TimeMark[];
-  /** By release, ascending. */
   readonly patches: readonly TimeMark[];
   readonly leaguePoints: readonly LeagueMark[];
   readonly yReversed: boolean;
@@ -84,9 +83,15 @@ function labelWidth(name: string, padding: number): number {
   );
 }
 
+function byTime(marks: readonly TimeMark[]): TimeMark[] {
+  return [...marks].sort((a, b) => a.x - b.x);
+}
+
 /**
  * Marks whose labels would overlap the next shown one are folded, approximated
  * from the label length. Shown flags by mark.
+ *
+ * @param marks by time, ascending
  */
 function foldMarks(
   marks: readonly TimeMark[],
@@ -186,13 +191,13 @@ export function mmrAnnotations(
   if (options.tierThresholds) tierAnnotations(annotations);
   seasonAnnotations(
     annotations,
-    options.seasons,
+    byTime(options.seasons),
     options.yReversed ? "end" : "start",
     chart,
   );
   patchAnnotations(
     annotations,
-    options.patches,
+    byTime(options.patches),
     options.yReversed ? "start" : "end",
     chart,
   );
