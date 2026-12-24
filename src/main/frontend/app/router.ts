@@ -1,5 +1,6 @@
 import { createRouter, type RouterHistory } from "@tanstack/react-router";
 import { parseUrlSearch, stringifyUrlSearch } from "../core/domain/urlSearch";
+import { AppErrorView } from "./AppErrorView";
 import type { AppContext } from "./AppProviders";
 import { routeTree } from "./routes";
 
@@ -16,6 +17,7 @@ export function createAppRouter(context: AppContext, history?: RouterHistory) {
       context.config.contextPath === "" ? "/" : context.config.contextPath,
     parseSearch: parseUrlSearch,
     stringifySearch: stringifyUrlSearch,
+    defaultErrorComponent: AppErrorView,
     // Sections keep their scroll position.
     scrollRestoration: false,
   });
