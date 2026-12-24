@@ -10,7 +10,11 @@ import { createMyAccount } from "../../../core/auth/myAccount";
 import { createEntityBuffer } from "../../../core/buffer/entityBuffer";
 import type { RuntimeConfig } from "../../../core/config/runtimeConfig";
 import { LOADING_STATUS, TEAM_FORMAT } from "../../../core/domain/enums";
-import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import type {
+  LadderDistinctCharacter,
+  LadderTeamMember,
+} from "../../../core/queries/characters";
+import { createGate } from "../../../core/services/testing/fakes";
 import type { CommonPersonalData } from "../../../core/queries/personal";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { SettingsStore } from "../../../core/settings/settingsStore";
@@ -21,17 +25,18 @@ import { MyAccountProvider } from "../../../ui/myAccount";
 import { PatchesProvider } from "../../../ui/patches";
 import { RuntimeConfigProvider } from "../../../ui/runtimeConfig";
 import { SettingsProvider } from "../../../ui/settings";
-import { type CharacterController, type CharacterState } from "../controller";
+import type { CharacterActions, CharacterViewState } from "../actions";
 import { CharacterFooter } from "./CharacterFooter";
 import { CharacterLinksTab } from "./CharacterLinksTab";
 import { CharacterMmrTab } from "./CharacterMmrTab";
 import {
-  CharacterLinkedTab,
-  CharacterMatchesTab,
-  CharacterTeamsTab,
-} from "./CharacterPanes";
+  CharacterOverlay,
+  type CharacterOverlayProps,
+} from "./CharacterOverlay";
+import { CharacterLinkedTab, CharacterMatchesTab } from "./CharacterPanes";
 import { CharacterReports } from "./CharacterReports";
 import { CharacterTitle } from "./CharacterTitle";
+import type { CharacterTabProps } from "./tabProps";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
 class FakeIntersectionObserver {
@@ -96,6 +101,25 @@ function character(
   };
 }
 
+function team(rating: number) {
+  return {
+    id: rating,
+    rating,
+    wins: 1,
+    losses: 1,
+    ties: 0,
+    divisionId: 1,
+    queueType: 201,
+    league: { type: 0, queueType: 201, teamType: 0 },
+    legacyId: "2.11.1",
+    primaryDataUpdated: "2020-01-01T00:00:00Z",
+    region: "EU",
+    season: 1,
+    lastPlayed: "2020-01-01T00:00:00Z",
+    members: [character(7).members],
+  };
+}
+
 const REPORT: LadderPlayerCharacterReport = {
   member: character(7).members,
   report: {
@@ -154,7 +178,7 @@ let requests: string[];
 // The signed-in account; null if signed out.
 let accountData: CommonPersonalData | null;
 // Responses replacing the default ones, by path.
-let responses: Map<string, () => Response>;
+let responses: Map<string, () => Response | Promise<Response>>;
 
 beforeEach(() => {
   requests = [];
@@ -184,7 +208,7 @@ afterEach(() => {
 });
 
 // Answers by path; records requests with their query.
-function respond(request: Request): Response {
+function respond(request: Request): Response | Promise<Response> {
   const url = new URL(request.url);
   requests.push(url.pathname + url.search);
   const response = responses.get(url.pathname);
@@ -239,43 +263,51 @@ function config(roles: AccountRole[] = []): RuntimeConfig {
   return testRuntimeConfig({ roles });
 }
 
-const SHOWN_STATE: CharacterState = {
-  shown: {
-    character: character(7, { proId: 1, proNickname: "Serral" }),
-    openId: 1,
-    loadedAt: 0,
-  },
-  reports: { status: LOADING_STATUS.COMPLETE, reports: [] },
+interface ViewProps extends CharacterTabProps {
+  member: LadderTeamMember;
+  actions: CharacterActions;
+}
+
+const PRO = character(7, { proId: 1, proNickname: "Serral" });
+
+/** The character without reports. */
+const REPORTS = {
+  reports: [],
   reportsExpanded: false,
-  mmrQueue: TEAM_FORMAT._1V1,
-  missingId: null,
+  onToggleReports: () => undefined,
 };
 
+const shownReports = ({ actions }: ViewProps) => ({
+  reports: [REPORT],
+  status: LOADING_STATUS.COMPLETE,
+  expanded: true,
+  onVote: actions.vote,
+});
+
 function renderView(
-  view: (controller: CharacterController) => ReactNode,
-  state: Partial<CharacterState> = {},
+  view: (props: ViewProps) => ReactNode,
+  member: LadderTeamMember = PRO.members,
   roles: AccountRole[] = [],
 ) {
   const client = createApiClient({
     contextPath: "",
     applicationVersion: "1",
     getCsrfToken: () => undefined,
-    fetch: (request) => Promise.resolve(respond(request)),
+    fetch: async (request) => respond(request),
   });
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   const settings = new SettingsStore(new MemoryStorage());
-  const store = createStore<CharacterState>(() => ({
-    ...SHOWN_STATE,
-    ...state,
+  const store = createStore<CharacterViewState>(() => ({
+    mmrQueue: TEAM_FORMAT._1V1,
+    reopened: 0,
   }));
-  const controller: CharacterController = {
-    open: vi.fn(() => Promise.resolve()),
-    showUrl: vi.fn(() => Promise.resolve()),
+  const actions: CharacterActions = {
     getState: store.getState,
     subscribe: store.subscribe,
-    toggleReports: vi.fn(),
+    open: vi.fn(),
+    shownCharacter: () => null,
     follow: vi.fn(() => Promise.resolve()),
     unfollow: vi.fn(() => Promise.resolve()),
     vote: vi.fn(() => Promise.resolve()),
@@ -283,62 +315,60 @@ function renderView(
     changeMmrQueue: (mmrQueue) => {
       store.setState({ mmrQueue });
     },
-    head: () => null,
-    isMissing: () => false,
   };
-  const result = render(
-    <section className="tab-pane">{view(controller)}</section>,
-    {
-      wrapper: ({ children }: { children: ReactNode }) => (
-        <RuntimeConfigProvider config={config(roles)}>
-          <QueryClientProvider client={queryClient}>
-            <ApiClientProvider client={client}>
-              <SettingsProvider store={settings}>
-                <MyAccountProvider
-                  account={createMyAccount(client, accountData)}
-                >
-                  <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
-                    <PatchesProvider
-                      query={{
-                        queryKey: ["patches"],
-                        queryFn: () => Promise.resolve([]),
-                      }}
-                    >
-                      {children}
-                    </PatchesProvider>
-                  </EntityBufferProvider>
-                </MyAccountProvider>
-              </SettingsProvider>
-            </ApiClientProvider>
-          </QueryClientProvider>
-        </RuntimeConfigProvider>
-      ),
-    },
+  const pane = (shown: (props: ViewProps) => ReactNode) => (
+    <section className="tab-pane">
+      {shown({
+        member,
+        status: LOADING_STATUS.COMPLETE,
+        openedAt: 1,
+        actions,
+      })}
+    </section>
   );
-  const setState = (changes: Partial<CharacterState>) => {
-    act(() => {
-      store.setState(changes);
-    });
+  const result = render(pane(view), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <RuntimeConfigProvider config={config(roles)}>
+        <QueryClientProvider client={queryClient}>
+          <ApiClientProvider client={client}>
+            <SettingsProvider store={settings}>
+              <MyAccountProvider account={createMyAccount(client, accountData)}>
+                <EntityBufferProvider buffer={createEntityBuffer(() => 0)}>
+                  <PatchesProvider
+                    query={{
+                      queryKey: ["patches"],
+                      queryFn: () => Promise.resolve([]),
+                    }}
+                  >
+                    {children}
+                  </PatchesProvider>
+                </EntityBufferProvider>
+              </MyAccountProvider>
+            </SettingsProvider>
+          </ApiClientProvider>
+        </QueryClientProvider>
+      </RuntimeConfigProvider>
+    ),
+  });
+  const show = (next: (props: ViewProps) => ReactNode) => {
+    result.rerender(pane(next));
   };
   const activate = () => {
     act(() => {
       result.container.querySelector(".tab-pane")?.classList.add("active");
     });
   };
-  return { controller, setState, activate };
+  return { actions, show, activate };
 }
 
 describe("CharacterTitle", () => {
   it("shows the region, name, in-game name and pro flag", () => {
-    renderView((controller) => <CharacterTitle controller={controller} />, {
-      shown: {
-        character: character(7, {
-          clan: { id: 5, tag: "AURA", region: "EU", name: "Aura" },
-        }),
-        openId: 1,
-        loadedAt: 0,
-      },
-    });
+    renderView(
+      (props) => <CharacterTitle {...props} {...REPORTS} />,
+      character(7, {
+        clan: { id: 5, tag: "AURA", region: "EU", name: "Aura" },
+      }).members,
+    );
 
     expect(screen.getByRole("img", { name: "eu" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "AURA" })).toHaveAttribute(
@@ -352,53 +382,11 @@ describe("CharacterTitle", () => {
       document.getElementById("player-info-title-name-additional"),
     ).toHaveTextContent("#123");
   });
-
-  it("toggles the collapsed reports with the report flag", async () => {
-    const user = userEvent.setup();
-    const { controller, setState } = renderView((c) => (
-      <>
-        <CharacterTitle controller={c} />
-        <CharacterReports controller={c} />
-      </>
-    ));
-    expect(document.getElementById("character-reports")).toHaveClass("d-none");
-    expect(screen.queryByRole("button", { name: "REPORTED" })).toBeNull();
-
-    setState({
-      reports: { status: LOADING_STATUS.COMPLETE, reports: [REPORT] },
-    });
-    await user.click(screen.getByRole("button", { name: "REPORTED" }));
-    expect(controller.toggleReports).toHaveBeenCalledOnce();
-    expect(document.getElementById("character-reports")).not.toHaveClass(
-      "d-none",
-    );
-    expect(document.getElementById("character-reports")).not.toHaveClass(
-      "show",
-    );
-
-    setState({ reportsExpanded: true });
-    // After Bootstrap's transition.
-    expect(document.getElementById("character-reports")).toHaveClass(
-      "collapsing",
-    );
-    await vi.waitFor(() => {
-      expect(document.getElementById("character-reports")).toHaveClass("show");
-    });
-    expect(screen.getByRole("button", { name: "REPORTED" })).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-  });
 });
 
 describe("CharacterReports", () => {
-  const reportsState = {
-    reports: { status: LOADING_STATUS.COMPLETE, reports: [REPORT] },
-    reportsExpanded: true,
-  };
-
   it("shows the evidence, its votes and statuses", () => {
-    renderView((c) => <CharacterReports controller={c} />, reportsState);
+    renderView((c) => <CharacterReports {...shownReports(c)} />);
 
     expect(screen.getByText("Map hack")).toBeInTheDocument();
     expect(screen.getByText("Rep#1")).toBeInTheDocument();
@@ -411,7 +399,7 @@ describe("CharacterReports", () => {
 
   it("highlights the signed-in account's own vote", () => {
     accountData = signedIn(2);
-    renderView((c) => <CharacterReports controller={c} />, reportsState);
+    renderView((c) => <CharacterReports {...shownReports(c)} />);
 
     expect(document.querySelector('.vote[data-vote="true"]')).toHaveClass(
       "bg-success",
@@ -423,15 +411,15 @@ describe("CharacterReports", () => {
 
   it("lets moderators vote", async () => {
     const user = userEvent.setup();
-    const { controller } = renderView(
-      (c) => <CharacterReports controller={c} />,
-      reportsState,
+    const { actions } = renderView(
+      (c) => <CharacterReports {...shownReports(c)} />,
+      PRO.members,
       ["MODERATOR"],
     );
 
     await user.click(screen.getByRole("button", { name: "0" }));
 
-    expect(controller.vote).toHaveBeenCalledWith(10, false);
+    expect(actions.vote).toHaveBeenCalledWith(10, false);
   });
 });
 
@@ -445,8 +433,8 @@ describe("CharacterFooter", () => {
   it("opens the report and reveal dialogs and closes the view", async () => {
     const user = userEvent.setup();
     renderView(
-      (c) => <CharacterFooter controller={c} {...footerActions} />,
-      {},
+      (c) => <CharacterFooter {...c} {...footerActions} />,
+      PRO.members,
       ["REVEALER"],
     );
 
@@ -460,7 +448,7 @@ describe("CharacterFooter", () => {
   });
 
   it("hides follow controls when signed out", () => {
-    renderView((c) => <CharacterFooter controller={c} {...footerActions} />);
+    renderView((c) => <CharacterFooter {...c} {...footerActions} />);
 
     expect(
       screen.getByRole("button", { name: "Follow", hidden: true }),
@@ -473,20 +461,20 @@ describe("CharacterFooter", () => {
   it("follows an unfollowed character", async () => {
     const user = userEvent.setup();
     accountData = signedIn(1, [4]);
-    const { controller } = renderView((c) => (
-      <CharacterFooter controller={c} {...footerActions} />
+    const { actions } = renderView((c) => (
+      <CharacterFooter {...c} {...footerActions} />
     ));
 
     await user.click(screen.getByRole("button", { name: "Follow" }));
 
-    expect(controller.follow).toHaveBeenCalledOnce();
+    expect(actions.follow).toHaveBeenCalledExactlyOnceWith(3);
     expect(
       screen.getByRole("button", { name: "Unfollow", hidden: true }),
     ).toHaveClass("d-none");
   });
 
   it("links the pro player's group", () => {
-    renderView((c) => <CharacterFooter controller={c} {...footerActions} />);
+    renderView((c) => <CharacterFooter {...c} {...footerActions} />);
 
     expect(screen.getByRole("button", { name: "Group" })).toHaveAttribute(
       "href",
@@ -499,8 +487,8 @@ describe("CharacterFooter", () => {
     [["REVEALER"], true],
   ] as const)("shows the reveal button for roles %j: %s", (roles, shown) => {
     renderView(
-      (c) => <CharacterFooter controller={c} {...footerActions} />,
-      {},
+      (c) => <CharacterFooter {...c} {...footerActions} />,
+      PRO.members,
       [...roles],
     );
 
@@ -512,9 +500,7 @@ describe("CharacterFooter", () => {
 
 describe("CharacterLinksTab", () => {
   it("loads the links when the tab is shown", async () => {
-    const { activate } = renderView((c) => (
-      <CharacterLinksTab controller={c} />
-    ));
+    const { activate } = renderView((c) => <CharacterLinksTab {...c} />);
     expect(requests).toEqual([]);
 
     activate();
@@ -558,9 +544,7 @@ describe("CharacterLinksTab", () => {
         { status: 500 },
       ),
     );
-    const { activate } = renderView((c) => (
-      <CharacterLinksTab controller={c} />
-    ));
+    const { activate } = renderView((c) => <CharacterLinksTab {...c} />);
     activate();
 
     expect(
@@ -584,9 +568,7 @@ describe("CharacterLinksTab", () => {
       responses.set("/api/account/3/linked/external/account", () =>
         Response.json({ DISCORD: { name: "serral", discriminator } }),
       );
-      const { activate } = renderView((c) => (
-        <CharacterLinksTab controller={c} />
-      ));
+      const { activate } = renderView((c) => <CharacterLinksTab {...c} />);
       expect(document.getElementById("link-discord-connection")).toBeNull();
 
       activate();
@@ -603,16 +585,10 @@ describe("CharacterLinksTab", () => {
 
   it("hides fake BattleTags", () => {
     const { activate } = renderView(
-      (c) => <CharacterLinksTab controller={c} />,
-      {
-        shown: {
-          character: character(7, {
-            account: { id: 3, partition: "GLOBAL", battleTag: "f#123" },
-          }),
-          openId: 1,
-          loadedAt: 0,
-        },
-      },
+      (c) => <CharacterLinksTab {...c} />,
+      character(7, {
+        account: { id: 3, partition: "GLOBAL", battleTag: "f#123" },
+      }).members,
     );
     activate();
 
@@ -621,29 +597,8 @@ describe("CharacterLinksTab", () => {
 });
 
 describe("character tab panes", () => {
-  it("loads the teams of the selected season when the tab is shown", async () => {
-    const user = userEvent.setup();
-    const { activate } = renderView((c) => (
-      <CharacterTeamsTab controller={c} />
-    ));
-    const select = await screen.findByRole("combobox", { name: "Season" });
-    await screen.findAllByRole("option");
-    activate();
-    await vi.waitFor(() => {
-      expect(requests).toContain("/api/character-teams?characterId=7&season=2");
-    });
-
-    await user.selectOptions(select, "1");
-
-    await vi.waitFor(() => {
-      expect(requests).toContain("/api/character-teams?characterId=7&season=1");
-    });
-  });
-
   it("marks the shown character among the linked ones", async () => {
-    const { activate } = renderView((c) => (
-      <CharacterLinkedTab controller={c} />
-    ));
+    const { activate } = renderView((c) => <CharacterLinkedTab {...c} />);
     activate();
 
     const table = await screen.findByRole("table");
@@ -656,9 +611,7 @@ describe("character tab panes", () => {
 
   it("loads match pages while the indicator is in view, again for another type", async () => {
     const user = userEvent.setup();
-    const { activate } = renderView((c) => (
-      <CharacterMatchesTab controller={c} />
-    ));
+    const { activate } = renderView((c) => <CharacterMatchesTab {...c} />);
     activate();
 
     await scrollToIndicator();
@@ -687,9 +640,10 @@ describe("character tab panes", () => {
 
   it("loads the MMR history of every race once per open, when the tab is shown", async () => {
     const user = userEvent.setup();
-    const { activate, setState } = renderView((c) => (
-      <CharacterMmrTab controller={c} />
-    ));
+    const tab = (openedAt: number) => (props: ViewProps) => (
+      <CharacterMmrTab key={openedAt} {...props} openedAt={openedAt} />
+    );
+    const { activate, show } = renderView(tab(1));
     const histories = () =>
       requests
         .filter((request) => request.startsWith("/api/team-histories?"))
@@ -697,29 +651,145 @@ describe("character tab panes", () => {
           new URLSearchParams(request.split("?")[1]).getAll("teamLegacyUid"),
         );
     const races = [1, 2, 3, 4].map((race) => `201-0-2-2.11.${String(race)}`);
+    const random = ["202-1-2-2.11."];
+    const filters = () => document.getElementById("mmr-history-filters");
     expect(requests).toEqual([]);
 
     activate();
     await vi.waitFor(() => {
       expect(histories()).toEqual([races]);
     });
-    setState({ reportsExpanded: true });
 
-    await user.selectOptions(screen.getByLabelText("Team format"), "2V2");
-    await vi.waitFor(() => {
-      expect(histories()).toEqual([races, ["202-1-2-2.11."]]);
-    });
-
-    // Another character starts empty.
-    const filters = () => document.getElementById("mmr-history-filters");
+    const format = screen.getByLabelText("Team format");
+    await user.selectOptions(format, "2V2");
     await vi.waitFor(() => {
       expect(filters()).toHaveTextContent("(2V2, 0 entries)");
     });
-    setState({ shown: { character: character(8), openId: 2, loadedAt: 0 } });
-    expect(filters()).toBeEmptyDOMElement();
+    await user.selectOptions(format, "1V1");
     await vi.waitFor(() => {
-      expect(filters()).toHaveTextContent("(2V2, 0 entries)");
+      expect(filters()).toHaveTextContent("(1V1, 0 entries)");
     });
-    expect(histories()).toHaveLength(3);
+    expect(histories()).toEqual([races, random]);
+
+    show(tab(Date.now() + 1));
+    await vi.waitFor(() => {
+      expect(histories()).toEqual([races, random, races]);
+    });
+  });
+});
+
+describe("CharacterOverlay", () => {
+  const overlay =
+    (
+      shown: Pick<
+        CharacterOverlayProps,
+        "characterId" | "character" | "status" | "tab"
+      >,
+    ) =>
+    ({ actions }: ViewProps) => (
+      <CharacterOverlay
+        {...shown}
+        actions={actions}
+        tabHref={(tab) => `/${tab}`}
+        onClose={() => undefined}
+        onBack={() => undefined}
+        onReport={() => undefined}
+        onReveal={() => undefined}
+      />
+    );
+  const loaded = (id: number, tab?: string) =>
+    overlay({
+      characterId: String(id),
+      character: character(id),
+      status: LOADING_STATUS.COMPLETE,
+      tab,
+    });
+  const reportList = () => document.getElementById("character-reports");
+
+  it("shows the reports of the linked characters with the report flag", async () => {
+    const user = userEvent.setup();
+    responses.set("/api/character/report/list/7,8", () =>
+      Response.json([REPORT]),
+    );
+    renderView(loaded(7));
+    expect(reportList()).toHaveClass("d-none");
+    expect(screen.queryByRole("button", { name: "REPORTED" })).toBeNull();
+
+    const flag = await screen.findByRole("button", { name: "REPORTED" });
+    expect(requests).toContain("/api/characters?accountId=3");
+    expect(reportList()).not.toHaveClass("d-none");
+    expect(reportList()).not.toHaveClass("show");
+
+    await user.click(flag);
+    // After Bootstrap's transition.
+    expect(reportList()).toHaveClass("collapsing");
+    await vi.waitFor(() => {
+      expect(reportList()).toHaveClass("show");
+    });
+    expect(flag).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("starts empty with another character, its tab shows the request", async () => {
+    const tab = "player-stats-matches";
+    responses.set("/api/character/report/list/7,8", () =>
+      Response.json([REPORT]),
+    );
+    const { show } = renderView(loaded(7, tab));
+    await screen.findByRole("button", { name: "REPORTED" });
+    const pane = () => {
+      const element = document.getElementById(tab);
+      if (element === null) throw new Error("No matches tab");
+      return within(element);
+    };
+    const report = () => screen.getByRole("button", { name: "Report" });
+    expect(report()).toBeEnabled();
+
+    const other = { characterId: "8", character: undefined, tab };
+    show(overlay({ ...other, status: LOADING_STATUS.IN_PROGRESS }));
+    expect(screen.queryByText("Name7")).toBeNull();
+    expect(screen.queryByRole("button", { name: "REPORTED" })).toBeNull();
+    expect(report()).toBeDisabled();
+    expect(pane().getByLabelText("Loading...")).toBeInTheDocument();
+
+    show(overlay({ ...other, status: LOADING_STATUS.ERROR }));
+    expect(pane().getByLabelText("Failed to load data")).toBeInTheDocument();
+
+    show(loaded(8, tab));
+    expect(document.getElementById("player-info-title-name")).toHaveTextContent(
+      "Name8",
+    );
+  });
+
+  it("keeps the shown teams while another season loads, the season for other characters", async () => {
+    const user = userEvent.setup();
+    const tab = "player-stats-history";
+    responses.set("/api/character-teams", () => Response.json([team(1234)]));
+    const { show } = renderView(loaded(7, tab));
+    const season = () => screen.getByRole("combobox", { name: "Season" });
+    await screen.findByText("1234");
+    expect(requests).toContain("/api/character-teams?characterId=7&season=2");
+    const gate = createGate();
+    responses.set("/api/character-teams", async () => {
+      await gate.opened;
+      return Response.json([team(4321)]);
+    });
+
+    await user.selectOptions(season(), "1");
+
+    await vi.waitFor(() => {
+      expect(requests).toContain("/api/character-teams?characterId=7&season=1");
+    });
+    expect(screen.getByText("1234")).toBeInTheDocument();
+    expect(screen.getByLabelText("Loading...")).toBeInTheDocument();
+    gate.open();
+    expect(await screen.findByText("4321")).toBeInTheDocument();
+    expect(screen.queryByText("1234")).toBeNull();
+
+    show(loaded(8, tab));
+    expect(screen.queryByText("4321")).toBeNull();
+    expect(season()).toHaveValue("1");
+    await vi.waitFor(() => {
+      expect(requests).toContain("/api/character-teams?characterId=8&season=1");
+    });
   });
 });

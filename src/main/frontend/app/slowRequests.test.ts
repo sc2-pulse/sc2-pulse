@@ -55,7 +55,6 @@ async function slowApp() {
 type Start = (context: AppContext) => Promise<void>;
 
 const REQUESTS: readonly (readonly [string, string, Start])[] = [
-  ["character", "/character/1", (context) => context.character.open(1)],
   [
     "group",
     "/group",
@@ -68,11 +67,6 @@ const versus = (clanId: number) => ({ ...VERSUS, clan1: [clanId] });
 
 /** Two requests of the same view: the older and the newer one. */
 const SUPERSEDED: readonly (readonly [string, Start, Start])[] = [
-  [
-    "character",
-    (context) => context.character.open(1),
-    (context) => context.character.open(2),
-  ],
   [
     "group",
     (context) => context.group.open(groupIds({ clanId: [1] })),

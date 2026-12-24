@@ -7,7 +7,7 @@ import type { RuntimeConfig } from "../core/config/runtimeConfig";
 import type { LadderPatch } from "../core/domain/patches";
 import type { QueryDefinition } from "../core/queries/query";
 import type { SettingsStore } from "../core/settings/settingsStore";
-import type { CharacterController } from "../features/character";
+import type { CharacterActions } from "../features/character";
 import type { GroupController } from "../features/group";
 import type { PersonalController } from "../features/personal";
 import type { ReportsController } from "../features/reports";
@@ -40,7 +40,8 @@ export interface AppContext {
   readonly api: ApiClient;
   readonly account: MyAccount;
   readonly buffer: EntityBuffer;
-  readonly character: CharacterController;
+  /** Opens the character view, its actions; the view shows its URL. */
+  readonly character: CharacterActions;
   readonly group: GroupController;
   /** The game patches; failures open the error dialog. */
   readonly patches: QueryDefinition<readonly LadderPatch[]>;
@@ -65,7 +66,7 @@ export function AppProviders({ context, children }: AppProvidersProps) {
               <EntityBufferProvider buffer={context.buffer}>
                 <CharacterOpenerProvider
                   open={(characterId) => {
-                    void context.character.open(characterId);
+                    context.character.open(characterId);
                   }}
                 >
                   <GroupOpenerProvider

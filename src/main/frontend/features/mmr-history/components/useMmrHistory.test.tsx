@@ -29,11 +29,11 @@ const KEYS = mmrHistorySettings("test-mmr");
 const UID_1 = "201-0-2-1.1.1";
 const UID_2 = "201-0-2-1.2.1";
 
-const teams = (uid: string, openId?: number): MmrQueueData => ({
+const teams = (uid: string, openedAt?: number): MmrQueueData => ({
   legacyUids: [uid],
   teamNames: new Map([[uid, `Team ${uid}`]]),
   region: "EU",
-  openId,
+  openedAt,
 });
 
 /** Two points in 2020, one per season; the requested columns only. */
@@ -225,7 +225,8 @@ describe("useMmrHistory", () => {
     await view.loaded();
     expect(uidsOf(view)).toEqual([UID_1]);
 
-    view.show(teams(UID_1, 2));
+    view.show(null);
+    view.show(teams(UID_1, Date.now() + 1));
     await view.loaded();
     expect(uidsOf(view)).toEqual([UID_1, UID_1]);
   });

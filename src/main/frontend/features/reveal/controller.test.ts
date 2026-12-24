@@ -128,7 +128,6 @@ function revealController(proId: number | null = null) {
   calls = requests.calls;
   const showRevealed = vi.fn((characterId: number) => {
     calls.push(`show revealed: ${String(characterId)}`);
-    return Promise.resolve();
   });
   const reportError = vi.fn();
   const controller = createRevealController({

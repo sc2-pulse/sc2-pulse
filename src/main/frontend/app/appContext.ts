@@ -16,7 +16,7 @@ import {
   type KeyValueStorage,
 } from "../core/settings/storage";
 import { SYSTEM_CLOCK } from "../core/time/clock";
-import { createCharacterController } from "../features/character";
+import { createCharacterActions } from "../features/character";
 import { createGroupController } from "../features/group";
 import { createPersonalController } from "../features/personal";
 import { createReportsController } from "../features/reports";
@@ -101,11 +101,10 @@ export function createAppContextFrom({
       }
     },
   };
-  const character = createCharacterController({
+  const character = createCharacterActions({
     queryClient,
     client,
     account,
-    now,
     onEvidenceVotes: (votes) => {
       reports.updateEvidenceVotes(votes);
     },
@@ -116,8 +115,7 @@ export function createAppContextFrom({
     client,
     account,
     settings,
-    shownCharacterId: () =>
-      character.getState().shown?.character.members.character.id ?? null,
+    shownCharacterId: () => character.shownCharacter()?.character.id ?? null,
     onEvidenceVotes: (votes) => {
       character.updateEvidenceVotes(votes);
     },
@@ -127,8 +125,10 @@ export function createAppContextFrom({
   });
   const reveal = createRevealController({
     client,
-    shownCharacter: () => character.getState().shown?.character.members ?? null,
-    showRevealed: (characterId) => character.open(characterId, "links"),
+    shownCharacter: character.shownCharacter,
+    showRevealed: (characterId) => {
+      character.open(characterId, "links");
+    },
     closeRevealForm: dialogs.closeRevealForm,
     runRequest,
     showError: requestStatus.showError,

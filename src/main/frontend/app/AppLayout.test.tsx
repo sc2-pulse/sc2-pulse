@@ -347,7 +347,9 @@ describe("AppLayout overlays", () => {
     const context = overlayContext();
     const history = await renderApp("/settings", context);
 
-    await context.character.open(1);
+    act(() => {
+      context.character.open(1);
+    });
 
     expect(await screen.findByText("Kestrel")).toBeInTheDocument();
     expect(history.location.href).toBe("/character/1");
@@ -383,7 +385,44 @@ describe("AppLayout overlays", () => {
     ).toBeInTheDocument();
     expect(history.location.href).toBe("/character/500");
     expect(screen.queryByText("Kestrel")).toBeNull();
-    expect(context.character.getState().shown).toBeNull();
+    expect(context.character.shownCharacter()).toBeNull();
+    expect(
+      within(pane("player-stats-mmr")).getAllByLabelText("Failed to load data"),
+    ).not.toEqual([]);
+  });
+
+  it("loads the shown character again when it's opened again", async () => {
+    const requests: string[] = [];
+    const gate = createGate();
+    const context = testAppContext({
+      fetch: async (input) => {
+        const url = new URL(
+          input instanceof Request ? input.url : String(input),
+        );
+        const path = url.pathname + url.search;
+        if (path !== "/api/characters?characterId=1") return Response.json([]);
+        requests.push(path);
+        if (requests.length > 1) await gate.opened;
+        return Response.json([CHARACTER]);
+      },
+    });
+    const history = await renderApp("/character/1/links", context);
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+
+    act(() => {
+      context.character.open(1, "links");
+    });
+
+    await waitFor(() => {
+      expect(requests).toHaveLength(2);
+    });
+    expect(screen.queryByText("Kestrel")).toBeNull();
+    expect(context.requestStatus.getState().blocking).toBe(0);
+    gate.open();
+    expect(await screen.findByText("Kestrel")).toBeInTheDocument();
+    expect(requests).toHaveLength(2);
+    expect(history.length).toBe(1);
   });
 
   it("closes a directly loaded overlay to the home route", async () => {

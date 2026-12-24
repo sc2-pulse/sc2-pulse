@@ -16,10 +16,14 @@ import {
 } from "../core/domain/urlSearch";
 import type { ApiClient } from "../core/api/client";
 import type { LadderFilter } from "../core/queries/stats";
-import { CHARACTER_SEARCH_RESOURCE } from "../core/queries/characters";
+import {
+  CHARACTER_RESOURCE,
+  CHARACTER_SEARCH_RESOURCE,
+} from "../core/queries/characters";
 import type { QueryDefinition } from "../core/queries/query";
 import { SEASON_STATE_RESOURCE } from "../core/queries/seasonState";
 import { loadUrlQuery } from "../core/queries/urlQuery";
+import { characterUrlQuery } from "../features/character";
 import { characterSearchUrlQuery } from "../features/character-search";
 import {
   CLAN_SEARCH_RESOURCE,
@@ -331,8 +335,12 @@ const SEARCH_RESULTS: Readonly<Record<string, string>> = {
 };
 
 const characterUrl: RouteUrl = {
-  show: (context, _, params) =>
-    context.character.showUrl(new URLSearchParams({ id: params["id"] ?? "" })),
+  show: (context, search, params) =>
+    showUrlQuery(
+      CHARACTER_RESOURCE,
+      (client) => characterUrlQuery(client, params["id"] ?? ""),
+      { run: "runInView" },
+    )(context, search, params),
 };
 const groupUrl: RouteUrl = {
   show: (context, search) => context.group.showUrl(search),

@@ -18,33 +18,28 @@ import { LoadingIndicator } from "../../../ui/LoadingIndicator";
 import { LOGO_URLS } from "../../../ui/logoIcons";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
-import type { CharacterController } from "../controller";
 import { profileSuffix, proPlayerFields } from "../model";
-import { perOpen, queryLoadingStatus } from "../../../ui/queryStatus";
-import { useCharacterState } from "./useCharacterState";
-
-export interface CharacterLinksTabProps {
-  controller: CharacterController;
-}
+import { loadedSince, queryLoadingStatus } from "../../../ui/queryStatus";
+import type { CharacterTabProps } from "./tabProps";
 
 /**
  * The "Links" tab pane `#player-stats-player` (legacy
  * `CharacterUtil.updateCharacterLinks`): pro player info, social and profile
  * links, the BattleTag and linked accounts; loaded when the tab is shown.
  */
-export function CharacterLinksTab({ controller }: CharacterLinksTabProps) {
+export function CharacterLinksTab({
+  member,
+  status,
+  openedAt,
+}: CharacterTabProps) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const state = useCharacterState(controller);
-  const member = state.shown?.character.members;
   return (
     <div ref={ref}>
-      {member !== undefined && (
-        <CharacterLinks
-          member={member}
-          openId={state.shown?.openId ?? 0}
-          enabled={active}
-        />
+      {member === undefined ? (
+        <LoadingIndicator status={status} />
+      ) : (
+        <CharacterLinks member={member} openedAt={openedAt} enabled={active} />
       )}
       <RevealedReport />
     </div>
@@ -53,24 +48,27 @@ export function CharacterLinksTab({ controller }: CharacterLinksTabProps) {
 
 interface CharacterLinksProps {
   member: LadderTeamMember;
-  openId: number;
+  openedAt: number;
   enabled: boolean;
 }
 
-function CharacterLinks({ member, openId, enabled }: CharacterLinksProps) {
+function CharacterLinks({ member, openedAt, enabled }: CharacterLinksProps) {
   const client = useApiClient();
   const characterId = member.character.id;
   const accountId = member.account.id;
   const proPlayer = useQuery({
-    ...perOpen(proPlayerQuery(client, member.proId ?? 0), openId),
+    ...loadedSince(proPlayerQuery(client, member.proId ?? 0), openedAt),
     enabled: enabled && member.proId != null,
   });
   const links = useQuery({
-    ...perOpen(characterLinksQuery(client, characterId ?? 0), openId),
+    ...loadedSince(characterLinksQuery(client, characterId ?? 0), openedAt),
     enabled: enabled && characterId != null,
   });
   const accounts = useQuery({
-    ...perOpen(linkedExternalAccountsQuery(client, accountId ?? 0), openId),
+    ...loadedSince(
+      linkedExternalAccountsQuery(client, accountId ?? 0),
+      openedAt,
+    ),
     enabled: enabled && accountId != null,
   });
   const linksStatus =

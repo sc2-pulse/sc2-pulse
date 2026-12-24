@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { LOADING_STATUS, type LoadingStatus } from "../../../core/domain/enums";
+import { useMemo, useRef } from "react";
+import type { LoadingStatus } from "../../../core/domain/enums";
 import {
   linkedCharactersQuery,
   type LadderDistinctCharacter,
@@ -18,7 +18,10 @@ import {
   CHARACTER_MATCHES_HISTORICAL_MMR,
 } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
-import { LoadingIndicator } from "../../../ui/LoadingIndicator";
+import {
+  FloatingLoadingIndicator,
+  LoadingIndicator,
+} from "../../../ui/LoadingIndicator";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
 import { useCursorPages } from "../../../ui/useCursorPages";
@@ -27,32 +30,45 @@ import { useSeasonOptions } from "../../../ui/useSeasonOptions";
 import { CharacterTable } from "../../character-search";
 import { MatchesSection } from "../../matches";
 import { TeamTable } from "../../team";
-import type { CharacterController } from "../controller";
-import { perOpen, queryLoadingStatus } from "../../../ui/queryStatus";
-import { useCharacterState } from "./useCharacterState";
+import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
+import { useShownWhileLoading } from "../../../ui/useShownWhileLoading";
+import type { CharacterTabProps } from "./tabProps";
 
-export interface CharacterPaneProps {
-  controller: CharacterController;
+export interface CharacterTeamsTabProps extends CharacterTabProps {
+  /** The selected season's id; null: the current one. */
+  selectedSeason: string | null;
+  onSelectSeason: (season: string) => void;
 }
 
 /** The "Teams" tab pane `#player-stats-history`: the teams of a season. */
-export function CharacterTeamsTab({ controller }: CharacterPaneProps) {
+export function CharacterTeamsTab({
+  member,
+  status: characterStatus,
+  openedAt,
+  selectedSeason,
+  onSelectSeason,
+}: CharacterTeamsTabProps) {
   const ref = useRef<HTMLElement>(null);
   const active = useIsActiveTabPane(ref);
-  const { shown } = useCharacterState(controller);
   const client = useApiClient();
   const seasons = useSeasonOptions();
-  // Legacy kept the selected season for other characters.
-  const [selectedSeason, setSelectedSeason] = useState<string | null>(null);
   const season = selectedSeason ?? seasons[0]?.id ?? null;
-  const characterId = shown?.character.members.character.id ?? null;
-  const teams = useQuery({
-    ...perOpen(
+  const characterId = member?.character.id ?? null;
+  const query = useQuery({
+    ...loadedSince(
       characterTeamsQuery(client, characterId ?? 0, Number(season)),
-      shown?.openId ?? 0,
+      openedAt,
     ),
     enabled: active && characterId !== null && season !== null,
   });
+  const status =
+    member === undefined ? characterStatus : queryReloadStatus(query);
+  const { data: teams, dataUpdatedAt: loadedAt } = query;
+  const loaded = useMemo(
+    () => (teams === undefined ? null : { teams, loadedAt }),
+    [teams, loadedAt],
+  );
+  const shown = useShownWhileLoading(loaded, status);
   return (
     <section ref={ref} id="character-teams-section">
       <h3>Teams</h3>
@@ -62,7 +78,7 @@ export function CharacterTeamsTab({ controller }: CharacterPaneProps) {
         aria-label="Season"
         value={season ?? ""}
         onChange={(event) => {
-          setSelectedSeason(event.target.value);
+          onSelectSeason(event.target.value);
         }}
       >
         {seasons.map((option) => (
@@ -71,15 +87,18 @@ export function CharacterTeamsTab({ controller }: CharacterPaneProps) {
           </option>
         ))}
       </select>
-      <TeamTable
-        containerId="character-teams-table-container"
-        id="character-teams-table"
-        className="table-team teams table-selectable-row"
-        teams={teams.data ?? []}
-        loadedAt={teams.dataUpdatedAt}
-        showFormat
-      />
-      <LoadingIndicator status={queryLoadingStatus(teams)} />
+      <div className="position-relative">
+        {shown !== null && <FloatingLoadingIndicator status={status} />}
+        <TeamTable
+          containerId="character-teams-table-container"
+          id="character-teams-table"
+          className="table-team teams table-selectable-row"
+          teams={shown?.teams ?? []}
+          loadedAt={shown?.loadedAt ?? 0}
+          showFormat
+        />
+      </div>
+      {shown === null && <LoadingIndicator status={status} />}
     </section>
   );
 }
@@ -88,21 +107,27 @@ export function CharacterTeamsTab({ controller }: CharacterPaneProps) {
  * The "Characters" tab pane `#player-stats-characters`: characters of the
  * pro player or account, the shown one marked.
  */
-export function CharacterLinkedTab({ controller }: CharacterPaneProps) {
+export function CharacterLinkedTab({
+  member,
+  status,
+  openedAt,
+}: CharacterTabProps) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const { shown } = useCharacterState(controller);
-  const member = shown?.character.members;
   return (
-    <div ref={ref}>
+    <div ref={ref} className="position-relative">
       {member === undefined ? (
         <LinkedCharactersView
-          characters={[]}
+          characters={undefined}
           activeCharacterId={undefined}
-          status={LOADING_STATUS.NONE}
+          status={status}
         />
       ) : (
-        <LinkedCharacters member={member} enabled={active} />
+        <LinkedCharacters
+          member={member}
+          openedAt={openedAt}
+          enabled={active}
+        />
       )}
     </div>
   );
@@ -110,28 +135,33 @@ export function CharacterLinkedTab({ controller }: CharacterPaneProps) {
 
 interface LinkedCharactersProps {
   member: LadderTeamMember;
+  openedAt: number;
   enabled: boolean;
 }
 
-function LinkedCharacters({ member, enabled }: LinkedCharactersProps) {
+function LinkedCharacters({
+  member,
+  openedAt,
+  enabled,
+}: LinkedCharactersProps) {
   const client = useApiClient();
+  // The view's reports load them too.
   const characters = useQuery({
-    ...linkedCharactersQuery(client, member),
-    // The view's reports load them with every open.
-    staleTime: Infinity,
+    ...loadedSince(linkedCharactersQuery(client, member), openedAt),
     enabled,
   });
   return (
     <LinkedCharactersView
-      characters={characters.data ?? []}
+      characters={characters.data}
       activeCharacterId={member.character.id ?? undefined}
-      status={queryLoadingStatus(characters)}
+      status={queryReloadStatus(characters)}
     />
   );
 }
 
 interface LinkedCharactersViewProps {
-  characters: readonly LadderDistinctCharacter[];
+  /** Undefined until they're loaded. */
+  characters: readonly LadderDistinctCharacter[] | undefined;
   activeCharacterId: number | undefined;
   status: LoadingStatus;
 }
@@ -144,11 +174,12 @@ function LinkedCharactersView({
   const { contextPath } = useRuntimeConfig();
   return (
     <>
+      {characters !== undefined && <FloatingLoadingIndicator status={status} />}
       <CharacterTable
         id="linked-characters-table"
         className="table-selectable-row"
         caption="Linked characters"
-        characters={characters}
+        characters={characters ?? []}
         activeCharacterId={activeCharacterId}
       />
       {/* One text node per legacy one: split nodes render differently. */}
@@ -159,7 +190,7 @@ function LinkedCharactersView({
         </a>
         {" to fix it."}
       </p>
-      <LoadingIndicator status={status} />
+      {characters === undefined && <LoadingIndicator status={status} />}
     </>
   );
 }
@@ -167,21 +198,26 @@ function LinkedCharactersView({
 /**
  * The "Matches" tab pane `#player-stats-matches` (legacy
  * `CharacterUtil.updateNextMatches`): pages of the character's matches,
- * loaded while the loading indicator is near the viewport. Every open,
- * character and type starts over, like legacy; the controls stay.
+ * loaded while the loading indicator is near the viewport. Every type starts
+ * over, like legacy; the controls stay.
  */
-export function CharacterMatchesTab({ controller }: CharacterPaneProps) {
+export function CharacterMatchesTab({
+  member,
+  status: characterStatus,
+}: CharacterTabProps) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const { shown } = useCharacterState(controller);
   const setting = useSetting(CHARACTER_MATCH_TYPE);
   const type = setting === "all" ? null : (setting as MatchType);
-  const characterId = shown?.character.members.character.id ?? null;
-  const key = `${String(shown?.openId)}-${setting}`;
+  const characterId = member?.character.id ?? null;
   const client = useApiClient();
   const queryClient = useQueryClient();
-  const { items, status, observeIndicator } = useCursorPages<LadderMatch>({
-    key,
+  const {
+    items,
+    status: pagesStatus,
+    observeIndicator,
+  } = useCursorPages<LadderMatch>({
+    key: `${String(characterId)}-${setting}`,
     enabled: active && characterId !== null,
     loadPage: async (after) => {
       const page = await queryClient.query({
@@ -196,6 +232,7 @@ export function CharacterMatchesTab({ controller }: CharacterPaneProps) {
       return { items: page.result ?? [], after: page.navigation.after ?? null };
     },
   });
+  const status = member === undefined ? characterStatus : pagesStatus;
   return (
     <div ref={ref}>
       <MatchesSection

@@ -1,7 +1,12 @@
+import { useState } from "react";
+import type { LoadingStatus } from "../../../core/domain/enums";
+import type { LadderDistinctCharacter } from "../../../core/queries/characters";
+import { SYSTEM_CLOCK } from "../../../core/time/clock";
 import { useNavigate } from "../../../ui/links";
 import { Modal } from "../../../ui/Modal";
 import { TabNav, TabPanes, type TabNavItem } from "../../../ui/Tabs";
-import { CHARACTER_MODAL_ID, type CharacterController } from "../controller";
+import { useStoreState } from "../../../ui/useStoreState";
+import type { CharacterActions } from "../actions";
 import { CharacterFooter } from "./CharacterFooter";
 import { CharacterLinksTab } from "./CharacterLinksTab";
 import { CharacterMmrTab } from "./CharacterMmrTab";
@@ -12,6 +17,11 @@ import {
 } from "./CharacterPanes";
 import { CharacterReports } from "./CharacterReports";
 import { CharacterTitle } from "./CharacterTitle";
+import type { CharacterTabProps } from "./tabProps";
+import { useCharacterReports } from "./useCharacterReports";
+
+/** The view's overlay id (legacy modal `#player-info`). */
+const CHARACTER_MODAL_ID = "player-info";
 
 /** The view's tabs, legacy pane ids (`#player-stats-<tab>`) and labels. */
 export const CHARACTER_TABS = [
@@ -25,7 +35,13 @@ export const CHARACTER_TABS = [
 export const CHARACTER_DEFAULT_TAB = CHARACTER_TABS[0].id;
 
 export interface CharacterOverlayProps {
-  controller: CharacterController;
+  /** The URL's id: another one starts the view over. */
+  characterId: string;
+  /** Undefined until it's loaded and after a failure. */
+  character: LadderDistinctCharacter | undefined;
+  /** The character's request. */
+  status: LoadingStatus;
+  actions: CharacterActions;
   /** The route's tab pane id; undefined: the default tab. */
   tab: string | undefined;
   /** A tab's route. */
@@ -38,18 +54,50 @@ export interface CharacterOverlayProps {
 
 /**
  * The character view in the embedded overlay look (legacy `no-popup` modal
- * `#player-info`): title, reports, the tabs as routes, the footer.
+ * `#player-info`): title, reports, the tabs as routes, the footer. Another
+ * character starts empty; its tabs show the character's request as theirs.
  */
-export function CharacterOverlay({
-  controller,
+export function CharacterOverlay(props: CharacterOverlayProps) {
+  // Legacy kept the selected season for other characters.
+  const [teamsSeason, setTeamsSeason] = useState<string | null>(null);
+  const { reopened } = useStoreState(props.actions);
+  return (
+    <CharacterView
+      key={`${props.characterId}-${String(reopened)}`}
+      {...props}
+      teamsSeason={teamsSeason}
+      onSelectTeamsSeason={setTeamsSeason}
+    />
+  );
+}
+
+interface CharacterViewProps extends CharacterOverlayProps {
+  teamsSeason: string | null;
+  onSelectTeamsSeason: (season: string) => void;
+}
+
+function CharacterView({
+  character,
+  status,
+  actions,
   tab,
   tabHref,
   onClose,
   onBack,
   onReport,
   onReveal,
-}: CharacterOverlayProps) {
+  teamsSeason,
+  onSelectTeamsSeason,
+}: CharacterViewProps) {
   const navigate = useNavigate();
+  const [openedAt] = useState(() => SYSTEM_CLOCK.now());
+  const [reportsExpanded, setReportsExpanded] = useState(false);
+  const member = character?.members;
+  const { reports, status: reportsStatus } = useCharacterReports(
+    member,
+    openedAt,
+  );
+  const tabProps: CharacterTabProps = { member, status, openedAt };
   const items: TabNavItem[] = CHARACTER_TABS.map(({ id, label }) => ({
     id,
     label,
@@ -65,17 +113,34 @@ export function CharacterOverlay({
       size="xl"
       onClose={onClose}
       onBack={onBack}
-      title={<CharacterTitle controller={controller} />}
+      title={
+        member !== undefined && (
+          <CharacterTitle
+            member={member}
+            reports={reports}
+            reportsExpanded={reportsExpanded}
+            onToggleReports={() => {
+              setReportsExpanded(!reportsExpanded);
+            }}
+          />
+        )
+      }
       footer={
         <CharacterFooter
-          controller={controller}
+          member={member}
+          actions={actions}
           onReport={onReport}
           onReveal={onReveal}
           onClose={onClose}
         />
       }
     >
-      <CharacterReports controller={controller} />
+      <CharacterReports
+        reports={reports}
+        status={reportsStatus}
+        expanded={reportsExpanded}
+        onVote={actions.vote}
+      />
       <nav aria-label="Character">
         <TabNav
           items={items}
@@ -93,23 +158,29 @@ export function CharacterOverlay({
         panes={[
           {
             id: "player-stats-mmr",
-            content: <CharacterMmrTab controller={controller} />,
+            content: <CharacterMmrTab {...tabProps} actions={actions} />,
           },
           {
             id: "player-stats-history",
-            content: <CharacterTeamsTab controller={controller} />,
+            content: (
+              <CharacterTeamsTab
+                {...tabProps}
+                selectedSeason={teamsSeason}
+                onSelectSeason={onSelectTeamsSeason}
+              />
+            ),
           },
           {
             id: "player-stats-characters",
-            content: <CharacterLinkedTab controller={controller} />,
+            content: <CharacterLinkedTab {...tabProps} />,
           },
           {
             id: "player-stats-player",
-            content: <CharacterLinksTab controller={controller} />,
+            content: <CharacterLinksTab {...tabProps} />,
           },
           {
             id: "player-stats-matches",
-            content: <CharacterMatchesTab controller={controller} />,
+            content: <CharacterMatchesTab {...tabProps} />,
           },
         ]}
       />

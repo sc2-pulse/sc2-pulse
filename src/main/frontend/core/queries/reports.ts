@@ -7,6 +7,9 @@ export type LadderPlayerCharacterReport =
 export type LadderEvidence = components["schemas"]["LadderEvidence"];
 export type LadderEvidenceVote = components["schemas"]["LadderEvidenceVote"];
 
+/** The first element of the characters' reports' query keys. */
+export const CHARACTER_REPORTS_RESOURCE = "character-reports";
+
 /**
  * Reports of the characters (legacy `CharacterUtil.getCharacterReports`).
  * Staff also gets the ones that aren't confirmed; 404: none.
@@ -16,7 +19,7 @@ export function characterReportsQuery(
   characterIds: readonly number[],
 ): QueryDefinition<readonly LadderPlayerCharacterReport[]> {
   return {
-    queryKey: ["character-reports", characterIds],
+    queryKey: [CHARACTER_REPORTS_RESOURCE, characterIds],
     queryFn: async () =>
       characterIds.length === 0
         ? []

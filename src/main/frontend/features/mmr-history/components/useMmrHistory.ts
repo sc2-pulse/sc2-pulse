@@ -7,18 +7,18 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  LOADING_STATUS,
-  type LoadingStatus,
-  type TeamHistoryHistoryColumn,
+import type {
+  LoadingStatus,
+  TeamHistoryHistoryColumn,
 } from "../../../core/domain/enums";
 import type { QueryDefinition } from "../../../core/queries/query";
 import type { MmrHistorySettings } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
-import { perOpen, queryLoadingStatus } from "../../../ui/queryStatus";
+import { loadedSince, queryReloadStatus } from "../../../ui/queryStatus";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { useSetting } from "../../../ui/settings";
 import { useDebouncedValue } from "../../../ui/useDebouncedValue";
+import { useShownWhileLoading } from "../../../ui/useShownWhileLoading";
 import {
   filterHistories,
   historyTimestamp,
@@ -130,8 +130,8 @@ export function useMmrHistory(
     ),
     enabled,
   });
-  const historyStatus = loadStatus(histories);
-  const summaryStatus = loadStatus(summaries);
+  const historyStatus = queryReloadStatus(histories);
+  const summaryStatus = queryReloadStatus(summaries);
   const loaded = histories.data;
   const loadedHistory: ShownHistory | null = useMemo(
     () =>
@@ -170,29 +170,9 @@ function loadOptions<T>(
 ): UndefinedInitialDataOptions<T> {
   if (teams === null)
     return { queryKey: ["no-mmr-history", part], queryFn: skipToken };
-  return teams.openId === undefined
+  return teams.openedAt === undefined
     ? { ...query(teams), staleTime: 0 }
-    : perOpen(query(teams), teams.openId);
-}
-
-/** In progress for every request, also while older data is shown. */
-function loadStatus(query: UseQueryResult): LoadingStatus {
-  return query.isFetching
-    ? LOADING_STATUS.IN_PROGRESS
-    : queryLoadingStatus(query);
-}
-
-/** The loaded data, the previous one while it loads; none after a failure. */
-function useShownWhileLoading<T>(
-  loaded: T | null,
-  status: LoadingStatus,
-): T | null {
-  const [previous, setPrevious] = useState<T | null>(null);
-  let shown = loaded;
-  if (status === LOADING_STATUS.ERROR) shown = null;
-  else if (status === LOADING_STATUS.IN_PROGRESS) shown = loaded ?? previous;
-  if (shown !== previous) setPrevious(shown);
-  return shown;
+    : loadedSince(query(teams), teams.openedAt);
 }
 
 /** The valid depth in days, null for all time; invalid input keeps the last. */

@@ -35,13 +35,16 @@ export type ExternalLinkResolveResult =
 export type LinkedExternalAccounts =
   components["schemas"]["LinkedExternalAccounts"];
 
+/** The first element of the character view's query keys. */
+export const CHARACTER_RESOURCE = "character";
+
 /** The character of the character view; null if it doesn't exist. */
 export function characterQuery(
   client: ApiClient,
   characterId: number,
 ): QueryDefinition<LadderDistinctCharacter | null> {
   return {
-    queryKey: ["character", characterId],
+    queryKey: [CHARACTER_RESOURCE, characterId],
     queryFn: async () =>
       (
         await unwrap(

@@ -4,12 +4,14 @@ import { classNames } from "../../../ui/classNames";
 import { useGroupOpener } from "../../../ui/groupOpener";
 import { useIsFollowedAccount, useMyAccountData } from "../../../ui/myAccount";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { CharacterController } from "../controller";
+import type { LadderTeamMember } from "../../../core/queries/characters";
+import type { CharacterActions } from "../actions";
 import { characterGroupIds } from "../model";
-import { useCharacterState } from "./useCharacterState";
 
 export interface CharacterFooterProps {
-  controller: CharacterController;
+  /** Undefined until it's loaded: nothing to report or reveal. */
+  member: LadderTeamMember | undefined;
+  actions: Pick<CharacterActions, "follow" | "unfollow">;
   onReport: () => void;
   /** Revealers only. */
   onReveal: () => void;
@@ -22,19 +24,19 @@ export interface CharacterFooterProps {
  * rendered: the footer's button margins depend on the first and last child.
  */
 export function CharacterFooter({
-  controller,
+  member,
+  actions,
   onReport,
   onReveal,
   onClose,
 }: CharacterFooterProps) {
   const { contextPath, roles } = useRuntimeConfig();
-  const state = useCharacterState(controller);
-  const member = state.shown?.character.members;
   const openGroup = useGroupOpener();
   const signedIn = useMyAccountData() !== null;
   const isFollowed = useIsFollowedAccount(member?.account.id);
+  const accountId = member?.account.id;
   // Unknown (no buttons) when signed out or without a character.
-  const followed = !signedIn || member?.account.id == null ? null : isFollowed;
+  const followed = !signedIn || accountId == null ? null : isFollowed;
   const ids = member === undefined ? null : characterGroupIds(member);
   const group = ids === null || isEmptyGroup(ids) ? null : ids;
   return (
@@ -47,7 +49,7 @@ export function CharacterFooter({
           followed !== false && "d-none",
         )}
         onClick={() => {
-          void controller.follow();
+          if (accountId != null) void actions.follow(accountId);
         }}
       >
         Follow
@@ -57,7 +59,7 @@ export function CharacterFooter({
         type="button"
         className={classNames("btn btn-primary", followed !== true && "d-none")}
         onClick={() => {
-          void controller.unfollow();
+          if (accountId != null) void actions.unfollow(accountId);
         }}
       >
         Unfollow
@@ -76,7 +78,12 @@ export function CharacterFooter({
       </a>
       {hasRole(roles, "REVEALER") && (
         // The reveal view (`features/reveal`) reads the shown character.
-        <button className="btn btn-info" type="button" onClick={onReveal}>
+        <button
+          className="btn btn-info"
+          type="button"
+          disabled={member === undefined}
+          onClick={onReveal}
+        >
           Reveal
         </button>
       )}
@@ -84,6 +91,7 @@ export function CharacterFooter({
         className="btn btn-danger"
         type="button"
         id="report-character-toggle"
+        disabled={member === undefined}
         onClick={onReport}
       >
         Report

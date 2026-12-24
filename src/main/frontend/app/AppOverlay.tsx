@@ -1,10 +1,15 @@
 import type { ReadonlyStore } from "../core/services/store";
-import { CHARACTER_DEFAULT_TAB, CharacterOverlay } from "../features/character";
+import {
+  CHARACTER_DEFAULT_TAB,
+  CharacterOverlay,
+  characterUrlQuery,
+} from "../features/character";
 import { GROUP_DEFAULT_TAB, GroupOverlay } from "../features/group";
 import { VersusOverlay } from "../features/versus";
 import { NotFoundView } from "../ui/NotFoundView";
 import { useRuntimeConfig } from "../ui/runtimeConfig";
 import { useStoreState } from "../ui/useStoreState";
+import { useUrlEntity } from "../ui/useUrlQuery";
 import type { AppContext } from "./AppProviders";
 import {
   CHARACTER_TABS,
@@ -25,14 +30,55 @@ export interface AppOverlayProps {
  * The view an overlay route shows over the last section, its tabs linking the
  * overlay's tab routes; the not-found view if its entity doesn't exist.
  */
-export function AppOverlay({ context, overlay, tab }: AppOverlayProps) {
+export function AppOverlay({ overlay, ...props }: AppOverlayProps) {
+  return overlay === "character" ? (
+    <CharacterRoute {...props} />
+  ) : (
+    <ControllerOverlay overlay={overlay} {...props} />
+  );
+}
+
+function CharacterRoute({ context, tab }: Omit<AppOverlayProps, "overlay">) {
   const { contextPath } = useRuntimeConfig();
-  const { params, search } = useMatchedUrl();
+  const id = useMatchedUrl().params["id"] ?? "";
   const { navigation, dialogs } = context;
+  const { data: character, status } = useUrlEntity(() =>
+    characterUrlQuery(context.api, id),
+  );
+  if (character === null) return <NotFoundView />;
+  const base = `${contextPath}/character/${encodeURIComponent(id)}`;
+  return (
+    <CharacterOverlay
+      characterId={id}
+      character={character}
+      status={status}
+      actions={context.character}
+      tab={tab}
+      tabHref={(tabId) =>
+        base + tabSegment(CHARACTER_TABS, tabId, CHARACTER_DEFAULT_TAB)
+      }
+      onClose={navigation.closeOverlay}
+      onBack={navigation.back}
+      onReport={dialogs.openReportForm}
+      onReveal={() => {
+        context.reveal.open();
+        dialogs.openRevealForm();
+      }}
+    />
+  );
+}
+
+interface ControllerOverlayProps extends AppOverlayProps {
+  overlay: Exclude<OverlayId, "character">;
+}
+
+// Views that aren't loaded by their URL's query yet.
+function ControllerOverlay({ context, overlay, tab }: ControllerOverlayProps) {
+  const { contextPath } = useRuntimeConfig();
+  const { search } = useMatchedUrl();
+  const { navigation } = context;
   const isMissing = () => {
     switch (overlay) {
-      case "character":
-        return context.character.isMissing(Number(params["id"]));
       case "group":
         return context.group.isMissing(new URLSearchParams(search));
       case "versus":
@@ -45,25 +91,6 @@ export function AppOverlay({ context, overlay, tab }: AppOverlayProps) {
   const onClose = navigation.closeOverlay;
   const onBack = navigation.back;
   switch (overlay) {
-    case "character": {
-      const base = `${contextPath}/character/${encodeURIComponent(params["id"] ?? "")}`;
-      return (
-        <CharacterOverlay
-          controller={context.character}
-          tab={tab}
-          tabHref={(id) =>
-            base + tabSegment(CHARACTER_TABS, id, CHARACTER_DEFAULT_TAB)
-          }
-          onClose={onClose}
-          onBack={onBack}
-          onReport={dialogs.openReportForm}
-          onReveal={() => {
-            context.reveal.open();
-            dialogs.openRevealForm();
-          }}
-        />
-      );
-    }
     case "group":
       return (
         <GroupOverlay

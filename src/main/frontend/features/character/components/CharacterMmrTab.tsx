@@ -1,13 +1,18 @@
 import { useMemo, useRef } from "react";
 import { RaceChartIcon } from "../../../ui/ChartIcons";
+import { mmrHistorySettings } from "../../../core/settings/keys";
 import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
+import { useStoreState } from "../../../ui/useStoreState";
 import { MmrHistorySection } from "../../mmr-history";
-import { CHARACTER_MMR_HISTORY, type CharacterController } from "../controller";
+import type { CharacterActions } from "../actions";
 import { characterMmrQueueData, legacyUidRace, MMR_QUEUES } from "../model";
-import { useCharacterState } from "./useCharacterState";
+import type { CharacterTabProps } from "./tabProps";
 
-export interface CharacterMmrTabProps {
-  controller: CharacterController;
+/** The character's MMR history settings (legacy `mmr-*` inputs). */
+const CHARACTER_MMR_HISTORY = mmrHistorySettings("mmr");
+
+export interface CharacterMmrTabProps extends CharacterTabProps {
+  actions: CharacterActions;
 }
 
 const renderRace = (legacyUid: string) => (
@@ -19,38 +24,38 @@ const renderRace = (legacyUid: string) => (
  * the MMR history of the character's teams of a format, loaded when the tab
  * is shown, once per open.
  */
-export function CharacterMmrTab({ controller }: CharacterMmrTabProps) {
+export function CharacterMmrTab({
+  member,
+  status,
+  openedAt,
+  actions,
+}: CharacterMmrTabProps) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useIsActiveTabPane(ref);
-  const state = useCharacterState(controller);
-  const { shown } = state;
+  const { mmrQueue } = useStoreState(actions);
   const teams = useMemo(
     () =>
-      shown === null
+      member === undefined
         ? null
-        : {
-            ...characterMmrQueueData(shown.character.members, state.mmrQueue),
-            openId: shown.openId,
-          },
-    [shown, state.mmrQueue],
+        : { ...characterMmrQueueData(member, mmrQueue), openedAt },
+    [member, mmrQueue, openedAt],
   );
   return (
     <div ref={ref}>
       <MmrHistorySection
-        // Another character starts empty: the chart names races only.
-        key={shown?.openId}
         id="mmr-history"
         prefix="mmr"
         keys={CHARACTER_MMR_HISTORY}
         teams={teams}
+        teamsStatus={member === undefined ? status : undefined}
         enabled={active}
         teamNameHeader="Race"
         size="s"
         fullscreenTargetId="mmr-history"
         queueSelect={{
-          value: state.mmrQueue,
+          value: mmrQueue,
           options: MMR_QUEUES,
-          onChange: controller.changeMmrQueue,
+          onChange: actions.changeMmrQueue,
         }}
         renderTeamName={renderRace}
       />

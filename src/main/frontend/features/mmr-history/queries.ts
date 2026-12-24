@@ -35,10 +35,11 @@ export interface MmrQueueData {
   /** The character tab's team format; none for team MMR history. */
   readonly queue?: TeamFormat | undefined;
   /**
-   * The open of the view the teams belong to: every open loads them again,
-   * once. Without it they're loaded again whenever other teams were shown.
+   * When the view the teams belong to was opened (epoch millis): every open
+   * loads them again, once. Without it they're loaded again whenever other
+   * teams were shown.
    */
-  readonly openId?: number | undefined;
+  readonly openedAt?: number | undefined;
 }
 
 /** A history or summary of a team the section has no name for. */

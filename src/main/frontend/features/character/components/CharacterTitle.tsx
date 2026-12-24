@@ -4,9 +4,9 @@ import { classNames } from "../../../ui/classNames";
 import { useGroupOpener } from "../../../ui/groupOpener";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
-import type { CharacterController } from "../controller";
+import type { LadderTeamMember } from "../../../core/queries/characters";
+import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
 import { characterTitle, reportsCheaterFlag } from "../model";
-import { useCharacterState } from "./useCharacterState";
 
 // Legacy `ElementUtil.createCheaterFlag`.
 const REPORT_FLAG_CLASSES: ReadonlyMap<CheaterFlag, string> = new Map<
@@ -52,7 +52,10 @@ function TitleClanLink({ id, clan }: TitleClanLinkProps) {
 }
 
 export interface CharacterTitleProps {
-  controller: CharacterController;
+  member: LadderTeamMember;
+  reports: readonly LadderPlayerCharacterReport[];
+  reportsExpanded: boolean;
+  onToggleReports: () => void;
 }
 
 /**
@@ -61,12 +64,14 @@ export interface CharacterTitleProps {
  * and the report flag, which toggles the reports. Whitespace like the legacy
  * markup's.
  */
-export function CharacterTitle({ controller }: CharacterTitleProps) {
-  const state = useCharacterState(controller);
-  const member = state.shown?.character.members;
-  if (member === undefined) return null;
+export function CharacterTitle({
+  member,
+  reports,
+  reportsExpanded,
+  onToggleReports,
+}: CharacterTitleProps) {
   const title = characterTitle(member);
-  const flag = reportsCheaterFlag(state.reports.reports);
+  const flag = reportsCheaterFlag(reports);
   return (
     <>
       {title.region !== undefined && (
@@ -112,11 +117,9 @@ export function CharacterTitle({ controller }: CharacterTitleProps) {
             type="button"
             className={classNames(REPORT_FLAG_CLASSES.get(flag))}
             title={flag.description}
-            aria-expanded={state.reportsExpanded}
+            aria-expanded={reportsExpanded}
             aria-controls="character-reports"
-            onClick={() => {
-              controller.toggleReports();
-            }}
+            onClick={onToggleReports}
           >
             {flag.name.toUpperCase()}
           </button>

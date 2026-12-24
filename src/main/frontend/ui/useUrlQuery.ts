@@ -6,6 +6,7 @@ import {
 } from "@tanstack/react-query";
 import { LOADING_STATUS, type LoadingStatus } from "../core/domain/enums";
 import type { QueryDefinition } from "../core/queries/query";
+import { queryReloadStatus } from "./queryStatus";
 
 export interface UrlQueryResult<T> {
   /**
@@ -42,6 +43,17 @@ export function useUrlQuery<T>(
 }
 
 /**
+ * The entity of the URL (a character), see {@link useUrlQuery}: never the
+ * previous URL's, its view starts empty.
+ */
+export function useUrlEntity<T>(
+  urlQuery: () => QueryDefinition<T> | null,
+): UrlQueryResult<T> {
+  const query = useQuery<T>(observed(validQuery(urlQuery)));
+  return { data: query.data, status: queryReloadStatus(query) };
+}
+
+/**
  * The data of the URL itself, never the previous one's: what the page is, e.g.
  * its title. Undefined until it's loaded.
  *
@@ -50,7 +62,7 @@ export function useUrlQuery<T>(
 export function useUrlData<T>(
   urlQuery: () => QueryDefinition<T> | null,
 ): T | undefined {
-  return useQuery<T>(observed(validQuery(urlQuery))).data;
+  return useUrlEntity(urlQuery).data;
 }
 
 /** Options that only read the query: the route's loader requests it. */

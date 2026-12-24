@@ -15,4 +15,9 @@ export interface AppNavigation {
    * slow result doesn't pull them back.
    */
   readonly prepareShow: () => RecordUrl;
+  /**
+   * Shows a view's path, which its route loads: a new history entry, the
+   * current URL is replaced. The view scrolls itself.
+   */
+  readonly show: (path: string) => void;
 }

@@ -33,9 +33,8 @@ import { ladderStatsQuery } from "../../features/stats";
 import { teamSearchUrlQuery } from "../../features/team";
 import { teamMmrShown, teamMmrUrlQuery } from "../../features/team-mmr";
 import {
-  createCharacterController,
-  type CharacterController,
-  type CharacterState,
+  characterUrlQuery,
+  createCharacterActions,
 } from "../../features/character";
 import { vodSearchUrlQuery } from "../../features/vod";
 import type { GroupController, GroupState } from "../../features/group";
@@ -272,23 +271,18 @@ function context(): AppContext {
   // Signed in in the browser only: the server renders signed out.
   const account = createMyAccount(api, null);
   // The search result's character is shown.
-  const characterController = createCharacterController({
+  queryClient.setQueryData(
+    characterUrlQuery(api, "1").queryKey,
+    SEARCH_CHARACTER,
+  );
+  const character = createCharacterActions({
     queryClient,
     client: api,
     account,
-    now: () => 0,
     onEvidenceVotes: () => undefined,
     runRequest: () => Promise.resolve(true),
     navigation: createRouterNavigation(""),
   });
-  const characterState: CharacterState = {
-    ...characterController.getState(),
-    shown: { character: SEARCH_CHARACTER, openId: 1, loadedAt: 0 },
-  };
-  const character: CharacterController = {
-    ...characterController,
-    getState: () => characterState,
-  };
   // The search result's clan is shown.
   const groupState: GroupState = {
     shown: {

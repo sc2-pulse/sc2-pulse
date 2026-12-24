@@ -39,15 +39,19 @@ export function recordingNavigation(path = "/"): RecordedNavigation {
   const calls: string[] = [];
   let current = path;
   let currentUrl: string | null = null;
+  const record = (target: string, search: URLSearchParams) => {
+    const query = search.toString();
+    const url = query === "" ? target : `${target}?${query}`;
+    calls.push(`${url === currentUrl ? "replace" : "push"}: ${url}`);
+    current = target;
+    currentUrl = url;
+  };
   return {
     calls,
     currentPath: () => current,
-    prepareShow: () => (target, search) => {
-      const query = search.toString();
-      const url = query === "" ? target : `${target}?${query}`;
-      calls.push(`${url === currentUrl ? "replace" : "push"}: ${url}`);
-      current = target;
-      currentUrl = url;
+    prepareShow: () => record,
+    show: (target) => {
+      record(target, new URLSearchParams());
     },
   };
 }

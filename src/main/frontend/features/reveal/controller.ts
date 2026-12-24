@@ -123,7 +123,7 @@ export interface RevealControllerOptions {
   /** The shown character, null if none is shown. */
   readonly shownCharacter: () => LadderTeamMember | null;
   /** After a reveal: the character again, on its Links tab (legacy). */
-  readonly showRevealed: (characterId: number) => Promise<void>;
+  readonly showRevealed: (characterId: number) => void;
   /** Closes the reveal dialog; resolves once it's closed. */
   readonly closeRevealForm: () => Promise<void>;
   readonly runRequest: RunRequest;
@@ -360,7 +360,7 @@ export function createRevealController({
       });
       if (!revealed) return;
       await closeRevealForm();
-      await showRevealed(character.characterId);
+      showRevealed(character.characterId);
     },
     importProfile: async (url) => {
       await runRequest(async () => {

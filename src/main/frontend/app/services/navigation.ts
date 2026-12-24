@@ -125,6 +125,13 @@ export function createRouterNavigation(
     if (replace) history.replace(href, state);
     else history.push(href, state);
   };
+  const recordShown = (path: string, search: URLSearchParams) => {
+    const { location } = router().history;
+    const href = contextPath + hrefOf(path, search);
+    record(href, location.pathname + location.search === href, {
+      [KEEPS_SCROLL]: true,
+    });
+  };
   const navigate = (href: string, replace = false, scroll = true) => {
     record(href, replace, scroll ? undefined : keepScrollState());
   };
@@ -158,11 +165,11 @@ export function createRouterNavigation(
         const { location } = router().history;
         // Every navigation has another key, also a replacing one.
         if (location.state.__TSR_key !== startKey) return;
-        const href = contextPath + hrefOf(path, search);
-        record(href, location.pathname + location.search === href, {
-          [KEEPS_SCROLL]: true,
-        });
+        recordShown(path, search);
       };
+    },
+    show: (path) => {
+      recordShown(path, new URLSearchParams());
     },
     closeOverlay: () => {
       const { history } = router();
