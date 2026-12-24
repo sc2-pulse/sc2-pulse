@@ -26,8 +26,8 @@ export interface MmrHistoryFormProps {
 }
 
 // Legacy `fragments/section :: form-mmr-history`. Every control except the
-// team format is a setting; the controller follows the data settings, the
-// chart the others.
+// team format is a setting; the queries follow the data settings, the chart
+// the others.
 export function MmrHistoryForm({
   prefix,
   keys,

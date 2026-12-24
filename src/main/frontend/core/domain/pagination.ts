@@ -116,13 +116,3 @@ export function createCursorMeta(
     isLastPage: result?.navigation?.after == null,
   };
 }
-
-/** Legacy `PaginationUtil.setEmptyResultMeta`, without mutation. */
-export function emptyResultMeta(
-  meta: CursorMeta,
-  direction: NavigationDirection,
-): CursorMeta {
-  return direction === NAVIGATION_DIRECTION.FORWARD
-    ? { ...meta, page: CURSOR_DISABLED_NEXT_PAGE_NUMBER, isLastPage: true }
-    : { ...meta, page: CURSOR_DISABLED_PREV_PAGE_NUMBER };
-}

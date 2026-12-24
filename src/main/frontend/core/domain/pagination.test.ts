@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { NAVIGATION_DIRECTION } from "./enums";
 import {
   createCursorMeta,
-  emptyResultMeta,
   paginationButtons,
   type CursorMeta,
   type CursorNavigation,
@@ -117,25 +116,5 @@ describe("createCursorMeta", () => {
   ])("of %s", (_, result, isFirstPage, forward, backward) => {
     expect(createCursorMeta(result, isFirstPage, FORWARD)).toEqual(forward);
     expect(createCursorMeta(result, isFirstPage, BACKWARD)).toEqual(backward);
-  });
-});
-
-describe("emptyResultMeta", () => {
-  const meta: CursorMeta = { page: 2, pageDiff: 1, isLastPage: false };
-
-  it("of an empty next page disables the next pages", () => {
-    expect(emptyResultMeta(meta, FORWARD)).toEqual({
-      page: 3,
-      pageDiff: 1,
-      isLastPage: true,
-    });
-  });
-
-  it("of an empty previous page disables the previous pages", () => {
-    expect(emptyResultMeta(meta, BACKWARD)).toEqual({
-      page: 1,
-      pageDiff: 1,
-      isLastPage: false,
-    });
   });
 });

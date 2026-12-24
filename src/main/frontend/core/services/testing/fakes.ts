@@ -1,4 +1,4 @@
-// Recording fakes of the app services for controller tests. Test-only.
+// Recording fakes of the app services. Test-only.
 
 import { errorMessage } from "../../api/errorMessages";
 import type { AppNavigation } from "../navigation";
