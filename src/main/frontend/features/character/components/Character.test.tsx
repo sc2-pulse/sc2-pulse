@@ -21,6 +21,7 @@ import {
 import type { LadderMatch } from "../../../core/queries/matches";
 import type { CommonPersonalData } from "../../../core/queries/personal";
 import type { LadderPlayerCharacterReport } from "../../../core/queries/reports";
+import { CHART_MMR_TOOLTIP_LAYOUT } from "../../../core/settings/keys";
 import { SettingsStore } from "../../../core/settings/settingsStore";
 import { MemoryStorage } from "../../../core/settings/storage";
 import { ApiClientProvider } from "../../../ui/api";
@@ -46,6 +47,11 @@ import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 /** The used part of a Chart.js configuration. */
 interface FakeChartConfiguration {
   readonly data: { readonly datasets: readonly { readonly label: string }[] };
+  readonly options: {
+    readonly plugins: {
+      readonly tooltip: { readonly external: (context: unknown) => void };
+    };
+  };
 }
 
 /** Records its configuration; the test DOM has no canvas to draw on. */
@@ -69,6 +75,26 @@ class FakeChart {
 
   datasetLabels() {
     return this.config.data.datasets.map((dataset) => dataset.label);
+  }
+
+  /** Shows the tooltip of a row's points, in the order of the datasets. */
+  hover(dataIndex: number) {
+    const labels = this.datasetLabels();
+    const tooltip = {
+      opacity: 1,
+      caretX: 0,
+      caretY: 0,
+      title: ["Date"],
+      body: labels.map((label) => ({ lines: [label] })),
+      labelColors: [],
+      dataPoints: labels.map((_, datasetIndex) => ({
+        datasetIndex,
+        dataIndex,
+      })),
+    };
+    act(() => {
+      this.config.options.plugins.tooltip.external({ chart: this, tooltip });
+    });
   }
 }
 
@@ -368,6 +394,7 @@ function renderView(
   view: (props: ViewProps) => ReactNode,
   member: LadderTeamMember = PRO.members,
   roles: AccountRole[] = [],
+  initSettings: (settings: SettingsStore) => void = () => undefined,
 ) {
   const client = createApiClient({
     contextPath: "",
@@ -380,6 +407,7 @@ function renderView(
   });
   const initialAccount = accountData;
   const settings = new SettingsStore(new MemoryStorage());
+  initSettings(settings);
   const store = createStore<CharacterViewState>(() => ({
     mmrQueue: TEAM_FORMAT._1V1,
     reopened: 0,
@@ -866,27 +894,44 @@ describe("character tab panes", () => {
     });
   });
 
-  it("shows the races of the MMR chart in their order", async () => {
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    responses.set("/api/team-histories", () =>
-      Response.json(
-        [4, 3, 2, 1].map((race) => ({
-          staticData: { LEGACY_UID: `201-0-2-2.11.${String(race)}` },
-          history: { TIMESTAMP: [1588291200], RATING: [race * 1000] },
-        })),
-      ),
-    );
-    const { activate } = renderView((props) => <CharacterMmrTab {...props} />);
-    activate();
-    await vi.waitFor(() => {
-      expect(FakeChart.last?.datasetLabels()).toEqual([
-        "terran",
-        "protoss",
-        "zerg",
-        "random",
-      ]);
-    });
-  });
+  it.each(["horizontal", "vertical"] as const)(
+    "shows the races of the MMR chart in their order, as icons in the %s tooltip",
+    async (layout) => {
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      responses.set("/api/team-histories", () =>
+        Response.json(
+          [4, 3, 2, 1].map((race) => ({
+            staticData: { LEGACY_UID: `201-0-2-2.11.${String(race)}` },
+            history: { TIMESTAMP: [1588291200], RATING: [race * 1000] },
+          })),
+        ),
+      );
+      const { activate } = renderView(
+        (props) => <CharacterMmrTab {...props} />,
+        PRO.members,
+        [],
+        (settings) => {
+          settings.set(CHART_MMR_TOOLTIP_LAYOUT, layout);
+        },
+      );
+      activate();
+      const races = ["terran", "protoss", "zerg", "random"];
+      await vi.waitFor(() => {
+        expect(FakeChart.last?.datasetLabels()).toEqual(races);
+      });
+
+      FakeChart.last?.hover(0);
+
+      const tooltip = document.getElementById("chartjs-tooltip-mmr");
+      if (tooltip === null) throw new Error("No tooltip");
+      expect(
+        within(tooltip)
+          .getAllByRole("img")
+          .map((icon) => icon.getAttribute("alt")),
+      ).toEqual(races);
+      expect(within(tooltip).queryByText("terran")).toBeNull();
+    },
+  );
 });
 
 describe("CharacterOverlay", () => {

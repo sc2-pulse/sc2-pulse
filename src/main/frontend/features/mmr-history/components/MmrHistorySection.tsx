@@ -44,7 +44,10 @@ export interface MmrHistorySectionProps {
   id?: string | undefined;
   /** The character tab's team format filter, with the best race control. */
   queueSelect?: MmrQueueSelect | undefined;
-  /** The summary tables' team names, e.g. race icons; the name by default. */
+  /**
+   * The team names of the summary tables and the chart tooltip, e.g. race
+   * icons; the name by default. Stable.
+   */
   renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
   /**
    * The order of the chart's teams by name; by the first letter, descending, by
@@ -118,6 +121,7 @@ export function MmrHistorySection({
           status={state.historyStatus}
           complete={state.complete}
           onHoverPoint={state.hoverPoint}
+          renderTeamName={renderTeamName}
           compareTeamNames={compareTeamNames}
         />
       </div>

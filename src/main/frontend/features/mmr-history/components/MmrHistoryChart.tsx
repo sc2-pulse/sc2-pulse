@@ -61,6 +61,8 @@ export interface MmrHistoryChartProps {
   status: LoadingStatus;
   complete: CompletePoints;
   onHoverPoint: (point: HistoryPoint | null) => void;
+  /** The tooltip's team names; the name by default. */
+  renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
   /** The order of the legend and the tooltip. */
   compareTeamNames?: ((a: string, b: string) => number) | undefined;
 }
@@ -99,6 +101,7 @@ function LoadedMmrHistoryChart({
   status,
   complete,
   onHoverPoint,
+  renderTeamName,
   compareTeamNames,
 }: MmrHistoryChartProps) {
   const formats = useFormats();
@@ -183,10 +186,11 @@ function LoadedMmrHistoryChart({
             headers={[teamNameHeader, ...TOOLTIP_HEADERS]}
             layout={tooltipLayout}
             formats={formats}
+            renderTeamName={renderTeamName}
           />
         ),
     }),
-    [tooltipLayout, data, complete, teamNameHeader, formats],
+    [tooltipLayout, data, complete, teamNameHeader, formats, renderTeamName],
   );
 
   return (
@@ -283,6 +287,7 @@ interface MmrTooltipTableProps {
   headers: readonly string[];
   layout: "vertical" | "horizontal";
   formats: Formats;
+  renderTeamName: ((legacyUid: string) => ReactNode) | undefined;
 }
 
 // The tooltip: the hovered points' values.
@@ -293,6 +298,7 @@ function MmrTooltipTable({
   headers,
   layout,
   formats,
+  renderTeamName,
 }: MmrTooltipTableProps) {
   const columns = state.rows.map((row) => {
     const point = data.points[row.datasetIndex]?.[row.dataIndex] ?? null;
@@ -300,7 +306,9 @@ function MmrTooltipTable({
       key: `${String(row.datasetIndex)}-${String(row.dataIndex)}`,
       color: row.color,
       lines: [
-        row.label,
+        point === null || renderTeamName === undefined
+          ? row.label
+          : renderTeamName(point.history.legacyUid),
         ...(point === null ? [] : tooltipLines(point, complete, formats)),
       ],
     };
