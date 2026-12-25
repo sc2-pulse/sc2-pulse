@@ -73,12 +73,15 @@ export interface SettingSelectProps<V extends string> {
   setting: Setting<V>;
   label: string;
   options: readonly { readonly value: V; readonly label: string }[];
+  /** The setting has no effect now. */
+  disabled?: boolean;
 }
 
 export function SettingSelect<V extends string>({
   setting,
   label,
   options,
+  disabled = false,
 }: SettingSelectProps<V>) {
   const [value, setValue] = useSettingState(setting);
   return (
@@ -91,6 +94,7 @@ export function SettingSelect<V extends string>({
         name={setting.key}
         id={setting.key}
         value={value}
+        disabled={disabled}
         onChange={(event) => {
           const option = options.find((o) => o.value === event.target.value);
           if (option !== undefined) setValue(option.value);

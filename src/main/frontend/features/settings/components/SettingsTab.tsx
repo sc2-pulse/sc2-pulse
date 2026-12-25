@@ -16,6 +16,7 @@ import {
 } from "../../../core/settings/keys";
 import { StreamFilters } from "../../community";
 import { InfoIcon } from "../../../ui/InfoIcon";
+import { useSetting } from "../../../ui/settings";
 import {
   SettingCheckbox,
   SettingNumberInput,
@@ -24,6 +25,8 @@ import {
 } from "./SettingControls";
 
 export function SettingsTab() {
+  // The other positions align the tooltip by the caret (tooltipPlacement).
+  const alignDisabled = useSetting(CHART_TOOLTIP_POSITION) !== "cursorXCursorY";
   return (
     <>
       <h3>Settings</h3>
@@ -71,6 +74,7 @@ export function SettingsTab() {
                 <SettingSelect
                   setting={CHART_TOOLTIP_X_ALIGN}
                   label="X align"
+                  disabled={alignDisabled}
                   options={[
                     { value: "left", label: "Left" },
                     { value: "center", label: "Center" },
@@ -81,6 +85,7 @@ export function SettingsTab() {
                 <SettingSelect
                   setting={CHART_TOOLTIP_Y_ALIGN}
                   label="Y align"
+                  disabled={alignDisabled}
                   options={[
                     { value: "top", label: "Top" },
                     { value: "center", label: "Center" },

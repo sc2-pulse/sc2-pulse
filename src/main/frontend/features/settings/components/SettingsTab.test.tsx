@@ -106,6 +106,10 @@ describe("SettingsTab", () => {
   it("writes legacy formats", async () => {
     const user = renderTab();
 
+    await user.selectOptions(
+      screen.getByLabelText("Position"),
+      "cursorXCursorY",
+    );
     await user.selectOptions(screen.getByLabelText("Y align"), "auto");
     await user.click(screen.getByLabelText("Begin at zero"));
     const threshold = screen.getByLabelText(/Main race games threshold/);
@@ -115,6 +119,21 @@ describe("SettingsTab", () => {
     expect(storage.getItem("chart-tooltip-y-align")).toBe("auto");
     expect(storage.getItem("chart-begin-at-zero")).toBe("false");
     expect(storage.getItem("multi-race-main-race-threshold")).toBe("50");
+  });
+
+  it("enables the tooltip aligns only for the cursor position", async () => {
+    const user = renderTab();
+    const position = screen.getByLabelText("Position");
+    const aligns = [
+      screen.getByLabelText("X align"),
+      screen.getByLabelText("Y align"),
+    ];
+
+    for (const align of aligns) expect(align).toBeDisabled();
+    await user.selectOptions(position, "cursorXCursorY");
+    for (const align of aligns) expect(align).toBeEnabled();
+    await user.selectOptions(position, "average");
+    for (const align of aligns) expect(align).toBeDisabled();
   });
 
   it("follows changes made outside of it", () => {
