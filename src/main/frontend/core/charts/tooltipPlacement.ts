@@ -46,7 +46,7 @@ export function tooltipPlacement(
   const xAlign =
     input.xAlign === "auto" ? (isLeft ? "right" : "left") : input.xAlign;
   const yAlign =
-    input.yAlign === "auto" ? (isTop ? "top" : "bottom") : input.yAlign;
+    input.yAlign === "auto" ? (isTop ? "bottom" : "top") : input.yAlign;
   return alignTooltip(xAlign, yAlign, input, left, top);
 }
 

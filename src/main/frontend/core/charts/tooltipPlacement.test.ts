@@ -44,6 +44,22 @@ describe("tooltipPlacement", () => {
     ).toEqual([10 + 100 - 25, 20 + 100 - 40 + 20]);
   });
 
+  it("places auto-aligned cursor tooltips like data tooltips", () => {
+    for (const caret of [
+      { caretX: 100, caretY: 100 },
+      { caretX: 900, caretY: 400 },
+    ])
+      expect(
+        tooltipPlacement({
+          ...BASE,
+          ...caret,
+          mode: "cursorXCursorY",
+          xAlign: "auto",
+          yAlign: "auto",
+        }),
+      ).toEqual(tooltipPlacement({ ...BASE, ...caret }));
+  });
+
   it("keeps tooltips inside the canvas", () => {
     expect(
       tooltipPlacement({ ...BASE, caretX: 0, mode: "cursorXCursorY" })[0],
