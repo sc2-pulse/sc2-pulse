@@ -43,6 +43,12 @@ export interface TeamTableProps {
   rankTopPercentage?: RankTopPercentage;
   /** From this breakpoint on, two members share a line. */
   membersBreakpoint?: "lg" | "xl" | undefined;
+  /**
+   * Other teams update the rows in place instead of replacing them. Faster for
+   * pages, where all teams change at once; focus and an open popover stay with
+   * the row, not the team.
+   */
+  reuseRows?: boolean;
 }
 
 /**
@@ -76,6 +82,7 @@ export function TeamTable({
   miscPrefix,
   rankTopPercentage = "global",
   membersBreakpoint,
+  reuseRows = false,
 }: TeamTableProps) {
   const percentages = topPercentages(teams, rankTopPercentage);
   return (
@@ -102,7 +109,7 @@ export function TeamTable({
           {teams.map((team, index) => (
             // Ids are never null in practice; the index is a fallback.
             <TeamRow
-              key={team.id ?? `index-${String(index)}`}
+              key={reuseRows ? index : (team.id ?? `index-${String(index)}`)}
               team={team}
               loadedAt={loadedAt}
               topPercentage={percentages[index]}
@@ -370,10 +377,8 @@ function MembersCell({
     <td className={classNames("complex cell-main team", className)}>
       <span className="row no-gutters">
         {members.map((member, index) => (
-          <span
-            key={member.character.id ?? `index-${String(index)}`}
-            className={memberClassName}
-          >
+          // By position: another team's members update the links in place.
+          <span key={index} className={memberClassName}>
             <PlayerLink member={member} />
           </span>
         ))}

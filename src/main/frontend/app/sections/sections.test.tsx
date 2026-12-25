@@ -503,6 +503,18 @@ describe("Stats section", () => {
     expect(api.pages).toEqual(["LOTV_1V1 1 before=previous", "LOTV_1V1 1"]);
   });
 
+  it("updates the ladder's rows in place when another page is shown", async () => {
+    const { user } = await renderLadder(`/ladder?${FILTER}`);
+    const row = (await within(ladder()).findByText("1001")).closest("tr");
+
+    await user.click(pageButton(">"));
+
+    await waitFor(() => {
+      expect(row).toHaveTextContent("1101");
+    });
+    expect(row).toBeInTheDocument();
+  });
+
   it("keeps unsubmitted changes when another page is shown", async () => {
     const { user } = await renderLadder(`/ladder?${FILTER}`);
     await within(ladder()).findByText("1001");

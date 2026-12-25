@@ -84,6 +84,7 @@ export function LadderTab({ search }: LadderTabProps) {
           teams={teams}
           loadedAt={loadedAt}
           rankTopPercentage="none"
+          reuseRows
         />
         {pagination("bottom")}
       </div>
