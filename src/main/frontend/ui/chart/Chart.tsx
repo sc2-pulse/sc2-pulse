@@ -78,9 +78,17 @@ export interface ChartProps {
   onHoverPoints?: ((points: readonly ChartPoint[] | null) => void) | undefined;
 }
 
+interface DrawnChart {
+  readonly content: ChartContent;
+  readonly environment: ChartEnvironment;
+  readonly annotations: ChartAnnotations | undefined;
+}
+
 const ZOOM_HINT = `${ZOOM_MODIFIER_KEY}+mouse wheel/${ZOOM_MODIFIER_KEY}+mouse drag to zoom, mouse drag to pan`;
-// Owns the Chart.js instance (created once the container is visible), follows
-// the chart settings and the theme, and renders the zoom control and tooltip.
+// Owns the Chart.js instance, follows the chart settings and the theme, and
+// renders the zoom control and tooltip. The chart is created when its tab is
+// first shown and kept while the tab is hidden: it's then updated once, when the
+// tab is shown again.
 export function Chart({
   id,
   spec,
@@ -98,6 +106,8 @@ export function Chart({
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ChartJs<ChartKind> | null>(null);
+  // What the chart shows, older than the props while it's hidden.
+  const drawnRef = useRef<DrawnChart | null>(null);
   const zoomModifierDownRef = useRef(false);
   const zoomedRef = useRef(false);
   const visible = useHasSize(containerRef);
@@ -205,23 +215,25 @@ export function Chart({
         }),
       );
       setCursorTheme(chart, environment.theme);
+      drawnRef.current = { content, environment, annotations };
       return chart;
     },
   );
-  const applyContent = useEffectEvent((newContent: ChartContent | null) => {
+  const updateChart = useEffectEvent(() => {
     const chart = chartRef.current;
-    if (chart === null || newContent === null) return;
-    resetZoom(chart);
-    replaceChartContent(chart, newContent);
-  });
-  const applyEnvironment = useEffectEvent(
-    (newEnvironment: ChartEnvironment) => {
-      const chart = chartRef.current;
-      if (chart === null) return;
-      if (applyChartEnvironment(chart, newEnvironment)) resetZoom(chart);
+    const drawn = drawnRef.current;
+    if (chart === null || drawn === null || content === null) return;
+    drawnRef.current = { content, environment, annotations };
+    if (content !== drawn.content) {
+      resetZoom(chart);
+      replaceChartContent(chart, content);
+    }
+    if (environment !== drawn.environment) {
+      if (applyChartEnvironment(chart, environment)) resetZoom(chart);
       chart.update();
-    },
-  );
+    }
+    if (annotations !== drawn.annotations) chart.update();
+  });
 
   // Along with the chart's data, not after it.
   useEffect(() => {
@@ -231,29 +243,32 @@ export function Chart({
   const hasData = content !== null;
   useEffect(() => {
     if (!visible || canvas === null || !hasData) return;
+    if (chartRef.current !== null) return;
     let cancelled = false;
     void loadChartJs().then((ChartClass) => {
       if (!cancelled) chartRef.current = createChart(ChartClass, canvas);
     });
     return () => {
       cancelled = true;
-      chartRef.current?.destroy();
-      chartRef.current = null;
     };
   }, [visible, canvas, hasData]);
+  // Hiding the chart doesn't destroy it.
+  useEffect(
+    () => () => {
+      chartRef.current?.destroy();
+      chartRef.current = null;
+      drawnRef.current = null;
+    },
+    [canvas, hasData],
+  );
 
-  useEffect(() => {
-    applyContent(content);
-  }, [content]);
-
-  useEffect(() => {
-    applyEnvironment(environment);
-  }, [environment]);
-
+  // Before the update, which reads them.
   useEffect(() => {
     annotationsRef.current = annotations;
-    chartRef.current?.update();
   }, [annotations]);
+  useEffect(() => {
+    if (visible) updateChart();
+  }, [visible, content, environment, annotations]);
 
   const onCanvasInteraction = (event: MouseEvent) => {
     zoomModifierDownRef.current = event.ctrlKey;
