@@ -102,43 +102,43 @@ export function StreamCard({ stream, featured, loadedAt }: StreamCardProps) {
                 {video.viewerCount}
               </div>
             </header>
-            <footer className="meta">
-              {stream.team != null && (
-                <StreamTeamLink
-                  stream={stream}
-                  team={stream.team}
-                  loadedAt={loadedAt}
-                />
-              )}
-              <div className="tags">
-                <div
-                  className={SERVICE_CLASSES.get(video.service ?? "")}
-                  title={video.service ?? undefined}
-                />
-                {language !== null && (
-                  <>
-                    <div
-                      className="language language-code text-secondary"
-                      title={languageName(language)}
-                    >
-                      {language}
-                    </div>
-                    <div
-                      className="language language-name text-secondary"
-                      title="language"
-                    >
-                      {languageName(language)}
-                    </div>
-                  </>
-                )}
-                {featured && stream.featured != null && (
-                  <div className="featured text-info">{stream.featured}</div>
-                )}
-              </div>
-            </footer>
           </div>
         </div>
       </a>
+      <footer className="meta">
+        {stream.team != null && (
+          <StreamTeamLink
+            stream={stream}
+            team={stream.team}
+            loadedAt={loadedAt}
+          />
+        )}
+        <div className="tags">
+          <div
+            className={SERVICE_CLASSES.get(video.service ?? "")}
+            title={video.service ?? undefined}
+          />
+          {language !== null && (
+            <>
+              <div
+                className="language language-code text-secondary"
+                title={languageName(language)}
+              >
+                {language}
+              </div>
+              <div
+                className="language language-name text-secondary"
+                title="language"
+              >
+                {languageName(language)}
+              </div>
+            </>
+          )}
+          {featured && stream.featured != null && (
+            <div className="featured text-info">{stream.featured}</div>
+          )}
+        </div>
+      </footer>
     </article>
   );
 }
@@ -149,8 +149,6 @@ interface StreamTeamLinkProps {
   loadedAt: number;
 }
 
-// The team link is nested in the stream link: the compact layout's CSS grid
-// depends on it.
 function StreamTeamLink({ stream, team, loadedAt }: StreamTeamLinkProps) {
   const { contextPath } = useRuntimeConfig();
   const region = team.region.toLowerCase();

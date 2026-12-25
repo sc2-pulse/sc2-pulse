@@ -193,11 +193,14 @@ describe("StreamSearchTab", () => {
     expect(within(card).getByText("Nova ladder")).toBeVisible();
     expect(within(card).getByText("[AURA]Nova")).toBeVisible();
     expect(within(card).getByText("5500 MMR")).toBeVisible();
-    const teamLink = card.querySelector(".team-link");
-    expect(teamLink).toHaveAttribute(
-      "href",
-      "/sc2/team/history?teamLegacyUid=201-0-2-1.2.3",
-    );
+    // Separate links: anchors can't be nested.
+    expect(card.querySelector("a a")).toBeNull();
+    expect(
+      within(card).getByRole("link", { name: /Nova ladder/ }),
+    ).toHaveAttribute("href", "https://www.twitch.tv/Nova");
+    expect(
+      within(card).getByRole("link", { name: /5500 MMR$/ }),
+    ).toHaveAttribute("href", "/sc2/team/history?teamLegacyUid=201-0-2-1.2.3");
     expect(card.querySelector(".team")).toHaveClass("text-secondary");
     // 90% zerg: no race bar with the default 75% threshold.
     expect(within(card).getByAltText("zerg")).toBeVisible();
