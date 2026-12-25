@@ -1,7 +1,12 @@
-import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
+import {
+  createBrowserHistory,
+  createMemoryHistory,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, onTestFinished } from "vitest";
+import type { PageShown } from "../core/browser/documentHead";
 import { SERVER_CONSTANTS } from "../core/config/serverConstants";
 import { groupIds } from "../core/domain/group";
 import { createGate } from "../core/services/testing/fakes";
@@ -604,16 +609,22 @@ describe("AppLayout heads", () => {
     });
   }
 
-  function recordPagesShown(): { readonly titles: string[] } {
+  function recordPagesShown(): {
+    readonly pages: PageShown[];
+    readonly titles: string[];
+  } {
+    const pages: PageShown[] = [];
     const titles: string[] = [];
     const listener = (event: Event) => {
-      titles.push((event as CustomEvent<{ title: string }>).detail.title);
+      const page = (event as CustomEvent<PageShown>).detail;
+      pages.push(page);
+      titles.push(page.title);
     };
     document.addEventListener(SERVER_CONSTANTS.pageShownEvent, listener);
     onTestFinished(() => {
       document.removeEventListener(SERVER_CONSTANTS.pageShownEvent, listener);
     });
-    return { titles };
+    return { pages, titles };
   }
 
   it("keeps the title in sync and reports client navigations only", async () => {
@@ -629,6 +640,52 @@ describe("AppLayout heads", () => {
       expect(document.title).toBe("Clan search - SC2 Pulse");
     });
     expect(shown.titles).toEqual(["Clan search - SC2 Pulse"]);
+  });
+
+  it("reports the final URL and the previous page of client navigations", async () => {
+    const shown = recordPagesShown();
+    const initialUrl = window.location.href;
+    window.history.replaceState(null, "", "/personal/settings");
+    const history = createBrowserHistory();
+    onTestFinished(() => {
+      history.destroy();
+      window.history.replaceState(null, "", initialUrl);
+    });
+    const context = headContext();
+    const router = createAppRouter(context, history);
+    await router.load();
+    render(
+      <AppProviders context={context}>
+        <RouterProvider router={router} />
+      </AppProviders>,
+    );
+    await waitFor(() => {
+      expect(document.title).toBe("Settings - SC2 Pulse");
+    });
+
+    history.push("/character/1/teams?a=b");
+    await waitFor(() => {
+      expect(shown.pages).toHaveLength(1);
+    });
+    // Redirects to the players tab.
+    history.push("/search");
+    await waitFor(() => {
+      expect(shown.pages).toHaveLength(2);
+    });
+
+    const { origin } = window.location;
+    expect(shown.pages).toEqual([
+      {
+        location: `${origin}/character/1/teams?a=b`,
+        referrer: `${origin}/personal/settings`,
+        title: "Kestrel(#123) Teams - SC2 Pulse",
+      },
+      {
+        location: `${origin}/search/players`,
+        referrer: `${origin}/character/1/teams?a=b`,
+        title: "Player search - SC2 Pulse",
+      },
+    ]);
   });
 
   it.each([
