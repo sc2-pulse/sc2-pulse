@@ -23,11 +23,12 @@ export interface MemberRaces {
 }
 
 /**
- * The `multi-race-main-race-threshold` setting text; 75 for invalid and zero
- * values.
+ * The `multi-race-main-race-threshold` setting text; 75 for empty and invalid
+ * values, 0 disables the bar.
  */
 export function parseMainRaceThreshold(text: string): number {
-  return Number.parseInt(text, 10) || DEFAULT_MAIN_RACE_THRESHOLD;
+  const threshold = Number.parseInt(text, 10);
+  return Number.isNaN(threshold) ? DEFAULT_MAIN_RACE_THRESHOLD : threshold;
 }
 
 /** Null when the member has no played races. */

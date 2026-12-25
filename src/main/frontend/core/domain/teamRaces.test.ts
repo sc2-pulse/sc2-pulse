@@ -45,7 +45,7 @@ describe("parseMainRaceThreshold", () => {
     ["60", 60],
     ["60.5", 60],
     ["", 75],
-    ["0", 75],
+    ["0", 0],
     ["abc", 75],
   ])("%j", (text, threshold) => {
     expect(parseMainRaceThreshold(text)).toBe(threshold);
