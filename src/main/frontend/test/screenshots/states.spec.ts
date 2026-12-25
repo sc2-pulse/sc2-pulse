@@ -60,7 +60,7 @@ for (const theme of THEMES) {
             await openView(page, view, state);
             await expect(page).toHaveScreenshot(
               `${view.name}-${state}-${theme}.png`,
-              { fullPage: true },
+              { fullPage: view.fullPage ?? true },
             );
           });
         }

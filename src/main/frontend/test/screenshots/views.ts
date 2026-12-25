@@ -44,6 +44,12 @@ export interface View {
   url: string;
   // The default viewport otherwise (playwright.config.mts).
   viewport?: { width: number; height: number };
+  /**
+   * False captures only the viewport. For views with an open menu or popover: a
+   * full page screenshot can briefly shrink the viewport to 1px, which moves
+   * them.
+   */
+  fullPage?: boolean;
   // Interactions after the page has loaded, like a user would do.
   steps?: (page: Page) => Promise<void>;
   // The view's own data; loading, empty and error states replace all of it (states.spec.ts).
@@ -593,6 +599,7 @@ export const VIEWS: readonly View[] = [
   {
     name: "buffer-tools",
     url: LADDER,
+    fullPage: false,
     steps: async (page) => {
       await addToBuffer(page, "#ladder .team-buffer-toggle", 1);
       await click(page, "#team-buffer-tools");
@@ -601,6 +608,7 @@ export const VIEWS: readonly View[] = [
   {
     name: "buffer-copy",
     url: LADDER,
+    fullPage: false,
     steps: async (page) => {
       await addToBuffer(page, "#ladder .team-buffer-toggle", 1);
       await click(page, "#team-buffer-copy");

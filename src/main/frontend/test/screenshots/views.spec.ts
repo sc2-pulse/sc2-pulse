@@ -18,7 +18,7 @@ for (const theme of THEMES) {
           await settle(page);
           await view.steps?.(page);
           await expect(page).toHaveScreenshot(`${view.name}-${theme}.png`, {
-            fullPage: true,
+            fullPage: view.fullPage ?? true,
           });
         });
       });
