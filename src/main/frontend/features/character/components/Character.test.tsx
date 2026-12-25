@@ -43,6 +43,58 @@ import { CharacterTitle } from "./CharacterTitle";
 import type { CharacterTabProps } from "./tabProps";
 import { testRuntimeConfig } from "../../../core/config/testing/runtimeConfig";
 
+/** The used part of a Chart.js configuration. */
+interface FakeChartConfiguration {
+  readonly data: { readonly datasets: readonly { readonly label: string }[] };
+}
+
+/** Records its configuration; the test DOM has no canvas to draw on. */
+class FakeChart {
+  static last: FakeChart | undefined;
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly config: FakeChartConfiguration,
+  ) {
+    FakeChart.last = this;
+  }
+
+  update() {
+    // Nothing is drawn.
+  }
+
+  destroy() {
+    // Nothing is drawn.
+  }
+
+  datasetLabels() {
+    return this.config.data.datasets.map((dataset) => dataset.label);
+  }
+}
+
+vi.mock("../../../ui/chart/loadChartJs", () => ({
+  loadChartJs: () => Promise.resolve(FakeChart),
+  preloadChartJs: () => undefined,
+}));
+
+/** Reports every element as laid out. */
+class FakeResizeObserver {
+  constructor(readonly callback: ResizeObserverCallback) {}
+
+  observe() {
+    const entry = { contentRect: { width: 100, height: 100 } };
+    this.callback([entry as ResizeObserverEntry], this);
+  }
+
+  unobserve() {
+    // Nothing to stop.
+  }
+
+  disconnect() {
+    // Nothing to stop.
+  }
+}
+
 class FakeIntersectionObserver {
   static instances: FakeIntersectionObserver[] = [];
   disconnected = false;
@@ -211,6 +263,7 @@ beforeEach(() => {
   responses = new Map();
   accountData = null;
   FakeIntersectionObserver.instances = [];
+  FakeChart.last = undefined;
   vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 });
 
@@ -810,6 +863,28 @@ describe("character tab panes", () => {
     show(tab(Date.now() + 1));
     await vi.waitFor(() => {
       expect(histories()).toEqual([races, random, races]);
+    });
+  });
+
+  it("shows the races of the MMR chart in their order", async () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    responses.set("/api/team-histories", () =>
+      Response.json(
+        [4, 3, 2, 1].map((race) => ({
+          staticData: { LEGACY_UID: `201-0-2-2.11.${String(race)}` },
+          history: { TIMESTAMP: [1588291200], RATING: [race * 1000] },
+        })),
+      ),
+    );
+    const { activate } = renderView((props) => <CharacterMmrTab {...props} />);
+    activate();
+    await vi.waitFor(() => {
+      expect(FakeChart.last?.datasetLabels()).toEqual([
+        "terran",
+        "protoss",
+        "zerg",
+        "random",
+      ]);
     });
   });
 });

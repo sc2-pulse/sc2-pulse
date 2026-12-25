@@ -61,6 +61,8 @@ export interface MmrHistoryChartProps {
   status: LoadingStatus;
   complete: CompletePoints;
   onHoverPoint: (point: HistoryPoint | null) => void;
+  /** The order of the legend and the tooltip. */
+  compareTeamNames?: ((a: string, b: string) => number) | undefined;
 }
 
 // The MMR chart: created with the first history, hidden without one.
@@ -97,6 +99,7 @@ function LoadedMmrHistoryChart({
   status,
   complete,
   onHoverPoint,
+  compareTeamNames,
 }: MmrHistoryChartProps) {
   const formats = useFormats();
   const timeAxis = useSetting(keys.timeAxis);
@@ -118,11 +121,12 @@ function LoadedMmrHistoryChart({
         : mmrChartData<number | string>(history.histories, {
             yAxis,
             teamName: (legacyUid) => shownTeamName(history.teams, legacyUid),
+            compareHeaders: compareTeamNames,
             rowHeader: timeAxis
               ? (timestamp) => timestamp * 1000
               : (timestamp) => formats.dateTime.format(timestamp * 1000),
           }),
-    [history, yAxis, timeAxis, formats],
+    [history, yAxis, timeAxis, formats, compareTeamNames],
   );
   const seasons = useSeasonMarks(region, seasonsSetting && timeAxis);
   const patchMarks = usePatchMarks(

@@ -5,7 +5,12 @@ import { useIsActiveTabPane } from "../../../ui/useIsActiveTabPane";
 import { useStoreState } from "../../../ui/useStoreState";
 import { MmrHistorySection } from "../../mmr-history";
 import type { CharacterActions } from "../actions";
-import { characterMmrQueueData, legacyUidRace, MMR_QUEUES } from "../model";
+import {
+  characterMmrQueueData,
+  compareRaceNames,
+  legacyUidRace,
+  MMR_QUEUES,
+} from "../model";
 import type { CharacterTabProps } from "./tabProps";
 
 /** The character's MMR history settings. */
@@ -57,6 +62,7 @@ export function CharacterMmrTab({
           onChange: actions.changeMmrQueue,
         }}
         renderTeamName={renderRace}
+        compareTeamNames={compareRaceNames}
       />
     </div>
   );

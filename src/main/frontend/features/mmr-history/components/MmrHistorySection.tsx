@@ -46,6 +46,11 @@ export interface MmrHistorySectionProps {
   queueSelect?: MmrQueueSelect | undefined;
   /** The summary tables' team names, e.g. race icons; the name by default. */
   renderTeamName?: ((legacyUid: string) => ReactNode) | undefined;
+  /**
+   * The order of the chart's teams by name; by the first letter, descending, by
+   * default. Stable.
+   */
+  compareTeamNames?: ((a: string, b: string) => number) | undefined;
 }
 
 export function MmrHistorySection({
@@ -60,6 +65,7 @@ export function MmrHistorySection({
   id,
   queueSelect,
   renderTeamName,
+  compareTeamNames,
 }: MmrHistorySectionProps) {
   const state = useMmrHistory(keys, teams, enabled);
   const statusOf = (status: LoadingStatus) =>
@@ -112,6 +118,7 @@ export function MmrHistorySection({
           status={state.historyStatus}
           complete={state.complete}
           onHoverPoint={state.hoverPoint}
+          compareTeamNames={compareTeamNames}
         />
       </div>
       <div

@@ -11,6 +11,7 @@ import {
   type TeamFormat,
   type TeamType,
 } from "../../core/domain/enums";
+import { findEnumOfName } from "../../core/domain/enumUtil";
 import {
   convertFakeName,
   isFakeBattleTag,
@@ -253,6 +254,15 @@ export function characterMmrQueueData(
     region,
     queue,
   };
+}
+
+/** The order of the {@link characterMmrQueueData} names: by race. */
+export function compareRaceNames(a: string, b: string): number {
+  return raceOrder(a) - raceOrder(b);
+}
+
+function raceOrder(name: string): number {
+  return findEnumOfName(name, RACE)?.order ?? 0;
 }
 
 /** The race of a one-character team's legacy uid, null for none. */
