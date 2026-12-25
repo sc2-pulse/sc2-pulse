@@ -200,31 +200,34 @@ describe("Stats section", () => {
   });
 
   it.each([
-    ["/ladder", "/ladder"],
-    ["/ladder/race?foo=1", "/ladder/race"],
-    ["/stats/match-up", "/stats/match-up"],
-  ])("opens the current season on the bare route %s", async (path, route) => {
-    const api = ladderApi();
-    const gate = createGate();
-    api.gates.set("/api/seasons", gate);
-    const context = testAppContext({ fetch: api.fetch });
-    const history = await renderApp(path, context);
-    gate.open();
+    ["/ladder", "/ladder", 0],
+    ["/ladder/race?foo=1", "/ladder/race", 4],
+    ["/stats/match-up", "/stats/match-up", 4],
+  ])(
+    "opens the current season on the bare route %s",
+    async (path, route, statsCount) => {
+      const api = ladderApi();
+      const gate = createGate();
+      api.gates.set("/api/seasons", gate);
+      const context = testAppContext({ fetch: api.fetch });
+      const history = await renderApp(path, context);
+      gate.open();
 
-    await waitFor(() => {
-      expect(history.location.pathname + history.location.search).toBe(
-        `${route}?season=2&queue=LOTV_1V1&teamType=ARRANGED` +
-          (path.endsWith("foo=1") ? "&foo=1" : ""),
-      );
-    });
-    await waitFor(() => {
-      expect(results()).not.toHaveClass("d-none");
-    });
-    await settled(context);
-    expect(history.length).toBe(1);
-    expect(screen.getByLabelText("Season")).toHaveValue("2");
-    expect(api.stats).toHaveLength(4);
-  });
+      await waitFor(() => {
+        expect(history.location.pathname + history.location.search).toBe(
+          `${route}?season=2&queue=LOTV_1V1&teamType=ARRANGED` +
+            (path.endsWith("foo=1") ? "&foo=1" : ""),
+        );
+      });
+      await waitFor(() => {
+        expect(results()).not.toHaveClass("d-none");
+      });
+      await settled(context);
+      expect(history.length).toBe(1);
+      expect(screen.getByLabelText("Season")).toHaveValue("2");
+      expect(api.stats).toHaveLength(statsCount);
+    },
+  );
 
   it("shows its loading status while the current season is unknown, an error without it", async () => {
     const api = ladderApi();
@@ -269,22 +272,27 @@ describe("Stats section", () => {
     expect(api.pages).toEqual([]);
   });
 
-  it("loads a ladder with its stats, switching tabs requests nothing", async () => {
+  it("loads and renders the stats once a stats tab is shown, switching back requests nothing", async () => {
     const { api, context, history, user } = await renderLadder(
       `/ladder?${FILTER}`,
     );
     expect(await within(ladder()).findByText("1001")).toBeInTheDocument();
-    await settled(context);
-    expect(api.stats.toSorted()).toEqual(
-      STATS_PATHS.map((path) => `${path} LOTV_1V1`).toSorted(),
-    );
     await user.click(pageButton(">"));
     expect(await within(ladder()).findByText("1101")).toBeInTheDocument();
+    await settled(context);
+    expect(api.stats).toEqual([]);
+    expect(byId("stats-race")).toBeEmptyDOMElement();
 
     await user.click(statsTab("Tier"));
 
     expect(history.location.href).toBe(`/ladder/tier?${FILTER}`);
-    expect(byId("stats-tier")).toHaveTextContent("1-2");
+    await waitFor(() => {
+      expect(byId("stats-tier")).toHaveTextContent("1-2");
+    });
+    expect(api.stats.toSorted()).toEqual(
+      STATS_PATHS.map((path) => `${path} LOTV_1V1`).toSorted(),
+    );
+    expect(byId("stats-race")).toBeEmptyDOMElement();
     expect(statsTab("Match-up")).toHaveAttribute(
       "href",
       `/stats/match-up?${FILTER}`,
@@ -297,6 +305,9 @@ describe("Stats section", () => {
     await user.click(statsTab("Ladder"));
     await settled(context);
     expect(ladder()).toHaveTextContent("1101");
+    await user.click(statsTab("Race"));
+    await settled(context);
+    expect(byId("stats-race")).not.toBeEmptyDOMElement();
     expect(api.pages).toEqual(["LOTV_1V1 1", "LOTV_1V1 1 after=next"]);
     expect(api.stats).toHaveLength(4);
   });
@@ -349,8 +360,13 @@ describe("Stats section", () => {
   });
 
   it("shows its own loading status over the previous ladder and stats", async () => {
-    const { api, context, history } = await renderLadder(`/ladder?${FILTER}`);
+    const { api, context, history, user } = await renderLadder(
+      `/ladder?${FILTER}`,
+    );
     await within(ladder()).findByText("1001");
+    await user.click(statsTab("Race"));
+    await settled(context);
+    await user.click(statsTab("Ladder"));
     await settled(context);
     const pageGate = createGate();
     const statsGate = createGate();
@@ -367,14 +383,17 @@ describe("Stats section", () => {
     await waitFor(() => {
       expect(loading("ladder-top")).toBeInTheDocument();
     });
-    expect(loading("stats-race")).toBeInTheDocument();
     expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
     expect(ladder()).toHaveTextContent("1001");
     pageGate.open();
-    // The ladder doesn't wait for slow stats.
     expect(await within(ladder()).findByText("2001")).toBeInTheDocument();
     expect(loading("ladder-top")).toBeNull();
-    expect(loading("stats-race")).toBeInTheDocument();
+    history.push(`/ladder/race?${FILTER_2V2}`);
+
+    await waitFor(() => {
+      expect(loading("stats-race")).toBeInTheDocument();
+    });
+    expect(byId("status-generating-fullscreen")).toHaveClass("invisible");
     statsGate.open();
     await waitFor(() => {
       expect(loading("stats-race")).toBeNull();
@@ -427,16 +446,15 @@ describe("Stats section", () => {
     );
   });
 
-  it("shows the stats that loaded if others failed; the next page retries them", async () => {
+  it("shows the stats that loaded if others failed; another stats tab retries them", async () => {
     const api = ladderApi();
     api.failing.add("/api/stats/activity");
     const context = testAppContext({ fetch: api.fetch });
-    const history = await renderApp(`/ladder?${FILTER}`, context);
+    const history = await renderApp(`/ladder/region?${FILTER}`, context);
 
     await waitFor(() => {
       expect(context.requestStatus.getState().error).toMatch(/^500/);
     });
-    expect(ladder()).toHaveTextContent("1001");
     expect(byId("stats-region")).toHaveTextContent("Region distribution");
     const failed = () =>
       within(byId("stats-region")).queryByRole("status", {
@@ -446,7 +464,7 @@ describe("Stats section", () => {
     expect(failed()).toBeInTheDocument();
     context.requestStatus.dismissError();
     api.failing.clear();
-    history.push(`/ladder?${FILTER}&after=next`);
+    history.push(`/ladder/race?${FILTER}`);
 
     await waitFor(() => {
       expect(failed()).toBeNull();

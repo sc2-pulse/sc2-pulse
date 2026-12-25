@@ -193,19 +193,4 @@ describe("TabPanes", () => {
     expect(screen.queryByText("stats content")).toBeNull();
     expect(document.getElementById("stats")).not.toHaveClass("active");
   });
-
-  it("mounts eager panes before their first activation", () => {
-    render(
-      <TabPanes
-        panes={[
-          { id: "ladder", content: "ladder content" },
-          { id: "race", content: "race content", eager: true },
-        ]}
-        activeId="ladder"
-      />,
-    );
-
-    expect(document.getElementById("race")).toHaveTextContent("race content");
-    expect(document.getElementById("race")).not.toHaveClass("active");
-  });
 });

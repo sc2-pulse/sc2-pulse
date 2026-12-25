@@ -31,11 +31,6 @@ export interface TabPane {
   content: ReactNode;
   /** Extra pane classes, e.g. a loading container. */
   className?: string | undefined;
-  /**
-   * Renders before the pane is first shown: hidden height-linked panes
-   * (`c-height-linked`) are measured by their siblings.
-   */
-  eager?: boolean | undefined;
   /** Accessible name of a pane without a tab link, which names it otherwise. */
   paneLabel?: string | undefined;
 }
@@ -167,9 +162,9 @@ export function TabNav({
 }
 
 /**
- * Bootstrap 4 tab panes. Panes mount on first activation (or at once, `eager`)
- * and stay mounted: form drafts, results and charts survive tab switches. A
- * pane that fails to render shows the error mark, the others stay usable.
+ * Bootstrap 4 tab panes. Panes mount on first activation and stay mounted: form
+ * drafts, results and charts survive tab switches. A pane that fails to render
+ * shows the error mark, the others stay usable.
  */
 export function TabPanes({
   panes,
@@ -202,7 +197,7 @@ export function TabPanes({
               pane.paneLabel === undefined ? tabLinkId(pane.id) : undefined
             }
           >
-            {(pane.eager === true || visited.has(pane.id)) && (
+            {visited.has(pane.id) && (
               <ErrorResetScope shown={active}>
                 <ErrorBoundary>{pane.content}</ErrorBoundary>
               </ErrorResetScope>

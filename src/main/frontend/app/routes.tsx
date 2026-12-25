@@ -15,7 +15,6 @@ import {
   type UrlSearch,
 } from "../core/domain/urlSearch";
 import type { ApiClient } from "../core/api/client";
-import type { LadderFilter } from "../core/queries/stats";
 import {
   CHARACTER_RESOURCE,
   CHARACTER_SEARCH_RESOURCE,
@@ -42,7 +41,6 @@ import {
   followingLadderUrlQuery,
   LADDER_RESOURCE,
   ladderFilterOfUrl,
-  ladderParamsOfUrl,
   ladderRedirect,
   ladderUrlQuery,
   rememberedLadderFilterSearch,
@@ -374,24 +372,10 @@ const teamHistoryUrl: RouteUrl = {
   canonical: "teamHistory",
 };
 
-/** Loads the stats tabs of the URL's filter; the charts need the seasons. */
-function ladderStatsLoads(
-  filterOf: (search: URLSearchParams) => LadderFilter | null,
-): readonly LoadUrl[] {
-  return [
-    urlQueryLoad<LadderStats>(
-      LADDER_STATS_RESOURCE,
-      (client, search) => {
-        const filter = filterOf(search);
-        return filter === null ? null : ladderStatsQuery(client, filter);
-      },
-      { failure: (stats) => stats.failure },
-    ),
-    async (context) => {
-      await loadSeasons(context);
-    },
-  ];
-}
+/** The form's seasons; the stats' charts need them too. */
+const seasonsLoad: LoadUrl = async (context) => {
+  await loadSeasons(context);
+};
 
 const ladderDefaults: Pick<RouteUrl, "defaultSearch" | "loadDefaults"> = {
   defaultSearch: (context) => defaultLadderSearch(loadedSeasons(context)),
@@ -402,8 +386,7 @@ const ladderUrl: RouteUrl = {
     urlQueryLoad(LADDER_RESOURCE, ladderUrlQuery, {
       redirect: ladderRedirect,
     }),
-    // Loaded with the ladder: its tabs show them at once.
-    ...ladderStatsLoads((search) => ladderParamsOfUrl(search)?.filter ?? null),
+    seasonsLoad,
   ]),
   canonical: "ladder",
   ...ladderDefaults,
@@ -411,7 +394,18 @@ const ladderUrl: RouteUrl = {
     rememberedLadderSearch(search, loadedSeasons(context)),
 };
 const ladderFilterUrl: RouteUrl = {
-  show: showUrlLoads("runInView", ladderStatsLoads(ladderFilterOfUrl)),
+  // The stats of every tab, only once one of them is shown.
+  show: showUrlLoads("runInView", [
+    urlQueryLoad<LadderStats>(
+      LADDER_STATS_RESOURCE,
+      (client, search) => {
+        const filter = ladderFilterOfUrl(search);
+        return filter === null ? null : ladderStatsQuery(client, filter);
+      },
+      { failure: (stats) => stats.failure },
+    ),
+    seasonsLoad,
+  ]),
   canonical: "ladderFilter",
   ...ladderDefaults,
   rememberedSearch: (search, context) =>

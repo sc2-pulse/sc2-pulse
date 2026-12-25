@@ -96,9 +96,10 @@ function ladderSearchOf(
 }
 
 /**
- * The stats section: the ladder form, and the ladder and the stats of the URL's
- * filter. The routes' loaders request them; a submit only changes the URL of
- * the shown tab.
+ * The stats section: the ladder form, and the ladder or the stats of the URL's
+ * filter. The routes' loaders request what the shown tab needs: the ladder or
+ * the stats of all the other tabs. A submit only changes the URL of the shown
+ * tab.
  */
 export function StatsSection({ context }: { context: AppContext }) {
   const { contextPath } = useRuntimeConfig();
@@ -200,7 +201,6 @@ export function StatsSection({ context }: { context: AppContext }) {
             {
               id: "stats-global",
               className: "c-height-linked",
-              eager: true,
               content: statsContent(
                 <ActivityTab stats={stats} status={status} />,
               ),
@@ -208,19 +208,16 @@ export function StatsSection({ context }: { context: AppContext }) {
             {
               id: "stats-race",
               className: "c-height-linked",
-              eager: true,
               content: statsContent(<RaceTab stats={stats} status={status} />),
             },
             {
               id: "stats-match-up",
               className: "c-height-linked",
-              eager: true,
               content: <MatchUpTab filter={filter} />,
             },
             {
               id: "stats-league",
               className: "c-height-linked",
-              eager: true,
               content: statsContent(
                 <LeagueTab stats={stats} status={status} />,
               ),
@@ -228,7 +225,6 @@ export function StatsSection({ context }: { context: AppContext }) {
             {
               id: "stats-region",
               className: "c-height-linked",
-              eager: true,
               content: statsContent(
                 <RegionTab stats={stats} status={status} />,
               ),
