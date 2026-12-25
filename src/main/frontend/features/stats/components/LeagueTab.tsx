@@ -5,7 +5,7 @@ import { currentSeasonLabel, leagueRegionTable } from "../model/leagueStats";
 import type { LoadedStatsProps, StatsTabProps } from "./ActivityTab";
 import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
+import { useStatsSeasons } from "./statsData";
 
 const REGION_BAR_CHART: ChartSpec = {
   kind: "bar",
@@ -24,10 +24,6 @@ export function LeagueTab({ stats, status }: StatsTabProps) {
 function League({ stats, status }: LoadedStatsProps) {
   const { activity: ladderStats, leagueStats } = stats;
   const seasons = useStatsSeasons(stats);
-  const headingRef = useLinkedTabHeight(
-    stats,
-    ladderStats !== undefined || leagueStats !== undefined,
-  );
   const [games, teams] = useMemo(
     () =>
       ladderStats === undefined || seasons === undefined
@@ -47,7 +43,7 @@ function League({ stats, status }: LoadedStatsProps) {
     leagueStats === undefined ? "" : currentSeasonLabel(leagueStats);
   return (
     <>
-      <h3 ref={headingRef}>League distribution</h3>
+      <h3>League distribution</h3>
       <StatsCharts status={status}>
         <StatsChartSection
           id="games-played-league"

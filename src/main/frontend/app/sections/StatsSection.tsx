@@ -195,36 +195,32 @@ export function StatsSection({ context }: { context: AppContext }) {
         </nav>
         <TabPanes
           contentId="ladder-all"
+          className="tab-content-tall"
           activeId={activeId}
           panes={[
             { id: LADDER_TAB, content: <LadderTab search={ladderSearch} /> },
             {
               id: "stats-global",
-              className: "c-height-linked",
               content: statsContent(
                 <ActivityTab stats={stats} status={status} />,
               ),
             },
             {
               id: "stats-race",
-              className: "c-height-linked",
               content: statsContent(<RaceTab stats={stats} status={status} />),
             },
             {
               id: "stats-match-up",
-              className: "c-height-linked",
               content: <MatchUpTab filter={filter} />,
             },
             {
               id: "stats-league",
-              className: "c-height-linked",
               content: statsContent(
                 <LeagueTab stats={stats} status={status} />,
               ),
             },
             {
               id: "stats-region",
-              className: "c-height-linked",
               content: statsContent(
                 <RegionTab stats={stats} status={status} />,
               ),

@@ -24,7 +24,7 @@ import {
 import type { LoadedStatsProps, StatsTabProps } from "./ActivityTab";
 import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
+import { useStatsSeasons } from "./statsData";
 
 export const LEAGUE_BAR_CHART: ChartSpec = {
   kind: "bar",
@@ -45,10 +45,6 @@ export function RaceTab({ stats, status }: StatsTabProps) {
 function Race({ stats, status }: LoadedStatsProps) {
   const { filter, activity: ladderStats, leagueStats } = stats;
   const seasons = useStatsSeasons(stats);
-  const headingRef = useLinkedTabHeight(
-    stats,
-    ladderStats !== undefined || leagueStats !== undefined,
-  );
   const [typeName, setTypeName] = useSettingState(STATS_RACE_TYPE);
   const [normalized, setNormalized] = useSettingState(STATS_RACE_NORMALIZE);
   const [deviation, setDeviation] = useSettingState(STATS_RACE_DEVIATION);
@@ -90,7 +86,7 @@ function Race({ stats, status }: LoadedStatsProps) {
   );
   return (
     <>
-      <h3 ref={headingRef}>Race distribution</h3>
+      <h3>Race distribution</h3>
       <form
         className="form-inline form-inline-flex flex-center-wrap-gap mb-3"
         onSubmit={(event) => {

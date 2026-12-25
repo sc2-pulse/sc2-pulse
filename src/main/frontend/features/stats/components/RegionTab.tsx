@@ -3,7 +3,7 @@ import { regionDistribution } from "../model/activity";
 import type { LoadedStatsProps, StatsTabProps } from "./ActivityTab";
 import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
+import { useStatsSeasons } from "./statsData";
 
 // Region distribution by season.
 export function RegionTab({ stats, status }: StatsTabProps) {
@@ -13,7 +13,6 @@ export function RegionTab({ stats, status }: StatsTabProps) {
 function Region({ stats, status }: LoadedStatsProps) {
   const { activity: ladderStats } = stats;
   const seasons = useStatsSeasons(stats);
-  const headingRef = useLinkedTabHeight(stats, ladderStats !== undefined);
   const [games, teams] = useMemo(
     () =>
       ladderStats === undefined || seasons === undefined
@@ -26,7 +25,7 @@ function Region({ stats, status }: LoadedStatsProps) {
   );
   return (
     <>
-      <h3 ref={headingRef}>Region distribution</h3>
+      <h3>Region distribution</h3>
       <StatsCharts status={status}>
         <StatsChartSection
           id="games-played-region"

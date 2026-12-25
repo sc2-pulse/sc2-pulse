@@ -17,7 +17,7 @@ import { ladderStatsTables, queueStatsTables } from "../model/activity";
 import type { LadderStats } from "../urlQuery";
 import { StatsCharts } from "./StatsCharts";
 import { seasonLineChart, StatsChartSection } from "./StatsChartSection";
-import { useLinkedTabHeight, useStatsSeasons } from "./statsData";
+import { useStatsSeasons } from "./statsData";
 
 const NOT_APPLICABLE_FILTERS =
   "Some filters are not applicable: region, league";
@@ -59,10 +59,6 @@ export function ActivityTab({ stats, status }: StatsTabProps) {
 function Activity({ stats, status }: LoadedStatsProps) {
   const { filter, playerBase: queueStats, activity: ladderStats } = stats;
   const seasons = useStatsSeasons(stats);
-  const headingRef = useLinkedTabHeight(
-    stats,
-    queueStats !== undefined || ladderStats !== undefined,
-  );
   const [mode, setMode] = useSettingState(STATS_GLOBAL_MODE);
   const [removeAbnormal, setRemoveAbnormal] = useSettingState(
     STATS_GLOBAL_REMOVE_ABNORMAL_SEASONS,
@@ -125,7 +121,7 @@ function Activity({ stats, status }: LoadedStatsProps) {
   ];
   return (
     <>
-      <h3 ref={headingRef}>Population activity</h3>
+      <h3>Population activity</h3>
       <form
         id="stats-global-form"
         className="form-inline d-flex form-flex form-group-column flex-wrap-gap row-gap-1-5 justify-content-center mb-3"

@@ -1458,11 +1458,13 @@ body .spinner-border
     margin-top: 25vh;
 }
 
-.tab-pane.c-height-linked:not(.active)
+/*
+    Switching to a shorter tab keeps the scroll position: there is always a
+    screen of the page below visible tab links.
+*/
+.tab-content-tall
 {
-    visibility: hidden !important;
-    display: block !important;
-    position: fixed !important;
+    min-height: 100vh;
 }
 
 .nav-pills .nav-link
@@ -1523,14 +1525,6 @@ body .nav-pills .nav-link.active:focus
     color: #007bff;
     background-color: unset;
     border-bottom-color: #007bff;
-}
-
-.tab-pane.c-height-linked:not(.active) {
-    width: 100%;
-    padding-right: 15px;
-    padding-left: 15px;
-    margin-right: auto;
-    margin-left: auto;
 }
 
 .modal-open .modal
@@ -2140,10 +2134,6 @@ body .enhanced-ctl-visible
 }
 
 @media (min-width: 576px) {
-    .tab-pane.c-height-linked:not(.active) {
-        max-width: 540px;
-    }
-
     html
     {
         overflow-y: scroll;
@@ -2151,10 +2141,6 @@ body .enhanced-ctl-visible
 }
 
 @media (min-width: 768px) {
-    .tab-pane.c-height-linked:not(.active) {
-        max-width: 720px;
-    }
-
     .section-cascade section
     {
         margin-left: 1.5rem;
@@ -2177,21 +2163,9 @@ a.unstyled, a.unstyled:hover
     margin: 0 !important;
 }
 
-@media (min-width: 992px) {
-    .tab-pane.c-height-linked:not(.active) {
-        max-width: 960px;
-    }
-}
-
 @media (max-width: 991px) {
     .log-entries time {
         width: 100%;
-    }
-}
-
-@media (min-width: 1200px) {
-    .tab-pane.c-height-linked:not(.active) {
-        max-width: 1140px;
     }
 }
 
