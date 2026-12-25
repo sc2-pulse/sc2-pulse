@@ -39,6 +39,39 @@ describe("Tooltip", () => {
       expect(screen.queryByRole("tooltip")).toBeNull();
     });
     expect(trigger).not.toHaveAttribute("aria-describedby");
+
+    await user.hover(trigger);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Loading...");
+  });
+
+  it("stays open when the pointer returns while it fades out", async () => {
+    const user = userEvent.setup();
+    render(
+      <Tooltip content="Help">
+        {(props) => (
+          <button type="button" {...props}>
+            trigger
+          </button>
+        )}
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "trigger" });
+    await user.hover(trigger);
+    const tooltip = screen.getByRole("tooltip");
+    await waitFor(() => {
+      expect(tooltip).toHaveClass("show");
+    });
+
+    await user.unhover(trigger);
+    expect(tooltip).not.toHaveClass("show");
+    await user.hover(trigger);
+    // Longer than the fade.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+
+    expect(screen.getByRole("tooltip")).toBe(tooltip);
+    expect(tooltip).toHaveClass("show");
   });
 
   it("shows on keyboard focus and hides on Esc without moving focus", async () => {
