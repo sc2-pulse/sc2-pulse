@@ -41,7 +41,7 @@ public class AppShellController
         "race", AppView.STATS_RACE,
         "league", AppView.STATS_LEAGUE,
         "region", AppView.STATS_REGION,
-        "tier", AppView.STATS_TIER
+        "tiers", AppView.STATS_TIER
     );
     private record SearchTab(AppView view, AppRoute route){}
     private static final Map<String, SearchTab> SEARCH_TABS = Map.of
@@ -198,7 +198,7 @@ public class AppShellController
         );
     }
 
-    @GetMapping("/ladder/{tab:activity|race|league|region|tier}")
+    @GetMapping("/ladder/{tab:activity|race|league|region|tiers}")
     public String stats
     (
         @PathVariable("tab") String tab,

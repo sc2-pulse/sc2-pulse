@@ -283,9 +283,9 @@ describe("Stats section", () => {
     expect(api.stats).toEqual([]);
     expect(byId("stats-race")).toBeEmptyDOMElement();
 
-    await user.click(statsTab("Tier"));
+    await user.click(statsTab("Tiers"));
 
-    expect(history.location.href).toBe(`/ladder/tier?${FILTER}`);
+    expect(history.location.href).toBe(`/ladder/tiers?${FILTER}`);
     await waitFor(() => {
       expect(byId("stats-tier")).toHaveTextContent("1-2");
     });

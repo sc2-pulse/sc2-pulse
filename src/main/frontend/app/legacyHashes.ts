@@ -29,7 +29,7 @@ const STATS_TABS: Readonly<Record<string, string>> = {
   "stats-match-up": "/stats/match-up",
   "stats-league": "/ladder/league",
   "stats-region": "/ladder/region",
-  "stats-tier": "/ladder/tier",
+  "stats-tier": "/ladder/tiers",
 };
 
 const CHARACTER_TABS: Readonly<Record<string, string>> = {

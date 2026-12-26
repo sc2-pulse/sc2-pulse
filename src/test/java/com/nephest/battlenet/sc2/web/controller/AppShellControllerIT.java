@@ -251,7 +251,7 @@ public class AppShellControllerIT
             "/ladder/race",
             "/ladder/league",
             "/ladder/region",
-            "/ladder/tier",
+            "/ladder/tiers",
             "/stats",
             "/stats/online",
             "/stats/match-up",
@@ -397,8 +397,8 @@ public class AppShellControllerIT
             ),
             Arguments.of
             (
-                "/ladder/tier", "Tier MMR ranges - SC2 Pulse",
-                HOME_DESCRIPTION, "/ladder/tier", "website"
+                "/ladder/tiers", "Tier MMR ranges - SC2 Pulse",
+                HOME_DESCRIPTION, "/ladder/tiers", "website"
             ),
             Arguments.of
             (

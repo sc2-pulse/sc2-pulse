@@ -56,7 +56,7 @@ const STATS_TABS: readonly StatsTab[] = [
   { id: "stats-match-up", label: "Match-up", path: "/stats/match-up" },
   { id: "stats-league", label: "League", path: "/ladder/league" },
   { id: "stats-region", label: "Region", path: "/ladder/region" },
-  { id: "stats-tier", label: "Tier", path: "/ladder/tier" },
+  { id: "stats-tier", label: "Tiers", path: "/ladder/tiers" },
 ];
 
 /** The parsed URL; null for a bare or an invalid one (the loader reports it). */

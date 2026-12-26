@@ -146,7 +146,7 @@ const tab = (navId: string, name: string) =>
 it("keeps the page when a tab fails; the tab recovers with another search", async () => {
   const gate = createGate();
   const context = apiContext({}, gate.opened);
-  const { user } = await mount(`/ladder/tier?${FILTER}`, context);
+  const { user } = await mount(`/ladder/tiers?${FILTER}`, context);
 
   await waitFor(() => {
     expect(errorMark("stats-tier")).toBeInTheDocument();
@@ -166,14 +166,14 @@ it("keeps the page when a tab fails; the tab recovers with another search", asyn
 
   // Shown again, it retries.
   act(() => {
-    context.navigation.navigate(`/ladder/tier?${FILTER}`);
+    context.navigation.navigate(`/ladder/tiers?${FILTER}`);
   });
   await waitFor(() => {
     expect(reported).toHaveLength(2);
   });
   expect(errorMark("stats-tier")).toBeInTheDocument();
   act(() => {
-    context.navigation.navigate(`/ladder/tier?${FILTER_2V2}`);
+    context.navigation.navigate(`/ladder/tiers?${FILTER_2V2}`);
   });
   // The tabs still get the previous stats, the tier tab would fail again.
   await waitFor(() => {

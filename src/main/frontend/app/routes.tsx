@@ -512,7 +512,7 @@ const LADDER_TABS = {
   race: "stats-race",
   league: "stats-league",
   region: "stats-region",
-  tier: "stats-tier",
+  tiers: "stats-tier",
 };
 const SEARCH_TABS = {
   players: "search",
