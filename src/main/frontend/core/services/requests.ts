@@ -3,6 +3,9 @@
 
 /**
  * Runs `task` as a user request. Never rejects: a failure is shown by the
- * app. Resolves true if the task succeeded.
+ * app. Resolves true if the task succeeded. The task may tell that the views
+ * show its content before it ends.
  */
-export type RunRequest = (task: () => Promise<void>) => Promise<boolean>;
+export type RunRequest = (
+  task: (contentShown: () => void) => Promise<void>,
+) => Promise<boolean>;

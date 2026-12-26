@@ -4,6 +4,7 @@
 
 import {
   CancelledError,
+  hashKey,
   notifyManager,
   type InfiniteData,
   type QueryClient,
@@ -22,15 +23,23 @@ import { seededStaleTime } from "./seeds";
  * @param resource the first element of the resource's query keys
  * @param urlQuery the URL's query; null if the URL requests nothing (a bare
  * route). It may throw for invalid parameters: the promise rejects.
+ * @param onShown told once when the views show the URL's data: older data at
+ * once, new data before it's painted, so the page can scroll to it. Not told
+ * after a failure.
  * @returns the URL's data; undefined without a query or if it was cancelled
  */
 export function loadUrlQuery<T>(
   queryClient: QueryClient,
   resource: string,
   urlQuery: () => QueryDefinition<T> | null,
+  onShown?: () => void,
 ): Promise<T | undefined> {
-  return loadUrl(queryClient, resource, urlQuery, (query, staleTime) =>
-    queryClient.query({ ...query, staleTime }),
+  return loadUrl(
+    queryClient,
+    resource,
+    urlQuery,
+    (query, staleTime) => queryClient.query({ ...query, staleTime }),
+    onShown,
   );
 }
 
@@ -43,17 +52,24 @@ export function loadUrlPages<TPage>(
   queryClient: QueryClient,
   resource: string,
   urlPages: () => InfiniteQueryDefinition<TPage> | null,
+  onShown?: () => void,
 ): Promise<InfiniteData<TPage, string | null> | undefined> {
-  return loadUrl(queryClient, resource, urlPages, async (query, staleTime) => {
-    const { queryKey } = query;
-    const isResubmitted =
-      queryClient.getQueryState(queryKey)?.isInvalidated === true;
-    if (!isResubmitted)
-      return queryClient.infiniteQuery({ ...query, staleTime });
-    // The request of a next page would be used for this one.
-    await queryClient.cancelQueries({ queryKey, exact: true });
-    return queryClient.infiniteQuery({ ...query, staleTime, pages: 1 });
-  });
+  return loadUrl(
+    queryClient,
+    resource,
+    urlPages,
+    async (query, staleTime) => {
+      const { queryKey } = query;
+      const isResubmitted =
+        queryClient.getQueryState(queryKey)?.isInvalidated === true;
+      if (!isResubmitted)
+        return queryClient.infiniteQuery({ ...query, staleTime });
+      // The request of a next page would be used for this one.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      return queryClient.infiniteQuery({ ...query, staleTime, pages: 1 });
+    },
+    onShown,
+  );
 }
 
 async function loadUrl<T, Q extends { readonly queryKey: QueryKey }>(
@@ -61,6 +77,7 @@ async function loadUrl<T, Q extends { readonly queryKey: QueryKey }>(
   resource: string,
   urlQuery: () => Q | null,
   request: (query: Q, staleTime: number) => Promise<T>,
+  onShown: () => void = () => undefined,
 ): Promise<T | undefined> {
   let query: Q | null = null;
   try {
@@ -70,15 +87,19 @@ async function loadUrl<T, Q extends { readonly queryKey: QueryKey }>(
   }
   if (query === null) return undefined;
   const staleTime = seededStaleTime(queryClient, query.queryKey);
-  if (isShown(queryClient, query))
+  if (isShown(queryClient, query)) {
+    onShown();
     return queryClient.getQueryData<T>(query.queryKey);
+  }
+  const unsubscribe = whenShown(queryClient, query, onShown);
   try {
     return await request(query, staleTime);
   } catch (error) {
     if (!(error instanceof CancelledError)) throw error;
     return undefined;
   } finally {
-    // The request ends once the views show its result, e.g. to scroll to it.
+    unsubscribe();
+    // The request ends once the views show its result.
     await viewsNotified();
   }
 }
@@ -109,6 +130,34 @@ function isShown(
     query.state.status === "success" &&
     !query.state.isInvalidated
   );
+}
+
+/** See `onShown` of {@link loadUrlQuery}; returns its cancellation. */
+function whenShown(
+  queryClient: QueryClient,
+  { queryKey }: { readonly queryKey: QueryKey },
+  onShown: () => void,
+): () => void {
+  if (queryClient.getQueryState(queryKey)?.status === "success") {
+    onShown();
+    return () => undefined;
+  }
+  const hash = hashKey(queryKey);
+  const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
+    if (
+      event.type !== "updated" ||
+      event.action.type !== "success" ||
+      event.query.queryHash !== hash
+    )
+      return;
+    unsubscribe();
+    // In the batch that notifies the views, after them. React renders them in a
+    // microtask.
+    notifyManager.schedule(() => {
+      queueMicrotask(onShown);
+    });
+  });
+  return unsubscribe;
 }
 
 // The cache notifies its observers in scheduled batches, in order.

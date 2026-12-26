@@ -20,6 +20,7 @@ describe("createRequestStatus", () => {
     await expect(task).resolves.toBe(true);
     expect(status.getState()).toEqual({
       pending: 0,
+      awaited: 0,
       blocking: 0,
       error: null,
       versionChanged: false,
@@ -73,6 +74,7 @@ describe("createRequestStatus", () => {
 
     expect(status.getState()).toEqual({
       pending: 0,
+      awaited: 0,
       blocking: 0,
       error: null,
       versionChanged: true,

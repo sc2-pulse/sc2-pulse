@@ -117,6 +117,8 @@ type LoadUrl = (
   context: AppContext,
   search: URLSearchParams,
   redirectTo: (search: URLSearchParams) => void,
+  /** Call once the views show the URL's data. */
+  onShown: () => void,
 ) => Promise<void>;
 
 interface LoadUrlOptions<T> {
@@ -147,9 +149,12 @@ function urlQueryLoad<T>(
   ) => QueryDefinition<T> | null,
   { redirect = () => null, failure = () => undefined }: LoadUrlOptions<T> = {},
 ): LoadUrl {
-  return async ({ queryClient, api }, search, redirectTo) => {
-    const data = await loadUrlQuery(queryClient, resource, () =>
-      urlQuery(api, search),
+  return async ({ queryClient, api }, search, redirectTo, onShown) => {
+    const data = await loadUrlQuery(
+      queryClient,
+      resource,
+      () => urlQuery(api, search),
+      onShown,
     );
     if (data === undefined) return;
     const reason = failure(data);
@@ -172,8 +177,14 @@ function showUrlLoads(
 ): ShowUrl {
   return async (context, search) => {
     const redirectTo = context.navigation.prepareRedirect();
-    await context.requestStatus[run](async () => {
-      await Promise.all(loads.map((load) => load(context, search, redirectTo)));
+    await context.requestStatus[run](async (contentShown) => {
+      let awaited = loads.length;
+      const onShown = () => {
+        if (--awaited === 0) contentShown();
+      };
+      await Promise.all(
+        loads.map((load) => load(context, search, redirectTo, onShown)),
+      );
     });
   };
 }
@@ -199,8 +210,13 @@ function showUrlPages<TPage>(
   ) => InfiniteQueryDefinition<TPage>,
 ): ShowUrl {
   return showUrlLoads("runInView", [
-    async ({ queryClient, api }, search) => {
-      await loadUrlPages(queryClient, resource, () => urlPages(api, search));
+    async ({ queryClient, api }, search, _, onShown) => {
+      await loadUrlPages(
+        queryClient,
+        resource,
+        () => urlPages(api, search),
+        onShown,
+      );
     },
   ]);
 }
@@ -373,7 +389,9 @@ const teamHistoryUrl: RouteUrl = {
 };
 
 /** The form's seasons; the stats' charts need them too. */
-const seasonsLoad: LoadUrl = async (context) => {
+const seasonsLoad: LoadUrl = async (context, _, __, onShown) => {
+  // Not the content of the URL.
+  onShown();
   await loadSeasons(context);
 };
 

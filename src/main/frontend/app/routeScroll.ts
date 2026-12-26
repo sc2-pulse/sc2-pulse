@@ -1,9 +1,9 @@
 // Scroll positions of route changes: a new URL's content (direct load, in-app
-// link) scrolls into view once loaded; back/forward and reloads restore the
-// entry's position, like the browser does for pages; tab switches and in-place
-// loads keep the position. A submitted form scrolls to its result, also if its
-// URL was shown. Views that record their URL after showing it (form results,
-// pages) scroll themselves.
+// link) scrolls into view once it's shown, also if it's older content that is
+// loaded again; back/forward and reloads restore the entry's position, like the
+// browser does for pages; tab switches and in-place loads keep the position. A
+// submitted form scrolls to its result, also if its URL was shown. Views that
+// record their URL after showing it (form results, pages) scroll themselves.
 
 import {
   pageScrollY,
@@ -14,7 +14,10 @@ import {
 } from "../core/browser/environment";
 import type { KeyValueStorage } from "../core/settings/storage";
 import type { AppRouter } from "./router";
-import { afterRequests, type RequestStatus } from "./services/requestStatus";
+import {
+  afterContentShown,
+  type RequestStatus,
+} from "./services/requestStatus";
 import { keepsScroll, isSubmitted } from "./services/navigation";
 
 /** Session storage key of the entries' positions (reloads restore them). */
@@ -100,7 +103,7 @@ export function setupRouteScroll(
       target === undefined ? undefined : shownSearch.get(target);
     if (target !== undefined) shownSearch.set(target, location.searchStr);
     if (current !== "push" && saved !== undefined) {
-      cancelScroll = afterRequests(requestStatus, () => {
+      cancelScroll = afterContentShown(requestStatus, () => {
         scrollPageTo(saved);
       });
       return;
@@ -112,7 +115,7 @@ export function setupRouteScroll(
         (location.searchStr !== "" && location.searchStr !== previousSearch)) &&
       !keepsScroll(location.state)
     )
-      cancelScroll = afterRequests(requestStatus, () => {
+      cancelScroll = afterContentShown(requestStatus, () => {
         scrollShownIntoView(target);
       });
   });

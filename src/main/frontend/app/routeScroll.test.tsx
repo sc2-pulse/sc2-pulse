@@ -10,6 +10,7 @@ import { createAppRouter } from "./router";
 import { MemoryStorage } from "../core/settings/storage";
 import { SCROLL_POSITIONS_KEY, setupRouteScroll } from "./routeScroll";
 import { testAppContext } from "./testing/appContext";
+import { createGate, type Gate } from "../core/services/testing/fakes";
 
 const TEAMS = "/search/teams?queue=LOTV_1V1&league=BRONZE";
 
@@ -83,6 +84,100 @@ describe("route scroll", () => {
 
     await waitFor(() => {
       expect(scrolled).toEqual(["team-search-container"]);
+    });
+  });
+
+  describe("with teams", () => {
+    const OTHER_TEAMS = TEAMS.replace("BRONZE", "SILVER");
+    /** The shown teams' text at every scroll. */
+    let shownTeams: (string | null)[];
+    /** The next requests wait for it. */
+    let gate: Gate | undefined;
+    let isFailing: boolean;
+    let requestCount: number;
+
+    beforeEach(() => {
+      shownTeams = [];
+      gate = undefined;
+      isFailing = false;
+      requestCount = 0;
+      vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(
+        function (this: Element) {
+          shownTeams.push(this.querySelector("td.rating")?.textContent ?? null);
+        },
+      );
+    });
+
+    // One team, its rating is the request's number.
+    const teamsContext = () =>
+      testAppContext({
+        fetch: async (input) => {
+          const { url } = new Request(input);
+          if (new URL(url).pathname !== "/api/teams")
+            return new Response(null, { status: 404 });
+          const rating = ++requestCount;
+          await gate?.opened;
+          if (isFailing) return new Response(null, { status: 500 });
+          return Response.json([
+            {
+              id: rating,
+              rating,
+              wins: 1,
+              losses: 1,
+              ties: 0,
+              divisionId: 1,
+              league: { type: 0, queueType: 201, teamType: 0 },
+              legacyId: "1.1.1",
+              region: "EU",
+              season: 1,
+            },
+          ]);
+        },
+      });
+
+    // The view renders before the page scrolls: relies on the order in which
+    // TanStack Query notifies the views and the query cache's subscribers.
+    it("scrolls once the view shows the new content", async () => {
+      gate = createGate();
+      const ctx = await renderApp(at(TEAMS), teamsContext());
+      await waitFor(() => {
+        expect(ctx.requestStatus.getState().awaited).toBe(1);
+      });
+      expect(shownTeams).toEqual([]);
+
+      gate.open();
+      await settled(ctx);
+
+      expect(shownTeams).toEqual(["1"]);
+    });
+
+    it("scrolls to older content at once, not again when it's refreshed", async () => {
+      const ctx = await renderApp(at(TEAMS), teamsContext());
+      await settled(ctx);
+      ctx.navigation.navigate(OTHER_TEAMS);
+      await waitFor(() => {
+        expect(shownTeams).toEqual(["1", "2"]);
+      });
+      await settled(ctx);
+      gate = createGate();
+
+      ctx.navigation.navigate(TEAMS);
+      await waitFor(() => {
+        expect(shownTeams).toEqual(["1", "2", "1"]);
+      });
+      expect(ctx.requestStatus.getState().pending).toBe(1);
+      gate.open();
+      await settled(ctx);
+
+      expect(document.querySelector("td.rating")).toHaveTextContent("3");
+      expect(shownTeams).toHaveLength(3);
+    });
+
+    it("scrolls to a failed load", async () => {
+      isFailing = true;
+      await settled(await renderApp(at(TEAMS), teamsContext()));
+
+      expect(shownTeams).toEqual([null]);
     });
   });
 

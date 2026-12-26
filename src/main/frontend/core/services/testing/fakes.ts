@@ -21,7 +21,7 @@ export function recordingRequests(calls: string[] = []): RecordedRequests {
     run: async (task) => {
       calls.push("begin");
       try {
-        await task();
+        await task(() => undefined);
       } catch (error) {
         calls.push(`error: ${errorMessage(error)}`);
         return false;
