@@ -1369,59 +1369,8 @@
       "MapStatsFilmSpec" : {
         "properties" : {
           "frameDuration" : {
-            "properties" : {
-              "nano" : {
-                "format" : "int32",
-                "type" : "integer"
-              },
-              "negative" : {
-                "type" : "boolean"
-              },
-              "seconds" : {
-                "format" : "int64",
-                "type" : "integer"
-              },
-              "units" : {
-                "items" : {
-                  "properties" : {
-                    "dateBased" : {
-                      "type" : "boolean"
-                    },
-                    "duration" : {
-                      "properties" : {
-                        "nano" : {
-                          "format" : "int32",
-                          "type" : "integer"
-                        },
-                        "negative" : {
-                          "type" : "boolean"
-                        },
-                        "seconds" : {
-                          "format" : "int64",
-                          "type" : "integer"
-                        },
-                        "zero" : {
-                          "type" : "boolean"
-                        }
-                      },
-                      "type" : "object"
-                    },
-                    "durationEstimated" : {
-                      "type" : "boolean"
-                    },
-                    "timeBased" : {
-                      "type" : "boolean"
-                    }
-                  },
-                  "type" : "object"
-                },
-                "type" : "array"
-              },
-              "zero" : {
-                "type" : "boolean"
-              }
-            },
-            "type" : "object"
+            "format" : "duration",
+            "type" : "string"
           },
           "id" : {
             "format" : "int32",

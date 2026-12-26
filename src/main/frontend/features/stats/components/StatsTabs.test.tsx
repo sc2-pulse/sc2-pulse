@@ -35,7 +35,7 @@ const FILTER: LadderFilter = {
 const FILM = {
   maps: { "1": { id: 1, name: "Alpha" } },
   specs: {
-    "10": { id: 10, race: "TERRAN", versusRace: "ZERG", frameDuration: {} },
+    "10": { id: 10, race: "TERRAN", versusRace: "ZERG", frameDuration: "PT1M" },
   },
   films: {
     "1": {

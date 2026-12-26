@@ -31,6 +31,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import jakarta.servlet.ServletContext;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -90,6 +91,12 @@ public class SpringDocConfig
             (
                 BigDecimal.class,
                 new StringSchema().format("decimal")
+            )
+            // Jackson serializes them as ISO-8601 strings, e.g. PT1M
+            .replaceWithSchema
+            (
+                Duration.class,
+                new StringSchema().format("duration")
             );
     }
 

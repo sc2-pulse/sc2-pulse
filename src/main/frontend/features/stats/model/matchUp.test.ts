@@ -18,8 +18,8 @@ import { THEME } from "../../../core/domain/enums";
 const FILM: LadderMapStatsFilm = {
   maps: { "1": { id: 1, name: "Beta" }, "2": { id: 2, name: "Alpha" } },
   specs: {
-    "10": { id: 10, race: "TERRAN", versusRace: "ZERG", frameDuration: {} },
-    "11": { id: 11, race: "ZERG", versusRace: "TERRAN", frameDuration: {} },
+    "10": { id: 10, race: "TERRAN", versusRace: "ZERG", frameDuration: "PT1M" },
+    "11": { id: 11, race: "ZERG", versusRace: "TERRAN", frameDuration: "PT1M" },
   },
   films: {
     "1": film(1, 10, 1),
