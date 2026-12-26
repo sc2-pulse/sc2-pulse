@@ -1,5 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -98,14 +105,15 @@ function renderTab(
   storage = new MemoryStorage(),
 ) {
   const queryClient = new QueryClient();
-  if (teams !== null)
+  const load = (loaded: readonly LadderTeam[]) =>
     queryClient.setQueryData(
       teamSearchQuery(
         CLIENT,
         parseTeamSearchParams(new URLSearchParams(URL_SEARCH)),
       ).queryKey,
-      { teams, loadedAt: LOADED_AT },
+      { teams: loaded, loadedAt: LOADED_AT },
     );
+  if (teams !== null) load(teams);
   const settings = new SettingsStore(storage);
   const buffer = createEntityBuffer(() => LOADED_AT);
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -136,15 +144,12 @@ function renderTab(
     />,
     { wrapper },
   );
-  return { buffer };
+  return { buffer, load };
 }
 
-function rowIds(): (string | null)[] {
-  return Array.from(
-    document.querySelectorAll("#team-search-teams tbody tr"),
-    (row) => row.getAttribute("data-team-id"),
-  );
-}
+const rows = () =>
+  Array.from(document.querySelectorAll("#team-search-teams tbody tr"));
+const rowIds = () => rows().map((row) => row.getAttribute("data-team-id"));
 
 describe("TeamSearchTab", () => {
   it("submits the URL of the fuzzy search, hiding the table until one is loaded", async () => {
@@ -208,6 +213,30 @@ describe("TeamSearchTab", () => {
 
     expect(rowIds()).toEqual(["1", "2"]);
     expect(storage.getItem("search-team-sort")).toBe("lastPlayedTimestamp");
+  });
+
+  it("moves the rows for another sort and updates them in place for other teams", async () => {
+    const user = userEvent.setup();
+    const storage = new MemoryStorage({ "search-team-sort": "rating" });
+    const { load } = renderTab([TEAM, OLD_TEAM], storage);
+    const [oldTeamRow, teamRow] = rows();
+
+    await user.selectOptions(
+      screen.getByLabelText("Sort"),
+      "lastPlayedTimestamp",
+    );
+    expect(rows()[0]).toBe(teamRow);
+    expect(rows()[1]).toBe(oldTeamRow);
+    load([
+      { ...TEAM, id: 3 },
+      { ...OLD_TEAM, id: 4 },
+    ]);
+
+    await waitFor(() => {
+      expect(rowIds()).toEqual(["3", "4"]);
+    });
+    expect(rows()[0]).toBe(teamRow);
+    expect(rows()[1]).toBe(oldTeamRow);
   });
 
   it("shows the team rows", () => {

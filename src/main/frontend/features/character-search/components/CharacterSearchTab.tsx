@@ -112,6 +112,7 @@ export function CharacterSearchTab({
                 id="search-table"
                 caption="Players"
                 characters={characters}
+                reuseRows
               />
             </>
           )}

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { LadderTeam } from "../../core/queries/teams";
 import {
+  COMPARE_TEAMS,
   lastPlayedStatus,
   parseTeamSearchForm,
   parseTeamSearchParams,
-  sortTeams,
   submittedTeamSearch,
   teamSearchFields,
   teamSearchUrlParams,
@@ -189,7 +189,7 @@ describe("teamSearchFields", () => {
   });
 });
 
-describe("sortTeams", () => {
+describe("COMPARE_TEAMS", () => {
   const teams = [
     team(1, 3000, "2020-01-01T00:00:00Z"),
     team(2, 2000, null),
@@ -197,13 +197,15 @@ describe("sortTeams", () => {
   ];
 
   it("sorts by the last game, teams without one last", () => {
-    expect(sortTeams(teams, "lastPlayedTimestamp").map((t) => t.id)).toEqual([
-      3, 1, 2,
-    ]);
+    expect(
+      teams.toSorted(COMPARE_TEAMS.lastPlayedTimestamp).map((t) => t.id),
+    ).toEqual([3, 1, 2]);
   });
 
   it("sorts by MMR", () => {
-    expect(sortTeams(teams, "rating").map((t) => t.id)).toEqual([1, 2, 3]);
+    expect(teams.toSorted(COMPARE_TEAMS.rating).map((t) => t.id)).toEqual([
+      1, 2, 3,
+    ]);
   });
 });
 

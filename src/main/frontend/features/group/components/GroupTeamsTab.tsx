@@ -118,6 +118,7 @@ export function GroupTeamsTab({
           className="table-team teams table-selectable-row"
           teams={shown?.teams ?? []}
           loadedAt={shown?.loadedAt ?? 0}
+          reuseRows
         />
       </div>
       {shown === null && <LoadingIndicator status={status} />}

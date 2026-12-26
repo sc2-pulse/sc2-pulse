@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { TEAM_SEARCH_SORT } from "../../../core/settings/keys";
 import { useApiClient } from "../../../ui/api";
 import { classNames } from "../../../ui/classNames";
@@ -10,7 +9,7 @@ import { useSetting } from "../../../ui/settings";
 import { useUrlForm } from "../../../ui/useUrlForm";
 import { useUrlQuery } from "../../../ui/useUrlQuery";
 import {
-  sortTeams,
+  COMPARE_TEAMS,
   submittedTeamSearch,
   teamSearchOfUrl,
   teamSearchUrlParams,
@@ -51,10 +50,6 @@ export function TeamSearchTab({ search, showError }: TeamSearchTabProps) {
   );
   // Changing the sort reorders the shown teams.
   const sort = useSetting(TEAM_SEARCH_SORT);
-  const teams = useMemo(
-    () => (shown === undefined ? [] : sortTeams(shown.teams, sort)),
-    [shown, sort],
-  );
 
   const submit = (fields: TeamSearchFields) => {
     let params: TeamSearchParams;
@@ -94,8 +89,10 @@ export function TeamSearchTab({ search, showError }: TeamSearchTabProps) {
           containerId="team-search-container"
           id="team-search-teams"
           className={shown === undefined ? "d-none" : undefined}
-          teams={teams}
+          teams={shown?.teams ?? []}
           loadedAt={shown?.loadedAt ?? 0}
+          reuseRows
+          compareTeams={COMPARE_TEAMS[sort]}
         />
       </div>
     </>

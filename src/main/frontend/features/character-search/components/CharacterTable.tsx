@@ -11,6 +11,7 @@ import {
 import { LEAGUE_ICON_URLS } from "../../../ui/leagueIcons";
 import { classNames } from "../../../ui/classNames";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
+import { rowKeys } from "../../../ui/rowKeys";
 import { useSetting } from "../../../ui/settings";
 import { PlayerLink } from "../../player";
 import { orderSearchCharacters, shownSearchStats } from "../model";
@@ -33,6 +34,8 @@ export interface CharacterTableProps {
   characters: readonly LadderDistinctCharacter[];
   /** The row of this character is marked active (the character view's). */
   activeCharacterId?: number | undefined;
+  /** For lists whose characters change all at once, see {@link rowKeys}. */
+  reuseRows?: boolean;
 }
 
 export function CharacterTable({
@@ -43,7 +46,13 @@ export function CharacterTable({
   allQueueHeaders = false,
   characters,
   activeCharacterId,
+  reuseRows = false,
 }: CharacterTableProps) {
+  const keys = rowKeys(
+    characters,
+    ({ members }) => members.character.id,
+    reuseRows,
+  );
   const queue = allQueueHeaders ? "All" : "1v1";
   const includePrevious = useSetting(PLAYER_SEARCH_STATS_INCLUDE_PREVIOUS);
   const grayOutPrevious = useSetting(PLAYER_SEARCH_STATS_GRAY_OUT_PREVIOUS);
@@ -73,10 +82,9 @@ export function CharacterTable({
         </thead>
         <tbody>
           {orderSearchCharacters(characters, includePrevious).map(
-            (character, index) => (
+            (character) => (
               <CharacterRow
-                // Ids are never null in practice; the index is a fallback.
-                key={character.members.character.id ?? `index-${String(index)}`}
+                key={keys.get(character)}
                 character={character}
                 active={
                   activeCharacterId !== undefined &&

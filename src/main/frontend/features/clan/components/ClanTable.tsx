@@ -6,6 +6,7 @@ import { classNames } from "../../../ui/classNames";
 import { useFormats } from "../../../ui/formats";
 import { LeagueIcons } from "../../../ui/LeagueIcons";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
+import { rowKeys } from "../../../ui/rowKeys";
 import { ClanBufferToggle } from "../../../ui/BufferToggle";
 import { gamesPerActiveMemberPerDay } from "../model";
 import { ClanTagLink } from "./ClanTagLink";
@@ -18,6 +19,8 @@ export interface ClanTableProps {
   clans: readonly Clan[];
   /** Content before the misc cell's toggle, e.g. the buffer's group select. */
   miscPrefix?: (clan: Clan) => ReactNode;
+  /** For lists whose clans change all at once, see {@link rowKeys}. */
+  reuseRows?: boolean;
 }
 
 export function ClanTable({
@@ -26,7 +29,9 @@ export function ClanTable({
   className,
   clans,
   miscPrefix,
+  reuseRows = false,
 }: ClanTableProps) {
+  const keys = rowKeys(clans, ({ id }) => id, reuseRows);
   return (
     <div id={containerId} className="table-responsive">
       <table
@@ -47,10 +52,9 @@ export function ClanTable({
           </tr>
         </thead>
         <tbody>
-          {clans.map((clan, index) => (
-            // Ids are never null in practice; the index is a fallback.
+          {clans.map((clan) => (
             <ClanRow
-              key={clan.id ?? `index-${String(index)}`}
+              key={keys.get(clan)}
               clan={clan}
               miscPrefix={miscPrefix?.(clan)}
             />

@@ -129,6 +129,7 @@ export function ClanSearchTab({ search, showError }: ClanSearchTabProps) {
                 containerId="search-result-clan-table-container"
                 id="search-result-clan"
                 clans={shown.clans}
+                reuseRows
               />
             </>
           )}

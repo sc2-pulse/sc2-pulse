@@ -20,6 +20,7 @@ import { useFormats } from "../../../ui/formats";
 import { LeagueIcons } from "../../../ui/LeagueIcons";
 import { Popover } from "../../../ui/Popover";
 import { REGION_FLAG_URLS } from "../../../ui/regionFlags";
+import { rowKeys } from "../../../ui/rowKeys";
 import { useRuntimeConfig } from "../../../ui/runtimeConfig";
 import { Table } from "../../../ui/Table";
 import { HintHeader } from "../../../ui/HintHeader";
@@ -43,12 +44,10 @@ export interface TeamTableProps {
   rankTopPercentage?: RankTopPercentage;
   /** From this breakpoint on, two members share a line. */
   membersBreakpoint?: "lg" | "xl" | undefined;
-  /**
-   * Other teams update the rows in place instead of replacing them. Faster for
-   * pages, where all teams change at once; focus and an open popover stay with
-   * the row, not the team.
-   */
+  /** For lists whose teams change all at once, see {@link rowKeys}. */
   reuseRows?: boolean;
+  /** Sorts the teams; the given order by default. */
+  compareTeams?: (a: LadderTeam, b: LadderTeam) => number;
 }
 
 /**
@@ -83,8 +82,12 @@ export function TeamTable({
   rankTopPercentage = "global",
   membersBreakpoint,
   reuseRows = false,
+  compareTeams,
 }: TeamTableProps) {
-  const percentages = topPercentages(teams, rankTopPercentage);
+  const keys = rowKeys(teams, ({ id }) => id, reuseRows);
+  const rows =
+    compareTeams === undefined ? teams : teams.toSorted(compareTeams);
+  const percentages = topPercentages(rows, rankTopPercentage);
   return (
     <div id={containerId} className="table-responsive">
       <table
@@ -106,10 +109,9 @@ export function TeamTable({
           </tr>
         </thead>
         <tbody>
-          {teams.map((team, index) => (
-            // Ids are never null in practice; the index is a fallback.
+          {rows.map((team, index) => (
             <TeamRow
-              key={reuseRows ? index : (team.id ?? `index-${String(index)}`)}
+              key={keys.get(team)}
               team={team}
               loadedAt={loadedAt}
               topPercentage={percentages[index]}
@@ -118,7 +120,7 @@ export function TeamTable({
               className={
                 showFormat &&
                 index > 0 &&
-                teams[index - 1]?.league.queueType !== team.league.queueType
+                rows[index - 1]?.league.queueType !== team.league.queueType
                   ? "section-splitter"
                   : undefined
               }

@@ -270,15 +270,13 @@ function lastPlayedMillis(team: LadderTeam): number {
 }
 
 /** Descending by the last game or MMR; teams without a last game go last. */
-export function sortTeams(
-  teams: readonly LadderTeam[],
-  sort: TeamSearchSort,
-): readonly LadderTeam[] {
-  const value =
-    sort === "rating" ? (team: LadderTeam) => team.rating : lastPlayedMillis;
+export const COMPARE_TEAMS: Readonly<
+  Record<TeamSearchSort, (a: LadderTeam, b: LadderTeam) => number>
+> = {
   // Two teams without a last game: NaN, equal.
-  return teams.toSorted((a, b) => value(b) - value(a) || 0);
-}
+  lastPlayedTimestamp: (a, b) => lastPlayedMillis(b) - lastPlayedMillis(a) || 0,
+  rating: (a, b) => b.rating - a.rating,
+};
 
 // Team rows.
 
