@@ -20,6 +20,7 @@ import static org.openqa.selenium.support.ui.ExpectedConditions.textToBe;
 import static org.openqa.selenium.support.ui.ExpectedConditions.visibilityOf;
 
 import com.nephest.battlenet.sc2.config.AllTestConfig;
+import com.nephest.battlenet.sc2.config.DevProfilesResolver;
 import com.nephest.battlenet.sc2.discord.DiscordTest;
 import com.nephest.battlenet.sc2.extension.AutoConfigureDatabase;
 import com.nephest.battlenet.sc2.model.blizzard.BlizzardTest;
@@ -71,7 +72,7 @@ import org.testcontainers.selenium.BrowserWebDriverContainer;
     classes = AllTestConfig.class,
     webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT
 )
-@ActiveProfiles({"dev", "default"})
+@ActiveProfiles(resolver = DevProfilesResolver.class)
 @TestPropertySource("classpath:application.properties")
 @AutoConfigureDatabase(AutoConfigureDatabase.ExecutionPhase.CLASS)
 public class GeneralSeleniumIT
