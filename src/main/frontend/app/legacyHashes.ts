@@ -26,7 +26,7 @@ const STATS_TABS: Readonly<Record<string, string>> = {
   "ladder-top": "/ladder",
   "stats-global": "/ladder/activity",
   "stats-race": "/ladder/race",
-  "stats-match-up": "/stats/match-up",
+  "stats-match-up": "/stats/balance",
   "stats-league": "/ladder/league",
   "stats-region": "/ladder/region",
   "stats-tier": "/ladder/tiers",

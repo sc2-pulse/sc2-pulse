@@ -219,7 +219,7 @@ public class AppShellController
         );
     }
 
-    @GetMapping("/stats/match-up")
+    @GetMapping("/stats/balance")
     public String matchUp
     (
         HttpServletRequest request,
@@ -235,7 +235,7 @@ public class AppShellController
             (
                 AppView.STATS_MATCH_UP,
                 AppRoute.LADDER_FILTER,
-                "/stats/match-up",
+                "/stats/balance",
                 query
             )
         );

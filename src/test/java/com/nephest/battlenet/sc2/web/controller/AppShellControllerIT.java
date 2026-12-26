@@ -254,7 +254,7 @@ public class AppShellControllerIT
             "/ladder/tiers",
             "/stats",
             "/stats/online",
-            "/stats/match-up",
+            "/stats/balance",
             "/search",
             "/search/players",
             "/search/clans",

@@ -85,7 +85,7 @@ describe("AppLayout", () => {
   it.each([
     ["/", "stats-tab", "stats"],
     ["/ladder/race?season=1", "stats-tab", "stats"],
-    ["/stats/match-up?season=1", "stats-tab", "stats"],
+    ["/stats/balance?season=1", "stats-tab", "stats"],
     ["/stats/online", "online-tab", "online"],
     ["/search/clans", "search-all-tab", "search-all"],
     ["/personal/settings", "personal-tab", "personal"],

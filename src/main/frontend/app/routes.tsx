@@ -544,7 +544,7 @@ export const routeTree = rootRoute.addChildren([
   ),
   replacedRoute("/stats", "/stats/online", { section: "online" }),
   route(
-    "/stats/match-up",
+    "/stats/balance",
     { section: "stats", tab: "stats-match-up", scrollTo: LADDER_RESULTS },
     ladderFilterUrl,
   ),

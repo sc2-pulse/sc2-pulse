@@ -53,7 +53,7 @@ const STATS_TABS: readonly StatsTab[] = [
   { id: LADDER_TAB, label: "Ladder", path: LADDER_PATH },
   { id: "stats-global", label: "Activity", path: "/ladder/activity" },
   { id: "stats-race", label: "Race", path: "/ladder/race" },
-  { id: "stats-match-up", label: "Match-up", path: "/stats/match-up" },
+  { id: "stats-match-up", label: "Balance", path: "/stats/balance" },
   { id: "stats-league", label: "League", path: "/ladder/league" },
   { id: "stats-region", label: "Region", path: "/ladder/region" },
   { id: "stats-tier", label: "Tiers", path: "/ladder/tiers" },

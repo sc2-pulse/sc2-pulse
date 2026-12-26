@@ -27,8 +27,8 @@ describe("canonical routes", () => {
       "/ladder/race?season=1&queue=LOTV_1V1&teamType=ARRANGED&league=GOLD",
     ],
     [
-      "/stats/match-up?season=01&queue=LOTV_1V1&teamType=ARRANGED",
-      "/stats/match-up?season=1&queue=LOTV_1V1&teamType=ARRANGED",
+      "/stats/balance?season=01&queue=LOTV_1V1&teamType=ARRANGED",
+      "/stats/balance?season=1&queue=LOTV_1V1&teamType=ARRANGED",
     ],
     [
       "/personal/ladder?region=EU&region=US&season=1&queue=LOTV_1V1&teamType=ARRANGED",

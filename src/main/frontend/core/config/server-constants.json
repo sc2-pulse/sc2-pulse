@@ -130,7 +130,7 @@
     },
     "stats-match-up" : {
       "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",
-      "title" : "Match-up statistics"
+      "title" : "Balance report"
     },
     "stats-race" : {
       "description" : "Comprehensive ladder statistics for StarCraft2. Online population, mmr ranking, race/league/region distribution, tier mmr ranges, match history, pro player unmasking and earnings.",

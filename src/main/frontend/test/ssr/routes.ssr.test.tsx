@@ -378,7 +378,7 @@ describe("route SSR smoke", () => {
     [`/ladder/league?${LADDER_SEARCH}`, 'id="team-count-league"'],
     [`/ladder/region?${LADDER_SEARCH}`, 'id="team-count-region"'],
     [`/ladder/tiers?${LADDER_SEARCH}`, "1-2"],
-    [`/stats/match-up?${LADDER_SEARCH}`, 'id="stats-match-up"'],
+    [`/stats/balance?${LADDER_SEARCH}`, 'id="stats-match-up"'],
     ["/stats/online?to=1578009600000&period=WEEK", 'id="online-players-chart"'],
     ["/search/players?name=Serral", "Serral#456"],
     ["/search/clans?region=EU", "Clan search navigation top"],

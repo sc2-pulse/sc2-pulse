@@ -198,7 +198,7 @@ export function MatchUpTab({ filter }: MatchUpTabProps) {
           }}
         >
           {/* A space before the arrow. */}
-          {"Match-up stats "}
+          {"Balance report "}
         </a>
       </h3>
       <Collapse open={open} id={FORM_ID}>

@@ -202,7 +202,7 @@ describe("Stats section", () => {
   it.each([
     ["/ladder", "/ladder", 0],
     ["/ladder/race?foo=1", "/ladder/race", 4],
-    ["/stats/match-up", "/stats/match-up", 4],
+    ["/stats/balance", "/stats/balance", 4],
   ])(
     "opens the current season on the bare route %s",
     async (path, route, statsCount) => {
@@ -293,9 +293,9 @@ describe("Stats section", () => {
       STATS_PATHS.map((path) => `${path} LOTV_1V1`).toSorted(),
     );
     expect(byId("stats-race")).toBeEmptyDOMElement();
-    expect(statsTab("Match-up")).toHaveAttribute(
+    expect(statsTab("Balance")).toHaveAttribute(
       "href",
-      `/stats/match-up?${FILTER}`,
+      `/stats/balance?${FILTER}`,
     );
     // The ladder tab keeps the shown page.
     expect(statsTab("Ladder")).toHaveAttribute(

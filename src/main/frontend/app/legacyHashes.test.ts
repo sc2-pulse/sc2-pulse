@@ -17,7 +17,7 @@ describe("legacyHashPath", () => {
     ["/", "stats-race", "/"],
     ["/ladder", "ladder-top", "/ladder"],
     ["/ladder", "stats-global", "/ladder/activity"],
-    ["/ladder", "stats-match-up", "/stats/match-up"],
+    ["/ladder", "stats-match-up", "/stats/balance"],
     ["/ladder", "stats-tier", "/ladder/tiers"],
     ["/character/12", "player-stats-mmr", "/character/12"],
     ["/character/12", "player-stats-history", "/character/12/teams"],

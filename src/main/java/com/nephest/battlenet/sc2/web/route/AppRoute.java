@@ -28,7 +28,7 @@ public enum AppRoute
         AppRouteRules::ladder
     ),
     /**
-     * The ladder's stats tabs ({@code /ladder/<tab>}), {@code /stats/match-up}
+     * The ladder's stats tabs ({@code /ladder/<tab>}), {@code /stats/balance}
      * and the following ladder ({@code /personal/ladder}).
      */
     LADDER_FILTER

@@ -307,7 +307,7 @@
       "description": "Tier MMR ranges. Regions: KR. Leagues: grandmaster. Team Archon."
     },
     {
-      "name": "match-up statistics",
+      "name": "balance report",
       "kind": "ladder",
       "tab": "stats-match-up",
       "queue": "LOTV_1V1",
@@ -319,8 +319,8 @@
         { "region": "KR", "year": 2025, "number": 3, "pulseSeasonId": 61, "start": "2025-06-01T00:00:00Z", "end": "2025-09-01T00:00:00Z" }
       ],
       "now": 1768435200000,
-      "title": "1V1 Match-up statistics, 2025 season 3 (61) (09/2025)",
-      "description": "Match-up statistics. Regions: US, EU, KR, CN. Leagues: master, grandmaster. Team 1V1, 2025 season 3 (61) (09/2025)."
+      "title": "1V1 Balance report, 2025 season 3 (61) (09/2025)",
+      "description": "Balance report. Regions: US, EU, KR, CN. Leagues: master, grandmaster. Team 1V1, 2025 season 3 (61) (09/2025)."
     },
     {
       "name": "online: a day",

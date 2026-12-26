@@ -20,7 +20,7 @@ public enum AppView
     LADDER("ladder-top", "MMR Ladder", Text.STATS),
     STATS_GLOBAL("stats-global", "Global statistics", Text.STATS),
     STATS_RACE("stats-race", "Race distribution", Text.STATS),
-    STATS_MATCH_UP("stats-match-up", "Match-up statistics", Text.STATS),
+    STATS_MATCH_UP("stats-match-up", "Balance report", Text.STATS),
     STATS_LEAGUE("stats-league", "League distribution", Text.STATS),
     STATS_REGION("stats-region", "Region distribution", Text.STATS),
     STATS_TIER("stats-tier", "Tier MMR ranges", Text.STATS),
