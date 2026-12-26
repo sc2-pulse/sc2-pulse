@@ -12,7 +12,7 @@ import org.springframework.test.context.junit.jupiter.EnabledIf;
 @EnabledIf
 (
     expression = "#{environment.acceptsProfiles('blizzard')}",
-    reason = "'blizzard' profile is disabled",
+    reason = "'blizzard' profile is enabled",
     loadContext = true
 )
 @Retention(RetentionPolicy.RUNTIME)

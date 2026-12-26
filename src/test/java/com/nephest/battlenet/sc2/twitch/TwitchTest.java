@@ -12,7 +12,7 @@ import org.springframework.test.context.junit.jupiter.EnabledIf;
 @EnabledIf
 (
     expression = "#{environment.acceptsProfiles('twitch')}",
-    reason = "'twitch' profile is disabled",
+    reason = "'twitch' profile is enabled",
     loadContext = true
 )
 @Retention(RetentionPolicy.RUNTIME)

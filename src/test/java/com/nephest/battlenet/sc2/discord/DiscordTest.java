@@ -12,7 +12,7 @@ import org.springframework.test.context.junit.jupiter.EnabledIf;
 @EnabledIf
 (
     expression = "#{environment.acceptsProfiles('discord')}",
-    reason = "'discord' profile is disabled",
+    reason = "'discord' profile is enabled",
     loadContext = true
 )
 @Retention(RetentionPolicy.RUNTIME)
