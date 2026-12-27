@@ -202,7 +202,7 @@ describe("Stats section", () => {
   it.each([
     ["/ladder", "/ladder", 0],
     ["/ladder/race?foo=1", "/ladder/race", 4],
-    ["/stats/balance", "/stats/balance", 4],
+    ["/misc/balance", "/misc/balance", 4],
   ])(
     "opens the current season on the bare route %s",
     async (path, route, statsCount) => {
@@ -295,7 +295,7 @@ describe("Stats section", () => {
     expect(byId("stats-race")).toBeEmptyDOMElement();
     expect(statsTab("Balance")).toHaveAttribute(
       "href",
-      `/stats/balance?${FILTER}`,
+      `/misc/balance?${FILTER}`,
     );
     // The ladder tab keeps the shown page.
     expect(statsTab("Ladder")).toHaveAttribute(
@@ -1493,8 +1493,8 @@ describe("VOD search", () => {
 });
 
 describe("Online section", () => {
-  const WEEK = "/stats/online?to=1578009600000&period=WEEK";
-  const DAY = "/stats/online?to=1578009600000&period=DAY";
+  const WEEK = "/misc/online?to=1578009600000&period=WEEK";
+  const DAY = "/misc/online?to=1578009600000&period=DAY";
 
   /** Records the requested periods, e.g. "1578009600000/WEEK". */
   function onlineApi() {
@@ -1537,7 +1537,7 @@ describe("Online section", () => {
 
     await chartsShown();
     const search = defaultOnlineSearch();
-    expect(history.location.href).toBe(`/stats/online?${search.toString()}`);
+    expect(history.location.href).toBe(`/misc/online?${search.toString()}`);
     expect(history.length).toBe(2);
     expect(api.requests).toEqual([`${search.get("to") ?? ""}/WEEK`]);
   });
@@ -1593,7 +1593,7 @@ describe("Online section", () => {
     const tab = screen.getByRole("tab", { name: "Online" });
     const search = defaultOnlineSearch();
     search.set("period", "DAY");
-    const today = `/stats/online?${search.toString()}`;
+    const today = `/misc/online?${search.toString()}`;
     await user.hover(tab);
     expect(tab).toHaveAttribute("href", today);
     await user.click(tab);
@@ -1611,7 +1611,7 @@ describe("Online section", () => {
   ])(
     "reports the invalid URL %s without a request",
     async (search, message) => {
-      const { api } = await renderOnline(`/stats/online?${search}`);
+      const { api } = await renderOnline(`/misc/online?${search}`);
 
       expect(
         await screen.findByRole("dialog", { name: "Generation error" }),

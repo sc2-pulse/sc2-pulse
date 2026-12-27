@@ -28,7 +28,7 @@ public enum AppRoute
         AppRouteRules::ladder
     ),
     /**
-     * The ladder's stats tabs ({@code /ladder/<tab>}), {@code /stats/balance}
+     * The ladder's stats tabs ({@code /ladder/<tab>}), {@code /misc/balance}
      * and the following ladder ({@code /personal/ladder}).
      */
     LADDER_FILTER
@@ -74,7 +74,7 @@ public enum AppRoute
         ),
         AppRouteRules::vods
     ),
-    /** {@code /stats/online}. */
+    /** {@code /misc/online}. */
     ONLINE("online", List.of("to", "period"), AppRouteRules::online),
     /** {@code /versus}. */
     VERSUS

@@ -6,7 +6,7 @@ import {
 } from "../../core/queries/seasonState";
 import { onlineParamsOfUrl } from "./model";
 
-export const ONLINE_PATH = "/stats/online";
+export const ONLINE_PATH = "/misc/online";
 
 /**
  * The season states of the route's URL; null for the bare route, which opens

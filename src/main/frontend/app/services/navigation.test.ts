@@ -24,11 +24,11 @@ describe("createRouterNavigation", () => {
   });
 
   it("replaces the entry when the URL is the current one", () => {
-    const { navigation, history } = bound("", "/stats/online?to=1&period=DAY");
+    const { navigation, history } = bound("", "/misc/online?to=1&period=DAY");
 
-    navigation.show("/stats/online", new URLSearchParams("to=1&period=DAY"));
+    navigation.show("/misc/online", new URLSearchParams("to=1&period=DAY"));
 
-    expect(history.location.href).toBe("/stats/online?to=1&period=DAY");
+    expect(history.location.href).toBe("/misc/online?to=1&period=DAY");
     expect(history.length).toBe(1);
   });
 
@@ -75,9 +75,9 @@ describe("createRouterNavigation", () => {
     const { navigation, history } = bound("", "/", "/ladder/race");
 
     navigation.navigate("/personal/settings");
-    navigation.navigate("/stats/online", true);
+    navigation.navigate("/misc/online", true);
 
-    expect(history.location.href).toBe("/stats/online");
+    expect(history.location.href).toBe("/misc/online");
     expect(history.length).toBe(2);
     expect(navigation.currentPath()).toBe("/ladder/race");
   });

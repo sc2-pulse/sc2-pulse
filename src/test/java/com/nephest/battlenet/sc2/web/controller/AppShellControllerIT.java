@@ -252,9 +252,9 @@ public class AppShellControllerIT
             "/ladder/league",
             "/ladder/region",
             "/ladder/tiers",
-            "/stats",
-            "/stats/online",
-            "/stats/balance",
+            "/misc",
+            "/misc/online",
+            "/misc/balance",
             "/search",
             "/search/players",
             "/search/clans",
@@ -309,7 +309,7 @@ public class AppShellControllerIT
         "/nope",
         "/ladder/unknown",
         "/ladder/stats-race",
-        "/stats/race",
+        "/misc/race",
         "/search/player",
         "/personal/following-characters",
         "/settings",
@@ -402,16 +402,16 @@ public class AppShellControllerIT
             ),
             Arguments.of
             (
-                "/stats", "Online - SC2 Pulse", null, "/stats/online",
+                "/misc", "Online - SC2 Pulse", null, "/misc/online",
                 "website"
             ),
             Arguments.of
             (
-                "/stats/online?period=DAY&to=1735776000000",
+                "/misc/online?period=DAY&to=1735776000000",
                 "Online 2025-01-01T00:00:00.000Z - 2025-01-02T00:00:00.000Z"
                     + " - SC2 Pulse",
                 null,
-                "/stats/online?to=1735776000000&period=DAY",
+                "/misc/online?to=1735776000000&period=DAY",
                 "website"
             ),
             Arguments.of
@@ -563,7 +563,7 @@ public class AppShellControllerIT
         "/ladder/race?season=1",
         "/ladder?sort=rating",
         "/ladder?after=abc",
-        "/stats/online?to=1&period=YEAR",
+        "/misc/online?to=1&period=YEAR",
         "/search/players?name=a&name=b",
         "/search/teams?league=GOLD",
         "/search/teams?region=EU",

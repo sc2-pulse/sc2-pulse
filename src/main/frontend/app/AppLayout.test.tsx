@@ -49,7 +49,7 @@ function mainTab(name: string | RegExp) {
 }
 
 /** The bare online route opens today's week. */
-const ONLINE_URL = `/stats/online?${defaultOnlineSearch().toString()}`;
+const ONLINE_URL = `/misc/online?${defaultOnlineSearch().toString()}`;
 
 function selectedMainTabs() {
   return within(mainTabs())
@@ -76,7 +76,7 @@ describe("AppLayout", () => {
       "nav-pills-main",
     );
     expect(mainTab("Stats")).toHaveAttribute("href", "/");
-    expect(mainTab("Online")).toHaveAttribute("href", "/stats/online");
+    expect(mainTab("Online")).toHaveAttribute("href", "/misc/online");
     expect(mainTab("Search")).toHaveAttribute("href", "/search/players");
     expect(mainTab("My")).toHaveAttribute("href", "/personal");
     expect(within(mainTabs()).getAllByRole("tab")).toHaveLength(4);
@@ -85,8 +85,8 @@ describe("AppLayout", () => {
   it.each([
     ["/", "stats-tab", "stats"],
     ["/ladder/race?season=1", "stats-tab", "stats"],
-    ["/stats/balance?season=1", "stats-tab", "stats"],
-    ["/stats/online", "online-tab", "online"],
+    ["/misc/balance?season=1", "stats-tab", "stats"],
+    ["/misc/online", "online-tab", "online"],
     ["/search/clans", "search-all-tab", "search-all"],
     ["/personal/settings", "personal-tab", "personal"],
   ])("shows the section of %s", async (path, tabId, paneId) => {
@@ -136,7 +136,7 @@ describe("AppLayout", () => {
 
   it.each([
     ["/search?name=Serral", "/search/players?name=Serral"],
-    ["/stats", ONLINE_URL],
+    ["/misc", ONLINE_URL],
   ])("replaces %s with its first tool", async (path, replaced) => {
     const history = await renderApp(path);
 
@@ -249,7 +249,7 @@ describe("AppLayout", () => {
     ],
   ])("links to today's online stats on %s", async (_, point) => {
     await renderApp("/personal/settings");
-    expect(mainTab("Online")).toHaveAttribute("href", "/stats/online");
+    expect(mainTab("Online")).toHaveAttribute("href", "/misc/online");
 
     await point();
 
@@ -286,7 +286,7 @@ describe("AppLayout", () => {
 
     expect(await screen.findByRole("tab", { name: "Online" })).toHaveAttribute(
       "href",
-      "/sc2/stats/online",
+      "/sc2/misc/online",
     );
     expect(selectedMainTabs()).toEqual(["personal-tab"]);
     expect(screen.getByRole("link", { name: /SC2 Pulse/ })).toHaveAttribute(

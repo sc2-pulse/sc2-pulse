@@ -7,7 +7,7 @@ function renderLink(props: Partial<Parameters<typeof AppLink>[0]> = {}) {
   const navigate = vi.fn();
   render(
     <NavigatorProvider navigate={navigate}>
-      <AppLink href="/stats/online" {...props}>
+      <AppLink href="/misc/online" {...props}>
         Online
       </AppLink>
     </NavigatorProvider>,
@@ -22,10 +22,10 @@ describe("AppLink", () => {
 
     await user.click(screen.getByRole("link", { name: "Online" }));
 
-    expect(navigate).toHaveBeenCalledWith("/stats/online", {
+    expect(navigate).toHaveBeenCalledWith("/misc/online", {
       replace: undefined,
     });
-    expect(screen.getByRole("link")).toHaveAttribute("href", "/stats/online");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/misc/online");
   });
 
   it("replaces the history entry when asked", async () => {
@@ -34,7 +34,7 @@ describe("AppLink", () => {
 
     await user.click(screen.getByRole("link", { name: "Online" }));
 
-    expect(navigate).toHaveBeenCalledWith("/stats/online", { replace: true });
+    expect(navigate).toHaveBeenCalledWith("/misc/online", { replace: true });
   });
 
   it.each([["{Control>}"], ["{Meta>}"], ["{Shift>}"], ["{Alt>}"]])(

@@ -52,7 +52,7 @@ declare module "@tanstack/react-router" {
 /** Where a main tab leads before its section was visited (router paths). */
 export const SECTION_DEFAULT_PATHS: Readonly<Record<SectionId, string>> = {
   stats: "/",
-  online: "/stats/online",
+  online: "/misc/online",
   "search-all": "/search/players",
   personal: "/personal",
   "team-mmr": "/team/history",

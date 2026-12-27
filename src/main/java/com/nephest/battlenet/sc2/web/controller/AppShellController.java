@@ -219,7 +219,7 @@ public class AppShellController
         );
     }
 
-    @GetMapping("/stats/balance")
+    @GetMapping("/misc/balance")
     public String matchUp
     (
         HttpServletRequest request,
@@ -235,14 +235,14 @@ public class AppShellController
             (
                 AppView.STATS_MATCH_UP,
                 AppRoute.LADDER_FILTER,
-                "/stats/balance",
+                "/misc/balance",
                 query
             )
         );
     }
 
-    /** {@code /stats} shows {@code /stats/online}. */
-    @GetMapping({"/stats", "/stats/online"})
+    /** {@code /misc} shows {@code /misc/online}. */
+    @GetMapping({"/misc", "/misc/online"})
     public String online
     (
         HttpServletRequest request,
@@ -254,7 +254,7 @@ public class AppShellController
         return render
         (
             AppView.ONLINE, request, response, model,
-            query->appPageService.online("/stats/online", query)
+            query->appPageService.online("/misc/online", query)
         );
     }
 

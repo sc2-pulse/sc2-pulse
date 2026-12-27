@@ -128,7 +128,7 @@ describe("Tabs", () => {
 describe("TabNav", () => {
   const ROUTE_ITEMS = [
     { id: "stats", label: "Stats", href: "/" },
-    { id: "online", label: "Online", href: "/stats/online" },
+    { id: "online", label: "Online", href: "/misc/online" },
   ];
 
   it("renders route tabs as real links", () => {
@@ -136,7 +136,7 @@ describe("TabNav", () => {
 
     expect(screen.getByRole("tab", { name: "Online" })).toHaveAttribute(
       "href",
-      "/stats/online",
+      "/misc/online",
     );
   });
 

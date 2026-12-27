@@ -89,7 +89,7 @@ describe("OnlineTab", () => {
     await user.click(showButton());
 
     expect(submitted).toEqual([
-      `/sc2/stats/online?${searchOf("2020-01-02", "DAY")}`,
+      `/sc2/misc/online?${searchOf("2020-01-02", "DAY")}`,
     ]);
   });
 

@@ -7,7 +7,7 @@ import { viteEntryTags } from "./viteEntry";
 // AppShellController's routes: the backend renders one shell for all of them,
 // recorded at "/".
 const APP_PATH =
-  /^\/($|ladder|stats|search|personal|character\/|group|versus|team\/history)/;
+  /^\/($|ladder|misc|search|personal|character\/|group|versus|team\/history)/;
 
 // Like the backend: the theme cookie selects the shell, light by default; a
 // signed-in user (the user cookie) gets its own shells, never anonymous ones.

@@ -102,7 +102,7 @@ public class HtmlUrlParameterRedirectFilterIT
         "'/?type=team-search&league=GOLD&queue=LOTV_1V1&recent=true',"
             + "'/search/teams?queue=LOTV_1V1&league=GOLD&recent=true'",
         "'/?type=vod-search&mapId=07&race=', '/search/vods?mapId=7'",
-        "'/?type=online&period=WEEK&to=1', '/stats/online?to=1&period=WEEK'",
+        "'/?type=online&period=WEEK&to=1', '/misc/online?to=1&period=WEEK'",
         "'/?type=versus&clan2=2&clan1=1', '/versus?clan1=1&clan2=2'",
         "'/?type=group&clanId=1&m=1', '/group?clanId=1'",
         "'/team/history?type=team-mmr&teamLegacyUid=201-0-2-1.1.1',"

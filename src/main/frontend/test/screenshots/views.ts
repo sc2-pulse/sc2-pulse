@@ -404,7 +404,7 @@ export const VIEWS: readonly View[] = [
   ),
   {
     name: "online",
-    url: "/stats/online?to=1578009600000&period=WEEK",
+    url: "/misc/online?to=1578009600000&period=WEEK",
     data: [{ pathname: "/api/season/state/1578009600000/WEEK", empty: [] }],
   },
   {

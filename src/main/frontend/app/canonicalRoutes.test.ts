@@ -27,8 +27,8 @@ describe("canonical routes", () => {
       "/ladder/race?season=1&queue=LOTV_1V1&teamType=ARRANGED&league=GOLD",
     ],
     [
-      "/stats/balance?season=01&queue=LOTV_1V1&teamType=ARRANGED",
-      "/stats/balance?season=1&queue=LOTV_1V1&teamType=ARRANGED",
+      "/misc/balance?season=01&queue=LOTV_1V1&teamType=ARRANGED",
+      "/misc/balance?season=1&queue=LOTV_1V1&teamType=ARRANGED",
     ],
     [
       "/personal/ladder?region=EU&region=US&season=1&queue=LOTV_1V1&teamType=ARRANGED",
@@ -49,8 +49,8 @@ describe("canonical routes", () => {
     // only empty fields: the bare route
     ["/search/vods?race=&mapId=", "/search/vods"],
     [
-      "/stats/online?period=WEEK&to=1577836800000",
-      "/stats/online?to=1577836800000&period=WEEK",
+      "/misc/online?period=WEEK&to=1577836800000",
+      "/misc/online?to=1577836800000&period=WEEK",
     ],
     ["/versus?clan2=2&clan1=1", "/versus?clan1=1&clan2=2"],
     [

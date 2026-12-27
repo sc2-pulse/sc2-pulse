@@ -66,7 +66,7 @@ implements Filter
         "clan-search", new LegacyRoute("/search/clans", AppRoute.CLANS),
         "team-search", new LegacyRoute("/search/teams", AppRoute.TEAMS),
         "vod-search", new LegacyRoute("/search/vods", AppRoute.VODS),
-        "online", new LegacyRoute("/stats/online", AppRoute.ONLINE),
+        "online", new LegacyRoute("/misc/online", AppRoute.ONLINE),
         "versus", new LegacyRoute("/versus", AppRoute.VERSUS),
         "group", new LegacyRoute("/group", AppRoute.GROUP),
         TEAM_HISTORY_TYPE,

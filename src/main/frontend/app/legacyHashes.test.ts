@@ -3,7 +3,7 @@ import { legacyHashPath } from "./legacyHashes";
 
 describe("legacyHashPath", () => {
   it.each([
-    ["/", "online", "/stats/online"],
+    ["/", "online", "/misc/online"],
     ["/", "settings", "/personal/settings"],
     ["/", "search-all", "/search/players"],
     ["/", "search", "/search/players"],
@@ -17,7 +17,7 @@ describe("legacyHashPath", () => {
     ["/", "stats-race", "/"],
     ["/ladder", "ladder-top", "/ladder"],
     ["/ladder", "stats-global", "/ladder/activity"],
-    ["/ladder", "stats-match-up", "/stats/balance"],
+    ["/ladder", "stats-match-up", "/misc/balance"],
     ["/ladder", "stats-tier", "/ladder/tiers"],
     ["/character/12", "player-stats-mmr", "/character/12"],
     ["/character/12", "player-stats-history", "/character/12/teams"],

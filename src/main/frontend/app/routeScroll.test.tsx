@@ -260,9 +260,9 @@ describe("route scroll", () => {
     const ctx = await renderApp(history);
     window.scrollTo(0, 500);
 
-    ctx.navigation.navigate("/stats/online");
+    ctx.navigation.navigate("/misc/online");
     await waitFor(() => {
-      expect(history.location.pathname).toBe("/stats/online");
+      expect(history.location.pathname).toBe("/misc/online");
     });
     window.scrollTo(0, 0);
     history.back();

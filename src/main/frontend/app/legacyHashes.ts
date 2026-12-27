@@ -5,7 +5,7 @@
 
 /** Hash → route path, for tabs whose route doesn't depend on the path. */
 const SECTION_TABS: Readonly<Record<string, string>> = {
-  online: "/stats/online",
+  online: "/misc/online",
   "search-all": "/search/players",
   search: "/search/players",
   "search-clan": "/search/clans",
@@ -26,7 +26,7 @@ const STATS_TABS: Readonly<Record<string, string>> = {
   "ladder-top": "/ladder",
   "stats-global": "/ladder/activity",
   "stats-race": "/ladder/race",
-  "stats-match-up": "/stats/balance",
+  "stats-match-up": "/misc/balance",
   "stats-league": "/ladder/league",
   "stats-region": "/ladder/region",
   "stats-tier": "/ladder/tiers",

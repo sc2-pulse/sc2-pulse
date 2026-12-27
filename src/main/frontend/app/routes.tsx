@@ -542,14 +542,14 @@ export const routeTree = rootRoute.addChildren([
     LADDER_TABS,
     (segment) => (segment === "ladder" ? ladderUrl : ladderFilterUrl),
   ),
-  replacedRoute("/stats", "/stats/online", { section: "online" }),
+  replacedRoute("/misc", "/misc/online", { section: "online" }),
   route(
-    "/stats/balance",
+    "/misc/balance",
     { section: "stats", tab: "stats-match-up", scrollTo: LADDER_RESULTS },
     ladderFilterUrl,
   ),
   route(
-    "/stats/online",
+    "/misc/online",
     { section: "online", scrollTo: "online-data" },
     onlineUrl,
   ),
