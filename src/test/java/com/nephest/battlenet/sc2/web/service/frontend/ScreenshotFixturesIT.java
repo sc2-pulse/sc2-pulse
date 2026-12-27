@@ -93,8 +93,8 @@ import reactor.core.publisher.Flux;
  * </p>
  * <p>
  * {@value #RECORD_SHELLS_COMMAND} re-renders only the shells and keeps the
- * recorded API data and {@code recordedAt}: a migrated feature's template
- * change can then be compared to the existing baselines. Shells are
+ * recorded API data and {@code recordedAt}: a template change
+ * can then be compared to the existing baselines. Shells are
  * reproducible: random choices (sponsor ads, supporters) use a fixed seed,
  * the CSRF token is replaced by a constant, and the next report update, which
  * depends on the current time, stays the previously recorded one.

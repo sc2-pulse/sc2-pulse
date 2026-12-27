@@ -360,7 +360,7 @@ public class GeneralSeleniumIT
             root + shownPath + location.substring(location.indexOf('?')),
             driver.getCurrentUrl()
         );
-        // the server's canonical tag of the redirect target (step 3)
+        // the server's canonical tag of the redirect target
         assertEquals
         (
             webContextUtil.getPublicUrl() + location.substring(1),
