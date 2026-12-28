@@ -2,6 +2,11 @@
 FROM maven:3.9.11-eclipse-temurin-17-noble AS dependency
 WORKDIR /usr/local/src/sc2pulse
 
+# Required by the node binary, missing in the base image
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends libatomic1 && \
+    rm -rf /var/lib/apt/lists/*
+
 # Pull and cache maven dependencies
 COPY pom.xml .
 RUN mvn dependency:go-offline
